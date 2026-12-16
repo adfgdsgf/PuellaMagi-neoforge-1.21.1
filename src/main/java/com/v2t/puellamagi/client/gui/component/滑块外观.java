@@ -1,0 +1,45 @@
+package com.v2t.puellamagi.client.gui.component;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.v2t.puellamagi.util.资源工具;
+import net.minecraft.client.gui.GuiGraphics;
+import com.v2t.puellamagi.client.gui.component.界面外观.图块;
+
+/** 原图以 UV 取景。轨道只伸缩中段，宝石中心与原版 AbstractSliderButton 的拖动坐标一致。 */
+final class 滑块外观 {
+    private static final 图块 轨道 = new 图块(资源工具.GUI纹理("slider/track"), 2172, 724, 9, 339, 2154, 46, 32);
+    static final 图块 宝石 = new 图块(资源工具.GUI纹理("slider/thumb"), 1254, 1254, 362, 136, 528, 981, 0);
+    // 原版鼠标映射在两端各预留 4 个 GUI 单位。
+    private static final int 把手宽 = 8, 把手高 = 15, 显示端宽 = 把手宽 / 2, 显示高度 = 6;
+
+    private 滑块外观() {}
+
+    static void 绘制(GuiGraphics g, int x, int y, int w, int h, double value,
+                   boolean active, boolean highlighted, float alpha) {
+        if (w < 把手宽 || alpha <= 0) return;
+        int cy = y + h / 2;
+        int top = cy - 显示高度 / 2;
+        int length = w - 把手宽;
+        int start = x + 显示端宽;
+        int center = start + (int)Math.round(length * value);
+        float opacity = active ? alpha : alpha * 0.45f;
+        boolean hot = active && highlighted;
+        try {
+            g.setColor(1, 1, 1, opacity);
+            RenderSystem.enableBlend();
+            轨道.画(g, x, top, w, 显示高度);
+            g.setColor(1, 1, 1, 1);
+            if (center > start) {
+                int color = hot ? 0xEEABDB : 0xB88BCC;
+                g.fill(start, cy - 1, center, cy + 1, (Math.round(opacity * 255) << 24) | color);
+            }
+            float light = hot ? 1f : 0.9f;
+            g.setColor(light, light, light, opacity);
+            RenderSystem.enableBlend();
+            宝石.画(g, center - 把手宽 / 2, cy - 把手高 / 2, 把手宽, 把手高);
+        } finally {
+            g.setColor(1, 1, 1, 1);
+            RenderSystem.disableBlend();
+        }
+    }
+}

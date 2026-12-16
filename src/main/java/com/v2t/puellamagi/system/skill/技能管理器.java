@@ -1,0 +1,836 @@
+// 文件路径: src/main/java/com/v2t/puellamagi/system/skill/技能管理器.java
+
+package com.v2t.puellamagi.system.skill;
+
+import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.api.I技能;
+import com.v2t.puellamagi.api.restriction.限制类型;
+import com.v2t.puellamagi.core.network.packets.s2c.技能开启状态同步包;
+import com.v2t.puellamagi.system.ability.time.epitaph.预知状态管理;
+import com.v2t.puellamagi.system.restriction.行动限制管理器;
+import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.util.本地化工具;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 技能管理器
+ * 技能释放的统一入口
+ *
+ * 设计（行为驱动）：
+ * - 不使用switch(按键类型)分发
+ * - 通过调用技能的行为声明方法（需要按键追踪()、支持开关状态()等）决定行为
+ * - 技能自己知道自己的行为，管理器只是统一调度
+ *
+ * 流程：
+ * 1. 按键按下() → 统一前置检查 → 根据行为方法分流
+ * 2. 按键松开() → 查找追踪状态 → 通知技能
+ * 3. tickAll() → 更新按键状态 + 持续消耗 + 驱动开启tick
+ */
+public final class 技能管理器 {
+    private 技能管理器() {}
+
+    /** 菜单候选与服务端授权复用同一份派生技能定义，不信任客户端传来的ID。 */
+    public static java.util.List<ResourceLocation> 获取可用技能(Player 玩家) {
+        return 能力工具.获取契约能力(玩家).filter(c -> c.是否已契约())
+                .map(c -> c.获取类型ID())
+                .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
+                .map(t -> t.获取固有能力ID())
+                .flatMap(com.v2t.puellamagi.system.ability.能力注册表::创建实例)
+                .map(a -> a.获取派生技能().stream().map(I技能::获取ID)
+                        .filter(技能注册表::是否已注册).distinct().toList())
+                .orElse(java.util.List.of());
+    }
+
+    private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量) {
+        if (!Float.isFinite(数量) || 数量 < 0) return false;
+        if (数量 == 0 || com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(玩家)) return true;
+        var 资源 = 技能.获取施法资源(玩家);
+        if (资源.isEmpty()) {
+            PuellaMagi.LOGGER.warn("技能支付失败：skill={} 未声明资源，cost={}", 技能.获取ID(), 数量);
+            return false;
+        }
+        if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(玩家, 资源.get(), 数量)) {
+            PuellaMagi.LOGGER.warn("技能支付失败：player={}, skill={}, resource={}, exists={}, current={}, limit={}, cost={}",
+                    玩家.getGameProfile().getName(), 技能.获取ID(), 资源.get(),
+                    com.v2t.puellamagi.system.resource.资源管理器.是否拥有资源(玩家, 资源.get()),
+                    com.v2t.puellamagi.system.resource.资源管理器.获取当前值(玩家, 资源.get()),
+                    com.v2t.puellamagi.system.resource.资源管理器.获取有效上限(玩家, 资源.get()), 数量);
+            return false;
+        }
+        com.v2t.puellamagi.system.resource.资源管理器.同步(玩家);
+        return true;
+    }
+
+    private static float 激活费用(I技能 技能) {
+        return 技能.获取消耗时机() == I技能.消耗时机.无 ? 0 : 技能.获取激活消耗();
+    }
+
+    private static float 蓄力费用(I技能 技能, int 已蓄力tick) {
+        return switch (技能.获取消耗时机()) {
+            case 无, 持续_每秒, 持续_每tick -> 0;
+            case 按蓄力比例 -> 技能.计算蓄力消耗(已蓄力tick);
+            default -> 技能.获取激活消耗();
+        };
+    }
+
+    private static final Map<UUID, Map<Integer, ResourceLocation>> 槽位按键归属 = new HashMap<>();
+
+    public static void 槽位按下(ServerPlayer 玩家, int 槽位, boolean 修饰键) {
+        能力工具.获取技能能力(玩家).ifPresent(cap -> {
+            var 预设 = cap.获取当前预设();
+            if (预设 == null || 槽位 < 0 || 槽位 >= 预设.获取槽位数量()) return;
+            var 数据 = 预设.获取槽位(槽位);
+            if (数据 == null || 数据.是否为空()) return;
+            if (槽位按键归属.computeIfAbsent(玩家.getUUID(), key -> new HashMap<>())
+                    .putIfAbsent(槽位, 数据.获取技能ID()) != null) return;
+            按键按下(玩家, 数据.获取技能ID(), 修饰键);
+        });
+    }
+
+    public static void 槽位松开(ServerPlayer 玩家, int 槽位) {
+        var 归属 = 槽位按键归属.get(玩家.getUUID());
+        if (归属 == null) return;
+        ResourceLocation 技能 = 归属.remove(槽位);
+        if (归属.isEmpty()) 槽位按键归属.remove(玩家.getUUID());
+        // 同一技能绑定多个槽位时，最后一个按键松开才结束引导。
+        if (技能 != null && !归属.containsValue(技能)) 按键松开(玩家, 技能);
+    }
+
+    private record 连击状态(int 已完成段数, long 结束时刻) {}
+    private static final Map<UUID, Map<ResourceLocation, 连击状态>> 连击状态表 = new HashMap<>();
+
+    // 玩家按键状态：UUID -> 技能ID -> 按住时间(tick)
+    private static final Map<UUID, Map<ResourceLocation, Integer>> 按键状态表 = new HashMap<>();
+
+    // 玩家语音播放时间：UUID -> 技能ID -> 上次播放时间戳
+    private static final Map<UUID, Map<ResourceLocation, Long>> 语音时间表 = new HashMap<>();
+
+    // 持续消耗计时：UUID -> 技能ID -> 上次消耗时间(tick)
+    private static final Map<UUID, Map<ResourceLocation, Integer>> 持续消耗计时表 = new HashMap<>();
+
+    /**
+     * 上次已同步给客户端的"开启中技能集合"：UUID -> 技能ID集合
+     *
+     * 脏检查用：与本 tick 收集结果一致则不发包，使同步成为"状态变化事件"而非每 tick 轮询流量。
+     */
+    private static final Map<UUID, Set<ResourceLocation>> 上次开启集合表 = new HashMap<>();
+
+    // ==================== 按键按下（统一入口） ====================
+
+    /**
+     * 按键按下 - 所有技能的统一入口
+     * 通过技能的行为声明方法决定处理方式
+     */
+    public static void 按键按下(Player player, ResourceLocation skillId, boolean 修饰键) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+
+        // ===== 行动限制检查 =====
+        if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
+            PuellaMagi.LOGGER.debug("玩家 {} 被限制释放技能", player.getName().getString());
+            return;
+        }
+
+        // 基础检查：是否已变身
+        if (!能力工具.是否已变身(player)) {
+            serverPlayer.displayClientMessage(本地化工具.消息("skill_fail_not_transformed"), true);
+            return;
+        }
+
+        Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
+        if (optSkill.isEmpty()) {
+            PuellaMagi.LOGGER.warn("技能不存在: {}", skillId);
+            return;
+        }
+
+        I技能 skill = optSkill.get();
+
+        // 不响应按键的技能直接返回（如被动技能）
+        if (!skill.响应按键按下()) {
+            PuellaMagi.LOGGER.debug("技能不响应按键: {}", skillId);
+            return;
+        }
+
+        // ===== 预知回放重演守卫 =====
+        // 预知复刻对使用者本人是"纯输入回放"：录制期间按的键会被重新注入再触发一次。
+        // "切换/改持久世界状态"的技能（如灾厄标记）声明 回放重演时跳过执行()==true，
+        // 此时直接跳过——录制时已真实改过世界、状态保留至今，重演会把状态再翻转一次导致错乱。
+        // 这里只【读】预知的复刻状态，不改预知系统任何内部逻辑。
+        if (skill.回放重演时跳过执行()
+                && 预知状态管理.是否复刻中(serverPlayer.getUUID())) {
+            PuellaMagi.LOGGER.debug("回放重演中跳过技能执行: {}", skillId);
+            return;
+        }
+
+        // 修饰键也是技能输入，不能绕过归属校验；已开启技能仍允许结束。
+        if (!skill.是否开启(player) && !获取可用技能(player).contains(skillId)) return;
+
+        // 修饰键处理：优先级最高
+        if (修饰键 && skill.支持修饰键()) {
+            skill.修饰键按下时(player, player.level());
+            return;
+        }
+
+        // 结束已开启技能不需要再次满足释放条件或支付资源。
+        if (skill.支持开关状态() && skill.是否开启(player)) {
+            处理开关状态按下(serverPlayer, skill, player.level());
+            return;
+        }
+
+        // 同一按键按住期间的重复网络包不得重置计时或重复扣费。
+        if (skill.需要按键追踪() && 按键状态表.getOrDefault(player.getUUID(), Map.of()).containsKey(skillId)) return;
+
+        // 检查冷却（创造模式跳过）
+        if (!能力工具.应该跳过限制(player) && 能力工具.技能是否冷却中(player, skillId)) {
+            return;
+        }
+
+        // 检查可用性
+        if (!skill.可以使用(player)) {
+            serverPlayer.displayClientMessage(本地化工具.消息("skill_fail_cannot_use"), true);
+            return;
+        }
+
+        Level level = player.level();
+
+        // ===== 支持开关状态的技能：检查是否需要关闭 =====
+        if (skill.支持开关状态()) {
+            if (处理开关状态按下(serverPlayer, skill, level)) {
+                return;
+            }
+        }
+
+        // ===== 支持充能的技能：检查充能层数 =====
+        if (skill.支持充能()) {
+            处理充能按下(serverPlayer, skill, level);
+            return;
+        }
+
+        if (skill.支持连击()) {
+            处理连击按下(serverPlayer, skill);
+            return;
+        }
+
+        // 零时长蓄力也走统一支付；具体技能只声明时长，不自行绕过费用。
+        if (skill.支持蓄力() && skill.蓄满自动释放() && skill.获取实际蓄力时间(player) <= 0) {
+            float 费用 = skill.支持开关状态() ? 激活费用(skill)
+                    : 蓄力费用(skill, Math.max(0, skill.获取最大蓄力时间()));
+            if (!支付(serverPlayer, skill, 费用)) return;
+            if (skill.支持开关状态()) {
+                skill.蓄力完成激活时(player, level);
+                if (skill.是否开启(player)) {
+                    skill.进入保护期(player);
+                    按键状态表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).put(skillId, 0);
+                    开始持续消耗(player, skill);
+                }
+            } else {
+                skill.执行(player, level);
+                应用冷却(serverPlayer, skill);
+            }
+            return;
+        }
+
+        // ===== 需要按键追踪的技能：进入追踪模式 =====
+        if (skill.需要按键追踪()) {
+            if (!skill.支持蓄力() && !支付(serverPlayer, skill, 激活费用(skill))) return;
+            开始按键追踪(player, skill);
+            if (skill.支持蓄力()) {
+                尝试播放蓄力语音(serverPlayer, skill);
+            }
+            // 引导类技能按下时开始持续消耗
+            if (!skill.支持蓄力()) {
+                开始持续消耗(player, skill);
+            }
+            return;
+        }
+
+        // ===== 默认行为：直接执行（瞬发类及其他） =====
+        if (!支付(serverPlayer, skill, 激活费用(skill))) return;
+        skill.执行(player, level);
+        应用冷却(serverPlayer, skill);
+        PuellaMagi.LOGGER.debug("玩家 {} 释放技能: {}",
+                player.getName().getString(), skillId);
+    }
+
+    // ==================== 按键松开 ====================
+
+    /**
+     * 按键松开
+     * 只处理正在追踪的技能
+     */
+    public static void 按键松开(Player player, ResourceLocation skillId) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+
+        Map<ResourceLocation, Integer> playerStates = 按键状态表.get(player.getUUID());
+        if (playerStates == null) return;
+
+        Integer holdTime = playerStates.remove(skillId);
+        if (holdTime == null) return;
+
+        Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
+        if (optSkill.isEmpty()) return;
+
+        I技能 skill = optSkill.get();
+        Level level = player.level();
+
+        // 通知技能松开
+        skill.松开时(player, level, holdTime);
+
+        // 蓄力类技能的松开逻辑
+        if (skill.支持蓄力()) {
+            处理蓄力松开(serverPlayer, skill, level, holdTime);
+        }
+
+        // 引导类技能的松开逻辑（不支持蓄力但需要按键追踪）
+        if (!skill.支持蓄力() && skill.需要按键追踪()) {
+            skill.引导打断时(player, level);
+            停止持续消耗(player, skill);
+            应用冷却(serverPlayer, skill);
+        }
+
+        PuellaMagi.LOGGER.debug("玩家 {} 松开技能: {}，按住: {}tick",
+                player.getName().getString(), skillId, holdTime);
+    }
+
+    // ==================== 按键状态追踪 ====================
+
+    /**
+     * 开始追踪按键状态
+     */
+    private static void 开始按键追踪(Player player, I技能 skill) {
+        按键状态表.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
+                .put(skill.获取ID(), 0);
+        skill.按下时(player, player.level());
+        PuellaMagi.LOGGER.debug("玩家 {} 开始蓄力/引导: {}",
+                player.getName().getString(), skill.获取ID());
+    }
+
+    /**
+     * 每tick更新按键状态
+     */
+    public static void tickAll(ServerPlayer player) {
+        更新连击状态(player);
+        // 支付先于本帧效果，断供不得再执行一次。
+        处理持续消耗tick(player);
+        更新按键状态(player);
+
+        // 驱动需要tick的技能
+        驱动开启技能tick(player);
+
+        // 把"开启中技能集合"同步给本人客户端（变化才发）
+        同步开启状态(player);
+    }
+
+    /**
+     * 更新按键状态
+     */
+    private static void 更新按键状态(ServerPlayer player) {
+        Map<ResourceLocation, Integer> playerStates = 按键状态表.get(player.getUUID());
+        if (playerStates == null || playerStates.isEmpty()) return;
+
+        // 检查是否被限制释放技能
+        if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
+            for (var entry : playerStates.entrySet()) {
+                ResourceLocation skillId = entry.getKey();
+                Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
+                optSkill.ifPresent(skill -> {
+                    if (skill.支持蓄力()) skill.蓄力取消时(player, player.level());
+                    else skill.引导打断时(player, player.level());
+                    停止持续消耗(player, skill);
+                });
+                PuellaMagi.LOGGER.debug("玩家 {} 被限制，取消蓄力: {}",
+                        player.getName().getString(), skillId);
+            }
+            playerStates.clear();
+            return;
+        }
+
+        Level level = player.level();
+
+        var iterator = playerStates.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            ResourceLocation skillId = entry.getKey();
+            int holdTime = entry.getValue() + 1;
+            entry.setValue(holdTime);
+
+            Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
+            if (optSkill.isEmpty()) continue;
+
+            I技能 skill = optSkill.get();
+            skill.按住tick(player, level, holdTime);
+
+            // 蓄力类技能的蓄满检查
+            if (skill.支持蓄力()) {
+                处理蓄满检查(player, skill, level, holdTime, iterator);
+            }
+        }
+    }
+
+    // ==================== 行为处理方法 ====================
+
+    /**
+     * 处理支持开关状态的技能按下
+     * @return true表示已处理（不需要后续逻辑），false表示继续
+     */
+    private static boolean 处理开关状态按下(ServerPlayer player, I技能 skill, Level level) {
+        // 蓄力切换类：已激活且不在保护期时关闭
+        if (skill.支持蓄力()) {
+            if (skill.是否开启(player) && !skill.是否保护期中(player)) {
+                if (!skill.请求关闭(player, level, com.v2t.puellamagi.api.技能关闭原因.玩家主动)) return true;
+                停止持续消耗(player, skill);
+                应用冷却(player, skill);
+                PuellaMagi.LOGGER.debug("玩家 {} 关闭蓄力切换技能: {}",
+                        player.getName().getString(), skill.获取ID());
+                return true;
+            }
+            // 保护期内：忽略
+            if (skill.是否保护期中(player)) {
+                return true;
+            }
+            // 未激活：继续（走按键追踪流程）
+            return false;
+        }
+
+        // 纯切换类：已开启则关闭，否则开启
+        if (skill.是否开启(player)) {
+            if (!skill.请求关闭(player, level, com.v2t.puellamagi.api.技能关闭原因.玩家主动)) return true;
+            if (!skill.是否开启(player) || !skill.需要持续支付(player)) 停止持续消耗(player, skill);
+            if (!skill.是否开启(player)) 应用冷却(player, skill);
+        } else {
+            if (!支付(player, skill, 激活费用(skill))) return true;
+            skill.开启时(player, level);
+            skill.执行(player, level);
+            if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill);
+        }
+        PuellaMagi.LOGGER.debug("玩家 {} 切换技能: {}",
+                player.getName().getString(), skill.获取ID());
+        return true;
+    }
+
+    /**
+     * 处理充能类技能按下
+     */
+    private static void 处理充能按下(ServerPlayer player, I技能 skill, Level level) {
+        if (skill.获取当前充能层数(player) > 0) {
+            float 费用 = 激活费用(skill);
+            if (!Float.isFinite(费用) || 费用 < 0) return;
+            if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)) 费用 = 0;
+            var 资源 = skill.获取施法资源(player);
+            if (费用 > 0 && 资源.isEmpty()) return;
+            if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(
+                    player, 资源.orElse(null), 费用, () -> skill.消耗充能(player))) return;
+            if (费用 > 0) com.v2t.puellamagi.system.resource.资源管理器.同步(player);
+            skill.执行(player, level);
+            PuellaMagi.LOGGER.debug("玩家 {} 释放充能技能: {}",
+                    player.getName().getString(), skill.获取ID());
+        } else {
+            player.displayClientMessage(本地化工具.消息("skill_fail_no_charge"), true);
+        }
+    }
+
+    /**
+     * 处理蓄力类技能松开
+     */
+    private static void 处理蓄力松开(ServerPlayer player, I技能 skill, Level level, int holdTime) {
+        // 蓄力切换类：保护期内松开退出保护期
+        if (skill.支持开关状态()) {
+            if (skill.是否保护期中(player)) {
+                skill.退出保护期(player);
+                return;
+            }
+            if (holdTime < skill.获取最小蓄力时间()) {
+                skill.蓄力取消时(player, level);
+                return;
+            }
+            return;
+        }
+
+        // 纯蓄力类：检查是否蓄够
+        if (holdTime >= skill.获取最小蓄力时间()) {
+            if (!支付(player, skill, 蓄力费用(skill, holdTime))) {
+                skill.蓄力取消时(player, level);
+                return;
+            }
+            skill.执行(player, level);
+            应用冷却(player, skill);
+        } else {
+            skill.蓄力取消时(player, level);
+        }
+    }
+
+    /**
+     * 处理蓄满自动释放检查
+     */
+    private static void 处理蓄满检查(
+            ServerPlayer player, I技能 skill, Level level, int holdTime,
+            java.util.Iterator<Map.Entry<ResourceLocation, Integer>> iterator) {
+
+        int 实际蓄力时间 = skill.获取实际蓄力时间(player);
+        boolean 已蓄满 = 实际蓄力时间 <= 0 || holdTime >= 实际蓄力时间;
+
+        if (!已蓄满 || !skill.蓄满自动释放()) return;
+
+        // 蓄力切换类：蓄满后激活
+        if (skill.支持开关状态()) {
+            if (!skill.是否开启(player) && !skill.是否保护期中(player)) {
+                if (!支付(player, skill, 激活费用(skill))) {
+                    skill.蓄力取消时(player, level);
+                    iterator.remove();
+                    return;
+                }
+                skill.蓄力完成激活时(player, level);
+                if (!skill.是否开启(player)) {
+                    iterator.remove();
+                    skill.蓄力取消时(player, level);
+                    return;
+                }
+                skill.进入保护期(player);
+                开始持续消耗(player, skill);
+                PuellaMagi.LOGGER.debug("玩家 {} 蓄力切换技能蓄满激活: {}",
+                        player.getName().getString(), skill.获取ID());
+            }
+        } else {
+            // 纯蓄力类：蓄满自动释放
+            if (!支付(player, skill, 蓄力费用(skill, holdTime))) {
+                iterator.remove();
+                skill.蓄力取消时(player, level);
+                return;
+            }
+            skill.执行(player, level);
+            应用冷却(player, skill);
+            iterator.remove();
+            PuellaMagi.LOGGER.debug("玩家 {} 蓄力技能蓄满释放: {}",
+                    player.getName().getString(), skill.获取ID());
+        }
+    }
+
+    private static void 处理连击按下(ServerPlayer 玩家, I技能 技能) {
+        int 总段数 = 技能.获取连击段数();
+        int 窗口 = 技能.获取连击窗口时间();
+        if (总段数 <= 0 || 窗口 <= 0) return;
+        var 表 = 连击状态表.computeIfAbsent(玩家.getUUID(), key -> new HashMap<>());
+        ResourceLocation ID = 技能.获取ID();
+        连击状态 旧 = 表.get(ID);
+        long 时刻 = 玩家.level().getGameTime();
+        if (旧 != null && 时刻 >= 旧.结束时刻()) {
+            表.remove(ID);
+            应用冷却(玩家, 技能);
+            return;
+        }
+        int 段数 = 旧 == null ? 1 : 旧.已完成段数() + 1;
+        float 费用 = 技能.获取消耗时机() == I技能.消耗时机.每段连击 || 段数 == 1
+                ? 激活费用(技能) : 0;
+        if (!支付(玩家, 技能, 费用)) return;
+        技能.执行连击(玩家, 玩家.level(), 段数);
+        if (段数 >= 总段数) {
+            表.remove(ID);
+            应用冷却(玩家, 技能);
+        } else {
+            表.put(ID, new 连击状态(段数, 时刻 + 窗口));
+        }
+        if (表.isEmpty()) 连击状态表.remove(玩家.getUUID());
+    }
+
+    private static void 更新连击状态(ServerPlayer 玩家) {
+        var 表 = 连击状态表.get(玩家.getUUID());
+        if (表 == null) return;
+        long 时刻 = 玩家.level().getGameTime();
+        var iterator = 表.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var 项 = iterator.next();
+            if (时刻 < 项.getValue().结束时刻()) continue;
+            ResourceLocation ID = 项.getKey();
+            iterator.remove();
+            技能注册表.获取实例(ID).ifPresent(s -> 应用冷却(玩家, s));
+        }
+        if (表.isEmpty()) 连击状态表.remove(玩家.getUUID());
+    }
+
+    // ==================== 施法资源支付 ====================
+
+    /**
+     * 开始持续消耗追踪
+     */
+    private static void 开始持续消耗(Player player, I技能 skill) {
+        I技能.消耗时机 timing = skill.获取消耗时机();
+        if (timing != I技能.消耗时机.持续_每秒 && timing != I技能.消耗时机.持续_每tick) {
+            return;
+        }
+        持续消耗计时表.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
+                .put(skill.获取ID(), 0);
+    }
+
+    /**
+     * 停止持续消耗追踪
+     */
+    private static void 停止持续消耗(Player player, I技能 skill) {
+        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        if (timers != null) {
+            timers.remove(skill.获取ID());
+        }
+    }
+
+    /**
+     * 处理持续消耗tick
+     */
+    private static void 处理持续消耗tick(ServerPlayer player) {
+        // 从真实开启状态恢复计费，不依赖当前预设或上次按键留下的计时器。
+        for (ResourceLocation id : 收集开启技能(player)) {
+            技能注册表.获取实例(id).ifPresent(skill -> {
+                var timing = skill.获取消耗时机();
+                if (skill.需要持续支付(player) && (timing == I技能.消耗时机.持续_每秒
+                        || timing == I技能.消耗时机.持续_每tick)) {
+                    持续消耗计时表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).putIfAbsent(id, 0);
+                }
+            });
+        }
+        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        if (timers == null || timers.isEmpty()) return;
+
+
+        var iterator = timers.entrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            ResourceLocation skillId = entry.getKey();
+            int tickCount = entry.getValue() + 1;
+            entry.setValue(tickCount);
+
+            Optional<I技能> optSkill = 技能注册表.获取实例(skillId);
+            if (optSkill.isEmpty()) {
+                iterator.remove();
+                continue;
+            }
+
+            I技能 skill = optSkill.get();
+
+            // 检查技能是否仍在激活状态
+            if (skill.支持开关状态() && !skill.是否开启(player)) {
+                iterator.remove();
+                continue;
+            }
+
+            if (skill.支持开关状态() && !skill.需要持续支付(player)) {
+                iterator.remove();
+                continue;
+            }
+
+            I技能.消耗时机 timing = skill.获取消耗时机();
+            float amount = skill.获取持续消耗();
+
+            if (amount == 0) continue; // 非法负数、NaN 仍交给支付入口拒绝。
+
+            boolean 到期 = timing == I技能.消耗时机.持续_每tick
+                    || (timing == I技能.消耗时机.持续_每秒 && tickCount % 20 == 0);
+            if (到期 && !支付(player, skill, amount)) {
+                if (skill.支持开关状态()
+                        && !skill.请求关闭(player, player.level(), com.v2t.puellamagi.api.技能关闭原因.资源不足)) {
+                    continue; // 明确豁免时保留计费，不伪造已经关闭的冷却状态。
+                }
+                iterator.remove();
+                Map<ResourceLocation, Integer> 按住 = 按键状态表.get(player.getUUID());
+                if (按住 != null) 按住.remove(skillId);
+                if (!skill.支持开关状态()) {
+                    if (skill.支持蓄力()) skill.蓄力取消时(player, player.level());
+                    else skill.引导打断时(player, player.level());
+                }
+                应用冷却(player, skill);
+            }
+        }
+    }
+
+    /**
+     * 同步"开启中技能集合"给该玩家客户端
+     *
+     * <p><b>为什么必须同步</b>：{@code I技能.是否开启()} 的各实现读的都是服务端权威状态
+     * （时停管理器 / 预知状态管理 / 技能自有静态表）。客户端那份副本恒为空，客机上查询恒得 false
+     * → 技能栏金色边框不亮、已开启的切换类技能还会误显示蓄力条。主机看着正常只是因为
+     * 客户端与服务端同处一个 JVM、恰好读到了服务端静态表，属巧合而非设计。</p>
+     *
+     * <p><b>通用通道</b>：只按 {@code 支持开关状态()} 这一行为特征收集，管理器不认识任何具体技能。
+     * 日后新增技能只要声明支持开关状态，自动进入本通道，此处无需改动。</p>
+     *
+     * <p><b>脏检查</b>：与上次发送的集合一致则不发包。状态变化才产生流量。</p>
+     */
+    private static void 同步开启状态(ServerPlayer player) {
+        Set<ResourceLocation> 本次开启 = 收集开启技能(player);
+        UUID uuid = player.getUUID();
+        Set<ResourceLocation> 上次开启 = 上次开启集合表.get(uuid);
+
+        // 内容相同 → 无变化，不发包
+        if (上次开启 != null && 上次开启.equals(本次开启)) {
+            return;
+        }
+
+        上次开启集合表.put(uuid, 本次开启);
+        网络工具.发送给玩家(player, new 技能开启状态同步包(uuid, 本次开启));
+    }
+
+    /**
+     * 收集该玩家当前所有处于开启状态的技能ID
+     *
+     * <p>遍历注册技能的实际开启状态，不把当前预设当成效果生命周期。
+     * 用 {@code 技能注册表.获取实例} 取缓存单例，避免每 tick 新建对象。</p>
+     *
+     * @return 开启中的技能ID集合（可能为空集）
+     */
+    public static Set<ResourceLocation> 获取开启技能(ServerPlayer player) {
+        return Set.copyOf(收集开启技能(player));
+    }
+
+    private static Set<ResourceLocation> 收集开启技能(ServerPlayer player) {
+        Set<ResourceLocation> 结果 = new HashSet<>();
+        for (ResourceLocation id : 技能注册表.获取所有技能ID()) {
+            技能注册表.获取实例(id).ifPresent(skill -> {
+                if (skill.支持开关状态() && skill.是否开启(player)) 结果.add(id);
+            });
+        }
+        return 结果;
+    }
+
+    /**
+     * 驱动所有需要tick的已开启技能
+     * 通过 需要开启tick() 行为方法判断，不使用类型判断
+     */
+    private static void 驱动开启技能tick(ServerPlayer player) {
+        for (ResourceLocation id : 收集开启技能(player)) {
+            技能注册表.获取实例(id).ifPresent(skill -> {
+                if (skill.需要开启tick()) skill.开启tick(player, player.level());
+            });
+        }
+    }
+
+    // ==================== 状态查询 ====================
+
+    /**
+     * 检查玩家是否有正在进行的持续消耗
+     */
+    public static boolean 是否有持续消耗中(Player player, ResourceLocation 资源ID) {
+        if (player == null || 资源ID == null) return false;
+        if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)
+                || com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, 资源ID)) return false;
+        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        if (timers == null) return false;
+        for (ResourceLocation 技能ID : timers.keySet()) {
+            var 技能 = 技能注册表.获取实例(技能ID);
+            if (技能.isEmpty()) continue;
+            I技能 s = 技能.get();
+            float 数量 = s.获取持续消耗();
+            var 时机 = s.获取消耗时机();
+            if ((时机 == I技能.消耗时机.持续_每秒 || 时机 == I技能.消耗时机.持续_每tick)
+                    && Float.isFinite(数量) && 数量 > 0
+                    && (!s.支持开关状态() || (s.是否开启(player) && s.需要持续支付(player)))
+                    && s.获取施法资源(player).filter(资源ID::equals).isPresent()) return true;
+        }
+        return false;
+    }
+
+    // ==================== 冷却对外入口 ====================
+
+    /**
+     * 让某个技能<b>立即进入冷却</b>——供"技能不是被按键结束的"那些情形使用。
+     *
+     * <h3>为什么需要这个入口</h3>
+     * 通用流程里冷却总是紧跟在按键处理之后（用完 → 进 CD）。但有些技能会被
+     * <b>外部事件</b>终止：护盾被打爆、引导被打断、开启中的技能因资源耗尽被强制关闭。
+     * 这些情形下技能系统压根不会被调用，冷却却照样该生效。
+     *
+     * <p>没有这个入口，相关系统只能自己去写冷却表——那等于让冷却出现<b>第二个写入者</b>，
+     * 两边迟早互相覆盖；各自再维护一份计数器还会让同一段冷却被递减两遍（实际时长减半）。
+     * 本项目在护盾上就先后踩过这两个坑。故冷却表始终是技能系统的私有实现，
+     * 外部只经由本方法表达"这个技能该进冷却了"这个<b>意图</b>，时长仍由技能自己
+     * 按 {@link I技能#求本次冷却} 定价。</p>
+     *
+     * @param player  使用者
+     * @param skillId 要进入冷却的技能
+     */
+    public static void 施加冷却(ServerPlayer player, ResourceLocation skillId) {
+        if (player == null || skillId == null) return;
+        技能注册表.创建实例(skillId).ifPresent(skill -> 应用冷却(player, skill));
+    }
+
+    // ==================== 辅助方法 ====================
+
+    /**
+     * 应用冷却（创造模式跳过）。
+     *
+     * <p>时长向技能要 {@link I技能#求本次冷却}，而不是读它的标称值：CD 允许按次不同
+     * （护盾按关闭时的剩余盾量定价等），这是冷却系统提供的通用能力。默认实现就返回
+     * 标称值，故常量 CD 的技能行为不变。</p>
+     *
+     * <p>本方法是冷却的<b>唯一写入点</b>。任何系统想让某个技能进冷却都应经由技能系统，
+     * 而不是自己去改冷却表——两个写入者必然互相覆盖，且各自维护计数器还会导致
+     * 同一段冷却被递减两遍（实际时长减半）。</p>
+     */
+    private static void 应用冷却(ServerPlayer player, I技能 skill) {
+        if (能力工具.应该跳过限制(player)) return;
+
+        int cooldown = skill.求本次冷却(player);
+        if (cooldown > 0) {
+            能力工具.获取技能能力(player).ifPresent(cap -> {
+                cap.设置冷却(skill.获取ID(), cooldown);
+            });
+            com.v2t.puellamagi.core.event.核心事件.同步技能能力(player);
+        }
+    }
+
+    private static void 尝试播放蓄力语音(ServerPlayer player, I技能 skill) {
+        ResourceLocation[] 语音列表 = skill.获取蓄力语音列表();
+        if (语音列表 == null || 语音列表.length == 0) return;
+
+        UUID uuid = player.getUUID();
+        ResourceLocation skillId = skill.获取ID();
+        long 当前时间 = System.currentTimeMillis();
+
+        Map<ResourceLocation, Long> skillTimes = 语音时间表.computeIfAbsent(uuid, k -> new HashMap<>());
+        long 上次播放 = skillTimes.getOrDefault(skillId, 0L);
+
+        if (当前时间 - 上次播放 < skill.获取语音保护冷却()) return;
+
+        skillTimes.put(skillId, 当前时间);
+        ResourceLocation 语音 = 语音列表[player.getRandom().nextInt(语音列表.length)];
+        // TODO: 播放语音
+        PuellaMagi.LOGGER.debug("播放蓄力语音: {}", 语音);
+    }
+
+    // ==================== 清理 ====================
+
+    /**
+     * 玩家下线时清理状态
+     */
+    public static void 玩家下线(Player player) {
+        清理输入追踪(player);
+    }
+
+    /** 清理输入与计费缓存，不把换维度误当成关闭所有技能。 */
+    public static void 清理输入追踪(Player player) {
+        UUID uuid = player.getUUID();
+        var 按住 = 按键状态表.remove(uuid);
+        if (按住 != null) {
+            for (ResourceLocation id : java.util.List.copyOf(按住.keySet())) {
+                技能注册表.获取实例(id).ifPresent(skill -> {
+                    if (skill.支持蓄力()) {
+                        if (skill.是否开启(player)) skill.退出保护期(player);
+                        else skill.蓄力取消时(player, player.level());
+                    } else skill.引导打断时(player, player.level());
+                });
+            }
+        }
+        连击状态表.remove(uuid);
+        槽位按键归属.remove(uuid);
+        按键状态表.remove(uuid);
+        语音时间表.remove(uuid);
+        持续消耗计时表.remove(uuid);
+        上次开启集合表.remove(uuid);
+    }
+}

@@ -1,0 +1,31 @@
+import java.awt.Image
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// 保持全幅 UV 比例，先按面积平均，再交给游戏双线性采样。
+def originals = file('src/main/guiArt')
+def output = layout.buildDirectory.dir('generated/guiArtResources')
+def namespace = mod_id
+def generateGuiArt = tasks.register('generateGuiArt') {
+    inputs.dir(originals).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property('namespace', namespace)
+    outputs.dir(output)
+    doLast {
+        def root = new File(output.get().asFile, "assets/$namespace/textures/gui")
+        fileTree(originals).matching { include '**/*.png' }.each { source ->
+            def target = new File(root, originals.toPath().relativize(source.toPath()).toString())
+            target.parentFile.mkdirs()
+            def image = ImageIO.read(source)
+            if (image == null) throw new GradleException("Invalid PNG: $source")
+            int h = Math.min(144, image.height)
+            int w = Math.round(image.width * h / (float)image.height)
+            def result = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+            def graphics = result.createGraphics()
+            try {
+                graphics.drawImage(image.getScaledInstance(w, h, Image.SCALE_AREA_AVERAGING), 0, 0, null)
+            } finally { graphics.dispose() }
+            ImageIO.write(result, 'png', target)
+        }
+    }
+}
+sourceSets.main.resources.srcDir(generateGuiArt)

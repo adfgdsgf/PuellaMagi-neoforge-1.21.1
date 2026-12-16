@@ -1,0 +1,7 @@
+{
+  "type": "puellamagi:kekkai",
+  "generator": {
+    "type": "puellamagi:kekkai",
+    "biome": "minecraft:the_void"
+  }
+}

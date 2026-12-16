@@ -1,0 +1,9 @@
+{
+  "transformation.fast": {"sounds": ["puellamagi:transformation/fast"]},
+  "transformation.hourglass": {"sounds": ["puellamagi:transformation/hourglass"]},
+  "adaptation.wheel_turn": {
+    "sounds": [
+      "puellamagi:adaptation/wheel_turn"
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.74'
+}
+version = mod_version
+group = mod_group_id
+base.archivesName = mod_id
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo sourceSets.test
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_mappings_version
+    }
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources').absolutePath, '--existing', file('src/main/resources').absolutePath
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+sourceSets.main.resources.srcDir 'src/generated/resources'
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    runtimeOnly "maven.modrinth:geckolib:${geckolib_version}"
+    if (dev_ysm_enabled.toBoolean()) {
+        runtimeOnly "maven.modrinth:yes-steve-model:${dev_ysm_version}"
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.named('processResources', ProcessResources) {
+    filteringCharset = 'UTF-8'
+    def props = ['mod_id','mod_version','mod_authors','mod_description','mod_name','mod_license','minecraft_version','neo_version'].collectEntries { [(it): project.property(it)] }
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml','pack.mcmeta']) { expand props }
+}
+
+
+// 将按能力命名的美术原稿编译成物品图集所需的正方形纹理和模型。
+apply from: 'gradle/soul-gems.gradle'
+apply from: 'gradle/gui-art.gradle'

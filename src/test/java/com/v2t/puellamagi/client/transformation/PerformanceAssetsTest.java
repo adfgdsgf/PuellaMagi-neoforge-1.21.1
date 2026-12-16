@@ -1,0 +1,65 @@
+package com.v2t.puellamagi.client.transformation;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.v2t.puellamagi.system.transformation.变身演出;
+import org.junit.Test;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.stream.Collectors;
+import static org.junit.Assert.*;
+
+public class PerformanceAssetsTest {
+    private JsonObject load(String path) throws Exception {
+        try (var stream=getClass().getResourceAsStream("/assets/puellamagi/"+path)) {
+            assertNotNull(path,stream);
+            return JsonParser.parseReader(new InputStreamReader(stream,StandardCharsets.UTF_8)).getAsJsonObject();
+        }
+    }
+
+    @Test public void 动作时长与目标骨架一致() throws Exception {
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var names=model.bones.stream().map(角色骨架.骨::name).collect(Collectors.toSet());
+        for (String phase:new String[]{"before","after"}) {
+            String name="hourglass_"+phase;
+            var clip=load("transformation/"+name+".animation.json").getAsJsonObject("animations").getAsJsonObject(name);
+            assertEquals(变身演出.动画.normal.ticks,clip.get("animation_length").getAsFloat()*20,.001);
+            if (phase.equals("after")) assertTrue(names.containsAll(clip.getAsJsonObject("bones").keySet()));
+        }
+    }
+
+    @Test public void 撩发时闭眼发束散开后睁眼并收势() throws Exception {
+        var tracks=load("transformation/hourglass_after.animation.json").getAsJsonObject("animations")
+                .getAsJsonObject("hourglass_after").getAsJsonObject("bones");
+        var eyes=tracks.getAsJsonObject("Eyelid").getAsJsonObject("scale");
+        var hair=tracks.getAsJsonObject("SweptHair").getAsJsonObject("rotation");
+        assertEquals(0,eyes.getAsJsonArray("9.35").get(1).getAsFloat(),.001);
+        assertEquals(1,eyes.getAsJsonArray("9.75").get(1).getAsFloat(),.001);
+        assertTrue(Math.abs(hair.getAsJsonArray("9.75").get(2).getAsFloat())>20);
+        assertEquals(0,hair.getAsJsonArray("10.5").get(2).getAsFloat(),.001);
+    }
+
+    @Test public void 独立双臂和腕表挂点() throws Exception {
+        var arms=方块模型.bake(load("geo/portrait_arm.geo.json"),变身演出.内置);
+        var parts=arms.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));
+        for (var side:java.util.List.of("Left","Right")) {
+            assertFalse(parts.get(side+"Arm").faces().isEmpty());
+            assertEquals(side+"Arm",parts.get(side+"ForeArm").parent());
+            assertEquals(side+"ForeArm",parts.get(side+"HandLocator").parent());
+        }
+        assertEquals("LeftForeArm",parts.get("Timepiece").parent());
+    }
+
+    @Test public void 切镜不跨段插值且环绕方向连续() throws Exception {
+        var data=load("transformation/hourglass.json");
+        var shots=new 演出镜头(data.get("shots"));
+        assertTrue(shots.sample(1.619f)[7]>shots.sample(1.62f)[7]);
+        assertTrue(shots.sample(5.7f)[1]>360);
+        for (int i=0;i<=变身演出.动画.normal.ticks;i++) {
+            var frame=shots.sample(i/20f);
+            for (var value:frame) assertTrue(Float.isFinite(value));
+            assertTrue(frame[7]>0);
+        }
+    }
+}

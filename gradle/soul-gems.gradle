@@ -1,0 +1,53 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.awt.Image
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
+
+// src/main/soulGems/<能力命名空间>/<能力路径>.png 是唯一的造型来源。
+// 使用原生 generated 模型，并将大图预采样，避免非 2 次幂的源图降低整张物品图集的 mip 等级。
+def originals = file('src/main/soulGems')
+def output = layout.buildDirectory.dir('generated/soulGemResources')
+def namespace = mod_id
+def generateGems = tasks.register('generateSoulGemResources') {
+    inputs.dir(originals).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property('namespace', namespace)
+    outputs.dir(output)
+    doLast {
+        def root = new File(output.get().asFile, "assets/${namespace}")
+        def base = new JsonSlurper().parse(new File(originals, 'base.json'))
+        def model = { String path, Map content ->
+            def target = new File(root, "models/${path}.json")
+            target.parentFile.mkdirs()
+            target.setText(JsonOutput.prettyPrint(JsonOutput.toJson(content)), 'UTF-8')
+        }
+        def images = fileTree(originals).matching { include '**/*.png' }.files.sort()
+        base.overrides = images.collect { source ->
+            def key = originals.toPath().relativize(source.toPath()).join('/').dropRight(4)
+            if (!(key ==~ /[a-z0-9_.-]+\/[a-z0-9_.\/-]+/)) {
+                throw new GradleException("Invalid soul gem ability path: ${key}")
+            }
+            def ability = key.replaceFirst('/', ':')
+            def path = "item/soul_gem/${key}"
+            def target = new File(root, "textures/${path}.png")
+            target.parentFile.mkdirs()
+            def image = ImageIO.read(source)
+            if (image == null) throw new GradleException("Invalid PNG: ${source}")
+            int size = 128
+            double scale = size / (double)Math.max(image.width, image.height)
+            int w = Math.max(1, (int)Math.round(image.width * scale))
+            int h = Math.max(1, (int)Math.round(image.height * scale))
+            def sprite = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            def graphics = sprite.createGraphics()
+            try {
+                graphics.drawImage(image.getScaledInstance(w, h, Image.SCALE_AREA_AVERAGING),
+                        (size-w).intdiv(2), (size-h).intdiv(2), null)
+            } finally { graphics.dispose() }
+            ImageIO.write(sprite, 'png', target)
+            model(path, [parent:'minecraft:item/generated', textures:[layer0:"${namespace}:${path}"]])
+            [predicate:[(ability):1], model:"${namespace}:${path}"]
+        }
+        model('item/soul_gem', base)
+    }
+}
+sourceSets.main.resources.srcDir(generateGems)
