@@ -40,6 +40,30 @@ public class PerformanceAssetsTest {
         assertEquals(0,hair.getAsJsonArray("10.5").get(2).getAsFloat(),.001);
     }
 
+    @Test public void 后发根随头转动且发尾保留独立动作() throws Exception {
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var bones=model.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));
+        var neck=bones.get("Head").pivot();
+        var head=new org.joml.Matrix4f().translate(neck).rotateYXZ(1.1f,-1.45f,0)
+                .translate(-neck.x,-neck.y,-neck.z);
+        var swing=new org.joml.Matrix4f().rotationZ(.4f);
+        for (String name:java.util.List.of("LongHair","SweptHair")) {
+            boolean root=false,tail=false,transition=false;
+            for (var face:bones.get(name).faces()) for (var point:face.points()) {
+                var output=new org.joml.Vector3f();
+                point.transform(swing,head,output,new org.joml.Vector3f());
+                if (point.pos().y>=neck.y) {
+                    root=true;
+                    assertEquals(head.transformPosition(new org.joml.Vector3f(point.pos())),output);
+                } else if (point.headWeight()==0) {
+                    tail=true;
+                    assertEquals(swing.transformPosition(new org.joml.Vector3f(point.pos())),output);
+                } else transition=true;
+            }
+            assertTrue(name,root && tail && transition);
+        }
+    }
+
     @Test public void 独立双臂和腕表挂点() throws Exception {
         var arms=方块模型.bake(load("geo/portrait_arm.geo.json"),变身演出.内置);
         var parts=arms.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));

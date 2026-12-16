@@ -13,7 +13,14 @@ import java.util.*;
 
 /** 将原版和 Bedrock 方块统一为 Y 向上、面朝 -Z 的骨架。模型只在加载时烘焙。 */
 final class 角色骨架 {
-    record 点(Vector3f pos, float u, float v) {}
+    record 点(Vector3f pos, float u, float v, float headWeight) {
+        点(Vector3f pos,float u,float v) { this(pos,u,v,0); }
+        void transform(Matrix4f own,Matrix4f head,Vector3f dest,Vector3f scratch) {
+            if (headWeight==0 || head==null) own.transformPosition(pos,dest);
+            else if (headWeight==1) head.transformPosition(pos,dest);
+            else own.transformPosition(pos,dest).lerp(head.transformPosition(pos,scratch),headWeight);
+        }
+    }
     record 面(点[] points, Vector3f normal) {}
     record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces) {}
     static final float STAGE = 44;
@@ -23,7 +30,7 @@ final class 角色骨架 {
     final ResourceLocation texture;
 
     角色骨架(List<骨> bones, float height, ResourceLocation texture) {
-        this.bones = List.copyOf(bones);
+        this.bones = 发束绑定.烘焙(bones);
         this.height = height;
         this.texture = texture;
     }
@@ -54,7 +61,7 @@ final class 角色骨架 {
             if (blend > 0) {
                 switch (key) {
                     case "Head" -> {
-                        rot.y -= blend * Mth.wrapDegrees(Mth.rotLerp(partial,player.yHeadRotO,player.yHeadRot)
+                        rot.y += blend * Mth.wrapDegrees(Mth.rotLerp(partial,player.yHeadRotO,player.yHeadRot)
                                 - Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot));
                         rot.x -= blend * player.getViewXRot(partial);
                     }
@@ -77,7 +84,11 @@ final class 角色骨架 {
             var size = track == null ? null : track.sample(key,"scale",time);
             if (size != null) matrix.scale(size);
             matrix.translate(-p.x,-p.y,-p.z);
-            if (size != null && size.lengthSquared() == 0) continue;
+        }
+        // 同级骨骼的声明顺序不决定姿态依赖，先求完整骨架再绘制。
+        clip.head=matrices.get("Head");
+        for (var bone:bones) {
+            var matrix=matrices.get(bone.name);
             for (var face : bone.faces) clip.emit(face,matrix);
         }
         if (track==null) {
@@ -180,6 +191,8 @@ final class 角色骨架 {
         final int light;
         final float cut;
         final boolean above;
+        Matrix4f head;
+        final Vector3f scratch = new Vector3f();
         final Vector3f normal = new Vector3f();
         final Vector3f[] v = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
         final Vector3f[] poly = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
@@ -191,11 +204,13 @@ final class 角色骨架 {
             var points = face.points;
             int inside=0;
             for (int i=0;i<4;i++) {
-                matrix.transformPosition(points[i].pos,v[i]);
+                points[i].transform(matrix,head,v[i],scratch);
                 if ((v[i].y > cut)==above) inside++;
             }
             if (inside==0) return;
-            matrix.transformDirection(face.normal,normal);
+            if (head!=null && (points[0].headWeight+points[1].headWeight+points[2].headWeight+points[3].headWeight)>0)
+                normal.set(v[1]).sub(v[0]).cross(scratch.set(v[3]).sub(v[0]));
+            else matrix.transformDirection(face.normal,normal);
             if (normal.lengthSquared()<1e-12f) return;
             normal.normalize();
             if (inside==4) {
