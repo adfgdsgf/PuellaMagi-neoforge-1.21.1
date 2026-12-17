@@ -27,11 +27,11 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
         支点 = List.copyOf(支点);
         接触 = List.copyOf(接触);
         if (!接触.isEmpty()) {
-            if (接触.size() > 接触上限 || 线根.isEmpty() || 固定点.isEmpty() || 目标实体 != 0)
+            if (接触.size() > 接触上限 || (固定点.isPresent() == (目标实体 != 0)))
                 throw new IllegalArgumentException("Invalid thread support");
             var ids = new java.util.HashSet<Integer>();
             for (var c : 接触) {
-                if (c.线段() < 0 || c.线段() > 支点.size() || !ids.add(c.实体()))
+                if (c.线段() < 0 || c.线段() > 支点.size() || c.实体()==目标实体 || !ids.add(c.实体()))
                     throw new IllegalArgumentException("Invalid contact span or duplicate entity");
             }
         }

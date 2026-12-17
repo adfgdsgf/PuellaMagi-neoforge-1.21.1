@@ -2,10 +2,8 @@ package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.physics.受拉材料;
 import com.v2t.puellamagi.foundation.physics.弹性约束;
-import com.v2t.puellamagi.foundation.physics.接触运动;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** 所有接触共用同一条线长约束。先求未限幅张力、判定材料断裂，再分配冲量。 */
@@ -17,11 +15,14 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
     }
 
     public record 端(Vec3 位置, Vec3 速度, double 逆质量) {}
-    public record 侧压(Vec3 方向, double 伸长率, Vec3 速度, double 逆质量) {
-        double 速率() { return 接触运动.计算(速度, Vec3.ZERO, 方向).法向速度(); }
-        double 响应() { return 逆质量 * 伸长率; }
+    public record 侧压(受载路径.受力点 点, Vec3 速度, double 逆质量) {
+        // 端点和全部弯折点各贡献一次长度梯度，不能在此再次扣除线的扫速。
+        double 长度变化率() { return 速度.dot(点.方向()) * 点.伸长率(); }
+        double 响应() { return 逆质量 * 点.伸长率(); }
     }
-    public record 结果(Vec3 起点增速, Vec3 终点增速, List<Vec3> 侧向增速, double 拉力, boolean 断裂) {}
+    public record 结果(Vec3 起点增速, Vec3 终点增速, List<线体接触> 接触, double 拉力, boolean 断裂) {
+        public List<Vec3> 侧向增速() { return 接触.stream().map(线体接触::增速).toList(); }
+    }
 
     public 结果 求解(端 a, 端 b, List<Vec3> pivots, double length) {
         return 求解(a, b, pivots, length, List.of(), 0);
@@ -33,21 +34,32 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
         Vec3 da = (pivots.isEmpty() ? b.位置 : pivots.getFirst()).subtract(a.位置).normalize();
         Vec3 db = (pivots.isEmpty() ? a.位置 : pivots.getLast()).subtract(b.位置).normalize();
         double va = a.速度.dot(da), vb = b.速度.dot(db);
-        double rate = reelSpeed - va - vb;
+        double geometryRate = -va - vb;
         double inverseMass = a.逆质量 + b.逆质量;
         for (var side : loads) {
-            rate += side.速率() * side.伸长率;
-            inverseMass += side.响应() * side.伸长率;
+            geometryRate += side.长度变化率();
+            inverseMass += side.响应() * side.点.伸长率();
         }
-        double tension = spring.拉力(stretch, rate);
+        double tension = spring.拉力(stretch, geometryRate + reelSpeed);
         if (截面.断裂(tension)) return new 结果(Vec3.ZERO, Vec3.ZERO, List.of(), tension, true);
 
         double impulse = spring.冲量(tension, inverseMass);
-        var lateral = new ArrayList<Vec3>(loads.size());
-        for (var side : loads) {
-            lateral.add(side.方向.scale(-spring.增速(impulse, side.响应(), -side.速率())));
+        List<线体接触> contacts = List.of();
+        if (!loads.isEmpty()) {
+            var sample = new 线体接触.采样(a,b,pivots,loads);
+            var results = new java.util.ArrayList<线体接触>(loads.size());
+            double prefixRate = -va;
+            for (var load : loads) {
+                var point = load.点();
+                var motion = sample.运动(load,prefixRate,geometryRate,reelSpeed);
+                double speed = spring.增速(impulse,load.响应(),-motion.法向速度());
+                results.add(new 线体接触(point,sample.位置(point),motion,
+                        tension*point.伸长率(),point.方向().scale(-speed)));
+                prefixRate += load.长度变化率();
+            }
+            contacts = List.copyOf(results);
         }
         return new 结果(da.scale(spring.增速(impulse, a.逆质量, va)),
-                db.scale(spring.增速(impulse, b.逆质量, vb)), List.copyOf(lateral), tension, false);
+                db.scale(spring.增速(impulse, b.逆质量, vb)), contacts, tension, false);
     }
 }

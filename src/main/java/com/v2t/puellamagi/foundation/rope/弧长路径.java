@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** 折线上的里程和原始边坐标。只在裁切或回收时构造，不用两端的直线距离代替线长。 */
+/** 折线上的里程和原始边坐标。供裁切、回收和接触采样共用，不用两端的直线距离代替线长。 */
 public final class 弧长路径 {
     private final List<Vec3> 点;
     private final double[] 累计;
@@ -19,6 +19,8 @@ public final class 弧长路径 {
     }
 
     public double 长度() { return 累计[累计.length-1]; }
+
+    public double 里程(int index) { return 累计[index]; }
 
     /** 整数部分为起点序号，小数部分为边内插值。 */
     public double 坐标(double distance) {

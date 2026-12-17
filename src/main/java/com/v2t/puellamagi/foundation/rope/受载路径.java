@@ -12,9 +12,16 @@ import java.util.function.IntFunction;
 
 /** 固定支点分隔跨段。每跨沿轴排序后求满足各受压面约束的最短折线，未碰到绷紧路径的物体不受力。 */
 public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线形> 跨段) {
-    public record 受力点(横向接触 接触, Vec3 方向, double 伸长率, double 中心里程) {
+    /** 索引按含两个端点的完整路径计。每段接触弧只交给动力学一次。 */
+    public record 受力点(横向接触 接触, Vec3 方向, double 伸长率, double 中心里程,
+                      int 首点, int 末点, Vec3 入向, Vec3 出向) {
         public 张力.侧压 侧压(Vec3 velocity, double inverseMass) {
-            return new 张力.侧压(方向, 伸长率, velocity, inverseMass);
+            return new 张力.侧压(this,velocity,inverseMass);
+        }
+
+        public Vec3 切向() {
+            var along = 入向.add(出向);
+            return along.subtract(方向.scale(along.dot(方向))).normalize();
         }
     }
 
@@ -23,6 +30,19 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
         受力 = List.copyOf(受力);
         跨段 = List.copyOf(跨段);
     }
+
+    /** 未发生侧压也保留各跨的实际位置，下一刻可以检测线本身的扫动。 */
+    public static 受载路径 空载(Vec3 start, Vec3 end, List<Vec3> terrain) {
+        var spans = new ArrayList<线形>(terrain.size()+1);
+        for (int i=0;i<=terrain.size();i++) {
+            var span = 横向接触.跨段.取(start,end,terrain,i);
+            spans.add(new 线形(List.of(span.a(),span.b())));
+        }
+        return new 受载路径(terrain,List.of(),spans);
+    }
+
+    public Vec3 起点() { return 跨段.getFirst().点().getFirst(); }
+    public Vec3 终点() { return 跨段.getLast().点().getLast(); }
 
     /** 同一张力下，伸长率最大的受力点承受最大的法向力。没有侧压时由表现层按总长取中点。 */
     public int 主要受力体() {
@@ -39,7 +59,15 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
     private static final class 接触弧 {
         private Vec3 合力 = Vec3.ZERO;
         private double 权重, 加权里程;
-        void 累计(Vec3 gradient, double distance) {
+        private int 首点, 末点;
+        private Vec3 入向, 出向;
+        void 累计(int index, Vec3 incoming, Vec3 outgoing, Vec3 gradient, double distance) {
+            if (入向 == null) {
+                首点 = index;
+                入向 = incoming;
+            }
+            末点 = index;
+            出向 = outgoing;
             double magnitude = gradient.length();
             合力 = 合力.add(gradient);
             权重 += magnitude;
@@ -47,7 +75,7 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
         }
 
         受力点 结算(横向接触 contact) {
-            return new 受力点(contact, 合力.normalize(), 合力.length(), 加权里程 / 权重);
+            return new 受力点(contact, 合力.normalize(), 合力.length(), 加权里程 / 权重, 首点, 末点, 入向, 出向);
         }
     }
 
@@ -76,9 +104,11 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
                 var incoming = at.subtract(prev).normalize();
                 prev = at;
                 if (node.来源() == null) continue;
-                var gradient = incoming.add(at.subtract(next).normalize()).multiply(1, 0, 1);
+                var outgoing = next.subtract(at).normalize();
+                var gradient = incoming.subtract(outgoing).multiply(1, 0, 1);
                 if (gradient.dot(node.法向()) > 1e-8)
-                    loads.computeIfAbsent(node.来源(), ignored -> new 接触弧()).累计(gradient, distance);
+                    loads.computeIfAbsent(node.来源(), ignored -> new 接触弧())
+                            .累计(points.size(),incoming,outgoing,gradient,distance);
             }
             line.add(span.b());
             shapes.add(new 线形(line));

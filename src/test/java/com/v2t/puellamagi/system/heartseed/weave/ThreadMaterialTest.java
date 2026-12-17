@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.rope.张力;
+import com.v2t.puellamagi.foundation.rope.受载路径;
+import com.v2t.puellamagi.foundation.rope.横向接触;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
@@ -52,8 +54,13 @@ public class ThreadMaterialTest {
         assertEquals(1.25, hit.拉力(), 1e-8);
         assertTrue(hit.断裂());
         assertEquals(Vec3.ZERO, hit.终点增速());
-        var side = line.求解(a, new 张力.端(end, Vec3.ZERO, 0), List.of(), 4,
-                List.of(new 张力.侧压(new Vec3(0, 0, 1), 1, new Vec3(0, 0, 2), 1)), 0);
+        // 两侧各 2.5 格，入射和出射各倾斜 30 度，线长梯度为 1。
+        var in = new Vec3(Math.sqrt(.75),0,.5);
+        var out = new Vec3(in.x,0,-.5);
+        var point = new 受载路径.受力点(new 横向接触(0,1,false),in.subtract(out),1,2.5,1,1,in,out);
+        var pin = new 张力.端(in.add(out).scale(2.5),Vec3.ZERO,0);
+        var side = line.求解(a,pin,List.of(in.scale(2.5)),4,
+                List.of(point.侧压(new Vec3(0,0,2),1)),0);
         assertEquals(hit.拉力(), side.拉力(), 0);
         assertTrue(side.断裂());
         assertTrue(side.侧向增速().isEmpty());

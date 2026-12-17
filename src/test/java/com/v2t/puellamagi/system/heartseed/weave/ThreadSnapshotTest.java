@@ -41,7 +41,9 @@ public class ThreadSnapshotTest {
         assertEquals(held.接触(), held.收放(5, .2, 14).接触());
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         try {
-            for (var state : List.of(丝线快照.准备, fixed, 活线, held)) {
+            var moving = 活线.绕过(活线.支点(), List.of(new 横向接触(1,45,false)));
+            var hand = fixed.绕过(List.of(),List.of(new 横向接触(0,45,true)));
+            for (var state : List.of(丝线快照.准备, fixed, 活线, held, moving, hand)) {
                 丝线快照.CODEC.encode(buf, state);
                 assertEquals(state, 丝线快照.CODEC.decode(buf));
                 assertFalse(buf.isReadable());
@@ -49,5 +51,11 @@ public class ThreadSnapshotTest {
         } finally {
             buf.release();
         }
+    }
+
+    @Test public void 线端目标和未连接的准备态不能成为侧压() {
+        var contacts=List.of(new 横向接触(0,172,false));
+        assertThrows(IllegalArgumentException.class,() -> 活线.绕过(List.of(),contacts));
+        assertThrows(IllegalArgumentException.class,() -> 丝线快照.准备.绕过(List.of(),contacts));
     }
 }

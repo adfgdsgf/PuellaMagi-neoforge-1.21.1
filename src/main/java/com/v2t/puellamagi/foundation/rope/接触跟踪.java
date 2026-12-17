@@ -30,28 +30,37 @@ public final class 接触跟踪 {
         private final int 编号;
         private final 横向接触.跨段 基线;
         private final 线形 上刻;
+        private final Vec3 起移, 止移;
 
         private 跨(int index, 横向接触.跨段 span) {
             编号 = index;
             基线 = span;
-            上刻 = 旧形.isEmpty() ? new 线形(List.of(span.a(), span.b())) : 旧形.get(index);
+            上刻 = index < 旧形.size() ? 旧形.get(index) : new 线形(List.of(span.a(), span.b()));
+            起移 = span.a().subtract(上刻.点().getFirst());
+            止移 = span.b().subtract(上刻.点().getLast());
         }
 
-        public AABB 搜索范围() { return 上刻.搜索范围(扫掠距离); }
+        public AABB 搜索范围() { return 上刻.搜索范围(扫掠距离).minmax(new AABB(基线.a(),基线.b())); }
+
+        public boolean 连续() {
+            double limit = 扫掠距离 * 扫掠距离;
+            return 起移.lengthSqr() <= limit && 止移.lengthSqr() <= limit;
+        }
 
         public void 采集(int id, AABB box, Vec3 movement) {
-            if (movement.lengthSqr() > 扫掠距离 * 扫掠距离) return;
+            if (!连续() || movement.lengthSqr() > 扫掠距离 * 扫掠距离) return;
             var prior = 已有.get(id);
             boolean retained = prior != null && prior.线段() == 编号;
             var side = 上刻.方位(box.move(movement.reverse()));
             boolean reverse = retained ? prior.反向() : side.反向();
             var shape = 基线.截取(box, reverse).orElse(null);
             if (shape == null) return;
+            var sweep = 起移.lerp(止移,shape.轴距()/shape.跨长());
             if (!retained && side.间距() < 0) {
-                var now = 上刻.方位(box);
+                var now = 上刻.方位(box.move(sweep.reverse()));
                 if (now.反向() == reverse && now.间距() >= side.间距()) return;
             }
-            double gap = retained ? Double.NEGATIVE_INFINITY : Math.max(0, side.间距() - movement.horizontalDistance());
+            double gap = retained ? Double.NEGATIVE_INFINITY : Math.max(0, side.间距() - movement.subtract(sweep).horizontalDistance());
             var hit = new 候选(new 横向接触(编号, id, reverse), gap, shape.偏移() + shape.半径());
             最近.merge(id, hit, (a, b) -> 顺序.compare(a,b) <= 0 ? a : b);
         }

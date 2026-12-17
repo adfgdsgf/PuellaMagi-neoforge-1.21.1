@@ -86,13 +86,14 @@ final class 牵引控制 {
         var spring = new 张力(心之种配置.线弹性模量.get(), 心之种配置.牵引限速.get(), material.截面());
         long now = p.level().getGameTime();
         double length = 轨迹.长度(now);
-        var load = a.实体().isEmpty() && b.实体().isEmpty()
-                ? 丝线承载.检测(p, a.位置(), b.位置(), bends, bends.equals(轨迹.支点()) ? 上刻线形 : null,
-                        心之种配置.接触扫掠距离.get(), world).orElse(null)
-                : 丝线承载.空载(bends);
+        double reach = 心之种配置.接触扫掠距离.get();
+        var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
+        var load = 丝线承载.检测(p,轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
         if (load == null) return false;
-        上刻线形 = load.接触().isEmpty() ? null : load.路径();
-        var change = spring.求解(受力端(a), 受力端(b), load.路径().支点(), length, load.侧压(), length - 轨迹.长度(now + 1));
+        var start = 受力端(a,last == null ? null : last.起点(),reach);
+        var end = 受力端(b,last == null ? null : last.终点(),reach);
+        上刻线形 = load.路径();
+        var change = spring.求解(start,end,load.路径().支点(),length,load.侧压(),length-轨迹.长度(now+1));
         var contact = load.接触();
         var points = new java.util.ArrayList<Vec3>();
         points.add(a.位置());
@@ -110,14 +111,17 @@ final class 牵引控制 {
         线.布设(p,points,material,change.拉力());
         a.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.起点增速(), 心之种配置.牵引破坏方块));
         b.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.终点增速(), 心之种配置.牵引破坏方块));
-        load.施力(p, change.侧向增速(), 心之种配置.牵引破坏方块);
+        load.施力(p, change.接触(), 心之种配置.牵引破坏方块);
         return true;
     }
 
-    private static 张力.端 受力端(线端.落点 end) {
+    private static 张力.端 受力端(线端.落点 end,Vec3 previous,double reach) {
         var e = end.实体().orElse(null);
         if (e == null) return new 张力.端(end.位置(), Vec3.ZERO, 0);
         double inverse = 实体动力.逆质量(e);
-        return new 张力.端(end.位置(), inverse == 0 ? Vec3.ZERO : e.getDeltaMovement(), inverse);
+        // 手持端以眼睛、实体端以碰撞箱中心为准。传送和支点切换不折算成一刻的速度。
+        var velocity = previous != null && end.位置().distanceToSqr(previous)<=reach*reach
+                ? end.位置().subtract(previous) : e.getDeltaMovement();
+        return new 张力.端(end.位置(),velocity,inverse);
     }
 }
