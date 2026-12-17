@@ -1,4 +1,18 @@
 {
+  "gui.puellamagi.style.idle": "静止",
+  "gui.puellamagi.style.walk": "行走",
+  "gui.puellamagi.style.run": "奔跑",
+  "gui.puellamagi.style.rotate": "拖动旋转",
+  "gui.puellamagi.style.native_preview": "在 YSM 菜单中预览",
+  "gui.puellamagi.style.no_preview": "暂无预览",
+
+  "gui.puellamagi.style.search": "搜索模型名称或来源",
+  "gui.puellamagi.style.native": "YSM 选模",
+  "gui.puellamagi.style.follow": "使用 YSM 当前外观",
+  "gui.puellamagi.style.native_tip": "打开 YSM 原生菜单。选择会同时改变日常外观，返回后点击保存以跟随 YSM。",
+  "gui.puellamagi.style.empty": "没有匹配的模型",
+  "gui.puellamagi.style.error": "YSM 入口不可用，请使用列表",
+
   "gui.puellamagi.settings.cinematicTransformation": "变身时使用电影镜头",
   "config.puellamagi.contract.retransformSeconds": "解除后再变身冷却（秒）",
   "gui.puellamagi.settings.skipTransformation": "跳过变身动画",

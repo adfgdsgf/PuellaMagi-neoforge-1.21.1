@@ -13,12 +13,12 @@ import java.util.*;
 
 /** 将原版和 Bedrock 方块统一为 Y 向上、面朝 -Z 的骨架。模型只在加载时烘焙。 */
 final class 角色骨架 {
-    record 点(Vector3f pos, float u, float v, float headWeight) {
+    record 点(Vector3f pos, float u, float v, float weight) {
         点(Vector3f pos,float u,float v) { this(pos,u,v,0); }
-        void transform(Matrix4f own,Matrix4f head,Vector3f dest,Vector3f scratch) {
-            if (headWeight==0 || head==null) own.transformPosition(pos,dest);
-            else if (headWeight==1) head.transformPosition(pos,dest);
-            else own.transformPosition(pos,dest).lerp(head.transformPosition(pos,scratch),headWeight);
+        void transform(Matrix4f own,Matrix4f anchor,Vector3f dest,Vector3f scratch) {
+            if (weight==0 || anchor==null) own.transformPosition(pos,dest);
+            else if (weight==1) anchor.transformPosition(pos,dest);
+            else own.transformPosition(pos,dest).lerp(anchor.transformPosition(pos,scratch),weight);
         }
     }
     record 面(点[] points, Vector3f normal) {}
@@ -27,71 +27,48 @@ final class 角色骨架 {
     static final float UNIT = 1.875f/STAGE;
     final List<骨> bones;
     final float height;
+    final Map<String,String> anchors;
+    final 玩家姿态.步态 gait;
     final ResourceLocation texture;
 
     角色骨架(List<骨> bones, float height, ResourceLocation texture) {
-        this.bones = 发束绑定.烘焙(bones);
+        this(bones,height,texture,Map.of(),null);
+    }
+
+    角色骨架(List<骨> bones,float height,ResourceLocation texture,Map<String,String> anchors,玩家姿态.步态 gait) {
+        this.anchors=Map.copyOf(anchors);
+        this.gait=gait;
+        this.bones = List.copyOf(bones);
         this.height = height;
         this.texture = texture;
     }
 
     Map<String,Matrix4f> draw(AbstractClientPlayer player, PoseStack stack, MultiBufferSource buffers, int light,
-              float partial, 时轮.动作 track, float time, float cut, boolean before) {
+              float partial, 骨骼动作.动作 track, float time, float cut, boolean before) {
+        return drawPose(player,stack,buffers,light,new 玩家姿态(player,partial,track,time,gait),cut,before,track==null);
+    }
+
+    Map<String,Matrix4f> drawPose(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
+                                  玩家姿态 pose,float cut,boolean before,boolean equipment) {
         var out = buffers.getBuffer(RenderType.entityCutoutNoCull(texture == null ? player.getSkin().texture() : texture));
         var matrices = new HashMap<String,Matrix4f>();
         var clip = new 裁面(stack.last(), out, light, cut, before);
         float scale = STAGE / height;
         var root = new Matrix4f().scaling(scale);
-        float stride = player.walkAnimation.position(partial) * .6662f;
-        float speed = Math.min(1, player.walkAnimation.speed(partial));
-        float swing = Mth.cos(stride) * speed * 65;
-        float age = player.tickCount + partial;
-        float blend = track == null ? 1 : Math.clamp(1-(track.duration()-time)/.35f,0f,1f);
         for (var bone : bones) {
             String key = bone.name;
             var matrix = new Matrix4f(matrices.getOrDefault(bone.parent,root));
             matrices.put(key,matrix);
-            var rot = new Vector3f(bone.rest);
-            if (track != null) {
-                var offset = track.sample(key,"position",time);
-                if (offset != null) matrix.translate(offset.div(scale));
-                var turn = track.sample(key,"rotation",time);
-                if (turn != null) rot.add(turn.mul(1-blend));
-            }
-            if (blend > 0) {
-                switch (key) {
-                    case "Head" -> {
-                        rot.y += blend * Mth.wrapDegrees(Mth.rotLerp(partial,player.yHeadRotO,player.yHeadRot)
-                                - Mth.rotLerp(partial,player.yBodyRotO,player.yBodyRot));
-                        rot.x -= blend * player.getViewXRot(partial);
-                    }
-                    case "LeftArm", "RightArm" -> {
-                        float side = key.equals("LeftArm") ? 1 : -1;
-                        rot.x += side * swing * blend;
-                        rot.z += side * (2 + 1.6f * Mth.cos(age*.09f)) * blend;
-                        if (player.swinging && (side < 0) == (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT))
-                            rot.x += 95 * Mth.sin(player.getAttackAnim(partial)*Mth.PI) * blend;
-                    }
-                    case "LeftLeg" -> rot.x -= swing * blend;
-                    case "RightLeg" -> rot.x += swing * blend;
-                    case "UpBody" -> { if (player.isCrouching()) rot.x -= 25 * blend; }
-                    case "LongHair", "Skirt" -> rot.x -= (speed*14 + Mth.sin(age*.08f)*2)*blend;
-                    case "Eyelid" -> { if (track==null && age % 82 < 3) matrix.scale(0); }
-                }
-            }
-            var p = bone.pivot;
-            matrix.translate(p).rotateZYX(rot.z*Mth.DEG_TO_RAD,rot.y*Mth.DEG_TO_RAD,rot.x*Mth.DEG_TO_RAD);
-            var size = track == null ? null : track.sample(key,"scale",time);
-            if (size != null) matrix.scale(size);
-            matrix.translate(-p.x,-p.y,-p.z);
+            pose.apply(bone,matrix,scale);
         }
         // 同级骨骼的声明顺序不决定姿态依赖，先求完整骨架再绘制。
-        clip.head=matrices.get("Head");
+
         for (var bone:bones) {
             var matrix=matrices.get(bone.name);
+            clip.anchor=matrices.get(anchors.get(bone.name));
             for (var face : bone.faces) clip.emit(face,matrix);
         }
-        if (track==null) {
+        if (equipment) {
             held(player,stack,buffers,light,matrices,true,scale);
             held(player,stack,buffers,light,matrices,false,scale);
         }
@@ -191,7 +168,7 @@ final class 角色骨架 {
         final int light;
         final float cut;
         final boolean above;
-        Matrix4f head;
+        Matrix4f anchor;
         final Vector3f scratch = new Vector3f();
         final Vector3f normal = new Vector3f();
         final Vector3f[] v = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
@@ -204,11 +181,11 @@ final class 角色骨架 {
             var points = face.points;
             int inside=0;
             for (int i=0;i<4;i++) {
-                points[i].transform(matrix,head,v[i],scratch);
+                points[i].transform(matrix,anchor,v[i],scratch);
                 if ((v[i].y > cut)==above) inside++;
             }
             if (inside==0) return;
-            if (head!=null && (points[0].headWeight+points[1].headWeight+points[2].headWeight+points[3].headWeight)>0)
+            if (anchor!=null && (points[0].weight+points[1].weight+points[2].weight+points[3].weight)>0)
                 normal.set(v[1]).sub(v[0]).cross(scratch.set(v[3]).sub(v[0]));
             else matrix.transformDirection(face.normal,normal);
             if (normal.lengthSquared()<1e-12f) return;

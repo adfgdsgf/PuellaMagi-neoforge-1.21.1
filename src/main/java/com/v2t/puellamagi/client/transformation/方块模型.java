@@ -32,6 +32,9 @@ final class 方块模型 {
         };
     }
     static 角色骨架 bake(JsonObject file, ResourceLocation texture) {
+        return bake(file,texture,key->null);
+    }
+    static 角色骨架 bake(JsonObject file,ResourceLocation texture,java.util.function.Function<String,玩家姿态.步态> motions) {
         var geo=file.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
         var desc=geo.getAsJsonObject("description");
         float w=desc.get("texture_width").getAsFloat(), h=desc.get("texture_height").getAsFloat();
@@ -62,7 +65,30 @@ final class 方块模型 {
             }
             if (old==pending.size()) throw new IllegalArgumentException("Cyclic skeleton");
         }
-        return new 角色骨架(sorted,top,texture);
+        var anchors=new HashMap<String,String>();
+        if (geo.has("puellamagi:bindings")) for (var binding:geo.getAsJsonArray("puellamagi:bindings")) {
+            var rule=binding.getAsJsonObject();
+            String source=rule.get("source").getAsString(),target=rule.get("target").getAsString();
+            float low=rule.get("low").getAsFloat(),high=rule.get("high").getAsFloat();
+            if (!(high>low) || sorted.stream().noneMatch(b->b.name().equals(target)))
+                throw new IllegalArgumentException("Invalid bone binding");
+            var subtree=new HashSet<String>();
+            for (var bone:sorted) {
+                if (!bone.name().equals(source) && !subtree.contains(bone.parent())) continue;
+                subtree.add(bone.name());
+                anchors.put(bone.name(),target);
+                for (var face:bone.faces()) {
+                    var points=face.points();
+                    for (int i=0;i<points.length;i++) {
+                        var point=points[i];
+                        float t=Math.clamp((point.pos().y-low)/(high-low),0f,1f);
+                        points[i]=new 点(point.pos(),point.u(),point.v(),t*t*(3-2*t));
+                    }
+                }
+            }
+        }
+        var gait=geo.has("puellamagi:motion") ? motions.apply(geo.get("puellamagi:motion").getAsString()) : null;
+        return new 角色骨架(sorted,top,texture,anchors,gait);
     }
 
     private static void add(JsonObject cube,List<面> faces,float width,float height) {

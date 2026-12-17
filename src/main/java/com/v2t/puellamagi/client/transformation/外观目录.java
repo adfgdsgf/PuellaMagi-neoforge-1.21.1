@@ -26,12 +26,20 @@ public final class 外观目录 {
     private static final Set<ResourceLocation> dynamic = new HashSet<>();
     private static 时轮 scene;
     private static boolean loaded;
-    private record 条目(Component label, 来源 source) {}
+    private record 条目(Component label, Component shortName, 来源 source) {
+        条目(Component label, 来源 source) { this(label,label,source); }
+    }
     record 外观(角色骨架 main, 角色骨架 arms) {
         角色骨架 手臂() { return arms==null ? main : arms; }
     }
     private interface 来源 { 外观 load(ResourceLocation id) throws IOException; }
     private interface 文件集 { InputStream open(String file) throws IOException; }
+
+    public static Component 简称(ResourceLocation id) {
+        ensure();
+        var entry=entries.get(id);
+        return entry==null ? 名称(id) : entry.shortName;
+    }
 
     public static Component label(String name,Object... values) {
         return Component.translatable("gui.puellamagi.style."+name,values);
@@ -94,6 +102,18 @@ public final class 外观目录 {
         }).orElse(null);
     }
 
+    /** 仅为缩略图打开的模型，绘制完成后即可释放原尺寸贴图。 */
+    static boolean 临时预览(ResourceLocation id,java.util.function.BooleanSupplier draw) {
+        boolean temporary=!cache.containsKey(id);
+        try { return draw.getAsBoolean(); }
+        finally {
+            if (temporary && dynamic.remove(id)) {
+                cache.remove(id);
+                Minecraft.getInstance().getTextureManager().release(id);
+            }
+        }
+    }
+
     public static void 刷新() {
         dynamic.forEach(Minecraft.getInstance().getTextureManager()::release);
         dynamic.clear(); entries.clear(); originals.clear(); cache.clear();
@@ -109,7 +129,7 @@ public final class 外观目录 {
             var texture=变身演出.id("textures/transformation/portrait.png");
             manager.getResourceOrThrow(texture);
             try (var reader=manager.openAsReader(变身演出.id("geo/portrait.geo.json"))) {
-                var main=方块模型.bake(JsonParser.parseReader(reader).getAsJsonObject(),texture);
+                var main=方块模型.bake(JsonParser.parseReader(reader).getAsJsonObject(),texture,玩家姿态.步态::load);
                 return 配对(main,name->manager.open(变身演出.id(name)),"geo/portrait_arm.geo.json");
             }
         }));
@@ -130,7 +150,7 @@ public final class 外观目录 {
                         : !file.toLowerCase(Locale.ROOT).endsWith(ext)) continue;
                 String title=folder ? file : file.substring(0,file.length()-ext.length());
                 var id=变身演出.id(type+"/"+UUID.nameUUIDFromBytes(file.getBytes(StandardCharsets.UTF_8)));
-                entries.put(id,new 条目(Component.literal(type.toUpperCase(Locale.ROOT)+" · "+title),key->{
+                entries.put(id,new 条目(Component.literal(type.toUpperCase(Locale.ROOT)+" · "+title),Component.literal(title),key->{
                     if (folder) {
                         文件集 files=name->{
                             Path candidate=path.resolve(name).normalize();
@@ -165,7 +185,7 @@ public final class 外观目录 {
                 models.has("arm") && models.get("arm").isJsonPrimitive() ? models.get("arm").getAsString() : null);
     }
     private static 外观 external(ResourceLocation id,文件集 files,String geo,String png,String arm) throws IOException {
-        var actor=geo==null ? 原版骨架.bake(png.endsWith(".slim.png"),id) : 方块模型.bake(read(files,geo),id);
+        var actor=geo==null ? 原版骨架.bake(png.endsWith(".slim.png"),id) : 方块模型.bake(read(files,geo),id,玩家姿态.步态::load);
         try (var stream=files.open(png)) {
             var bytes=stream.readNBytes(32*1024*1024);
             if (stream.read()!=-1 || bytes.length<24) throw new IOException("Invalid texture");

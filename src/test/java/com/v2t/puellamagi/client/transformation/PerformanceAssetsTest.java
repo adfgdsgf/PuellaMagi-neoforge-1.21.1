@@ -55,7 +55,7 @@ public class PerformanceAssetsTest {
                 if (point.pos().y>=neck.y) {
                     root=true;
                     assertEquals(head.transformPosition(new org.joml.Vector3f(point.pos())),output);
-                } else if (point.headWeight()==0) {
+                } else if (point.weight()==0) {
                     tail=true;
                     assertEquals(swing.transformPosition(new org.joml.Vector3f(point.pos())),output);
                 } else transition=true;
@@ -84,6 +84,40 @@ public class PerformanceAssetsTest {
             var frame=shots.sample(i/20f);
             for (var value:frame) assertTrue(Float.isFinite(value));
             assertTrue(frame[7]>0);
+        }
+    }
+
+    @Test public void 走跑轨道由模型指定且驱动膝关节() throws Exception {
+        var file=load("geo/portrait.geo.json");
+        var key=file.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().get("puellamagi:motion").getAsString();
+        var gait=玩家姿态.步态.parse(load("transformation/"+key+".animation.json"));
+        var model=方块模型.bake(file,变身演出.内置,k->key.equals(k)?gait:null);
+        assertSame(gait,model.gait);
+        var names=model.bones.stream().map(角色骨架.骨::name).collect(Collectors.toSet());
+        for (var clip:java.util.List.of(gait.walk(),gait.run())) {
+            assertTrue(clip.duration()>0);
+            assertTrue(names.containsAll(clip.tracks().keySet()));
+            for (String knee:java.util.List.of("LeftLowerLeg","RightLowerLeg")) {
+                var start=clip.sample(knee,"rotation",0);
+                assertNotNull(start);
+                assertTrue(java.util.stream.IntStream.range(1,16)
+                        .anyMatch(i->clip.sample(knee,"rotation",clip.duration()*i/16).distance(start)>1));
+            }
+        }
+    }
+
+    @Test public void 第一人称双臂使用原版宽度() throws Exception {
+        var model=方块模型.bake(load("geo/portrait_arm.geo.json"),变身演出.内置);
+        for (String arm:java.util.List.of("LeftArm","RightArm")) {
+            var bone=model.bones.stream().filter(b->arm.equals(b.name())).findFirst().orElseThrow();
+            var width=new java.util.DoubleSummaryStatistics();
+            var depth=new java.util.DoubleSummaryStatistics();
+            for (var face:bone.faces()) for (var point:face.points()) {
+                width.accept(point.pos().x);
+                depth.accept(point.pos().z);
+            }
+            assertEquals(4,width.getMax()-width.getMin(),.001);
+            assertEquals(4,depth.getMax()-depth.getMin(),.001);
         }
     }
 }

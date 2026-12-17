@@ -1,4 +1,18 @@
 {
+  "gui.puellamagi.style.idle": "Idle",
+  "gui.puellamagi.style.walk": "Walk",
+  "gui.puellamagi.style.run": "Run",
+  "gui.puellamagi.style.rotate": "Drag to rotate",
+  "gui.puellamagi.style.native_preview": "Preview in YSM",
+  "gui.puellamagi.style.no_preview": "No preview",
+
+  "gui.puellamagi.style.search": "Search names or sources",
+  "gui.puellamagi.style.native": "YSM menu",
+  "gui.puellamagi.style.follow": "Follow current YSM model",
+  "gui.puellamagi.style.native_tip": "Opens YSM and changes your regular appearance. Save on return to follow YSM.",
+  "gui.puellamagi.style.empty": "No matching models",
+  "gui.puellamagi.style.error": "YSM menu unavailable. Use the list.",
+
   "gui.puellamagi.settings.cinematicTransformation": "Cinematic transformation camera",
   "config.puellamagi.contract.retransformSeconds": "Retransformation cooldown (seconds)",
   "gui.puellamagi.settings.skipTransformation": "Skip transformation animation",

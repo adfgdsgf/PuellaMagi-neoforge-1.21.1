@@ -6,30 +6,10 @@ import net.minecraft.client.Minecraft;
 import org.joml.Vector3f;
 import java.io.IOException;
 import java.util.*;
+import static com.v2t.puellamagi.client.transformation.骨骼动作.*;
 
 /** 导出文件的时间以秒计，所有模型与特效共享同一采样时刻。 */
 final class 时轮 {
-    record 曲线(float[][] keys) {
-        float at(float t, int axis) {
-            int a = 0, b = keys.length - 1;
-            while (b - a > 1) {
-                int m = (a + b) >>> 1;
-                if (keys[m][0] > t) b = m; else a = m;
-            }
-            if (a == b) return keys[a][axis];
-            float f = Math.clamp((t - keys[a][0]) / (keys[b][0] - keys[a][0]), 0f, 1f);
-            return keys[a][axis] + (keys[b][axis] - keys[a][axis]) * f;
-        }
-        Vector3f vec(float t) { return new Vector3f(at(t,1), at(t,2), at(t,3)); }
-    }
-
-    record 动作(Map<String, Map<String, 曲线>> tracks, float duration) {
-        Vector3f sample(String bone, String channel, float t) {
-            var track = tracks.getOrDefault(bone, Map.of()).get(channel);
-            return track == null ? null : track.vec(t);
-        }
-    }
-
     final 动作 before = readMotion("before"), after = readMotion("after");
     final Map<String, 曲线> effects = new HashMap<>();
     final 曲线 sweep;
@@ -71,24 +51,6 @@ final class 时轮 {
     private static 动作 readMotion(String phase) throws IOException {
         String name = "hourglass_" + phase;
         var animation = json(name+".animation.json").getAsJsonObject("animations").getAsJsonObject(name);
-        var tracks = new HashMap<String, Map<String, 曲线>>();
-        animation.getAsJsonObject("bones").entrySet().forEach(bone -> {
-            var channels = new HashMap<String, 曲线>();
-            bone.getValue().getAsJsonObject().entrySet().forEach(channel -> {
-                var frames = channel.getValue().getAsJsonObject();
-                var keys = new float[frames.size()][4];
-                int i = 0;
-                for (var frame : frames.entrySet()) {
-                    var v = frame.getValue().getAsJsonArray();
-                    float sign = channel.getKey().equals("rotation") ? -1 : 1;
-                    keys[i++] = new float[]{Float.parseFloat(frame.getKey()), sign*v.get(0).getAsFloat(),
-                            sign*v.get(1).getAsFloat(), v.get(2).getAsFloat()};
-                }
-                Arrays.sort(keys, Comparator.comparingDouble(k -> k[0]));
-                channels.put(channel.getKey(), new 曲线(keys));
-            });
-            tracks.put(bone.getKey(), channels);
-        });
-        return new 动作(tracks, num(animation,"animation_length"));
+        return 骨骼动作.parse(animation);
     }
 }
