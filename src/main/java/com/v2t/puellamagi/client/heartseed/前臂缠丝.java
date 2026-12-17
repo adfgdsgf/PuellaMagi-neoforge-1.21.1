@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.v2t.puellamagi.client.render.牵引丝线;
+import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -59,7 +59,7 @@ public final class 前臂缠丝 {
         var out = buffers.getBuffer(牵引丝线.SILK);
         var normal = new Vector3f(0, 1, 0);
         int color = 丝线光绘.色彩(p);
-        float diameter = p.getData(ModCapabilities.丝线显现).线径倍率();
+        float diameter = p.getData(ModCapabilities.丝线显现).当前().线径倍率();
         for (int strand = 0; strand < 2; strand++) {
             Vector3f prev = null;
             for (int i = 0; i <= 96; i++) {

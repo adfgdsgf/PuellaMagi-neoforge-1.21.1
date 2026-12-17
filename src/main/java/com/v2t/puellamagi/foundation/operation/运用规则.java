@@ -1,0 +1,41 @@
+package com.v2t.puellamagi.foundation.operation;
+
+import net.minecraft.network.chat.Component;
+
+import java.util.Map;
+import java.util.Optional;
+
+/** C 为调用上下文，S 是能力自己定义的不可变状态。操作只能读取上下文并推导新状态。 */
+public interface 运用规则<C, S> {
+    @FunctionalInterface
+    interface 操作<C, S> {
+        Optional<S> 试算(C context, S before);
+    }
+
+    S 初态();
+    Map<String, 操作<C, S>> 操作表();
+    技巧 默认操作(S state);
+
+    /** 单刻归一化轴输入，正值表示拉近。无输入时无需维持或撤销命令。 */
+    default S 拖动(C context, S state, float speed) { return state; }
+
+    /** 从同一份运行状态推导投入调整，交给会话统一提交。 */
+    default S 调整投入(C context, S state, int target) { return state; }
+
+    /** 保存时只检查组合本身，目标位置等动态条件由实际使用时判定。 */
+    default boolean 允许起手(技巧 plan) { return true; }
+
+    /** 解锁限制同时用于主动输入与持续维持。 */
+    default Optional<Component> 限制(C context) { return Optional.empty(); }
+
+    /** 整组操作通过后只结算一次。拒绝时保留原状态与原资源，强制撤销回调用于外部收回资源。 */
+    default Optional<Component> 结算(C context, S before, S after, Runnable revoke) {
+        return Optional.empty();
+    }
+
+    default void 生效(C context, S state) {}
+    /** 世界变化可以触发状态转换。原状态表示继续，初态表示结束，其余转换与输入共用结算。 */
+    default S 推进(C context, S state) { return state; }
+    default Component 操作失败(String action, S state) { return Component.translatable("develop.invalid", action); }
+    default void 结束(C context, S previous) {}
+}

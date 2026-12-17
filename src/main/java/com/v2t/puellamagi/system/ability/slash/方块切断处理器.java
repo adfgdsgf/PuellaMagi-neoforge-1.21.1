@@ -1,8 +1,8 @@
 package com.v2t.puellamagi.system.ability.slash;
 
 import com.v2t.puellamagi.core.config.斩击配置;
-import com.v2t.puellamagi.util.geometry.区间;
-import com.v2t.puellamagi.util.方块破坏工具;
+import com.v2t.puellamagi.foundation.geometry.区间;
+import com.v2t.puellamagi.foundation.world.方块破坏工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;

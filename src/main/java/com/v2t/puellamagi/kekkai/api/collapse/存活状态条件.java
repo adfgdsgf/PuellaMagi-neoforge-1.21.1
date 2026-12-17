@@ -5,7 +5,7 @@ package com.v2t.puellamagi.kekkai.api.collapse;
 import com.v2t.puellamagi.kekkai.api.I收束条件;
 import com.v2t.puellamagi.kekkai.api.收束上下文;
 import com.v2t.puellamagi.kekkai.api.收束条件类型;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

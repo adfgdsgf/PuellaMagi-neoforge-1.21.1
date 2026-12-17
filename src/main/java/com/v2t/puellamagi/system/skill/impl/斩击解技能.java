@@ -1,11 +1,11 @@
 package com.v2t.puellamagi.system.skill.impl;
 
-import com.v2t.puellamagi.api.input.划动;
+import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.core.config.斩击配置;
 import com.v2t.puellamagi.system.ability.slash.斩击体积;
 import com.v2t.puellamagi.system.ability.slash.斩击波实体;
-import com.v2t.puellamagi.system.skill.抽象基类技能;
+import com.v2t.puellamagi.foundation.skill.抽象基类技能;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;

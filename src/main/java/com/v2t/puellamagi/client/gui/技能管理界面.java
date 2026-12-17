@@ -2,12 +2,15 @@
 
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.GUI按钮;
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.client.gui.component.技能面板操作栏;
-import com.v2t.puellamagi.client.gui.component.GUI槽位;
-import com.v2t.puellamagi.client.gui.component.GUI滚动条;
-import com.v2t.puellamagi.client.gui.component.文本输入对话框;
-import com.v2t.puellamagi.client.gui.component.拖拽上下文;
+import com.v2t.puellamagi.client.heartseed.环绕画板;
+import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
+import com.v2t.puellamagi.foundation.client.ui.GUI槽位;
+import com.v2t.puellamagi.foundation.client.ui.GUI滚动条;
+import com.v2t.puellamagi.foundation.client.ui.文本输入对话框;
+import com.v2t.puellamagi.foundation.client.ui.拖拽上下文;
 import com.v2t.puellamagi.client.gui.component.技能槽位内容;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.core.network.packets.c2s.槽位配置请求包;
@@ -18,11 +21,10 @@ import com.v2t.puellamagi.system.skill.技能槽位数据;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.system.skill.技能预设;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
-import com.v2t.puellamagi.util.渲染工具;
-import com.v2t.puellamagi.util.网络工具;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.client.gui.component.界面外观;
-import com.v2t.puellamagi.util.本地化工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
+import com.v2t.puellamagi.foundation.data.本地化工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -227,7 +229,7 @@ public class 技能管理界面 extends Screen {
     private void 初始化装备槽位() {
         装备槽位列表.clear();
 
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return;
         }
@@ -260,7 +262,7 @@ public class 技能管理界面 extends Screen {
     }
 
     private void 刷新装备槽位内容() {
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return;
         }
@@ -340,7 +342,7 @@ public class 技能管理界面 extends Screen {
     }
 
     private void 绘制预设标签(GuiGraphics graphics, int mouseX, int mouseY) {
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return;
         }
@@ -425,6 +427,10 @@ public class 技能管理界面 extends Screen {
 
         int inset = DETAIL_INSET, w = DETAIL_WIDTH - 2 * inset;
         int cursor = y + inset, bottom = y + DETAIL_HEIGHT - inset;
+        if (skill.获取技能() == 环绕技能.INSTANCE) {
+            bottom -= 16;
+            GUI按钮.绘制(graphics,font,x+inset,bottom+2,w,15,Component.translatable("coil.edit"),mx,my);
+        }
         int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
         boolean title = true;
         for (Component line : skill.获取详情()) {
@@ -523,6 +529,12 @@ public class 技能管理界面 extends Screen {
         }
 
         if (!拖拽.是否鼠标按下中()) {
+            if (button == 0 && 详情目标() != null && 详情目标().获取技能() == 环绕技能.INSTANCE
+                    && GUI按钮.命中检测(mx,my,guiLeft+DETAIL_X+DETAIL_INSET,guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14,
+                    DETAIL_WIDTH-2*DETAIL_INSET,15)) {
+                minecraft.setScreen(new 环绕画板(this));
+                return true;
+            }
             if (button == 0 && 详情目标() != null && 操作栏.点击(详情目标(), mx, my)) return true;
             if (button == 1) {
                 for (var slot : 网格槽位列表) {
@@ -540,7 +552,7 @@ public class 技能管理界面 extends Screen {
             for (GUI槽位 slot : 装备槽位列表) {
                 if (slot.包含坐标(mouseX, mouseY) && !slot.是否为空()) {
                     网络工具.发送到服务端(槽位配置请求包.清空(slot.获取索引()));
-                    var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+                    var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
                     capOpt.ifPresent(cap -> {
                         cap.获取当前预设().设置槽位技能(slot.获取索引(), null);
                         刷新装备槽位内容();
@@ -593,7 +605,7 @@ public class 技能管理界面 extends Screen {
         int startX = guiLeft + GRID_X;
         int y = guiTop + TAB_Y;
 
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return false;
         }
@@ -677,7 +689,7 @@ public class 技能管理界面 extends Screen {
      * 打开新建预设对话框
      */
     private void 打开新建对话框() {
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return;
         }
@@ -692,7 +704,7 @@ public class 技能管理界面 extends Screen {
                 result -> {
                     if (result != null && !result.isBlank()) {
                         网络工具.发送到服务端(预设管理请求包.新建(result));
-                        能力工具.获取技能能力(Minecraft.getInstance().player).ifPresent(cap -> {
+                        玩家能力.获取技能能力(Minecraft.getInstance().player).ifPresent(cap -> {
                             cap.添加预设(new 技能预设(result));
                         });
                     }
@@ -704,7 +716,7 @@ public class 技能管理界面 extends Screen {
      * 打开重命名对话框
      */
     private void 打开重命名对话框(int presetIndex) {
-        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
         if (capOpt.isEmpty()) {
             return;
         }
@@ -718,7 +730,7 @@ public class 技能管理界面 extends Screen {
                 result -> {
                     if (result != null && !result.isBlank()) {
                         网络工具.发送到服务端(预设管理请求包.重命名(presetIndex, result));
-                        能力工具.获取技能能力(Minecraft.getInstance().player).ifPresent(cap -> {
+                        玩家能力.获取技能能力(Minecraft.getInstance().player).ifPresent(cap -> {
                             if (presetIndex < cap.获取预设数量()) {
                                 cap.获取所有预设().get(presetIndex).设置名称(result);
                             }
@@ -789,7 +801,7 @@ public class 技能管理界面 extends Screen {
                             网络工具.发送到服务端(槽位配置请求包.设置(目标索引, content.获取ID()));
                         }
 
-                        var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+                        var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
                         capOpt.ifPresent(cap -> {
                             var preset = cap.获取当前预设();
                             if (来源 == 拖拽来源类型.装备槽位 && 来源索引 != 目标索引) {
@@ -804,7 +816,7 @@ public class 技能管理界面 extends Screen {
 
                 if (来源 == 拖拽来源类型.装备槽位 && !放到了槽位) {
                     网络工具.发送到服务端(槽位配置请求包.清空(来源索引));
-                    var capOpt = 能力工具.获取技能能力(Minecraft.getInstance().player);
+                    var capOpt = 玩家能力.获取技能能力(Minecraft.getInstance().player);
                     capOpt.ifPresent(cap -> {
                         cap.获取当前预设().设置槽位技能(来源索引, null);
                         刷新装备槽位内容();

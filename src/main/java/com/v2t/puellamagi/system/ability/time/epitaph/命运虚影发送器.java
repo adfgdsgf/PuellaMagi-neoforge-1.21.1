@@ -2,7 +2,7 @@
 
 import com.v2t.puellamagi.core.network.packets.s2c.命运虚影同步包;
 import com.v2t.puellamagi.system.replay.frame.实体帧数据;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

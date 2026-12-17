@@ -3,7 +3,7 @@ package com.v2t.puellamagi.mixin.client;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.v2t.puellamagi.client.input.指向输入;
-import com.v2t.puellamagi.client.input.gesture.指向移动;
+import com.v2t.puellamagi.foundation.input.指向移动;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -19,6 +19,7 @@ public abstract class PointerMotionMixin {
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void puellamagi$turn(LocalPlayer player, double x, double y, Operation<Void> original, double seconds) {
+        if (指向输入.接管选择(player,x * PUELLAMAGI_DEGREES)) return;
         if (指向输入.划动中()) {
             float yaw = player.getYRot(), pitch = player.getXRot();
             original.call(player, x, y);

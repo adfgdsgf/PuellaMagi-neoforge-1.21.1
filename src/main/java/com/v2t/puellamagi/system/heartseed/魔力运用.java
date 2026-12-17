@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.DustParticleOptions;
 import org.joml.Vector3f;
@@ -21,7 +21,7 @@ final class 魔力运用 {
         var world = p.serverLevel();
         var targets = world.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> e != p && e.isAlive() && !e.isSpectator() && e.distanceToSqr(p) <= radius * radius
-                        && (e instanceof Enemy || (e instanceof Player other && 能力工具.是否已变身(other))));
+                        && (e instanceof Enemy || (e instanceof Player other && 玩家能力.是否已变身(other))));
         var eye = p.getEyePosition();
         double nearest = Double.POSITIVE_INFINITY;
         for (var e : targets) {

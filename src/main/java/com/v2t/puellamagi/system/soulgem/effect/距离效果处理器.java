@@ -1,9 +1,10 @@
 package com.v2t.puellamagi.system.soulgem.effect;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.soulgem.data.宝石登记信息;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.util.灵魂宝石距离计算;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -54,7 +55,7 @@ public final class 距离效果处理器 {
     public static float 获取移速倍率(Player player) {
         if (player == null) return 1.0f;
 
-        if (能力工具.应该跳过限制(player)) {
+        if (玩家能力.应该跳过限制(player)) {
             return 1.0f;
         }
 
@@ -68,7 +69,7 @@ public final class 距离效果处理器 {
     public static boolean 应该减少攻击力(Player player) {
         if (player == null) return false;
 
-        if (能力工具.应该跳过限制(player)) {
+        if (玩家能力.应该跳过限制(player)) {
             return false;
         }
 
@@ -91,8 +92,8 @@ public final class 距离效果处理器 {
      */
     public static boolean 需要应用距离效果(Player player) {
         if (player == null) return false;
-        if (能力工具.应该跳过限制(player)) return false;
-        if (!能力工具.是灵魂宝石系(player)) return false;
+        if (玩家能力.应该跳过限制(player)) return false;
+        if (!灵魂宝石系列.是否属于(player)) return false;
 
         持有状态 state = 获取当前状态(player);
         return state != 持有状态.正常;
@@ -108,9 +109,9 @@ public final class 距离效果处理器 {
     public static void onPlayerTick(ServerPlayer player) {
         if (player.tickCount % 20 != 0) return;
 
-        if (!能力工具.是灵魂宝石系(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
 
-        if (能力工具.应该跳过限制(player)) {
+        if (玩家能力.应该跳过限制(player)) {
             状态缓存.put(player.getUUID(), 持有状态.正常);
             if (假死状态处理器.是否假死中(player)) {
                 假死状态处理器.强制退出(player);

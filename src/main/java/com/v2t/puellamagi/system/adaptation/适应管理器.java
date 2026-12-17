@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.system.adaptation;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
-import com.v2t.puellamagi.util.能力工具;
 import com.v2t.puellamagi.client.adaptation.客户端适应界面缓存;
 import com.v2t.puellamagi.api.adaptation.I适应内容;
 import com.v2t.puellamagi.api.adaptation.I适应证据;
@@ -127,11 +127,11 @@ public final class 适应管理器 {
      * 故重新开启时必须逐个重放，否则记录里"有成果"而玩家身上没有。</p>
      */
     public static void 开启(ServerPlayer 玩家) {
-        if (!能力工具.是否已变身(玩家)) return;
+        if (!玩家能力.是否已变身(玩家)) return;
         会话 状态 = 玩家会话.computeIfAbsent(玩家.getUUID(), key -> new 会话());
         if (状态.开启) return;
         状态.开启 = true;
-        com.v2t.puellamagi.util.网络工具.发送给追踪者和自己(玩家,
+        com.v2t.puellamagi.foundation.network.网络工具.发送给追踪者和自己(玩家,
                 new com.v2t.puellamagi.core.network.packets.s2c.法轮状态包(玩家.getUUID(), true));
 
         for (适应记录 记录 : List.copyOf(状态.记录.values())) {
@@ -147,13 +147,13 @@ public final class 适应管理器 {
 
     public static boolean 是否开启(ServerPlayer 玩家) {
         会话 状态 = 玩家会话.get(玩家.getUUID());
-        return 状态 != null && 状态.开启 && 能力工具.是否已变身(玩家);
+        return 状态 != null && 状态.开启 && 玩家能力.是否已变身(玩家);
     }
 
     public static void 变身状态变化(ServerPlayer 玩家) {
         var 状态 = 玩家会话.get(玩家.getUUID());
         if (状态 == null) return;
-        if (状态.开启 && !能力工具.是否已变身(玩家)) 关闭(玩家);
+        if (状态.开启 && !玩家能力.是否已变身(玩家)) 关闭(玩家);
         else 同步界面(玩家);
     }
 
@@ -161,7 +161,7 @@ public final class 适应管理器 {
         会话 状态 = 玩家会话.get(玩家.getUUID());
         if (状态 == null || !状态.开启) return;
         状态.开启 = false;
-        com.v2t.puellamagi.util.网络工具.发送给追踪者和自己(玩家,
+        com.v2t.puellamagi.foundation.network.网络工具.发送给追踪者和自己(玩家,
                 new com.v2t.puellamagi.core.network.packets.s2c.法轮状态包(玩家.getUUID(), false));
 
         for (适应记录 记录 : List.copyOf(状态.记录.values())) {
@@ -249,7 +249,7 @@ public final class 适应管理器 {
         会话 状态 = 玩家会话.get(玩家.getUUID());
         if (状态 == null) return;
         状态.事实 = 适应事实管理器.获取快照(玩家);
-        if (!能力工具.是否已变身(玩家)) {
+        if (!玩家能力.是否已变身(玩家)) {
             关闭(玩家);
             if (状态.记录.isEmpty()) return;
             boolean 需同步 = 玩家.tickCount % 20 == 0;
@@ -487,7 +487,7 @@ public final class 适应管理器 {
 
     public static void 同步界面(ServerPlayer 玩家) {
         if (!界面订阅.contains(玩家.getUUID())) return;
-        com.v2t.puellamagi.util.网络工具.发送给玩家(
+        com.v2t.puellamagi.foundation.network.网络工具.发送给玩家(
                 玩家, new com.v2t.puellamagi.core.network.packets.s2c.适应界面同步包(获取界面条目(玩家)));
     }
 
@@ -501,7 +501,7 @@ public final class 适应管理器 {
             if (内容 == null) continue;
             适应快照 快照 = 记录.获取快照(状态.方向);
             boolean 运行 = 是否开启(玩家);
-            double 衰减 = 能力工具.是否已变身(玩家) ? 0 : 适应轮次.每刻衰减(内容.获取现象描述().级别());
+            double 衰减 = 玩家能力.是否已变身(玩家) ? 0 : 适应轮次.每刻衰减(内容.获取现象描述().级别());
             var 成果 = 界面成果(内容, 记录, 快照, 运行, 衰减);
             if (成果.isEmpty()) continue;
             条目.add(new 客户端适应界面缓存.条目(

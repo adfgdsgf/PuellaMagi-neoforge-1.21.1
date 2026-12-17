@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.resource;
 
 import com.v2t.puellamagi.core.network.packets.s2c.资源同步包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 
 import java.util.ArrayList;
 import java.util.List;

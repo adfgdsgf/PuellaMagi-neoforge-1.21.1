@@ -65,7 +65,7 @@ public class 方块快照 {
             // 确定性硬置：不触发邻居更新，避免"第二个执行者"连锁改世界。
             // 曾用 setBlockAndUpdate(=flag3，含邻居更新)，导致门/床这类两格方块在回滚时
             // 另半格收到邻居更新后自行破坏（带破坏音+粒子），世界随之偏离快照。理由详见工具类。
-            com.v2t.puellamagi.util.方块硬置工具.硬置(level, 位置, 方块状态);
+            com.v2t.puellamagi.foundation.world.方块硬置工具.硬置(level, 位置, 方块状态);
 
             // 恢复方块实体数据
             if (方块实体NBT != null) {

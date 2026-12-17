@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.v2t.puellamagi.client.heartseed.丝线挂点;
-import com.v2t.puellamagi.client.render.牵引丝线;
+import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.core.registry.ModCapabilities;

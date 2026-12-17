@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.core.network.packets.s2c;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -103,7 +103,7 @@ public class 资源同步包 implements CustomPacketPayload {
      * HUD 读缓存，两者只要有一处漏写就会出现"HUD 恒为 0 而判定却正常"这类
      * 极难定位的分裂（本次整合中就实际发生过）。
      *
-     * <p>直接写 Capability 的收益：{@code 能力工具.获取污浊度百分比} 之类的读取方法
+     * <p>直接写 Capability 的收益：{@code 污浊度资源.当前百分比} 之类的读取方法
      * <b>双端通用</b>，HUD 与服务端逻辑走同一条路径，不可能读到不同的值。</p>
      */
     public static void handle(资源同步包 packet, IPayloadContext ctx) {
@@ -116,7 +116,7 @@ public class 资源同步包 implements CustomPacketPayload {
             if (player == null) {
                 return;
             }
-            能力工具.获取资源池完整(player).ifPresent(池 -> {
+            玩家能力.获取资源池(player).ifPresent(池 -> {
                 java.util.Set<ResourceLocation> 收到的 = new java.util.HashSet<>();
                 for (条目 e : packet.获取资源列表()) {
                     池.应用同步(e.资源ID(), e.当前值(), e.基础上限(), e.有效上限());

@@ -9,7 +9,7 @@ import com.v2t.puellamagi.kekkai.net.穿越上报包;
 import com.v2t.puellamagi.kekkai.system.入口面服务;
 import com.v2t.puellamagi.kekkai.system.穿越检测器;
 import com.v2t.puellamagi.kekkai.结界常量;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceKey;

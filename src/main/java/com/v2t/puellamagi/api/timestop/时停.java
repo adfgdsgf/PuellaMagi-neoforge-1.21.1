@@ -16,6 +16,10 @@ import java.util.UUID;
  */
 public interface 时停 {
 
+    static boolean 是否被冻结(Entity entity) {
+        return entity != null && ((时停) entity.level()).puellamagi$shouldFreezeEntity(entity);
+    }
+
     //==================== 时停者管理 ====================
 
     /**

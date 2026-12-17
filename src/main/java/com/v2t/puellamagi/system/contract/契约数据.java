@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.contract;
 
 import com.v2t.puellamagi.core.config.契约配置;
-import com.v2t.puellamagi.util.NBT工具;
+import com.v2t.puellamagi.foundation.data.NBT工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;

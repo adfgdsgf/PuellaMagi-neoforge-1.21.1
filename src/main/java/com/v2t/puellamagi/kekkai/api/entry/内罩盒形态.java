@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.api.entry;
 
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 
 /**

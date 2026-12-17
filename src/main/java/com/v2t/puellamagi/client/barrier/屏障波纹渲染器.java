@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.v2t.puellamagi.client.render.即时网格;
+import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.core.config.力场护盾配置;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;

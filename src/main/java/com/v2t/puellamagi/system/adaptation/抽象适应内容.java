@@ -152,7 +152,7 @@ public abstract class 抽象适应内容 implements I适应内容 {
 
     private void 发送法轮旋转(Player 玩家) {
         if (玩家 instanceof net.minecraft.server.level.ServerPlayer 服务端玩家) {
-            com.v2t.puellamagi.util.网络工具.发送给追踪者和自己(
+            com.v2t.puellamagi.foundation.network.网络工具.发送给追踪者和自己(
                     服务端玩家,
                     new com.v2t.puellamagi.core.network.packets.s2c.法轮旋转包(服务端玩家.getUUID(), 45.0F));
         }

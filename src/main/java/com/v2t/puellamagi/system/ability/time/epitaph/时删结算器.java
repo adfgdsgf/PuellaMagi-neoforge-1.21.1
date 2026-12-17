@@ -2,8 +2,8 @@ package com.v2t.puellamagi.system.ability.time.epitaph;
 
 import com.v2t.puellamagi.core.network.packets.s2c.背包同步包;
 import com.v2t.puellamagi.system.replay.recording.录制管理器;
-import com.v2t.puellamagi.util.实体工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;

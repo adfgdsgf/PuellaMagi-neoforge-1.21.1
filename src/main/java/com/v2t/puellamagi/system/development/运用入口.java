@@ -1,18 +1,18 @@
 package com.v2t.puellamagi.system.development;
 
-import com.v2t.puellamagi.api.development.技巧;
-import com.v2t.puellamagi.api.development.技能交互;
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.operation.技巧;
+import com.v2t.puellamagi.foundation.input.技能交互;
 import net.minecraft.resources.ResourceLocation;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
 import com.v2t.puellamagi.system.ability.time.epitaph.预知状态管理;
-import com.v2t.puellamagi.system.development.runtime.运用会话;
-import com.v2t.puellamagi.system.development.storage.起手设置;
+import com.v2t.puellamagi.foundation.operation.运用会话;
+import com.v2t.puellamagi.foundation.operation.起手设置;
 import com.v2t.puellamagi.system.restriction.行动限制管理器;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.system.skill.技能管理器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Optional;
@@ -52,14 +52,14 @@ public final class 运用入口 {
     }
 
     private static boolean 可操作(ServerPlayer p, 可开发技能 skill) {
-        return p.isAlive() && !p.isSpectator() && !p.isRemoved() && 能力工具.是否已变身(p)
+        return p.isAlive() && !p.isSpectator() && !p.isRemoved() && 玩家能力.是否已变身(p)
                 && skill.可以使用(p) && !行动限制管理器.是否被限制(p, 限制类型.释放技能)
                 && !复刻引擎.玩家是否被锁定(p.getUUID()) && !预知状态管理.是否复刻中(p.getUUID());
     }
 
     static void 按下(ServerPlayer p, 可开发技能 skill) {
         if (!可操作(p, skill)) return;
-        会话(p, skill).按键(p, 设置(p, skill).读取()).ifPresent(msg -> p.displayClientMessage(msg, true));
+        会话(p, skill).按键(p, 设置(p, skill).读取()).ifPresent(msg -> skill.操作反馈(p, msg));
     }
 
     /** 鼠标不能直接激活技能。迟到的输入和不属于当前玩家的技能均忽略。 */

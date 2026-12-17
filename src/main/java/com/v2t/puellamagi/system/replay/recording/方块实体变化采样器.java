@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.replay.recording;
 
 import com.v2t.puellamagi.system.ability.time.epitaph.方块实体变化帧;
-import com.v2t.puellamagi.util.实体工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;

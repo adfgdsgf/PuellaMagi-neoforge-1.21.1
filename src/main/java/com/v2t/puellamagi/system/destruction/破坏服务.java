@@ -9,7 +9,7 @@ import com.v2t.puellamagi.api.destruction.残缺数据;
 import com.v2t.puellamagi.api.destruction.精简部位档案;
 import com.v2t.puellamagi.core.network.packets.s2c.残缺数据同步包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;

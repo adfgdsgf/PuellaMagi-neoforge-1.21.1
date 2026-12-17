@@ -2,6 +2,8 @@
 
 package com.v2t.puellamagi.core.event.client;
 
+import com.v2t.puellamagi.client.input.方案选择;
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.client.gui.hud.队友头像HUD;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
@@ -10,7 +12,7 @@ import com.v2t.puellamagi.client.gui.HUD编辑界面;
 import com.v2t.puellamagi.client.gui.污浊度HUD;
 import com.v2t.puellamagi.client.gui.心之种HUD;
 import com.v2t.puellamagi.client.soulgem.灵魂宝石外观;
-import com.v2t.puellamagi.client.gui.hud.可编辑HUD注册表;
+import com.v2t.puellamagi.foundation.client.hud.可编辑HUD注册表;
 import com.v2t.puellamagi.client.gui.搜身界面;
 import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.api.input.划动技能;
@@ -18,7 +20,7 @@ import com.v2t.puellamagi.client.slash.斩击波渲染器;
 import com.v2t.puellamagi.core.registry.ModEntities;
 import com.v2t.puellamagi.core.registry.ModMenuTypes;
 import com.v2t.puellamagi.system.replay.input.玩家输入帧;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.客户端状态管理;
 import com.v2t.puellamagi.client.蓄力状态管理;
@@ -29,8 +31,7 @@ import com.v2t.puellamagi.core.network.packets.c2s.变身请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.技能按下请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.技能松开请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.预设切换请求包;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.minecraft.resources.ResourceLocation;
@@ -215,7 +216,7 @@ public class 客户端事件 {
 
             // 客户端仅预测显示冷却；单机暂停时服务端不推进，客户端也不得先行扣完。
             if (!mc.isPaused()) {
-                能力工具.获取技能能力(player).ifPresent(cap -> cap.tick());
+                玩家能力.获取技能能力(player).ifPresent(cap -> cap.tick());
             }
 
             // 录制中→ 无论Screen状态如何，每tick都必须上报输入
@@ -398,7 +399,7 @@ public class 客户端事件 {
          * 处理技能键状态
          */
         private static void 处理技能键状态(Player player) {
-            if (!能力工具.是否已变身(player)) {
+            if (!玩家能力.是否已变身(player)) {
                 释放所有技能键(player);
                 return;
             }
@@ -413,6 +414,7 @@ public class 客户端事件 {
                     if (!修饰键 && 检查技能是否冷却中(player, i)) continue;
 
                     技能键按住状态[i] = true;
+                    if (!修饰键 && 方案选择.按下(player,i)) continue;
                     网络工具.发送到服务端(new 技能按下请求包(i, 修饰键));
                     if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
@@ -423,6 +425,7 @@ public class 客户端事件 {
                     PuellaMagi.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
                 } else if (!当前按住 && 之前按住) {
                     技能键按住状态[i] = false;
+                    if (方案选择.松开(player,i)) continue;
                     指向输入.松开(i);
                     网络工具.发送到服务端(new 技能松开请求包(i));
                     蓄力状态管理.结束槽位蓄力(i);
@@ -434,7 +437,7 @@ public class 客户端事件 {
         }
 
         private static boolean 检查技能是否冷却中(Player player, int slotIndex) {
-            var capOpt = 能力工具.获取技能能力(player);
+            var capOpt = 玩家能力.获取技能能力(player);
             if (capOpt.isEmpty()) return false;
 
             var cap = capOpt.get();
@@ -462,12 +465,12 @@ public class 客户端事件 {
 
         private static void 处理变身按键(Player player) {
             // 契约由服务端校验，客户端镜像尚未同步时不能吞掉按键。
-            网络工具.发送到服务端(能力工具.是否已变身(player) ? new 变身请求包() : new 变身请求包(true,
+            网络工具.发送到服务端(玩家能力.是否已变身(player) ? new 变身请求包() : new 变身请求包(true,
                     com.v2t.puellamagi.client.transformation.外观目录.当前(player)));
         }
 
         private static void 切换技能栏折叠(Player player) {
-            if (!能力工具.是否已变身(player)) {
+            if (!玩家能力.是否已变身(player)) {
                 player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
                         "message.puellamagi.skill_bar_requires_transform",
                         按键绑定.变身键.getTranslatedKeyMessage()), true);

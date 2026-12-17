@@ -2,14 +2,14 @@
 
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.数值编辑器;
-import com.v2t.puellamagi.client.gui.component.GUI按钮;
-import com.v2t.puellamagi.client.gui.component.界面外观;
-import com.v2t.puellamagi.client.gui.hud.I可编辑HUD;
-import com.v2t.puellamagi.client.gui.hud.可编辑HUD注册表;
+import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
+import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
+import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
+import com.v2t.puellamagi.foundation.client.hud.可编辑HUD注册表;
 import com.v2t.puellamagi.client.keybind.按键绑定;
-import com.v2t.puellamagi.util.本地化工具;
-import com.v2t.puellamagi.util.渲染工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

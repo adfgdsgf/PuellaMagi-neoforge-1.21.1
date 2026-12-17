@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.api.settings;
 
 import com.v2t.puellamagi.api.barrier.投射物拦截策略;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 

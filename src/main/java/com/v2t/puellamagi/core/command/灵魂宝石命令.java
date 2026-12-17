@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.core.command;
 
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.v2t.puellamagi.system.soulgem.灵魂宝石管理器;
@@ -16,7 +17,6 @@ import com.v2t.puellamagi.system.soulgem.item.灵魂宝石数据;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石状态;
 import com.v2t.puellamagi.system.soulgem.location.灵魂宝石区块加载器;
 import com.v2t.puellamagi.system.soulgem.util.灵魂宝石距离计算;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -108,7 +108,7 @@ public class 灵魂宝石命令 {
             return 0;
         }
 
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             source.sendFailure(Component.literal("你不是灵魂宝石系魔法少女\n请先使用 /puellamagi contract soul_gem <类型> 签订契约"));
             return 0;
         }
@@ -133,7 +133,7 @@ public class 灵魂宝石命令 {
             return 0;
         }
 
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             source.sendSuccess(() -> Component.literal("你不是灵魂宝石系魔法少女"), false);
             return 1;
         }
@@ -301,7 +301,7 @@ public class 灵魂宝石命令 {
             return 0;
         }
 
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             source.sendFailure(Component.literal("你不是灵魂宝石系魔法少女"));
             return 0;
         }

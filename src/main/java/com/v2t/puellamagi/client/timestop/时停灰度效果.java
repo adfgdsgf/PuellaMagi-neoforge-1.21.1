@@ -5,7 +5,7 @@ package com.v2t.puellamagi.client.timestop;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.timestop.时停;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.resources.ResourceLocation;

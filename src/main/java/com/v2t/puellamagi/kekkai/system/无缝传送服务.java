@@ -7,7 +7,7 @@ import com.v2t.puellamagi.kekkai.config.结界配置;
 import com.v2t.puellamagi.kekkai.net.就绪询问包;
 import com.v2t.puellamagi.kekkai.net.无缝切换包;
 import com.v2t.puellamagi.kekkai.结界常量;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;

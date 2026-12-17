@@ -4,9 +4,9 @@ package com.v2t.puellamagi.system.skill.impl;
 
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.system.ability.calamity.灾厄标记管理器;
-import com.v2t.puellamagi.system.skill.抽象基类技能;
-import com.v2t.puellamagi.util.交互工具;
-import com.v2t.puellamagi.util.本地化工具;
+import com.v2t.puellamagi.foundation.skill.抽象基类技能;
+import com.v2t.puellamagi.foundation.world.交互工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;

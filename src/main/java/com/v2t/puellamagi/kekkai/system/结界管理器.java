@@ -20,7 +20,7 @@ import com.v2t.puellamagi.kekkai.net.结界同步包;
 import com.v2t.puellamagi.kekkai.net.结界归属包;
 import com.v2t.puellamagi.kekkai.net.结界移除包;
 import com.v2t.puellamagi.kekkai.结界常量;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;

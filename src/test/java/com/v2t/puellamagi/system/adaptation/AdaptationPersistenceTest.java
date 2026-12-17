@@ -83,7 +83,7 @@ public class AdaptationPersistenceTest {
 
     @Test public void 请求关闭仅在非豁免原因时调用关闭回调() {
         int[] 调用次数 = {0};
-        var skill = new com.v2t.puellamagi.system.skill.抽象基类技能("close_policy_test") {
+        var skill = new com.v2t.puellamagi.foundation.skill.抽象基类技能("close_policy_test") {
             @Override public 按键类型 获取按键类型() { return 按键类型.切换; }
             @Override public int 获取冷却时间() { return 0; }
             @Override public boolean 可以使用(net.minecraft.world.entity.player.Player p) { return true; }

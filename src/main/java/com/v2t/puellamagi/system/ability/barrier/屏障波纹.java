@@ -4,7 +4,7 @@ package com.v2t.puellamagi.system.ability.barrier;
 
 import com.v2t.puellamagi.core.config.力场护盾配置;
 import com.v2t.puellamagi.core.network.packets.s2c.屏障波纹包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.api.input;
 
+import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.I技能;
 import net.minecraft.server.level.ServerPlayer;
 

@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.ability.barrier;
 import com.v2t.puellamagi.api.barrier.I球形屏障;
 import com.v2t.puellamagi.api.barrier.投射物拦截策略;
 import com.v2t.puellamagi.core.config.力场护盾配置;
-import com.v2t.puellamagi.util.geometry.射线球体相交;
+import com.v2t.puellamagi.foundation.geometry.射线球体相交;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;

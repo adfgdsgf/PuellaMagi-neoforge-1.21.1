@@ -4,7 +4,7 @@ package com.v2t.puellamagi.core.network.packets.c2s;
 
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.api.item.I绑定物品;
-import com.v2t.puellamagi.util.绑定物品工具;
+import com.v2t.puellamagi.foundation.item.绑定物品工具;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;

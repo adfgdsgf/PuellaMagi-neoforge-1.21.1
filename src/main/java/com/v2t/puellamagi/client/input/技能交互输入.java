@@ -1,13 +1,13 @@
 package com.v2t.puellamagi.client.input;
 
-import com.v2t.puellamagi.api.development.技能交互;
+import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.client.timestop.时停冻结帧;
 import com.v2t.puellamagi.client.客户端技能开启缓存;
 import com.v2t.puellamagi.core.network.packets.c2s.技能交互请求包;
 import com.v2t.puellamagi.system.development.可开发技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.bus.api.SubscribeEvent;

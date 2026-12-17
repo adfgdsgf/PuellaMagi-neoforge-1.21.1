@@ -192,7 +192,7 @@ public class 客户端复刻管理器 {
         /**
          * 贴合世代号（单调递增）。仅在"玩家状态被回放系统瞬间重置"的两个时刻 +1：
          *   ①回放开始、第一帧数据到位 ②回放结束清理。
-         * 供 {@link com.v2t.puellamagi.util.平滑追逐值} 判定"该贴合的瞬跳"——世代变=贴合一次，
+         * 供 {@link com.v2t.puellamagi.foundation.math.平滑追逐值} 判定"该贴合的瞬跳"——世代变=贴合一次，
          * 其余帧（含回放中途录制的剧变、平时游戏）一律平滑。详见该类注释。
          */
         private static int 贴合世代 = 0;
@@ -785,7 +785,7 @@ public class 客户端复刻管理器 {
          *
          * <p>聚合两条回放路线，供"显示值平滑追逐"类 HUD（污浊度/能量条等）作<b>贴合上下文</b>用：
          * 该信号进入/退出的那一帧，玩家状态被回放瞬间重置 → HUD 应立即贴合、不播追赶动画。
-         * 见 {@link com.v2t.puellamagi.util.平滑追逐值}。</p>
+         * 见 {@link com.v2t.puellamagi.foundation.math.平滑追逐值}。</p>
          */
         public static boolean 本地玩家是否回放中() {
                 if (本地玩家是否输入回放中()) return true;

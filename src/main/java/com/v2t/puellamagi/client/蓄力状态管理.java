@@ -2,12 +2,12 @@
 
 package com.v2t.puellamagi.client;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.system.restriction.行动限制管理器;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.system.skill.技能槽位数据;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
@@ -243,7 +243,7 @@ public final class 蓄力状态管理 {
      * 获取槽位技能ID
      */
     public static Optional<ResourceLocation> 获取槽位技能ID(Player player, int slotIndex) {
-        return 能力工具.获取技能能力(player).flatMap(cap -> {
+        return 玩家能力.获取技能能力(player).flatMap(cap -> {
             var preset = cap.获取当前预设();
             if (slotIndex < preset.获取槽位数量()) {
                 技能槽位数据 slotData = preset.获取槽位(slotIndex);
@@ -258,7 +258,7 @@ public final class 蓄力状态管理 {
     // ==================== 内部工具方法 ====================
 
     public static Optional<I技能> 获取槽位技能信息(Player player, int slotIndex) {
-        return 能力工具.获取技能能力(player).flatMap(cap -> {
+        return 玩家能力.获取技能能力(player).flatMap(cap -> {
             var preset = cap.获取当前预设();
             if (slotIndex < preset.获取槽位数量()) {
                 技能槽位数据 slotData = preset.获取槽位(slotIndex);

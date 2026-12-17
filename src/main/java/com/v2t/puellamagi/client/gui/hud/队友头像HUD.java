@@ -1,11 +1,12 @@
 package com.v2t.puellamagi.client.gui.hud;
 
+import com.v2t.puellamagi.foundation.client.hud.世界锚定HUD基类;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.v2t.puellamagi.client.客户端队伍缓存;
-import com.v2t.puellamagi.client.gui.component.GUI玩家头像;
+import com.v2t.puellamagi.foundation.client.ui.GUI玩家头像;
 import com.v2t.puellamagi.client.team.队友位置解算;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
-import com.v2t.puellamagi.util.数学工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;

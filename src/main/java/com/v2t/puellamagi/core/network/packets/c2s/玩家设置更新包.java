@@ -2,7 +2,7 @@ package com.v2t.puellamagi.core.network.packets.c2s;
 
 import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;

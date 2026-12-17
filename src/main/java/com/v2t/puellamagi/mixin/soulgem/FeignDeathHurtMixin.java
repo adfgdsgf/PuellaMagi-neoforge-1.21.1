@@ -1,8 +1,10 @@
 package com.v2t.puellamagi.mixin.soulgem;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.world.致命伤害判定;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.soulgem.effect.假死环境保护管理器;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,10 +33,10 @@ public abstract class FeignDeathHurtMixin {
         LivingEntity self = (LivingEntity) (Object) this;
 
         if (!(self instanceof Player player)) return;
-        if (!能力工具.是灵魂宝石系(player)) return;
-        if (能力工具.应该跳过限制(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
+        if (玩家能力.应该跳过限制(player)) return;
 
-        if (能力工具.是致命伤害(source)) {
+        if (致命伤害判定.绕过无敌(source)) {
             假死状态处理器.标记致命伤害(player.getUUID());
             LOGGER.info("玩家 {} 受到致命伤害 {}，标记放行",
                     player.getName().getString(), source.type().msgId());
@@ -52,14 +54,14 @@ public abstract class FeignDeathHurtMixin {
         LivingEntity self = (LivingEntity) (Object) this;
 
         if (!(self instanceof ServerPlayer player)) return;
-        if (!能力工具.是灵魂宝石系(player)) return;
-        if (能力工具.应该跳过限制(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
+        if (玩家能力.应该跳过限制(player)) return;
         if (假死状态处理器.是致命伤害中(player.getUUID())) return;
 
         if (player.getHealth() <= 0) {
             假死环境保护管理器.记录环境伤害(player, source);
 
-            if (!能力工具.是否空血假死(player)) {
+            if (!假死状态处理器.是否空血假死(player)) {
                 LOGGER.info("玩家 {} 血量归零，进入空血假死", player.getName().getString());
                 假死状态处理器.因空血进入假死(player);
             }

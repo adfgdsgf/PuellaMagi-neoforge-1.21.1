@@ -15,6 +15,10 @@ public record 方块锚点(BlockPos 方块, Vec3 位置, Vec3 法线) implements
         return new 方块锚点(hit.getBlockPos(), hit.getLocation().add(n.scale(.025)), n);
     }
 
+    public boolean 邻近(方块锚点 other) {
+        return 方块.equals(other.方块) && 法线.equals(other.法线) && 位置.distanceTo(other.位置) < .15;
+    }
+
     @Override public Optional<落点> 解析(ServerPlayer p) {
         var level = p.serverLevel();
         if (!level.hasChunkAt(方块)) return Optional.empty();

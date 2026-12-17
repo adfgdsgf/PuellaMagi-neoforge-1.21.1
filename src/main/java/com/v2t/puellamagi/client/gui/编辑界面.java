@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.GUI输入框;
+import com.v2t.puellamagi.foundation.client.ui.GUI输入框;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;

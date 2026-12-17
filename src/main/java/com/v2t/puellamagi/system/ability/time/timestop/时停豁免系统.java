@@ -10,7 +10,7 @@ import com.v2t.puellamagi.core.config.时停配置;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.team.队伍管理器;
 import com.v2t.puellamagi.system.team.队伍数据;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.skill.impl;
 
 import com.v2t.puellamagi.system.adaptation.适应管理器;
-import com.v2t.puellamagi.system.skill.抽象基类技能;
+import com.v2t.puellamagi.foundation.skill.抽象基类技能;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;

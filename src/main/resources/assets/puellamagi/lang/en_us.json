@@ -1,6 +1,11 @@
 {
   "skill.puellamagi.weave": "Weave · Thread",
-  "skill.puellamagi.weave.desc": "Hold %s. Right-click to link, left-click to detach. Scroll to reel. With a creature in hand, drag down to pull or up to release slack.",
+  "skill.puellamagi.weave.desc": "Hold %s and right-click each end. Repeat for more lines. Left-click to detach, scroll to reel. Drag down or up to pull or release a creature.",
+  "skill.puellamagi.weave_wrap": "Weave · Wrap",
+  "skill.puellamagi.weave_wrap.short": "R",
+  "skill.puellamagi.weave_wrap.desc": "Wrap the saved paths around yourself. Each stroke is one thread.",
+  "heart.coil_empty": "Draw a wrap in the skill panel first",
+  "coil.edit": "Design wrap",
   "heart.thread_miss": "Aim at a nearby block or entity",
   "heart.thread_root": "Aim at another block within reach of the thread",
   "skill.puellamagi.weave.short": "W",

@@ -2,9 +2,9 @@
 
 package com.v2t.puellamagi.core.network.packets.c2s;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.core.event.核心事件;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -114,7 +114,7 @@ public class 槽位配置请求包 implements CustomPacketPayload {
     public static void handle(槽位配置请求包 packet, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player)) return;
 
-        能力工具.获取技能能力(player).ifPresent(cap -> {
+        玩家能力.获取技能能力(player).ifPresent(cap -> {
             var preset = cap.获取当前预设();
             int slotCount = preset.获取槽位数量();
 

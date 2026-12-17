@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.core.command.命令注册器;
 import com.v2t.puellamagi.core.network.packets.s2c.技能能力同步包;
@@ -16,16 +17,15 @@ import com.v2t.puellamagi.system.adaptation.适应管理器;
 import com.v2t.puellamagi.system.soulgem.污浊度管理器;
 import com.v2t.puellamagi.system.transformation.变身能力;
 import com.v2t.puellamagi.system.skill.技能能力;
-import com.v2t.puellamagi.util.绑定物品工具;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.item.绑定物品工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.replay.recording.录制管理器;
 import com.v2t.puellamagi.system.replay.recording.录制组管理器;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
 import com.v2t.puellamagi.system.ability.time.epitaph.预知状态管理;
 import com.v2t.puellamagi.system.team.队伍邀请管理器;
-import com.v2t.puellamagi.util.network.存在屏蔽器;
+import com.v2t.puellamagi.foundation.network.存在屏蔽器;
 import com.v2t.puellamagi.system.replay.input.输入接管器;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -161,7 +161,7 @@ public class 核心事件 {
      * 被多个事件处理类调用（登录、重生、维度切换等），所以放在核心事件中
      */
     public static void 同步技能能力(ServerPlayer player) {
-        能力工具.获取技能能力(player).ifPresent(cap -> {
+        玩家能力.获取技能能力(player).ifPresent(cap -> {
             技能能力同步包 packet = new 技能能力同步包(player.getUUID(), cap.写入NBT());
             网络工具.发送给玩家(player, packet);
         });

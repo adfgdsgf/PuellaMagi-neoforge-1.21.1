@@ -4,8 +4,8 @@ package com.v2t.puellamagi.system.ability.calamity.entity;
 
 import com.v2t.puellamagi.core.registry.ModEntities;
 import com.v2t.puellamagi.system.ability.calamity.灾厄伤害归属;
-import com.v2t.puellamagi.util.原版坠落伤害工具;
-import com.v2t.puellamagi.util.方块破坏工具;
+import com.v2t.puellamagi.foundation.world.原版坠落伤害工具;
+import com.v2t.puellamagi.foundation.world.方块破坏工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;

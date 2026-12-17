@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.series.impl;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.series.I系列;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
@@ -11,7 +12,7 @@ import com.v2t.puellamagi.system.soulgem.location.灵魂宝石区块加载器;
 import com.v2t.puellamagi.system.soulgem.survival.自动回血处理器;
 import com.v2t.puellamagi.system.soulgem.污浊度管理器;
 import com.v2t.puellamagi.system.soulgem.灵魂宝石管理器;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -35,6 +36,10 @@ public class 灵魂宝石系列 implements I系列 {
 
     public static final ResourceLocation ID = 资源工具.本mod("soul_gem");
     public static final 灵魂宝石系列 INSTANCE = new 灵魂宝石系列();
+
+    public static boolean 是否属于(Player player) {
+        return 契约管理器.获取契约(player).map(contract -> ID.equals(contract.获取系列ID())).orElse(false);
+    }
 
     //该系列可用的魔法少女类型
     private final List<ResourceLocation> 可用类型 = new ArrayList<>();

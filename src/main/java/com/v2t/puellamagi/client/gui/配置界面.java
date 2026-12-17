@@ -1,12 +1,12 @@
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.GUI下拉框;
-import com.v2t.puellamagi.client.gui.component.GUI输入框;
-import com.v2t.puellamagi.client.gui.component.水晶开关;
-import com.v2t.puellamagi.client.gui.component.GUI滚动条;
-import com.v2t.puellamagi.client.gui.component.数值编辑器;
-import com.v2t.puellamagi.client.gui.component.GUI按钮;
-import com.v2t.puellamagi.client.gui.component.界面外观;
+import com.v2t.puellamagi.foundation.client.ui.GUI下拉框;
+import com.v2t.puellamagi.foundation.client.ui.GUI输入框;
+import com.v2t.puellamagi.foundation.client.ui.水晶开关;
+import com.v2t.puellamagi.foundation.client.ui.GUI滚动条;
+import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
+import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.core.config.配置目录;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;

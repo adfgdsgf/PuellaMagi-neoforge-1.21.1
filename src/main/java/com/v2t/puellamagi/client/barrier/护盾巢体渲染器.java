@@ -9,11 +9,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.v2t.puellamagi.client.render.即时网格;
+import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.core.config.力场护盾配置;
 import com.v2t.puellamagi.system.ability.barrier.护盾巢体几何;
-import com.v2t.puellamagi.util.实体工具;
-import com.v2t.puellamagi.util.数学工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.entity.Entity;
@@ -59,7 +59,7 @@ import java.util.Map;
  * <h2>为什么不用 RenderType / 贴图</h2>
  * 蜂巢是<b>程序化几何</b>（见 {@link 护盾巢体几何}），每个单元的颜色和透明度都是逐帧算出来的，
  * 没有任何贴图可用。故直接走 {@code POSITION_COLOR} 顶点格式手动提交三角形与线段，
- * 这也是项目内 {@code 斩击拖影渲染器} 已验证的路子。
+ * 这也是项目内 {@code 划动拖影} 已验证的路子。
  *
  * <h2>渲染阶段与深度</h2>
  * 挂在 {@code AFTER_TRANSLUCENT_BLOCKS}：此时不透明几何与深度缓冲已就绪，

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.*;
+import com.v2t.puellamagi.foundation.client.ui.*;
 import com.v2t.puellamagi.client.transformation.model.玩家姿态.模式;
 import com.v2t.puellamagi.client.transformation.preview.外观布局;
 import com.v2t.puellamagi.client.transformation.preview.模型缩略图;

@@ -6,7 +6,7 @@ import com.v2t.puellamagi.system.settings.玩家设置管理器;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import com.v2t.puellamagi.util.交互工具;
+import com.v2t.puellamagi.foundation.world.交互工具;
 
 /**
  * 选中目标追踪器（纯客户端 · 准星指向反馈的数据源）

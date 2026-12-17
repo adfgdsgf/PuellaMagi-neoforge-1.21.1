@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.ability.time.epitaph;
 
 import com.v2t.puellamagi.api.death.I死亡抑制源;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 

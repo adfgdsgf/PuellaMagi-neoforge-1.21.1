@@ -2,10 +2,11 @@
 
 package com.v2t.puellamagi.system.resource.impl;
 
+import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.api.resource.I资源类型;
 import com.v2t.puellamagi.api.resource.资源极性;
-import com.v2t.puellamagi.util.本地化工具;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -55,6 +56,10 @@ public class 污浊度资源 implements I资源类型 {
 
     /** 全局唯一实例（规则无状态，玩家各自的余额存在资源池里）。 */
     public static final 污浊度资源 INSTANCE = new 污浊度资源();
+
+    public static float 当前百分比(Player player) {
+        return 资源管理器.获取百分比(player, ID);
+    }
 
     private 污浊度资源() {}
 

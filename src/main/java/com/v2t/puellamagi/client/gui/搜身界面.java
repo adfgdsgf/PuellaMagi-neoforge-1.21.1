@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.component.GUI翻页;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.client.ui.GUI翻页;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.core.network.packets.c2s.搜身翻页请求包;
 import com.v2t.puellamagi.system.interaction.menu.搜身区域管理器;
 import com.v2t.puellamagi.system.interaction.menu.搜身菜单;

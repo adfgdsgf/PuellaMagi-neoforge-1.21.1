@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui.component;
 
+import com.v2t.puellamagi.foundation.client.ui.I槽位内容;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.client.蓄力状态管理;

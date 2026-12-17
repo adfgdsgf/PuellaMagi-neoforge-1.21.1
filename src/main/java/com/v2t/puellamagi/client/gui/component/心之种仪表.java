@@ -1,9 +1,9 @@
 package com.v2t.puellamagi.client.gui.component;
 
-import com.v2t.puellamagi.client.gui.component.界面外观.图块;
+import com.v2t.puellamagi.foundation.client.ui.界面外观.图块;
 import com.v2t.puellamagi.system.heartseed.开华阶段;
 import com.v2t.puellamagi.system.heartseed.心之种读数;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

@@ -1,8 +1,8 @@
 package com.v2t.puellamagi.system.ability.slash;
 
-import com.v2t.puellamagi.api.input.划动;
-import com.v2t.puellamagi.system.destruction.切割带;
-import com.v2t.puellamagi.util.geometry.区间;
+import com.v2t.puellamagi.foundation.input.划动;
+import com.v2t.puellamagi.foundation.geometry.切割带;
+import com.v2t.puellamagi.foundation.geometry.区间;
 import net.minecraft.world.phys.Vec3;
 
 /** 斩击只负责把玩家的划动变成展开中的切割带，实体与方块共用带的几何。 */

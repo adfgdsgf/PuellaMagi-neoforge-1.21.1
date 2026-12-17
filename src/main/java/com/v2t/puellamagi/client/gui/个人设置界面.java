@@ -5,7 +5,7 @@ import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.core.config.配置目录;
 import com.v2t.puellamagi.core.network.packets.c2s.玩家设置更新包;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.gui.screens.Screen;
 
 import java.util.HashMap;

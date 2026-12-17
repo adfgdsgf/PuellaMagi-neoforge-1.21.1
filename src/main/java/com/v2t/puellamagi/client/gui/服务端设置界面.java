@@ -3,7 +3,7 @@ package com.v2t.puellamagi.client.gui;
 import com.v2t.puellamagi.core.config.配置目录;
 import com.v2t.puellamagi.core.network.packets.c2s.配置请求包;
 import com.v2t.puellamagi.core.network.packets.s2c.配置响应包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 

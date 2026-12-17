@@ -2,17 +2,18 @@
 
 package com.v2t.puellamagi.system.skill;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.PuellaMagi;
-import com.v2t.puellamagi.api.input.划动;
+import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.core.network.packets.s2c.技能开启状态同步包;
 import com.v2t.puellamagi.system.ability.time.epitaph.预知状态管理;
 import com.v2t.puellamagi.system.restriction.行动限制管理器;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
-import com.v2t.puellamagi.util.本地化工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -44,7 +45,7 @@ public final class 技能管理器 {
 
     /** 菜单候选与服务端授权复用同一份派生技能定义，不信任客户端传来的ID。 */
     public static java.util.List<ResourceLocation> 获取可用技能(Player 玩家) {
-        return 能力工具.获取契约能力(玩家).filter(c -> c.是否已契约())
+        return 契约管理器.获取契约(玩家).filter(c -> c.是否已契约())
                 .map(c -> c.获取类型ID())
                 .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
                 .map(t -> t.获取固有能力ID())
@@ -89,7 +90,7 @@ public final class 技能管理器 {
     private static final Map<UUID, Map<Integer, ResourceLocation>> 槽位按键归属 = new HashMap<>();
 
     public static void 槽位按下(ServerPlayer 玩家, int 槽位, boolean 修饰键) {
-        能力工具.获取技能能力(玩家).ifPresent(cap -> {
+        玩家能力.获取技能能力(玩家).ifPresent(cap -> {
             var 预设 = cap.获取当前预设();
             if (预设 == null || 槽位 < 0 || 槽位 >= 预设.获取槽位数量()) return;
             var 数据 = 预设.获取槽位(槽位);
@@ -156,7 +157,7 @@ public final class 技能管理器 {
         }
 
         // 基础检查：是否已变身
-        if (!能力工具.是否已变身(player)) {
+        if (!玩家能力.是否已变身(player)) {
             player.displayClientMessage(本地化工具.消息("skill_fail_not_transformed"), true);
             return;
         }
@@ -193,6 +194,11 @@ public final class 技能管理器 {
         boolean selecting = action == 面板操作.选择投入;
         if ((!active || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
 
+        if (action == 面板操作.选择方案 && skill instanceof com.v2t.puellamagi.api.可选方案 plans) {
+            if (获取可用技能(player).contains(skillId) && skill.可以使用(player) && plans.可用方案(player).contains(target))
+                plans.切换方案(player,target);
+            return;
+        }
         if (selecting) {
             skill.设置投入档位(player, target);
             return;
@@ -212,7 +218,7 @@ public final class 技能管理器 {
         if (skill.需要按键追踪() && 按键状态表.getOrDefault(player.getUUID(), Map.of()).containsKey(skillId)) return;
 
         // 检查冷却（创造模式跳过）
-        if (!能力工具.应该跳过限制(player) && 能力工具.技能是否冷却中(player, skillId)) {
+        if (!玩家能力.应该跳过限制(player) && 玩家能力.技能是否冷却中(player, skillId)) {
             return;
         }
 
@@ -328,7 +334,7 @@ public final class 技能管理器 {
         var held = 按键状态表.getOrDefault(p.getUUID(), Map.of()).get(id);
         long now = p.level().getGameTime();
         if (held == null || held.最后划动 == now || !stroke.有效()
-                || !p.isAlive() || p.isSpectator() || !能力工具.是否已变身(p)
+                || !p.isAlive() || p.isSpectator() || !玩家能力.是否已变身(p)
                 || 行动限制管理器.是否被限制(p, 限制类型.释放技能)) return;
         if (技能注册表.获取实例(id).orElse(null) instanceof 划动技能 skill
                 && stroke.幅度() >= skill.最小划幅() && skill.可以使用(p) && 获取可用技能(p).contains(id)) {
@@ -807,11 +813,11 @@ public final class 技能管理器 {
      * 同一段冷却被递减两遍（实际时长减半）。</p>
      */
     private static void 应用冷却(ServerPlayer player, I技能 skill) {
-        if (能力工具.应该跳过限制(player)) return;
+        if (玩家能力.应该跳过限制(player)) return;
 
         int cooldown = skill.求本次冷却(player);
         if (cooldown > 0) {
-            能力工具.获取技能能力(player).ifPresent(cap -> {
+            玩家能力.获取技能能力(player).ifPresent(cap -> {
                 cap.设置冷却(skill.获取ID(), cooldown);
             });
             com.v2t.puellamagi.core.event.核心事件.同步技能能力(player);

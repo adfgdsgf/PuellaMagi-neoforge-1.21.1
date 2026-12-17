@@ -1,16 +1,17 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.魔力弹事件包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.team.队伍管理器;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import com.v2t.puellamagi.util.交互工具;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -47,7 +48,8 @@ public final class 魔力弹场 {
         // 命中事件可能触发新的放出，留到下一刻再处理。
         for (int count = queue.size(); count > 0; count--) {
             var bolt = queue.removeFirst();
-            if (bolt.推进(world)) queue.addLast(bolt);
+            var next = bolt.推进(world);
+            if (next != null) queue.addLast(next);
         }
     }
 
@@ -58,24 +60,29 @@ public final class 魔力弹场 {
     }
 
     private record 弹(int id, UUID 来源, long 时刻, 魔力弹道 轨迹, float 伤害) {
-        boolean 推进(ServerLevel world) {
+        弹 推进(ServerLevel world) {
             long age = world.getGameTime() - 时刻;
-            if (age <= 魔力弹道.凝聚时间) return true;
-            if (!(world.getPlayerByUUID(来源) instanceof ServerPlayer owner)) return false;
+            if (age <= 魔力弹道.凝聚时间) return this;
+            if (!(world.getPlayerByUUID(来源) instanceof ServerPlayer owner)) return null;
 
             var from = 轨迹.位置(轨迹.距离(age - 1));
             double distance = 轨迹.距离(age);
             var to = 轨迹.位置(distance);
             var result = 交互工具.截取弹道(owner, from, to, e -> 可命中(owner, e));
-            if (result.getType() == HitResult.Type.MISS) return distance < 轨迹.射程();
-            var end = result.getLocation();
-            if (result instanceof EntityHitResult hit) {
-                hit.getEntity().hurt(owner.damageSources().indirectMagic(owner, owner), 伤害);
+            var impact = 实线.扫过(world, from, result.getLocation(), 轨迹.半径(), 伤害);
+            var end = impact.终点();
+            float left = (float) impact.剩余();
+            if (left > 0 && result.getType() == HitResult.Type.MISS) {
+                if (distance >= 轨迹.射程()) return null;
+                return left == 伤害 ? this : new 弹(id, 来源, 时刻, 轨迹, left);
+            }
+            if (left > 0 && result instanceof EntityHitResult hit) {
+                hit.getEntity().hurt(owner.damageSources().indirectMagic(owner, owner), left);
             }
             网络工具.发送给追踪者和自己(owner, 魔力弹事件包.命中(id, 轨迹.起点().distanceTo(end)));
             world.playSound(null, end.x, end.y, end.z, SoundEvents.AMETHYST_BLOCK_BREAK,
                     SoundSource.PLAYERS, .65f, 1.3f);
-            return false;
+            return null;
         }
     }
 }

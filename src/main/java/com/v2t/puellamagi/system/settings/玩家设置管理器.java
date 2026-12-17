@@ -2,14 +2,14 @@
 
 package com.v2t.puellamagi.system.settings;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.api.settings.I玩家设置;
 import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.core.network.packets.s2c.玩家设置同步包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.ability.能力注册表;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -148,7 +148,7 @@ public final class 玩家设置管理器 {
             return 功能集;
         }
 
-        能力工具.获取契约能力(player).ifPresent(契约 -> {
+        契约管理器.获取契约(player).ifPresent(契约 -> {
             if (!契约.是否已契约()) return;
 
             ResourceLocation 类型ID = 契约.获取类型ID();

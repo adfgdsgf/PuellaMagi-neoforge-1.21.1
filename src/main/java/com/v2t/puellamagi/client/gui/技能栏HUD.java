@@ -2,18 +2,18 @@
 
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.hud.HUD布局数据;
-import com.v2t.puellamagi.client.gui.hud.I可编辑HUD;
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
+import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
 import com.v2t.puellamagi.client.蓄力状态管理;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.客户端状态管理;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.system.skill.技能槽位数据;
 import com.v2t.puellamagi.system.skill.技能预设;
-import com.v2t.puellamagi.util.本地化工具;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.渲染工具;
-import com.v2t.puellamagi.client.gui.component.界面外观;
+import com.v2t.puellamagi.foundation.data.本地化工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.DeltaTracker;
@@ -94,7 +94,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
     @Override
     public boolean 当前是否显示(Player player) {
-        return 能力工具.是否已变身(player) || 编辑模式;
+        return 玩家能力.是否已变身(player) || 编辑模式;
     }
 
     @Override
@@ -118,7 +118,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         int 数量 = 常量.默认技能槽位数;
         var 玩家 = Minecraft.getInstance().player;
         if (!编辑模式 && 玩家 != null) {
-            数量 = 能力工具.获取技能能力(玩家).map(cap -> cap.获取当前预设().获取槽位数量()).orElse(数量);
+            数量 = 玩家能力.获取技能能力(玩家).map(cap -> cap.获取当前预设().获取槽位数量()).orElse(数量);
         }
         return 计算尺寸(数量);
     }
@@ -224,8 +224,9 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
         if (player == null) return;
         if (mc.options.hideGui && !编辑模式) return;
-        if (!编辑模式 && !能力工具.是否已变身(player)) return;
+        if (!编辑模式 && !玩家能力.是否已变身(player)) return;
 
+        if (!编辑模式) com.v2t.puellamagi.client.input.方案选择.绘制(graphics,player);
         更新折叠动画();
         if (折叠进度 > 0.99f && !编辑模式) return;
 
@@ -236,7 +237,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         if (编辑模式) {
             slotCount = 常量.默认技能槽位数;
         } else {
-            var capOpt = 能力工具.获取技能能力(player);
+            var capOpt = 玩家能力.获取技能能力(player);
             if (capOpt.isEmpty()) return;
 
             var cap = capOpt.get();
@@ -324,7 +325,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        String presetName = 能力工具.获取技能能力(mc.player)
+        String presetName = 玩家能力.获取技能能力(mc.player)
                 .map(cap -> cap.获取当前预设().获取名称())
                 .orElse("预设");
 
@@ -420,7 +421,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
     private void 绘制冷却遮罩(GuiGraphics graphics, Font font, Player player,
                               ResourceLocation skillId, int x, int y, int size,
                               float scale, float alpha) {
-        var capOpt = 能力工具.获取技能能力(player);
+        var capOpt = 玩家能力.获取技能能力(player);
         if (capOpt.isEmpty()) return;
 
         var cap = capOpt.get();

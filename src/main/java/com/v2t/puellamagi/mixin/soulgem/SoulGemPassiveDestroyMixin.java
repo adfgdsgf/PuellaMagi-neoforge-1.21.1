@@ -9,7 +9,7 @@ import com.v2t.puellamagi.system.soulgem.damage.损坏强度;
 import com.v2t.puellamagi.system.soulgem.damage.灵魂宝石损坏处理器;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石数据;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石状态;
-import com.v2t.puellamagi.util.绑定物品工具;
+import com.v2t.puellamagi.foundation.item.绑定物品工具;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;

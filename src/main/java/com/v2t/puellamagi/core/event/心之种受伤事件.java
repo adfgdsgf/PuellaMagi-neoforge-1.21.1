@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.core.event;
 
 import com.v2t.puellamagi.system.heartseed.魔力身;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;

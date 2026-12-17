@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.mixin.epitaph;
 
 import com.v2t.puellamagi.system.ability.time.epitaph.时删触发器;
-import com.v2t.puellamagi.util.致命伤害判定;
+import com.v2t.puellamagi.foundation.world.致命伤害判定;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;

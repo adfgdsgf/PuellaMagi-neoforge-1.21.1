@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.ability.barrier;
 import com.v2t.puellamagi.core.network.packets.s2c.护盾崩解包;
 import com.v2t.puellamagi.core.network.packets.s2c.护盾受击包;
 import com.v2t.puellamagi.core.network.packets.s2c.护盾状态同步包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 

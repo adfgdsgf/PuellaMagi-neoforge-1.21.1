@@ -7,7 +7,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.v2t.puellamagi.client.heartseed.魔力弹特效.光弹;
-import com.v2t.puellamagi.client.render.即时网格;
+import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.system.heartseed.魔力弹道;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -77,7 +77,7 @@ public final class 魔力光绘 {
             return;
         }
         double flight = age - 魔力弹道.凝聚时间;
-        double radius = .097 * size * (.35 + .65 * power);
+        double radius = b.轨迹.半径() * (.35 + .65 * power);
         if (flight < 0) {
             // 三股魔力在施放点盘旋收拢，末端比起端更亮。
             for (int i = 0; i < 3; i++) {

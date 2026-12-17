@@ -2,12 +2,13 @@
 
 package com.v2t.puellamagi.client.gui.hud;
 
+import com.v2t.puellamagi.foundation.client.hud.世界锚定HUD基类;
 import com.v2t.puellamagi.client.客户端灾厄标记缓存;
 import com.v2t.puellamagi.core.config.灾厄配置;
 import com.v2t.puellamagi.core.network.packets.s2c.灾厄标记同步包;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
-import com.v2t.puellamagi.util.数学工具;
-import com.v2t.puellamagi.util.渲染工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;

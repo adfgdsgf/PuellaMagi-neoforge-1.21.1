@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.core.command;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -9,8 +11,7 @@ import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.system.transformation.变身管理器;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -147,7 +148,7 @@ public class 变身命令 {
 
         StringBuilder sb = new StringBuilder("=== 玩家状态 ===\n");
 
-        能力工具.获取契约能力(player).ifPresent(contract -> {
+        契约管理器.获取契约(player).ifPresent(contract -> {
             sb.append("契约: ").append(contract.是否已契约() ? "已签订" : "未签订").append("\n");
             if (contract.是否已契约()) {
                 sb.append("  系列: ").append(contract.获取系列ID()).append("\n");
@@ -155,7 +156,7 @@ public class 变身命令 {
             }
         });
 
-        能力工具.获取变身能力完整(player).ifPresent(cap -> {
+        玩家能力.获取变身能力(player).ifPresent(cap -> {
             sb.append("变身: ").append(cap.是否已变身() ? "已变身" : "未变身").append("\n");
             if (cap.是否已变身()) {
                 sb.append("阶段: ").append(cap.获取当前阶段索引()).append("\n");
@@ -170,7 +171,7 @@ public class 变身命令 {
                             player, com.v2t.puellamagi.system.resource.impl.污浊度资源.ID),
                     com.v2t.puellamagi.system.resource.资源管理器.获取有效上限(
                             player, com.v2t.puellamagi.system.resource.impl.污浊度资源.ID),
-                    能力工具.获取污浊度百分比(player) * 100)).append("\n");
+                    污浊度资源.当前百分比(player) * 100)).append("\n");
         }
 
         boolean hasAbility = 能力管理器.是否有激活能力(player);

@@ -22,6 +22,7 @@ import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
 import com.v2t.puellamagi.system.heartseed.织命能力;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
+import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
 import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.series.impl.测试系列;
 import com.v2t.puellamagi.system.skill.技能注册表;
@@ -40,7 +41,7 @@ import com.v2t.puellamagi.system.ability.calamity.event.spawn.天降铁砧灾厄
 import com.v2t.puellamagi.system.ability.calamity.event.spawn.落雷灾厄;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
 import com.v2t.puellamagi.system.adaptation.适应内容初始化;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -236,6 +237,7 @@ public class 模组事件 {
 
         基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
         技能注册表.注册(丝线技能.INSTANCE.获取ID(), () -> 丝线技能.INSTANCE);
+        技能注册表.注册(环绕技能.INSTANCE.获取ID(), () -> 环绕技能.INSTANCE);
         技能注册表.注册(资源工具.本mod("test_skill"), 测试技能::new);
         技能注册表.注册(资源工具.本mod("time_stop"), 时间停止技能::new);
         技能注册表.注册(资源工具.本mod("epitaph"), 预知技能::new);

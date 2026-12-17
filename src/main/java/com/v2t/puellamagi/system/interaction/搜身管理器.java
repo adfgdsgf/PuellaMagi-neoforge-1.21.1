@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.interaction;
 import com.v2t.puellamagi.api.interaction.I可被搜身;
 import com.v2t.puellamagi.api.interaction.搜身上下文;
 import com.v2t.puellamagi.core.config.搜身配置;
-import com.v2t.puellamagi.util.交互工具;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;

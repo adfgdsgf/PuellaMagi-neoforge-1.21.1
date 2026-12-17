@@ -16,7 +16,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * 当前内容：
  * - 破坏方块全局总闸：服主一键管控"任何能力能否破坏世界方块"。
  *   这是"全局总闸 AND 能力自身开关"两层模型的上层闸门，
- *   具体判定见 {@link com.v2t.puellamagi.util.方块破坏工具#是否允许破坏(boolean)}。
+ *   具体判定见 {@link com.v2t.puellamagi.foundation.world.方块破坏工具#是否允许破坏(boolean)}。
  */
 public class 通用配置 {
 
@@ -26,6 +26,7 @@ public class 通用配置 {
 
     public static final ModConfigSpec.BooleanValue 允许破坏方块;
 
+    public static final ModConfigSpec.DoubleValue 潜行抓地倍率;
     public static final ModConfigSpec.DoubleValue 安全碰撞速度, 单位冲击伤害, 方块吸能系数, 单位硬度破坏功;
     public static final ModConfigSpec.IntValue 损伤保留刻数, 惯性保留刻数;
 
@@ -50,6 +51,9 @@ public class 通用配置 {
 
         builder.pop();
 
+        builder.push("support");
+        潜行抓地倍率 = builder.comment("潜行借力时，地面对水平外力的抵抗倍率。零为关闭。").defineInRange("crouchGrip", 4.0, 0, 30);
+        builder.pop();
         builder.push("impact");
         安全碰撞速度 = builder.comment("外力造成的法向速度低于此值时无碰撞伤害（格/刻）").defineInRange("safeSpeed", .3, 0, 4);
         单位冲击伤害 = builder.comment("生物每吸收一单位冲击能量造成的生命值伤害").defineInRange("damageScale", 24.0, 0, 100);

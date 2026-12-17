@@ -9,7 +9,7 @@ import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.util.灵魂宝石距离计算;
 import com.v2t.puellamagi.system.soulgem.污浊度管理器;
 import com.v2t.puellamagi.system.soulgem.灵魂宝石管理器;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;

@@ -2,8 +2,10 @@
 
 package com.v2t.puellamagi.system.soulgem.survival;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.core.config.灵魂宝石配置;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.server.level.ServerPlayer;
 import com.v2t.puellamagi.system.recovery.通用回血处理器;
 import org.slf4j.Logger;
@@ -33,10 +35,10 @@ public final class 自动回血处理器 {
      */
     public static void onPlayerTick(ServerPlayer player) {
         // 只处理灵魂宝石系
-        if (!能力工具.是灵魂宝石系(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
 
         // 创造模式不需要回血
-        if (能力工具.应该跳过限制(player)) return;
+        if (玩家能力.应该跳过限制(player)) return;
 
         // 按间隔回血
         int 回血间隔 = 灵魂宝石配置.获取回血间隔Tick();
@@ -55,7 +57,7 @@ public final class 自动回血处理器 {
         float healAmount = (float) (maxHealth * 回血百分比);
 
         // 空血假死时恢复变慢（惩罚机制）
-        if (能力工具.是否空血假死(player)) {
+        if (假死状态处理器.是否空血假死(player)) {
             double 空血倍率 = 灵魂宝石配置.获取空血回血倍率();
             healAmount *= (float) 空血倍率;
         }

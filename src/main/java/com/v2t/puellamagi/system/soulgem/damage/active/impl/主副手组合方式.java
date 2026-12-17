@@ -8,7 +8,7 @@ import com.v2t.puellamagi.system.soulgem.damage.active.I主动损坏方式;
 import com.v2t.puellamagi.system.soulgem.damage.active.主动损坏触发类型;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石数据;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石状态;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;

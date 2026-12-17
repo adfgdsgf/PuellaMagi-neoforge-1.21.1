@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.client.客户端队伍缓存;
-import com.v2t.puellamagi.client.gui.component.*;
+import com.v2t.puellamagi.foundation.client.ui.*;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.core.network.packets.c2s.队伍操作请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.队伍邀请请求包;
@@ -11,8 +11,8 @@ import com.v2t.puellamagi.core.network.packets.c2s.队伍邀请响应包;
 import com.v2t.puellamagi.system.team.队伍成员数据;
 import com.v2t.puellamagi.system.team.队伍数据;
 import com.v2t.puellamagi.system.team.队伍权限;
-import com.v2t.puellamagi.util.渲染工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;

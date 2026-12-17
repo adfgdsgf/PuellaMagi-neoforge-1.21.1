@@ -66,7 +66,7 @@ public final class 适应事件 {
     @SubscribeEvent
     public static void 开始追踪(PlayerEvent.StartTracking event) {
         if (event.getEntity() instanceof ServerPlayer 观察者 && event.getTarget() instanceof ServerPlayer 目标) {
-            com.v2t.puellamagi.util.网络工具.发送给玩家(观察者,
+            com.v2t.puellamagi.foundation.network.网络工具.发送给玩家(观察者,
                     new com.v2t.puellamagi.core.network.packets.s2c.法轮状态包(目标.getUUID(), 适应管理器.是否开启(目标)));
         }
     }

@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.ability.calamity;
 
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;

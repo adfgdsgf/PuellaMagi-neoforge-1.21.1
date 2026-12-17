@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.client.phantom;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.v2t.puellamagi.util.透明度覆盖顶点消费者;
+import com.v2t.puellamagi.foundation.client.render.透明度覆盖顶点消费者;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;

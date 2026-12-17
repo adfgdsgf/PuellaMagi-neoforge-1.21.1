@@ -4,8 +4,8 @@ package com.v2t.puellamagi.system.projectile;
 
 import com.v2t.puellamagi.api.projectile.I受控投射物;
 import com.v2t.puellamagi.core.network.packets.s2c.受控投射物同步包;
-import com.v2t.puellamagi.util.geometry.动量偏转;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.physics.动量偏转;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;

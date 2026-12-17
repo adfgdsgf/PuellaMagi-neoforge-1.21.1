@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.ability.time.timestop;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -225,8 +225,7 @@ public final class 时停管理器 {
      * 检查实体是否被冻结
      */
     public static boolean 是否被冻结(Entity entity) {
-        if (entity == null) return false;
-        return ((时停) entity.level()).puellamagi$shouldFreezeEntity(entity);
+        return 时停.是否被冻结(entity);
     }
 
     //==================== 能力判断 ====================

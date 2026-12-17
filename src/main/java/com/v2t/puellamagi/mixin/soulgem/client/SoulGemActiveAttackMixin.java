@@ -4,7 +4,7 @@ import com.v2t.puellamagi.core.network.packets.c2s.灵魂宝石损坏请求包;
 import com.v2t.puellamagi.core.registry.ModItems;
 import com.v2t.puellamagi.system.soulgem.damage.active.主动损坏触发类型;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.item.ItemEntity;

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.core.config;
 
-import com.v2t.puellamagi.client.gui.component.GUI滚动条;
+import com.v2t.puellamagi.foundation.client.ui.GUI滚动条;
 import com.v2t.puellamagi.core.network.packets.c2s.玩家设置更新包;
 import com.v2t.puellamagi.core.network.packets.c2s.配置请求包;
 import com.v2t.puellamagi.core.network.packets.s2c.配置响应包;

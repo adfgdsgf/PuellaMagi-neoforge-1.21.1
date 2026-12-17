@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.api.resource;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -100,7 +101,7 @@ public interface I资源类型 {
     /**
      * 该资源是否受"创造模式后门"影响（创造模式下无限资源）。
      *
-     * <p>默认 true，与项目既有的 {@code 能力工具.应该跳过限制} 口径一致。
+     * <p>默认 true，与项目既有的 {@code 玩家能力.应该跳过限制} 口径一致。
      * 若某资源本身就是玩法核心、即使创造模式也应真实消耗，可覆写为 false。</p>
      */
     default boolean 受创造后门影响() {

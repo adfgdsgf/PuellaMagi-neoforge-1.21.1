@@ -1,8 +1,8 @@
 package com.v2t.puellamagi.system.ability.time.epitaph;
 
 import com.v2t.puellamagi.core.network.packets.s2c.时删方块忽略包;
-import com.v2t.puellamagi.util.实体工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
@@ -224,7 +224,7 @@ public final class 方块修正器 {
             // 不含邻居更新：账本已把每一格显式写成录制态，不需要 vanilla 推导邻居；
             // 若让它推导，两格方块会自毁、附着物会弹落、流体会蔓延，这些后果都不在账本里 → 世界持续发散。
             // 不掉落/不扣背包/不广播破坏：掉落物由实体还原放回、裂纹客户端预测自产、物品消耗归世界状态还原。
-            com.v2t.puellamagi.util.方块硬置工具.硬置(level, pos, expected);
+            com.v2t.puellamagi.foundation.world.方块硬置工具.硬置(level, pos, expected);
         }
 
         // R5：命运线观察者按覆盖表对比发假包（真实线观察者不发、看本体）。

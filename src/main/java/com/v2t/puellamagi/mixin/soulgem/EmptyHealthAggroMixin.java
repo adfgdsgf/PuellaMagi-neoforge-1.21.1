@@ -2,7 +2,8 @@
 
 package com.v2t.puellamagi.mixin.soulgem;
 
-import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
@@ -69,9 +70,9 @@ public abstract class EmptyHealthAggroMixin {
     private boolean puellamagi$不应被攻击(LivingEntity target) {
         if (!(target instanceof Player player)) return false;
 
-        if (!能力工具.是灵魂宝石系(player)) return false;
+        if (!灵魂宝石系列.是否属于(player)) return false;
 
         // 血量<=0 或 假死中，都不应被攻击
-        return player.getHealth() <= 0 || 能力工具.是否假死中(player);
+        return player.getHealth() <= 0 || 假死状态处理器.是否假死中(player);
     }
 }

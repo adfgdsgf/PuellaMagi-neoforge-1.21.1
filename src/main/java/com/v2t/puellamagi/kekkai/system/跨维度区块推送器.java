@@ -4,7 +4,7 @@ package com.v2t.puellamagi.kekkai.system;
 
 import com.v2t.puellamagi.kekkai.net.世界预热包;
 import com.v2t.puellamagi.kekkai.net.跨维度区块包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;

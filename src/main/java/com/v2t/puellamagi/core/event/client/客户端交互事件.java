@@ -8,7 +8,7 @@ import com.v2t.puellamagi.client.pickup.客户端冻结拾取判据;
 import com.v2t.puellamagi.core.network.packets.c2s.掉落物拾取请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.投射物拾取请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.搜身请求包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;

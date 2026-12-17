@@ -2,14 +2,14 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.丝线断裂包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
-import com.v2t.puellamagi.system.heartseed.weave.physics.张力;
-import com.v2t.puellamagi.system.heartseed.weave.physics.方块碰撞;
-import com.v2t.puellamagi.system.heartseed.weave.physics.绕线路径;
+import com.v2t.puellamagi.foundation.rope.张力;
+import com.v2t.puellamagi.foundation.rope.受载路径;
+import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.system.heartseed.weave.physics.丝线承载;
-import com.v2t.puellamagi.system.physics.实体动力;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -20,49 +20,44 @@ import java.util.Optional;
 /** 每份会话独立持有运动轨迹。目标长度来自操作，实际长度由同一条收放曲线供两端采样。 */
 final class 牵引控制 {
     private 连线 当前;
+    private 受载路径 上刻线形;
     private 丝线快照 轨迹 = 丝线快照.准备;
 
     double 实际长度(ServerPlayer p) { return 轨迹.长度(p.level().getGameTime()); }
 
-    void 更新(ServerPlayer p, 丝线 state) {
-        var next = state.连接().orElse(null);
-        if (next != null && next.equals(当前) && state.材料().股数() == 轨迹.股数()) return;
+    private final 实线 线 = new 实线();
+    丝线快照 快照() { return 轨迹; }
+    List<Vec3> 路径() { return 线.路径(); }
+    void 更新(ServerPlayer p, 连线 next, 线材 material) {
+        if (next.equals(当前) && material.股数() == 轨迹.股数()) return;
         var previous = 当前;
         当前 = next;
-        if (next == null) {
-            轨迹 = 丝线快照.准备;
-        } else {
-            boolean same = next.同一条(previous);
-            long now = p.level().getGameTime();
-            double speed = 心之种配置.收线速度.get();
-            if (same) {
-                // 滚轮只更新收放曲线。目标在两刻之间消失时，由推进统一松线。
-                if (next.跟手()) {
-                    // 每次输入只走本刻的一段，不把上一轮滚轮的剩余长度叠到手势上。
-                    轨迹 = 轨迹.收放(next.目标长度(), 心之种配置.牵引限速.get(), now);
-                } else if (next.目标长度() != 轨迹.目标长度()) {
-                    轨迹 = 轨迹.收放(next.目标长度(), speed, 心之种配置.收放步长.get(), 心之种配置.牵引限速.get(), now);
-                }
-            } else {
-                var end = next.线头().解析(p).orElse(null);
-                if (end == null) return;
-                var id = end.实体().map(Entity::getId);
-                轨迹 = new 丝线快照(next.线根().map(a -> a.位置()), id.isPresent() ? Optional.empty() : Optional.of(end.位置()),
-                        id.orElse(0), List.of(), next.目标长度(), next.目标长度(), speed, now);
+        if (!next.同一条(previous)) 上刻线形 = null;
+        boolean same = next.同一条(previous);
+        long now = p.level().getGameTime();
+        double speed = 心之种配置.收线速度.get();
+        if (same) {
+            // 滚轮只更新收放曲线。目标在两刻之间消失时，由推进统一松线。
+            if (next.跟手()) {
+                // 每次输入只走本刻的一段，不把上一轮滚轮的剩余长度叠到手势上。
+                轨迹 = 轨迹.收放(next.目标长度(), 心之种配置.牵引限速.get(), now);
+            } else if (next.目标长度() != 轨迹.目标长度()) {
+                轨迹 = 轨迹.收放(next.目标长度(), speed, 心之种配置.收放步长.get(), 心之种配置.牵引限速.get(), now);
             }
+        } else {
+            var end = next.线头().解析(p).orElse(null);
+            if (end == null) return;
+            var id = end.实体().map(Entity::getId);
+            轨迹 = new 丝线快照(next.线根().map(a -> a.位置()), id.isPresent() ? Optional.empty() : Optional.of(end.位置()),
+                    id.orElse(0), List.of(), next.目标长度(), next.目标长度(), speed, now);
         }
-        轨迹 = 轨迹.并股(state.材料().股数());
-        p.setData(ModCapabilities.丝线显现, 轨迹);
+        轨迹 = 轨迹.并股(material.股数());
     }
 
-    void 结束(ServerPlayer p) {
-        当前 = null;
-        轨迹 = 丝线快照.准备;
-        p.removeData(ModCapabilities.丝线显现);
-    }
+    void 结束() { 线.释放(); }
 
     boolean 推进(ServerPlayer p, 线材 material) {
-        if (当前 == null) return true;
+        if (线.已断()) return false;
         var pair = 当前.解析(p).orElse(null);
         if (pair == null) return false;
         var a = pair.起();
@@ -76,28 +71,30 @@ final class 牵引控制 {
         var spring = new 张力(心之种配置.线弹性模量.get(), 心之种配置.牵引限速.get(), material.截面());
         long now = p.level().getGameTime();
         double length = 轨迹.长度(now);
-        Optional<丝线承载.载荷> load = Optional.empty();
-        if (a.实体().isEmpty() && b.实体().isEmpty()) {
-            // 两端均有支撑时才能承受侧向载荷。地形改变后按新的跨段重新检测。
-            load = 丝线承载.检测(p, a.位置(), b.位置(), bends,
-                    bends.equals(轨迹.支点()) ? 轨迹.接触() : Optional.empty(), 心之种配置.接触扫掠距离.get(), world);
-        }
-        var path = load.map(c -> c.弯曲().插入(bends, c.接触().线段())).orElse(bends);
-        var change = spring.求解(受力端(a), 受力端(b), path, length,
-                load.map(丝线承载.载荷::侧压).orElse(张力.侧压.无), length - 轨迹.长度(now + 1));
-        var contact = load.map(丝线承载.载荷::接触);
+        var load = a.实体().isEmpty() && b.实体().isEmpty()
+                ? 丝线承载.检测(p, a.位置(), b.位置(), bends, bends.equals(轨迹.支点()) ? 上刻线形 : null,
+                        心之种配置.接触扫掠距离.get(), world).orElse(null)
+                : 丝线承载.空载(bends);
+        if (load == null) return false;
+        上刻线形 = load.接触().isEmpty() ? null : load.路径();
+        var change = spring.求解(受力端(a), 受力端(b), load.路径().支点(), length, load.侧压(), length - 轨迹.长度(now + 1));
+        var contact = load.接触();
         if (change.断裂()) {
-            网络工具.发送给追踪者和自己(p, new 丝线断裂包(p.getId(), 轨迹.绕过(bends, contact)));
+            网络工具.发送给追踪者和自己(p, new 丝线断裂包(p.getId(), 轨迹.绕过(bends, contact), load.路径().主要受力体()));
             return false;
         }
 
         if (!bends.equals(轨迹.支点()) || !contact.equals(轨迹.接触())) {
             轨迹 = 轨迹.绕过(bends, contact);
-            p.setData(ModCapabilities.丝线显现, 轨迹);
         }
+        var points = new java.util.ArrayList<Vec3>();
+        points.add(a.位置());
+        points.addAll(load.路径().支点());
+        points.add(b.位置());
+        线.布设(p,points,material,change.拉力());
         a.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.起点增速(), 心之种配置.牵引破坏方块));
         b.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.终点增速(), 心之种配置.牵引破坏方块));
-        load.ifPresent(c -> 实体动力.施加增速(p, c.受力体(), change.侧向增速(), 心之种配置.牵引破坏方块));
+        load.施力(p, change.侧向增速(), 心之种配置.牵引破坏方块);
         return true;
     }
 

@@ -1,8 +1,9 @@
 package com.v2t.puellamagi.client.input.gesture;
 
+import com.v2t.puellamagi.foundation.input.指向移动;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import com.v2t.puellamagi.client.render.即时网格;
+import com.v2t.puellamagi.foundation.client.render.即时网格;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.Util;

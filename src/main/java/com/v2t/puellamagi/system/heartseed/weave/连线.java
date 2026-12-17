@@ -7,12 +7,12 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 
 /** 未固定的这一端由玩家持有，线头可以附在方块或移动目标上。 */
-record 连线(Optional<方块锚点> 线根, 线端 线头, double 目标长度, boolean 跟手) {
-    连线(Optional<方块锚点> root, 线端 head, double length) { this(root, head, length, false); }
+record 连线(int 编号, Optional<方块锚点> 线根, 线端 线头, double 目标长度, boolean 跟手) {
+    连线(int id, Optional<方块锚点> root, 线端 head, double length) { this(id, root, head, length, false); }
 
     连线 拖动(double length, float axis, double limit, double maximum) {
         double target = Math.clamp(length - axis * limit, 丝线.最短, maximum);
-        return new 连线(线根, 线头, target, true);
+        return new 连线(编号, 线根, 线头, target, true);
     }
 
     record 两端(线端.落点 起, 线端.落点 止) {}

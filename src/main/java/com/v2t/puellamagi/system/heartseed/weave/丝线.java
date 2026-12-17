@@ -2,32 +2,45 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端选取;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
-/** 备线是起手保留的投入。接到远处时自动追加线段，解除连接后退还追加部分。 */
-record 丝线(int 备线, 线材 材料, Optional<连线> 连接) {
-    static final 丝线 收回 = new 丝线(0, new 线材(1, 1), Optional.empty());
-    static 丝线 准备(int level) { return new 丝线(1, new 线材(1, level), Optional.empty()); }
+/** 最近布设的一根接受收放。只允许最后一根有手持端，其余各线保持原锚点。 */
+record 丝线(int 备线, 线材 材料, List<连线> 连接) {
+    丝线 { 连接 = List.copyOf(连接); }
+    static final 丝线 收回 = new 丝线(0, new 线材(1, 1), List.of());
+    static 丝线 准备(int level) { return new 丝线(1, new 线材(1, level), List.of()); }
     static final double 最短 = .5;
-
     static double 最长() { return (double) 心之种配置.每段长度.get() * 心之种配置.最多段数.get(); }
+    boolean 在场() { return 备线 > 0; }
+    Optional<连线> 当前() { return 连接.isEmpty() ? Optional.empty() : Optional.of(连接.getLast()); }
+    boolean 手持() { return !连接.isEmpty() && 连接.getLast().线根().isEmpty(); }
 
     int 段数() {
-        return 连接.map(line -> Math.max(备线, (int) Math.ceil(line.目标长度() / 心之种配置.每段长度.get()))).orElse(备线);
+        return Math.max(备线, 连接.stream().mapToInt(line -> 线材.段数(line.目标长度())).sum());
     }
 
-    int 占用() { return 段数() * 材料.用量() * 心之种配置.每段出力.get(); }
-    float 魔耗() { return 段数() * 材料.用量() * 心之种配置.每段魔耗.get().floatValue(); }
-    boolean 在场() { return 备线 > 0; }
-    丝线 松开() { return new 丝线(备线, 材料, Optional.empty()); }
+    int 占用() { return 材料.占用(段数()); }
+    float 魔耗() { return 材料.魔耗(段数()); }
 
-    丝线 调整投入(int level) {
-        return new 丝线(备线, new 线材(材料.股数(), level), 连接);
+    丝线 松开(Set<Integer> ids) {
+        return ids.isEmpty() ? this : new 丝线(备线,材料,连接.stream().filter(l -> !ids.contains(l.编号())).toList());
     }
 
+    丝线 更新(连线 next) {
+        var list = new ArrayList<>(连接);
+        if (!list.isEmpty() && list.getLast().编号() == next.编号()) list.removeLast();
+        list.add(next);
+        return new 丝线(备线,材料,list);
+    }
+
+    丝线 调整投入(int level) { return new 丝线(备线, new 线材(材料.股数(), level), 连接); }
     Optional<丝线> 改股(int delta) {
         if (!在场()) return Optional.empty();
         int next = Math.clamp(材料.股数() + delta, 1, 心之种配置.并股上限.get());
@@ -38,28 +51,38 @@ record 丝线(int 备线, 线材 材料, Optional<连线> 连接) {
         if (!在场()) return Optional.empty();
         if (连接.isEmpty()) {
             int next = Math.clamp(备线 + delta, 1, 心之种配置.最多段数.get());
-            return Optional.of(new 丝线(next, 材料, Optional.empty()));
+            return Optional.of(new 丝线(next, 材料, 连接));
         }
-        var line = 连接.get();
+        var line = 连接.getLast();
         var length = Math.clamp(line.目标长度() + delta * 心之种配置.收放步长.get(), 最短, 最长());
-        return Optional.of(new 丝线(备线, 材料, Optional.of(new 连线(line.线根(), line.线头(), length))));
+        return Optional.of(更新(new 连线(line.编号(),line.线根(),line.线头(),length)));
+    }
+
+    private 线端 复用锚点(线端 hit) {
+        if (!(hit instanceof 方块锚点 block)) return hit;
+        for (var line : 连接) {
+            if (line.线根().isPresent() && line.线根().get().邻近(block)) return line.线根().get();
+            if (line.线头() instanceof 方块锚点 head && head.邻近(block)) return head;
+        }
+        return hit;
     }
 
     Optional<丝线> 固定(ServerPlayer p) {
         if (!在场()) return Optional.empty();
-        if (连接.isPresent() && 连接.get().线根().isPresent()) return Optional.of(this);
-        var hit = 线端选取.瞄准(p, 最长(), 连接.isPresent()).orElse(null);
+        var hit = 线端选取.瞄准(p, 最长(), 手持()).map(this::复用锚点).orElse(null);
         if (hit == null) return Optional.empty();
         Optional<方块锚点> root = Optional.empty();
-        if (连接.isPresent()) {
+        int id = 当前().map(连线::编号).orElse(0);
+        var head = hit;
+        if (手持()) {
             if (!(hit instanceof 方块锚点 block)) return Optional.empty();
             root = Optional.of(block);
-        }
-        var head = 连接.map(连线::线头).orElse(hit);
-        var pair = new 连线(root, head, 最长()).解析(p).orElse(null);
+            head = 连接.getLast().线头();
+        } else id++;
+        var pair = new 连线(id,root,head,最长()).解析(p).orElse(null);
         if (pair == null) return Optional.empty();
         double span = pair.起().位置().distanceTo(pair.止().位置());
         if (span < 最短 || span > 最长()) return Optional.empty();
-        return Optional.of(new 丝线(备线, 材料, Optional.of(new 连线(root, head, span))));
+        return Optional.of(更新(new 连线(id,root,head,span)));
     }
 }

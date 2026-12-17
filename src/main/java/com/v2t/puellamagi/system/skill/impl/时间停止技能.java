@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.skill.impl;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.时停配置;
@@ -9,9 +10,8 @@ import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.soulgem.污浊度管理器;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.本地化工具;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,7 +104,7 @@ public class 时间停止技能 implements I技能 {
 
     @Override
     public int 获取实际蓄力时间(Player player) {
-        if (能力工具.应该跳过限制(player)) {
+        if (玩家能力.应该跳过限制(player)) {
             return 0;
         }
         return 时停配置.获取蓄力时间();
@@ -148,7 +148,7 @@ public class 时间停止技能 implements I技能 {
 
     @Override
     public boolean 可以使用(Player player) {
-        if (能力工具.应该跳过限制(player)) {
+        if (玩家能力.应该跳过限制(player)) {
             return true;
         }
         return 污浊度足够(player);

@@ -1,10 +1,14 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.system.physics.受拉材料;
+import com.v2t.puellamagi.foundation.physics.受拉材料;
 
 /** 加股改变截面，注入魔力改变单位强度。两者独立，均按实际维持的线段付费。 */
 record 线材(int 股数, int 投入) {
+    static int 段数(double length) { return (int)Math.ceil(length / 心之种配置.每段长度.get()); }
+    int 占用(int segments) { return (int)Math.min(Integer.MAX_VALUE,(long)segments * 用量() * 心之种配置.每段出力.get()); }
+    float 魔耗(int segments) { return (float)segments * 用量() * 心之种配置.每段魔耗.get().floatValue(); }
+
     int 用量() { return 股数 * 投入; }
 
     受拉材料.截面 截面(double strength, double bonus, double toughness) {

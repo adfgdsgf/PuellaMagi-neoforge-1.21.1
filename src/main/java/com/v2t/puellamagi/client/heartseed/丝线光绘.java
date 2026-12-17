@@ -1,12 +1,13 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.v2t.puellamagi.client.render.牵引丝线;
+import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.system.heartseed.weave.physics.绕线路径;
+import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
+import com.v2t.puellamagi.system.heartseed.weave.环绕图;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -35,6 +36,10 @@ public final class 丝线光绘 {
             丝线贴合.清除(p);
             return false;
         }
+        return 玩家可见(p);
+    }
+
+    private static boolean 玩家可见(Player p) {
         return p.isAlive() && !p.isSpectator() && !p.isInvisible()
                 && (p != Minecraft.getInstance().player || !客户端复刻管理器.是否分身回放模式());
     }
@@ -45,8 +50,16 @@ public final class 丝线光绘 {
         var buffer = mc.renderBuffers().bufferSource();
         boolean used = false;
         for (var player : mc.level.players()) {
-            if (!可见(player)) continue;
-            绘制(buffer, player, event);
+            boolean active = 可见(player);
+            if (!玩家可见(player)) continue;
+            var wrap = player.getExistingData(ModCapabilities.环绕显现).orElse(环绕图.空);
+            if (!active && wrap.各笔().isEmpty() && !断丝回弹.存在(player)) continue;
+            if (!wrap.各笔().isEmpty()) 贴身(buffer,player,event,wrap);
+            if (active) {
+                var group = player.getData(ModCapabilities.丝线显现);
+                丝线贴合.保留(player,group);
+                for (var entry : group.各线()) 绘制(buffer, player, event,entry.编号(),entry.轨迹());
+            }
             断丝回弹.绘制(buffer, player, event);
             used = true;
         }
@@ -56,8 +69,20 @@ public final class 丝线光绘 {
         }
     }
 
-    private static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event) {
-        var state = p.getData(ModCapabilities.丝线显现);
+    private static void 贴身(MultiBufferSource buffers, Player p, RenderLevelStageEvent event, 环绕图 wrap) {
+        var camera = event.getCamera();
+        float t = camera.getPartialTickTime();
+        double yaw = Math.toRadians(net.minecraft.util.Mth.rotLerp(t,p.yBodyRotO,p.yBodyRot));
+        boolean local = camera.getEntity() == p && !camera.isDetached();
+        for (var stroke : wrap.各笔()) {
+            var path = stroke.展开(p.getPosition(t),环绕图.半径(p),p.getBbHeight(),yaw);
+            牵引丝线.沿路径(event.getPoseStack(),buffers,camera.getPosition(),path.subList(1,path.size()-1),
+                    path.getFirst(),path.getLast(),(p.tickCount+t)/20, 色彩(p),local ? .34f : 1,1);
+        }
+    }
+
+    private static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event, int id,
+                           com.v2t.puellamagi.system.heartseed.weave.丝线快照 state) {
         var camera = event.getCamera();
         float partial = camera.getPartialTickTime();
         boolean local = camera.getEntity() == p && !camera.isDetached();
@@ -73,7 +98,7 @@ public final class 丝线光绘 {
         }
         var eye = p.getEyePosition(partial);
         var root = state.线根().orElse(eye);
-        var pivots = 丝线贴合.支点(p, state, root, end, partial);
+        var pivots = 丝线贴合.支点(p, id, state, root, end, partial);
         double length = state.长度(p.level().getGameTime() + partial);
         float taut = end == null ? 0 : (float) Math.clamp(1 + 绕线路径.长度(root, end, pivots) - length, 0, 1);
         var view = camera.getPosition();
@@ -90,7 +115,7 @@ public final class 丝线光绘 {
         }
         if (end == null) return;
         if (state.线根().isPresent()) {
-            连线(stack, buffers, view, pivots, state.线径倍率(), root, end, seconds, color, taut, 1);
+            牵引丝线.沿路径(stack, buffers, view, pivots, root, end, seconds, color, 1, state.线径倍率());
         } else {
             for (int side = -1; side <= 1; side += 2) {
                 if (frame.手臂(side) <= 0) continue;
@@ -109,15 +134,15 @@ public final class 丝线光绘 {
 
     static void 连线(PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots, float diameter,
                            Vec3 start, Vec3 end, float time, int color, float tension, float gain) {
-        for (int i = 0; i <= pivots.size(); i++) {
-            var next = i == pivots.size() ? end : pivots.get(i);
-            var pos = next.subtract(view);
-            stack.pushPose();
-            try {
-                stack.translate(pos.x, pos.y, pos.z);
-                牵引丝线.draw(stack, buffers, start.subtract(next).toVector3f(), time, tension, color, gain, diameter);
-            } finally { stack.popPose(); }
-            start = next;
+        if (!pivots.isEmpty()) {
+            牵引丝线.沿路径(stack, buffers, view, pivots, start, end, time, color, gain, diameter);
+            return;
         }
+        var pos = end.subtract(view);
+        stack.pushPose();
+        try {
+            stack.translate(pos.x, pos.y, pos.z);
+            牵引丝线.draw(stack, buffers, start.subtract(end).toVector3f(), time, tension, color, gain, diameter);
+        } finally { stack.popPose(); }
     }
 }

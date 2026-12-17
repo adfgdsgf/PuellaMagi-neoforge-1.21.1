@@ -8,7 +8,7 @@ import com.v2t.puellamagi.kekkai.api.收束条件类型;
 import com.v2t.puellamagi.kekkai.结界常量;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 
 /**
  * 「活够这么久就收」。

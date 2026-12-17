@@ -1,12 +1,12 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.client.gui.component.心之种仪表;
-import com.v2t.puellamagi.client.gui.hud.HUD布局数据;
-import com.v2t.puellamagi.client.gui.hud.I可编辑HUD;
+import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
+import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.heartseed.心之种读数;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
-import com.v2t.puellamagi.util.渲染工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

@@ -2,8 +2,10 @@
 
 package com.v2t.puellamagi.mixin.soulgem;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.world.致命伤害判定;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,12 +34,12 @@ public abstract class EmptyHealthDeathMixin {
         if (!(self instanceof ServerPlayer player)) return;
         if (player.level().isClientSide) return;
 
-        if (!能力工具.是灵魂宝石系(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
 
-        if (能力工具.应该跳过限制(player)) return;
+        if (玩家能力.应该跳过限制(player)) return;
 
         // 致命伤害：允许死亡，清除标记
-        if (能力工具.是致命伤害(source) || 假死状态处理器.是致命伤害中(player.getUUID())) {
+        if (致命伤害判定.绕过无敌(source) || 假死状态处理器.是致命伤害中(player.getUUID())) {
             假死状态处理器.清除致命伤害标记(player.getUUID());
             return;  // 不拦截，让玩家正常死亡
         }

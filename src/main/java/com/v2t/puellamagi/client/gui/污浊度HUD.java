@@ -2,16 +2,18 @@
 
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.client.gui.hud.HUD布局数据;
-import com.v2t.puellamagi.client.gui.hud.I可编辑HUD;
+import com.v2t.puellamagi.system.resource.impl.污浊度资源;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
+import com.v2t.puellamagi.system.contract.契约管理器;
+import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
+import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
 import com.v2t.puellamagi.client.soulgem.灵魂宝石外观;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
-import com.v2t.puellamagi.util.本地化工具;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.渲染工具;
+import com.v2t.puellamagi.foundation.data.本地化工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.DeltaTracker;
@@ -65,7 +67,7 @@ public class 污浊度HUD implements LayeredDraw.Layer, I可编辑HUD {
     // 动画相关
     private float 显示进度动画 = 0f;
     // 污浊度数值的平滑追逐：回放开始/结束瞬间贴合（不播 20→2 追赶动画），其余时候正常渐变。
-    private final com.v2t.puellamagi.util.平滑追逐值 当前显示值 = new com.v2t.puellamagi.util.平滑追逐值(0f);
+    private final com.v2t.puellamagi.foundation.math.平滑追逐值 当前显示值 = new com.v2t.puellamagi.foundation.math.平滑追逐值(0f);
     private static final float 动画速度 = 0.1f;
     private long 淡出开始时间 = 0;
     private static final long 防抖时间_毫秒 = 500;
@@ -123,7 +125,7 @@ public class 污浊度HUD implements LayeredDraw.Layer, I可编辑HUD {
 
         // 获取污浊度百分比
         if (shouldShow) {
-            float 目标值 = 能力工具.获取污浊度百分比(player);
+            float 目标值 = 污浊度资源.当前百分比(player);
             // 传入"贴合世代号"：仅回放开始数据到位、回放结束恢复时世代变 → 那一帧贴合不渐变；
             //   回放中途录制的剧变(2→20) 与 平时游戏 世代不变 → 正常平滑。见 平滑追逐值 注释。
             int 贴合世代 = 客户端复刻管理器.获取贴合世代();
@@ -153,7 +155,7 @@ public class 污浊度HUD implements LayeredDraw.Layer, I可编辑HUD {
     }
 
     private boolean 是否显示污浊度(Player player) {
-        return 能力工具.是否已契约(player) && 能力工具.是灵魂宝石系(player);
+        return 契约管理器.是否已契约(player) && 灵魂宝石系列.是否属于(player);
     }
 
     private void 绘制污浊度条(GuiGraphics g, Font font, Player player, int x, int y,

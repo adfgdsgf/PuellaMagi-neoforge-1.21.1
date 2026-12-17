@@ -3,8 +3,8 @@
 package com.v2t.puellamagi.system.ability.calamity;
 
 import com.v2t.puellamagi.core.config.灾厄配置;
-import com.v2t.puellamagi.util.数学工具;
-import com.v2t.puellamagi.util.距离工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
+import com.v2t.puellamagi.foundation.geometry.距离工具;
 import net.minecraft.world.entity.Entity;
 
 /**

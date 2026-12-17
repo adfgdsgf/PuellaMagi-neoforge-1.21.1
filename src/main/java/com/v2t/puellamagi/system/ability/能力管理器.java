@@ -3,7 +3,6 @@ package com.v2t.puellamagi.system.ability;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.system.development.运用入口;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -105,7 +104,7 @@ public final class 能力管理器 {
     /** 登录时从已保存的变身类型恢复运行实例，不重新执行变身或修改资源余额。 */
     public static void 恢复已变身能力(ServerPlayer player) {
         if (是否有激活能力(player)) return;
-        能力工具.获取变身能力(player).filter(c -> c.是否已变身())
+        玩家能力.获取变身能力(player).filter(c -> c.是否已变身())
                 .map(c -> c.获取少女类型())
                 .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
                 .map(t -> t.获取固有能力ID())

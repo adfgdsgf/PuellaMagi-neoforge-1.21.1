@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.ability.slash;
 
-import com.v2t.puellamagi.util.geometry.区间;
+import com.v2t.puellamagi.foundation.geometry.区间;
 import java.util.ArrayList;
 import java.util.List;
 

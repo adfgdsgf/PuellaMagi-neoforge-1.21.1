@@ -1,8 +1,8 @@
 package com.v2t.puellamagi.client.keybind;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -48,7 +48,7 @@ public final class 技能键解析器 {
                 continue;
             }
 
-            var 技能能力 = 能力工具.获取技能能力(mc.player);
+            var 技能能力 = 玩家能力.获取技能能力(mc.player);
             if (技能能力.isEmpty()) {
                 return Optional.empty();
             }

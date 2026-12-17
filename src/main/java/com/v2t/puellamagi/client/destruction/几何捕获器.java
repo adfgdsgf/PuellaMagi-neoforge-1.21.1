@@ -131,7 +131,7 @@ public final class 几何捕获器 {
         net.minecraft.world.phys.Vec3 初速度 =
                 切面.存储向量转世界(切面.本地平面法线()).scale(-0.35).add(0, 0.15, 0);
 
-        com.v2t.puellamagi.util.网络工具.发送到服务端(
+        com.v2t.puellamagi.foundation.network.网络工具.发送到服务端(
                 new com.v2t.puellamagi.core.network.packets.c2s.残肢物化请求包(
                         entityId, 件.cutId(), 件.部件名s(), 初速度));
     }

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.mixin.epitaph;
 
-import com.v2t.puellamagi.util.network.存在屏蔽器;
+import com.v2t.puellamagi.foundation.network.存在屏蔽器;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;

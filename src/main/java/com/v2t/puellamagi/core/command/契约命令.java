@@ -7,8 +7,7 @@ import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -179,7 +178,7 @@ public class 契约命令 {
             return 0;
         }
 
-        能力工具.获取契约能力(player).ifPresentOrElse(
+        契约管理器.获取契约(player).ifPresentOrElse(
                 contract -> {
                     if (contract.是否已契约()) {
                         String seriesName = contract.获取系列ID() != null

@@ -4,7 +4,7 @@ package com.v2t.puellamagi.system.ability.calamity;
 
 import com.v2t.puellamagi.api.calamity.I灾厄事件;
 import com.v2t.puellamagi.core.config.灾厄配置;
-import com.v2t.puellamagi.util.数学工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;

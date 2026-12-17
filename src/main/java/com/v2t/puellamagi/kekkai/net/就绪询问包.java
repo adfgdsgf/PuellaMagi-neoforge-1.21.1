@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.kekkai.net;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;

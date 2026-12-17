@@ -3,7 +3,7 @@ package com.v2t.puellamagi.core.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.v2t.puellamagi.api.development.技巧;
+import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.development.运用入口;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

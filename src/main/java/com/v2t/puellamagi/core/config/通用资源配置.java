@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.config;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * 这是两种完全不同的资源观，不该由代码替玩法作者决定，故做成配置项而非常量。
  *
  * <h2>关于创造模式后门</h2>
- * 项目已有统一入口 {@code 能力工具.应该跳过限制}（判 isCreative）。这里额外给一个
+ * 项目已有统一入口 {@code 玩家能力.应该跳过限制}（判 isCreative）。这里额外给一个
  * <b>独立开关</b>，是因为"创造模式无限资源"与"创造模式跳过技能CD/蓄力"是两件可分开的事：
  * 调试资源曲线时往往希望创造模式下<b>照常消耗</b>（否则看不出数值是否合理），
  * 但仍想跳过蓄力。故这里可单独关掉资源后门，不影响其他后门。

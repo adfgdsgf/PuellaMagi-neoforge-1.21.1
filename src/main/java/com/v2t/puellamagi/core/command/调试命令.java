@@ -1,11 +1,11 @@
 package com.v2t.puellamagi.core.command;
 
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.v2t.puellamagi.mixin.access.ChunkMapInvoker;
 import com.v2t.puellamagi.system.destruction.破坏服务;
 import com.v2t.puellamagi.system.soulgem.data.宝石登记信息;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
@@ -163,7 +163,7 @@ public class 调试命令 {
             return 0;
         }
 
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             source.sendFailure(Component.literal("你不是灵魂宝石系，无法测试"));
             return 0;
         }
@@ -355,7 +355,7 @@ public class 调试命令 {
         ChunkMap chunkMap = level.getChunkSource().chunkMap;
         sb.append("视距: ").append(chunkMap.getDistanceManager().getNaturalSpawnChunkCount()).append("\n");
 
-        if (能力工具.是灵魂宝石系(player)) {
+        if (灵魂宝石系列.是否属于(player)) {
             灵魂宝石世界数据 worldData = 灵魂宝石世界数据.获取(player.getServer());
             worldData.获取登记信息(player.getUUID()).ifPresent(info -> {
                 if (info.获取维度() != null && info.获取坐标() != null) {

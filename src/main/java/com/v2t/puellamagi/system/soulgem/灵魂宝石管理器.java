@@ -2,6 +2,8 @@
 
 package com.v2t.puellamagi.system.soulgem;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.core.config.灵魂宝石配置;
 import com.v2t.puellamagi.core.registry.ModItems;
 import com.v2t.puellamagi.system.contract.契约管理器;
@@ -15,7 +17,6 @@ import com.v2t.puellamagi.system.soulgem.item.灵魂宝石状态;
 import com.v2t.puellamagi.system.soulgem.location.灵魂宝石区块加载器;
 import com.v2t.puellamagi.system.soulgem.util.宝石清理工具;
 import com.v2t.puellamagi.system.transformation.变身管理器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -54,7 +55,7 @@ public final class 灵魂宝石管理器 {
      * @return 是否成功发放
      */
     public static boolean 尝试发放灵魂宝石(ServerPlayer player) {
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             LOGGER.debug("玩家不是灵魂宝石系，跳过发放: {}", player.getName().getString());
             return false;
         }
@@ -112,7 +113,7 @@ public final class 灵魂宝石管理器 {
      * @return 是否成功
      */
     public static boolean 重新生成灵魂宝石(ServerPlayer player) {
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             return false;
         }
 
@@ -339,7 +340,7 @@ public final class 灵魂宝石管理器 {
         });
 
         // 强制解除变身
-        能力工具.获取变身能力完整(owner).ifPresent(cap -> {
+        玩家能力.获取变身能力(owner).ifPresent(cap -> {
             if (cap.是否已变身()) {
                 变身管理器.解除变身(owner);
             }
@@ -362,7 +363,7 @@ public final class 灵魂宝石管理器 {
         契约管理器.因死亡解除契约(owner);
 
         // 强制解除变身
-        能力工具.获取变身能力完整(owner).ifPresent(cap -> {
+        玩家能力.获取变身能力(owner).ifPresent(cap -> {
             if (cap.是否已变身()) {
                 变身管理器.解除变身(owner);
             }

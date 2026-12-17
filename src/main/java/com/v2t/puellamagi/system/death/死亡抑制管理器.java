@@ -2,7 +2,7 @@ package com.v2t.puellamagi.system.death;
 
 import com.v2t.puellamagi.api.death.I死亡抑制源;
 import com.v2t.puellamagi.core.network.packets.s2c.死亡抑制同步包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;

@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.mixin.clone;
 
 import com.v2t.puellamagi.client.clone.分身实体;
-import com.v2t.puellamagi.util.半透明缓冲包装;
+import com.v2t.puellamagi.foundation.client.render.半透明缓冲包装;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.world.entity.LivingEntity;

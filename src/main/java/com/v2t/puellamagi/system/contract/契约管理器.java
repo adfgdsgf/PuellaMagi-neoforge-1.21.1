@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.contract;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.contract.I契约;
 import com.v2t.puellamagi.api.series.I系列;
@@ -18,8 +19,7 @@ import com.v2t.puellamagi.system.soulgem.effect.距离效果处理器;
 import com.v2t.puellamagi.system.soulgem.灵魂宝石管理器;
 import com.v2t.puellamagi.system.transformation.变身管理器;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -42,8 +42,7 @@ public final class 契约管理器 {
     //==================== 契约查询 ====================
 
     public static Optional<I契约> 获取契约(Player player) {
-        if (player == null) return Optional.empty();
-        return Optional.of(player.getData(ModCapabilities.契约能力));
+        return 获取契约能力(player).map(cap -> cap);
     }
 
     public static Optional<契约能力> 获取契约能力(Player player) {
@@ -156,7 +155,7 @@ public final class 契约管理器 {
         long gameTime = player.level().getGameTime();
         contract.签订契约(seriesId, typeId, gameTime);
 
-        能力工具.获取变身能力完整(player).ifPresent(cap -> {
+        玩家能力.获取变身能力(player).ifPresent(cap -> {
             cap.设置所属系列(seriesId);
             cap.设置少女类型(typeId);
         });
@@ -223,7 +222,7 @@ public final class 契约管理器 {
         距离效果处理器.onPlayerLogout(player.getUUID());
 
         // 解除变身
-        能力工具.获取变身能力完整(player).ifPresent(cap -> {
+        玩家能力.获取变身能力(player).ifPresent(cap -> {
             if (cap.是否已变身()) {
                 变身管理器.解除变身(player);
             }
@@ -231,7 +230,7 @@ public final class 契约管理器 {
         });
 
         // 重置技能
-        能力工具.获取技能能力(player).ifPresent(skillCap -> {
+        玩家能力.获取技能能力(player).ifPresent(skillCap -> {
             skillCap.重置所有预设();
             skillCap.清除所有冷却();
         });
@@ -268,14 +267,14 @@ public final class 契约管理器 {
     // ==================== 同步方法 ====================
 
     public static void 同步契约状态(ServerPlayer player) {
-        能力工具.获取契约能力完整(player).ifPresent(contract -> {
+        获取契约能力(player).ifPresent(contract -> {
             契约能力同步包 packet = new 契约能力同步包(contract.写入NBT());
             网络工具.发送给玩家(player, packet);
         });
     }
 
     private static void 同步技能状态(ServerPlayer player) {
-        能力工具.获取技能能力(player).ifPresent(skillCap -> {
+        玩家能力.获取技能能力(player).ifPresent(skillCap -> {
             技能能力同步包 packet = new 技能能力同步包(player.getUUID(), skillCap.写入NBT());
             网络工具.发送给玩家(player, packet);
         });

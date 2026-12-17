@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.item;
 
-import com.v2t.puellamagi.util.绑定物品工具;
+import com.v2t.puellamagi.foundation.item.绑定物品工具;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Final;

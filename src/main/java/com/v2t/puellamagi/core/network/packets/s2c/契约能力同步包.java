@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.core.network.packets.s2c;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -54,7 +54,7 @@ public class 契约能力同步包 implements CustomPacketPayload {
             var player = Minecraft.getInstance().player;
             if (player == null) return;
 
-            能力工具.获取契约能力(player).ifPresent(contract -> {
+            契约管理器.获取契约(player).ifPresent(contract -> {
                 contract.从NBT读取(packet.数据);
             });
         }

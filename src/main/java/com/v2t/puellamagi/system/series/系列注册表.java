@@ -2,9 +2,9 @@
 
 package com.v2t.puellamagi.system.series;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.series.I系列;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -132,7 +132,7 @@ public final class 系列注册表 {
      * 获取玩家所属系列
      */
     private static Optional<I系列> 获取玩家系列(ServerPlayer player) {
-        return 能力工具.获取契约能力(player).filter(contract -> contract.是否已契约())
+        return 契约管理器.获取契约(player).filter(contract -> contract.是否已契约())
                 .map(contract -> contract.获取系列ID())
                 .flatMap(系列注册表::获取);
     }

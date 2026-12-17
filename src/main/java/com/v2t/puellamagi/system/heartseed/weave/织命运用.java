@@ -1,12 +1,12 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.api.development.技巧;
-import com.v2t.puellamagi.api.development.技能交互;
-import com.v2t.puellamagi.api.development.运用规则;
+import com.v2t.puellamagi.foundation.operation.技巧;
+import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.foundation.operation.运用规则;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.system.development.runtime.运用会话;
+import com.v2t.puellamagi.foundation.operation.运用会话;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -18,7 +18,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     static final Map<技能交互, 技巧> 交互表 = Map.of(
             技能交互.使用, 技巧.组合(固定), 技能交互.取消, 技巧.组合(松开),
             技能交互.上滚, 技巧.组合(收线), 技能交互.下滚, 技巧.组合(放线));
-    private final 牵引控制 牵引 = new 牵引控制();
+    private final 布线控制 牵引 = new 布线控制();
     private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"));
 
     private 织命运用() {}
@@ -33,7 +33,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
                 放线, (p, s) -> s.改长(1),
                 收线, (p, s) -> s.改长(-1),
                 固定, (p, s) -> s.固定(p),
-                松开, (p, s) -> s.在场() ? Optional.of(s.松开()) : Optional.empty());
+                松开, (p, s) -> s.在场() ? Optional.of(牵引.松开(p,s)) : Optional.empty());
     }
 
     @Override public 技巧 默认操作(丝线 state) {
@@ -46,8 +46,8 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     }
 
     @Override public 丝线 拖动(ServerPlayer p, 丝线 state, float speed) {
-        return state.连接().map(line -> new 丝线(state.备线(), state.材料(), Optional.of(
-                line.拖动(牵引.实际长度(p), speed, 心之种配置.牵引限速.get(), 丝线.最长())))).orElse(state);
+        return state.当前().map(line -> state.更新(
+                line.拖动(牵引.实际长度(p,line), speed, 心之种配置.牵引限速.get(), 丝线.最长()))).orElse(state);
     }
 
     @Override public 丝线 调整投入(ServerPlayer p, 丝线 state, int target) {
@@ -63,14 +63,15 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     }
 
     @Override public 丝线 推进(ServerPlayer p, 丝线 state) {
-        if (state.段数() > 心之种配置.最多段数.get() || state.材料().股数() > 心之种配置.并股上限.get()
+        if (state.备线() > 心之种配置.最多段数.get()
+                || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长()) || state.材料().股数() > 心之种配置.并股上限.get()
                 || state.材料().投入() > 心之种配置.档数.get() || !投入.维持(p, state.魔耗())) return 初态();
-        return 牵引.推进(p, state.材料()) ? state : state.松开();
+        return 牵引.推进(p,state);
     }
 
     @Override public Component 操作失败(String action, 丝线 state) {
         if (固定.equals(action) && state.在场())
-            return Component.translatable(state.连接().isPresent() ? "heart.thread_root" : "heart.thread_miss");
+            return Component.translatable(state.手持() ? "heart.thread_root" : "heart.thread_miss");
         return 运用规则.super.操作失败(action, state);
     }
 

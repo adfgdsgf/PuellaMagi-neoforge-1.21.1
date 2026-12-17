@@ -6,7 +6,7 @@ import com.v2t.puellamagi.kekkai.api.I入口形态;
 import com.v2t.puellamagi.kekkai.api.入口参数;
 import com.v2t.puellamagi.kekkai.api.传送面;
 import com.v2t.puellamagi.kekkai.config.结界配置;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;

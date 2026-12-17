@@ -2,13 +2,13 @@
 
 package com.v2t.puellamagi.system.restriction;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.restriction.I限制来源;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.system.ability.time.epitaph.预知限制来源;
 import com.v2t.puellamagi.system.ability.time.timestop.时停限制来源;
 import com.v2t.puellamagi.system.soulgem.effect.假死限制来源;
 import com.v2t.puellamagi.system.replay.input.输入接管器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,7 +76,7 @@ public final class 行动限制管理器 {
      */
     public static boolean 是否被限制(Player player, 限制类型 类型) {
         if (player == null) return false;
-        if (能力工具.应该跳过限制(player)) return false;
+        if (玩家能力.应该跳过限制(player)) return false;
         // 包回放期间放行（复刻引擎正在重放录制的C2S包）
         if (输入接管器.是否重放中(player.getUUID())) return false;
 
@@ -94,7 +94,7 @@ public final class 行动限制管理器 {
      */
     public static Set<限制类型> 获取所有限制(Player player) {
         if (player == null) return EnumSet.noneOf(限制类型.class);
-        if (能力工具.应该跳过限制(player)) return EnumSet.noneOf(限制类型.class);
+        if (玩家能力.应该跳过限制(player)) return EnumSet.noneOf(限制类型.class);
 
         Set<限制类型> 结果 = EnumSet.noneOf(限制类型.class);
 
@@ -113,7 +113,7 @@ public final class 行动限制管理器 {
      */
     public static boolean 有任何限制(Player player) {
         if (player == null) return false;
-        if (能力工具.应该跳过限制(player)) return false;
+        if (玩家能力.应该跳过限制(player)) return false;
 
         for (I限制来源 来源 : 限制来源列表) {
             Set<限制类型> 限制集合 = 来源.获取限制(player);

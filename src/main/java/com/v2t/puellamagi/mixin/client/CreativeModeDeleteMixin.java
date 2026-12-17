@@ -4,8 +4,8 @@ package com.v2t.puellamagi.mixin.client;
 
 import com.v2t.puellamagi.api.item.I绑定物品;
 import com.v2t.puellamagi.core.network.packets.c2s.创造模式删除绑定物品包;
-import com.v2t.puellamagi.util.绑定物品快照;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.item.绑定物品快照;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;

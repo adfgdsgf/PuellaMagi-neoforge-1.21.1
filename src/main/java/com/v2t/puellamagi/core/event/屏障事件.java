@@ -6,7 +6,7 @@ import com.v2t.puellamagi.system.ability.barrier.力场护盾屏障实现;
 import com.v2t.puellamagi.system.ability.barrier.悬停登记表;
 import com.v2t.puellamagi.system.ability.barrier.拦截计费表;
 import com.v2t.puellamagi.system.ability.barrier.投射物拦截器;
-import com.v2t.puellamagi.util.实体位移跟踪器;
+import com.v2t.puellamagi.foundation.world.实体位移跟踪器;
 import com.v2t.puellamagi.常量;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;

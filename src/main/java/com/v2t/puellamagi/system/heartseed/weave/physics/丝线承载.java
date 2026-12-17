@@ -1,24 +1,43 @@
 package com.v2t.puellamagi.system.heartseed.weave.physics;
 
-import com.v2t.puellamagi.system.physics.实体动力;
+import com.v2t.puellamagi.foundation.rope.受载路径;
+import com.v2t.puellamagi.foundation.rope.张力;
+import com.v2t.puellamagi.foundation.rope.接触跟踪;
+import com.v2t.puellamagi.foundation.rope.横向接触;
+import com.v2t.puellamagi.foundation.rope.绕线路径;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 
-/** 每条线先跟踪一个横向受力物体。绕障支点属于地形，随物体移动的切点只参与本刻受力。 */
-public final class 丝线承载 {
-    private 丝线承载() {}
+/** 织命按实际碰撞选取承载对象。几何、法向力与张力交给通用绳索模块。 */
+public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<Integer, Entity> 实体) {
+    public static 丝线承载 空载(List<Vec3> terrain) {
+        return new 丝线承载(new 受载路径(terrain, List.of(), List.of()), List.of(), Map.of());
+    }
 
-    public record 载荷(横向接触 接触, 横向接触.形变 弯曲, Entity 受力体) {
-        public 张力.侧压 侧压() {
-            return 弯曲.侧压(受力体.getDeltaMovement(), 实体动力.逆质量(受力体));
+    public List<张力.侧压> 侧压() {
+        if (路径.受力().isEmpty()) return List.of();
+        return 路径.受力().stream().map(point -> {
+            var e = 实体.get(point.接触().实体());
+            return point.侧压(e.getDeltaMovement(), 实体动力.逆质量(e));
+        }).toList();
+    }
+
+    public void 施力(ServerPlayer caster, List<Vec3> velocities, BooleanSupplier permission) {
+        for (int i = 0; i < velocities.size(); i++) {
+            var e = 实体.get(路径.受力().get(i).接触().实体());
+            实体动力.施加增速(caster, e, velocities.get(i), permission);
         }
     }
 
@@ -27,48 +46,27 @@ public final class 丝线承载 {
                 && (e instanceof Mob || e instanceof Boat || e instanceof AbstractMinecart);
     }
 
-    private static Vec3 位移(Entity e) {
-        return e.position().subtract(e.xo, e.yo, e.zo);
-    }
+    private static Vec3 位移(Entity e) { return e.position().subtract(e.xo, e.yo, e.zo); }
 
-    public static Optional<载荷> 检测(ServerPlayer caster, Vec3 a, Vec3 b, List<Vec3> pivots,
-                                     Optional<横向接触> previous, double reach, 绕线路径.障碍 world) {
+    /** 上一刻的实际线形决定来向。本刻所有约束一起参与求解，包括在原处被移动的线碰到的物体。 */
+    public static Optional<丝线承载> 检测(ServerPlayer caster, Vec3 a, Vec3 b, List<Vec3> pivots,
+                                        受载路径 last, double reach, 绕线路径.障碍 world) {
         var level = caster.serverLevel();
-        if (previous.isPresent()) {
-            var contact = previous.get();
-            var target = level.getEntity(contact.实体());
-            if (可承载(target) && 位移(target).lengthSqr() <= reach * reach) {
-                var held = 试压(contact, target, a, b, pivots, world);
-                if (held.isPresent()) return held;
-            }
-        }
-
-        载荷 best = null;
-        double first = Double.POSITIVE_INFINITY;
+        var scan = new 接触跟踪(last, reach);
+        var bodies = new HashMap<Integer, Entity>();
         for (int i = 0; i <= pivots.size(); i++) {
-            var span = 横向接触.跨段.取(a, b, pivots, i);
-            var area = new AABB(span.a(), span.b()).inflate(reach, 0, reach).inflate(1e-6);
-            for (var e : level.getEntities(caster, area, 丝线承载::可承载)) {
-                var movement = 位移(e);
-                if (movement.horizontalDistanceSqr() < 1e-10 || movement.lengthSqr() > reach * reach) continue;
-                double t = span.进入时刻(e.getBoundingBox(), movement);
-                if (!Double.isFinite(t) || t > first || t == first && best != null && e.getId() >= best.受力体.getId()) continue;
-                var contact = new 横向接触(i, e.getId(), span.反向(movement));
-                var candidate = 试压(contact, e, a, b, pivots, world);
-                if (candidate.isEmpty()) continue;
-                best = candidate.get();
-                first = t;
+            var span = scan.跨段(i, 横向接触.跨段.取(a, b, pivots, i));
+            for (var e : level.getEntities(caster, span.搜索范围(), 丝线承载::可承载)) {
+                span.采集(e.getId(), e.getBoundingBox(), 位移(e));
+                bodies.put(e.getId(), e);
             }
         }
-        return Optional.ofNullable(best);
-    }
-
-    private static Optional<载荷> 试压(横向接触 contact, Entity e, Vec3 a, Vec3 b, List<Vec3> pivots, 绕线路径.障碍 world) {
-        var shape = contact.解析(a, b, pivots, e.getBoundingBox()).orElse(null);
-        if (shape == null) return Optional.empty();
-        var span = 横向接触.跨段.取(a, b, pivots, contact.线段());
-        if (world.首个(span.a(), shape.左()).isPresent() || world.首个(shape.左(), shape.右()).isPresent()
-                || world.首个(shape.右(), span.b()).isPresent()) return Optional.empty();
-        return Optional.of(new 载荷(contact, shape, e));
+        var candidates = scan.选取(丝线快照.接触上限);
+        if (candidates.isEmpty()) return Optional.of(空载(pivots));
+        return 受载路径.求解(a, b, pivots, candidates, id -> bodies.get(id).getBoundingBox(), world).map(path -> {
+            if (path.受力().isEmpty()) return 空载(pivots);
+            var active = path.受力().stream().map(受载路径.受力点::接触).toList();
+            return new 丝线承载(path, active, bodies);
+        });
     }
 }

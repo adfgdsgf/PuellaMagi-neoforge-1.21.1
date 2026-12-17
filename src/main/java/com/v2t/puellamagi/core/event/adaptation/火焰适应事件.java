@@ -106,7 +106,7 @@ public final class 火焰适应事件 {
     private static void 同步火焰遮罩状态(ServerPlayer 玩家, boolean 隐藏) {
         Boolean 旧值 = 客户端遮罩状态.put(玩家.getUUID(), 隐藏);
         if (旧值 == null || 旧值 != 隐藏) {
-            com.v2t.puellamagi.util.网络工具.发送给玩家(
+            com.v2t.puellamagi.foundation.network.网络工具.发送给玩家(
                     玩家, new com.v2t.puellamagi.core.network.packets.s2c.火焰遮罩状态包(隐藏));
         }
     }

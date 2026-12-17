@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui.component;
 
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.Test;
 import static org.junit.Assert.*;

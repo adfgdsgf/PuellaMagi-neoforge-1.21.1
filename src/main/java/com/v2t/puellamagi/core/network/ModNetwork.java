@@ -16,6 +16,8 @@ public final class ModNetwork {
         registrar.playToServer(变身请求包.TYPE,
                 StreamCodec.ofMember(变身请求包::encode, 变身请求包::decode), 变身请求包::handle);
 
+        registrar.playToServer(环绕方案包.TYPE,
+                StreamCodec.ofMember(环绕方案包::encode, 环绕方案包::decode), 环绕方案包::handle);
         registrar.playToServer(技能交互请求包.TYPE,
                 StreamCodec.ofMember(技能交互请求包::encode, 技能交互请求包::decode), 技能交互请求包::handle);
 
@@ -81,6 +83,8 @@ public final class ModNetwork {
 
 
         // ==================== S2C 包 ====================
+        registrar.playToClient(线体断裂包.TYPE,
+                StreamCodec.ofMember(线体断裂包::encode, 线体断裂包::decode), 线体断裂包::handle);
         registrar.playToClient(丝线断裂包.TYPE,
                 StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,

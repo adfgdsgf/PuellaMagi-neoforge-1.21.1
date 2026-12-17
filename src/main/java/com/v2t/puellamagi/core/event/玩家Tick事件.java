@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.core.network.packets.s2c.队友位置同步包;
 import com.v2t.puellamagi.system.ability.barrier.护盾同步器;
 import com.v2t.puellamagi.system.ability.barrier.护盾管理器;
@@ -11,9 +12,8 @@ import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.system.skill.技能能力;
 import com.v2t.puellamagi.system.team.队伍管理器;
 import com.v2t.puellamagi.system.team.队伍数据;
-import com.v2t.puellamagi.util.绑定物品工具;
-import com.v2t.puellamagi.util.能力工具;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.item.绑定物品工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,8 +62,8 @@ public class 玩家Tick事件 {
         if (!(event.getEntity() instanceof ServerPlayer serverPlayer)) return;
 
         // 调试权限立即清除既有冷却，并同步真实状态；只在发生变化时发包。
-        if (能力工具.应该跳过限制(serverPlayer)) {
-            能力工具.获取技能能力(serverPlayer).ifPresent(cap -> {
+        if (玩家能力.应该跳过限制(serverPlayer)) {
+            玩家能力.获取技能能力(serverPlayer).ifPresent(cap -> {
                 if (cap.清除所有冷却()) 核心事件.同步技能能力(serverPlayer);
             });
         }
@@ -98,7 +98,7 @@ public class 玩家Tick事件 {
 
         // ==================== 通用系统 Tick ====================
         能力管理器.tickAll(serverPlayer);
-        能力工具.获取技能能力(serverPlayer).ifPresent(技能能力::tick);
+        玩家能力.获取技能能力(serverPlayer).ifPresent(技能能力::tick);
         技能管理器.tickAll(serverPlayer);
         com.v2t.puellamagi.system.resource.出力管理器.更新(serverPlayer);
 
@@ -120,7 +120,7 @@ public class 玩家Tick事件 {
                 serverPlayer,
                 com.v2t.puellamagi.system.ability.barrier.力场护盾屏障实现.INSTANCE
         );
-        com.v2t.puellamagi.system.ability.barrier.生物阻挡器.阻挡周围生物(
+        com.v2t.puellamagi.foundation.world.生物阻挡器.阻挡周围生物(
                 serverPlayer,
                 com.v2t.puellamagi.system.ability.barrier.力场护盾屏障实现.INSTANCE
         );

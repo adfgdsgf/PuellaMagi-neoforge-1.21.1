@@ -2,9 +2,10 @@
 
 package com.v2t.puellamagi.system.ability.barrier;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.core.config.力场护盾配置;
-import com.v2t.puellamagi.util.实体工具;
-import com.v2t.puellamagi.util.数学工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
+import com.v2t.puellamagi.foundation.math.数学工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -114,12 +115,12 @@ public final class 护盾管理器 {
      * 一份数据、一处递减，这两个症状都不可能再出现。
      */
     public static boolean 是否冷却中(Player player) {
-        return com.v2t.puellamagi.util.能力工具.技能是否冷却中(player, 技能ID());
+        return 玩家能力.技能是否冷却中(player, 技能ID());
     }
 
     /** 力场护盾在技能系统里的 ID（冷却表的键）。 */
     private static net.minecraft.resources.ResourceLocation 技能ID() {
-        return com.v2t.puellamagi.util.资源工具.本mod(
+        return com.v2t.puellamagi.foundation.data.资源工具.本mod(
                 com.v2t.puellamagi.system.skill.impl.力场护盾技能.注册名);
     }
 

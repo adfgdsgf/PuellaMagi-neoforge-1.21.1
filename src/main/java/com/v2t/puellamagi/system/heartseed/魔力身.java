@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.death.I死亡抑制源;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -10,7 +11,6 @@ import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +29,7 @@ public enum 魔力身 implements I死亡抑制源 {
     }
 
     public static boolean 生效中(ServerPlayer p) {
-        return 能力工具.是否已变身(p) && 心之种系列.ID.equals(p.getData(ModCapabilities.契约能力).获取系列ID());
+        return 玩家能力.是否已变身(p) && 心之种系列.ID.equals(p.getData(ModCapabilities.契约能力).获取系列ID());
     }
 
     public static boolean 本相已破碎(ServerPlayer p) {

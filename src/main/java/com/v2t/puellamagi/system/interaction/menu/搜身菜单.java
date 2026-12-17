@@ -9,7 +9,7 @@ import com.v2t.puellamagi.core.registry.ModMenuTypes;
 import com.v2t.puellamagi.mixin.access.AbstractContainerMenuAccessor;
 import com.v2t.puellamagi.system.interaction.搜身槽位注册表;
 import com.v2t.puellamagi.system.interaction.搜身管理器;
-import com.v2t.puellamagi.util.交互工具;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;

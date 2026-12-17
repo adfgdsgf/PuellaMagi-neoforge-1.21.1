@@ -1,8 +1,8 @@
 package com.v2t.puellamagi.core.network.packets.c2s;
 
-import com.v2t.puellamagi.api.development.技能交互;
+import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.system.development.运用入口;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;

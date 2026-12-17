@@ -1,8 +1,9 @@
 package com.v2t.puellamagi.system.soulgem.effect;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.api.death.I死亡抑制源;
-import com.v2t.puellamagi.util.资源工具;
-import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -42,8 +43,8 @@ public final class 空血假死死亡抑制源 implements I死亡抑制源 {
 
     @Override
     public boolean 是否抑制死亡(ServerPlayer 玩家) {
-        if (!能力工具.是灵魂宝石系(玩家)) return false;
-        if (能力工具.应该跳过限制(玩家)) return false;
+        if (!灵魂宝石系列.是否属于(玩家)) return false;
+        if (玩家能力.应该跳过限制(玩家)) return false;
 
         // 致命伤害（/kill、虚空）：放行，玩家必须能真的死
         if (假死状态处理器.是致命伤害中(玩家.getUUID())) return false;

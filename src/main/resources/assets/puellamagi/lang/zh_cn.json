@@ -1,6 +1,11 @@
 {
   "skill.puellamagi.weave": "织命 · 丝线",
-  "skill.puellamagi.weave.desc": "按住%s，右键连线，左键断线，滚轮收放。手牵生物时，下拉收线，上推放线。",
+  "skill.puellamagi.weave.desc": "按住%s，右键依次选两端，继续右键可再架线。左键拆线，滚轮收放。手牵生物时下拉收线、上推放线。",
+  "skill.puellamagi.weave_wrap": "织命 · 环绕",
+  "skill.puellamagi.weave_wrap.short": "绕",
+  "skill.puellamagi.weave_wrap.desc": "沿画好的路径缠绕自身。每一笔都是一根独立的丝线。",
+  "heart.coil_empty": "请先在技能面板画好环绕方案",
+  "coil.edit": "绘制环绕方案",
   "heart.thread_miss": "未连上目标，请瞄准近处的方块或实体",
   "heart.thread_root": "请瞄准线长范围内的另一个方块",
   "skill.puellamagi.weave.short": "丝",

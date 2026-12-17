@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.transformation;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.core.config.契约配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -9,8 +10,7 @@ import com.v2t.puellamagi.api.类型定义.魔法少女类型;
 import com.v2t.puellamagi.core.network.packets.s2c.变身同步包;
 import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.util.网络工具;
-import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -38,8 +38,8 @@ public final class 变身管理器 {
     }
 
     public static String 处理变身意图(ServerPlayer player, boolean transform, 变身演出 style) {
-        if (能力工具.是否已变身(player) == transform) {
-            能力工具.获取变身能力(player).ifPresent(cap -> 网络工具.发送给玩家(player,
+        if (玩家能力.是否已变身(player) == transform) {
+            玩家能力.获取变身能力(player).ifPresent(cap -> 网络工具.发送给玩家(player,
                     new 变身同步包(player.getUUID(), cap.写入NBT())));
             return transform ? "message.puellamagi.transform_fail_already" : "message.puellamagi.detransform";
         }
@@ -97,7 +97,7 @@ public final class 变身管理器 {
             return false;
         }
 
-        return 能力工具.获取变身能力完整(serverPlayer).map(cap -> {
+        return 玩家能力.获取变身能力(serverPlayer).map(cap -> {
             //检查：已经变身
             if (cap.是否已变身()) {
                 return false;
@@ -146,7 +146,7 @@ public final class 变身管理器 {
             return false;
         }
 
-        return 能力工具.获取变身能力完整(serverPlayer).map(cap -> {
+        return 玩家能力.获取变身能力(serverPlayer).map(cap -> {
             // 检查：未变身
             if (!cap.是否已变身()) {
                 return false;
@@ -181,7 +181,7 @@ public final class 变身管理器 {
      * 切换变身状态（变身↔解除）
      */
     public static void 切换变身(Player player) {
-        if (能力工具.是否已变身(player)) {
+        if (玩家能力.是否已变身(player)) {
             解除变身(player);
         } else {
             // 从契约获取类型
@@ -212,7 +212,7 @@ public final class 变身管理器 {
      * 同步变身数据给客户端
      */
     public static void 同步变身数据(ServerPlayer player) {
-        能力工具.获取变身能力(player).ifPresent(cap -> {
+        玩家能力.获取变身能力(player).ifPresent(cap -> {
             变身同步包 packet = new 变身同步包(player.getUUID(), cap.写入NBT());
             // 发送给自己
             网络工具.发送给玩家(player, packet);

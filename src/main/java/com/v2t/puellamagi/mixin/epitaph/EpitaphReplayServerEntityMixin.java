@@ -2,7 +2,7 @@ package com.v2t.puellamagi.mixin.epitaph;
 
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
 import com.v2t.puellamagi.system.ability.time.epitaph.命运位置;
-import com.v2t.puellamagi.util.实体工具;
+import com.v2t.puellamagi.foundation.world.实体工具;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;

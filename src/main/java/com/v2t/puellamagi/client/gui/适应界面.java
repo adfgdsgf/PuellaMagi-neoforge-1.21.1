@@ -1,18 +1,18 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.client.gui.component.数值编辑器;
-import com.v2t.puellamagi.client.gui.component.水晶开关;
-import com.v2t.puellamagi.client.gui.component.界面外观;
+import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
+import com.v2t.puellamagi.foundation.client.ui.水晶开关;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import net.minecraft.client.gui.components.AbstractWidget;
 import java.util.HashMap;
 import java.util.Map;
 import com.v2t.puellamagi.core.network.packets.c2s.适应出力请求包;
 import com.v2t.puellamagi.client.adaptation.客户端适应界面缓存;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.core.network.packets.c2s.适应界面请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.探索新解法请求包;
-import com.v2t.puellamagi.util.渲染工具;
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -372,7 +372,7 @@ public final class 适应界面 extends Screen {
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
         double[] p = 设计坐标(mouseX, mouseY); 布局 l = 计算布局();
         List<客户端适应界面缓存.条目> data = 当前展示条目();
-        int direction = -com.v2t.puellamagi.client.gui.component.GUI滚动条.滚轮步数(scrollX, delta);
+        int direction = -com.v2t.puellamagi.foundation.client.ui.GUI滚动条.滚轮步数(scrollX, delta);
         if (direction == 0) return false;
         if (l.左内容.contains(p[0], p[1]) || l.左轨道.contains(p[0], p[1])) {
             现象滚动 = 限制滚动(现象滚动 + direction * (列表行高 + 行间距), data.size(), l.左内容.height, 列表行高, 行间距);

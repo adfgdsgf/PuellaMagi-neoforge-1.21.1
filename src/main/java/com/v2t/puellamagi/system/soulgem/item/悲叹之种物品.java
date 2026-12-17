@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.system.soulgem.item;
 
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.soulgem.灵魂宝石管理器;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,7 +46,7 @@ public class 悲叹之种物品 extends Item {
         }
 
         // 检查是否为灵魂宝石系魔法少女
-        if (!能力工具.是灵魂宝石系(player)) {
+        if (!灵魂宝石系列.是否属于(player)) {
             player.displayClientMessage(Component.translatable("message.puellamagi.grief_seed.not_soul_gem_user")
                             .withStyle(ChatFormatting.RED),
                     true

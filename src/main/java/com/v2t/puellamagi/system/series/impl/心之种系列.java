@@ -10,7 +10,7 @@ import com.v2t.puellamagi.system.resource.impl.出力占用;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

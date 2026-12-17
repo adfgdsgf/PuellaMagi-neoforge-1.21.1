@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.core.network.packets.s2c;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -59,7 +59,7 @@ public class 变身同步包 implements CustomPacketPayload {
             Player player = mc.level.getPlayerByUUID(packet.玩家UUID);
             if (player == null) return;
 
-            能力工具.获取变身能力(player).ifPresent(cap -> {
+            玩家能力.获取变身能力(player).ifPresent(cap -> {
                 var previous=cap.是否已变身()?cap.获取模型():null;
                 var show=player.getData(com.v2t.puellamagi.core.registry.ModCapabilities.变身能力)
                         .当前演出(player.level().getGameTime());

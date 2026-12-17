@@ -197,13 +197,13 @@ public final class 护盾巢体几何 {
     }
 
     /**
-     * 归一化（转调 {@link com.v2t.puellamagi.util.数学工具#归一化}）。
+     * 归一化（转调 {@link com.v2t.puellamagi.foundation.math.数学工具#归一化}）。
      *
      * <p>不在本类自行实现：退化输入的处理口径（零向量该返回什么）必须与
      * 服务端判定、客户端渲染完全一致，否则同一方向在不同环节被算成不同单元。</p>
      */
     private static Vec3 归一化(Vec3 v) {
-        return com.v2t.puellamagi.util.数学工具.归一化(v);
+        return com.v2t.puellamagi.foundation.math.数学工具.归一化(v);
     }
 
     /**

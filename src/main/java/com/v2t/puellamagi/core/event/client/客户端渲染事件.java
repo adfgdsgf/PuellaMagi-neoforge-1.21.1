@@ -7,7 +7,7 @@ import com.v2t.puellamagi.client.选中目标追踪器;
 import com.v2t.puellamagi.kekkai.client.离屏渲染上下文;
 import com.v2t.puellamagi.kekkai.client.传送面渲染器;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
-import com.v2t.puellamagi.util.投影工具;
+import com.v2t.puellamagi.foundation.client.render.投影工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;

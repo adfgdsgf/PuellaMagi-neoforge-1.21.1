@@ -3,7 +3,7 @@ package com.v2t.puellamagi.client.gui.component;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.v2t.puellamagi.PuellaMagi;
-import com.v2t.puellamagi.client.gui.component.界面外观.图块;
+import com.v2t.puellamagi.foundation.client.ui.界面外观.图块;
 import com.v2t.puellamagi.常量;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.metadata.MetadataSectionType;

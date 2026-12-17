@@ -21,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
  * 架构层次：
  *   I技能（本接口） → 抽象基类技能 → 具体技能实现
  *
- * @see com.v2t.puellamagi.system.skill.抽象基类技能
+ * @see com.v2t.puellamagi.foundation.skill.抽象基类技能
  */
 public interface I技能 {
 

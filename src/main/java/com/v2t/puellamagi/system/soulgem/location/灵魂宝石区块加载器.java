@@ -2,11 +2,11 @@
 
 package com.v2t.puellamagi.system.soulgem.location;
 
+import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.soulgem.data.宝石登记信息;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.data.存储类型;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -65,7 +65,7 @@ public final class 灵魂宝石区块加载器 {
         if (player.tickCount % 20 != 0) return;
 
         // 只处理灵魂宝石系玩家
-        if (!能力工具.是灵魂宝石系(player)) return;
+        if (!灵魂宝石系列.是否属于(player)) return;
 
         MinecraftServer server = player.getServer();
         if (server == null) return;

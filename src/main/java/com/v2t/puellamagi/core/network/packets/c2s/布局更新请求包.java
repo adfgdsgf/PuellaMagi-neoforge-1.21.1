@@ -2,9 +2,9 @@
 
 package com.v2t.puellamagi.core.network.packets.c2s;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.skill.布局配置;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -45,7 +45,7 @@ public class 布局更新请求包 implements CustomPacketPayload {
     public static void handle(布局更新请求包 packet, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player) || packet.布局数据 == null) return;
 
-        能力工具.获取技能能力(player).ifPresent(cap -> {
+        玩家能力.获取技能能力(player).ifPresent(cap -> {
             布局配置 layout = 布局配置.从NBT读取(packet.布局数据);
             cap.获取当前预设().设置布局(layout);
         });

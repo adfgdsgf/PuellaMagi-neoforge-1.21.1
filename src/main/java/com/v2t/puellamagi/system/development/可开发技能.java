@@ -1,10 +1,10 @@
 package com.v2t.puellamagi.system.development;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.I技能;
-import com.v2t.puellamagi.api.development.技能交互;
-import com.v2t.puellamagi.api.development.技巧;
-import com.v2t.puellamagi.system.development.runtime.运用会话;
-import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.foundation.operation.技巧;
+import com.v2t.puellamagi.foundation.operation.运用会话;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -14,6 +14,9 @@ import java.util.Map;
 /** 技能定义可共享，运行状态按玩家与技能隔离。投入由每次运用的最终状态结算。 */
 public interface 可开发技能 extends I技能 {
     运用会话<ServerPlayer, ?> 创建会话();
+    default void 操作反馈(ServerPlayer p, net.minecraft.network.chat.Component message) {
+        p.displayClientMessage(message,true);
+    }
 
     @Override default 按键类型 获取按键类型() { return 按键类型.切换; }
     @Override default int 获取冷却时间() { return 0; }
@@ -38,7 +41,7 @@ public interface 可开发技能 extends I技能 {
 
     @Override default void 开启tick(Player player, Level level) {
         if (!(player instanceof ServerPlayer p)) return;
-        if (p.isAlive() && !p.isSpectator() && !p.isRemoved() && 能力工具.是否已变身(p)) {
+        if (p.isAlive() && !p.isSpectator() && !p.isRemoved() && 玩家能力.是否已变身(p)) {
             运用入口.会话(p, this).tick(p);
         } else 关闭时(p, level);
     }

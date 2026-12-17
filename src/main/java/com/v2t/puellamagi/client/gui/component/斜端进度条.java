@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.gui.component;
 
-import com.v2t.puellamagi.client.gui.component.界面外观.图块;
+import com.v2t.puellamagi.foundation.client.ui.界面外观.图块;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** 内槽边界使用轨道原稿像素。缩放后与轨道共用同一个取整后的端宽。 */

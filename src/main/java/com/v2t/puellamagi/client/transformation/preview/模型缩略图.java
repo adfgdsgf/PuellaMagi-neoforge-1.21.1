@@ -3,7 +3,7 @@ package com.v2t.puellamagi.client.transformation.preview;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import com.v2t.puellamagi.client.render.即时网格;
+import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

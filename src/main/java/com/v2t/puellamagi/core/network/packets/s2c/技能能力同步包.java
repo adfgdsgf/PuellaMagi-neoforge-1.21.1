@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.core.network.packets.s2c;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -57,7 +57,7 @@ public class 技能能力同步包 implements CustomPacketPayload {
             Player player = mc.level.getPlayerByUUID(packet.玩家UUID);
             if (player == null) return;
 
-            能力工具.获取技能能力(player).ifPresent(cap -> {
+            玩家能力.获取技能能力(player).ifPresent(cap -> {
                 cap.从NBT读取(packet.数据);
             });
         }

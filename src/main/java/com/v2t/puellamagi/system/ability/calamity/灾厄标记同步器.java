@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.ability.calamity;
 
 import com.v2t.puellamagi.core.network.packets.s2c.灾厄标记同步包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

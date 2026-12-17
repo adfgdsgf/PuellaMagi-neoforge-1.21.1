@@ -1,12 +1,14 @@
 package com.v2t.puellamagi.client.gui.component;
 
+import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
+import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.client.input.物理按键同步器;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.client.蓄力状态管理;
 import com.v2t.puellamagi.core.network.packets.c2s.面板技能请求包;
 import com.v2t.puellamagi.system.skill.面板操作;
-import com.v2t.puellamagi.util.网络工具;
-import com.v2t.puellamagi.util.能力工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,10 +28,10 @@ public record 技能面板操作栏(int 右, int 顶) {
         if (skill == null || player == null) return List.of();
         var result = new ArrayList<按钮>(2);
         boolean active = 蓄力状态管理.技能是否开启(player, skill);
-        boolean ready = 能力工具.是否已变身(player) && !player.isSpectator() && player.isAlive();
+        boolean ready = 玩家能力.是否已变身(player) && !player.isSpectator() && player.isAlive();
         var toggle = active ? 面板操作.关闭 : 面板操作.开启;
         if (toggle.允许(skill, active)) {
-            int cd = active ? 0 : 能力工具.获取技能能力(player).map(c -> c.获取剩余冷却(content.获取ID())).orElse(0);
+            int cd = active ? 0 : 玩家能力.获取技能能力(player).map(c -> c.获取剩余冷却(content.获取ID())).orElse(0);
             var name = cd > 0 ? Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", cd / 20f))
                     : 文案(active ? "disable" : "enable");
             result.add(new 按钮(toggle, name, ready && cd <= 0, 0, 0));

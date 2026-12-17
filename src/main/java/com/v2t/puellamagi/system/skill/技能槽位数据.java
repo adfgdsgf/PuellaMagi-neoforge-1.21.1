@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.skill;
 
-import com.v2t.puellamagi.util.NBT工具;
+import com.v2t.puellamagi.foundation.data.NBT工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;

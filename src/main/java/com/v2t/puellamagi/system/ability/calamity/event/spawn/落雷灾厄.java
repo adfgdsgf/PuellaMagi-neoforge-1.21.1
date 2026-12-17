@@ -7,7 +7,7 @@ import com.v2t.puellamagi.core.config.calamity.落雷配置;
 import com.v2t.puellamagi.system.ability.calamity.灾厄伤害归属;
 import com.v2t.puellamagi.system.ability.calamity.灾厄伤害计算;
 import com.v2t.puellamagi.system.ability.calamity.灾厄锚点解析;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

@@ -1,13 +1,13 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.api.development.技能交互;
-import com.v2t.puellamagi.api.development.技巧;
+import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.development.可开发技能;
-import com.v2t.puellamagi.system.development.runtime.运用会话;
+import com.v2t.puellamagi.foundation.operation.运用会话;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
-import com.v2t.puellamagi.util.资源工具;
+import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.常量;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,7 +31,7 @@ public enum 丝线技能 implements 可开发技能, 投入选择 {
     @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 可拖动(Player p) {
-        var state = p.getExistingData(ModCapabilities.丝线显现).orElse(null);
+        var state = p.getExistingData(ModCapabilities.丝线显现).map(group -> group.当前()).orElse(null);
         if (state == null || state.线根().isPresent() || state.目标实体() == 0) return false;
         return p.level().getEntity(state.目标实体()) instanceof LivingEntity target
                 && target != p && target.isAlive() && !target.isSpectator();

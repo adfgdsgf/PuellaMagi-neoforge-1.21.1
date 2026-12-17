@@ -33,7 +33,7 @@ public final class 魔力弹特效 {
         光弹(魔力弹道 path, long now) {
             轨迹 = path;
             开始 = now;
-            大小 = Math.sqrt(path.档位());
+            大小 = path.大小();
             var axis = path.方向();
             横 = axis.cross(Math.abs(axis.y) > .999 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0)).normalize();
             纵 = 横.cross(axis);

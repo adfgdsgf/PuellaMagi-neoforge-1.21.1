@@ -1,11 +1,11 @@
 package com.v2t.puellamagi.client.input;
 
-import com.v2t.puellamagi.api.input.划动;
+import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
-import com.v2t.puellamagi.client.input.gesture.划动识别;
+import com.v2t.puellamagi.foundation.input.划动识别;
 import com.v2t.puellamagi.client.input.gesture.划动拖影;
-import com.v2t.puellamagi.client.input.gesture.指向移动;
-import com.v2t.puellamagi.client.input.gesture.拖动轴;
+import com.v2t.puellamagi.foundation.input.指向移动;
+import com.v2t.puellamagi.foundation.input.拖动轴;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.client.timestop.时停冻结帧;
 import com.v2t.puellamagi.client.客户端技能开启缓存;
@@ -15,7 +15,7 @@ import com.v2t.puellamagi.core.network.packets.c2s.技能交互请求包;
 import com.v2t.puellamagi.system.development.可开发技能;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.system.skill.技能注册表;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -45,6 +45,7 @@ public final class 指向输入 {
     }
 
     public static void 清除全部() {
+        方案选择.取消();
         划线 = null;
         拖动 = null;
         划动拖影.清除全部();
@@ -55,6 +56,10 @@ public final class 指向输入 {
         return mc.isWindowActive() && mc.player != null && mc.player.isAlive() && !mc.player.isSpectator()
                 && mc.screen == null && mc.getOverlay() == null && !mc.isPaused() && !时停冻结帧.处于冻结状态()
                 && !客户端复刻管理器.本地玩家是否输入回放中() && !客户端复刻管理器.是否正在重放事件();
+    }
+
+    public static boolean 接管选择(LocalPlayer p, double degrees) {
+        return !划动中() && 可输入() && 方案选择.移动(p,degrees);
     }
 
     public static boolean 接管纵轴(指向移动 sample) {
