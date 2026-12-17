@@ -145,6 +145,7 @@ public class 客户端事件 {
             // 它本质就是一个会移动的下落方块，外观与原版铁砧/沙子等完全一致，
             // 无需自定义渲染逻辑，导向行为只发生在服务端的 tick 里。
             event.registerEntityRenderer(ModEntities.GUIDED_FALLING_BLOCK.get(), FallingBlockRenderer::new);
+            event.registerEntityRenderer(ModEntities.LOOSE_BLOCK.get(), FallingBlockRenderer::new);
 
             PuellaMagi.LOGGER.info("Puella Magi 实体渲染器注册完成");
         }

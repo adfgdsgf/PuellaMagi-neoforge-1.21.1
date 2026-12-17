@@ -17,6 +17,18 @@ public final class 划动识别 {
         停顿秒 = pause;
     }
 
+    public Optional<划动> 当前笔迹() { return Optional.ofNullable(当前); }
+
+    /** 从准星起笔，在独立的角坐标中移动。转向比例、相机抖动都不影响笔迹。 */
+    public Optional<划动> 移动(float yaw, float pitch, 指向移动 delta) {
+        if (!delta.有效()) return Optional.empty();
+        if (delta.角速度() <= 静止速度) return 采样(yaw,pitch,delta);
+        float x = 当前 == null ? yaw : 当前.结束偏航();
+        float y = 当前 == null ? pitch : 当前.结束俯仰();
+        float next = Math.clamp(y + (float)delta.纵移(),-90f,90f);
+        return 采样(x+(float)delta.横移(), next, new 指向移动(delta.横移(),next-y,delta.秒()));
+    }
+
     public Optional<划动> 采样(float yaw, float pitch, 指向移动 delta) {
         if (!delta.有效()) return Optional.empty();
         if (delta.角速度() <= 静止速度) {

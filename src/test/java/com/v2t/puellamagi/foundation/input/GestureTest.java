@@ -73,6 +73,23 @@ public class GestureTest {
         assertEquals(0, axis.取速度(.05), 0);
     }
 
+    @Test public void 镜头完全静止也能从当前位置画出斩击() {
+        var pen = new 划动识别(5,6,.08);
+        pen.移动(175,0,new 指向移动(10,3,.02));
+        pen.移动(175,0,new 指向移动(10,3,.02));
+        var stroke = pen.结束().orElseThrow();
+        assertEquals(20,stroke.横移(),1e-6);
+        assertEquals(6,stroke.纵移(),1e-6);
+        pen.移动(175,0,new 指向移动(-8,0,.02));
+        assertEquals(-8,pen.结束().orElseThrow().横移(),0);
+    }
+
+    @Test public void 甩动与慢瞄共享速度死区() {
+        var axis = new 拖动轴(1.5,180);
+        assertFalse(axis.超过死区(new 指向移动(.2,0,.02),.05));
+        assertTrue(axis.超过死区(new 指向移动(1,0,.02),.05));
+    }
+
     @Test public void 划过正负一百八十度与停笔分段() {
         var pen = new 划动识别(5, 6, .08);
         assertTrue(pen.采样(-175, 2, new 指向移动(10, 0, .02)).isEmpty());

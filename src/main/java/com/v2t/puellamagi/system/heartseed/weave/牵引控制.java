@@ -7,7 +7,11 @@ import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
-import com.v2t.puellamagi.foundation.rope.绕线传动;
+import com.v2t.puellamagi.foundation.rope.绳摆;
+import com.v2t.puellamagi.foundation.world.游离方块;
+import com.v2t.puellamagi.foundation.world.运动体冲撞;
+import com.v2t.puellamagi.system.heartseed.weave.physics.方块牵出;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.physics.丝线承载;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,13 +30,11 @@ final class 牵引控制 {
     private double 路长;
     private double 自然长度;
 
-    double 实际长度(ServerPlayer p) { return 轨迹.工作长度(p.level().getGameTime(), 路长); }
+    private Vec3 待甩 = Vec3.ZERO;
+    private double 甩动朝向;
 
-    /** 连上就甩时按初始绕行求解。之后复用实际受载路径，包含侧压引出的新绕点。 */
-    double 甩动行程(ServerPlayer p, Vec3 drive) {
-        if (线.已断()) return 0;
-        var path = 上刻线形 != null ? 上刻线形 : 当前.解析(p).flatMap(pair -> pair.布设(p,List.of())).orElse(null);
-        return path == null ? 0 : 绕线传动.有效行程(path, drive, 心之种配置.绕线摩擦.get());
+    double 实际长度(ServerPlayer p) {
+        return 当前.方式() instanceof 连线.甩动 ? 当前.目标长度() : 轨迹.工作长度(p.level().getGameTime(), 路长);
     }
 
     private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹,自然长度),() -> {});
@@ -49,6 +51,10 @@ final class 牵引控制 {
         if (next.equals(当前) && material.股数() == 轨迹.股数()) return;
         var pivots = 继承支点(next.线头());
         var previous = 当前;
+        double before = previous == null ? next.目标长度() : 实际长度(p);
+        if (previous == null || !next.方式().equals(previous.方式()))
+            待甩 = next.方式() instanceof 连线.甩动 swing ? swing.方向速度() : Vec3.ZERO;
+        if (previous == null || !(previous.方式() instanceof 连线.甩动)) 甩动朝向 = 0;
         当前 = next;
         if (next.已断()) {
             上刻线形 = null;
@@ -60,14 +66,11 @@ final class 牵引控制 {
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
         if (same) {
-            if (next.方式() != previous.方式() || next.目标长度() != previous.目标长度()) {
-                // 从当前实放长度接手，避免玩家走远之后第一下收线跳回初始长度。
-                var base = 轨迹.定长(实际长度(p), now);
-                轨迹 = switch (next.方式()) {
-                    case 静置 -> base.定长(next.目标长度(), now);
-                    case 手势 -> base.收放(next.目标长度(), 心之种配置.牵引限速.get(), now);
-                    case 牵身, 滚轮 -> base.收放(next.目标长度(), speed, 心之种配置.收放步长.get(), 心之种配置.牵引限速.get(), now);
-                };
+            if (!next.同一收放(previous)) {
+                var base = 轨迹.定长(before, now);
+                轨迹 = next.方式() instanceof 连线.甩动 || next.方式() == 连线.收放方式.静置
+                        ? base.定长(next.目标长度(),now)
+                        : base.收放(next.目标长度(), speed, 心之种配置.收放步长.get(), 心之种配置.牵引限速.get(), now);
             }
         } else {
             var pair = next.解析(p).orElse(null);
@@ -114,8 +117,20 @@ final class 牵引控制 {
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
         double supply = Math.min(路长,当前.上限());
-        boolean self = 当前.手持() && 轨迹.收紧中(now) && (当前.方式() == 连线.操纵.牵身 || b.实体().isEmpty());
-        var next = 轨迹.随行(now, 路长) ? 当前.随行(supply) : 当前;
+        boolean self = 当前.手持() && 轨迹.收紧中(now) && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
+        var input = 待甩;
+        待甩 = Vec3.ZERO;
+        var target = b.实体().orElse(null);
+        if (target instanceof 游离方块 block) block.维持();
+        if (a.实体().orElse(null) instanceof 游离方块 block) block.维持();
+        double restSpeed = 心之种配置.停摆速度.get();
+        boolean swinging = 当前.方式() instanceof 连线.甩动 && target != null
+                && (input.lengthSqr() > 0 || target.getDeltaMovement().lengthSqr() > restSpeed * restSpeed);
+        var next = 当前;
+        if (!swinging) {
+            if (轨迹.随行(now, 路长)) next = 当前.随行(supply);
+            else if (当前.方式() instanceof 连线.甩动) next = 当前.收放(当前.目标长度(),连线.收放方式.静置);
+        }
         // 位移、伸长和收线速度必须对应同一段时间。连续输入会重设曲线，以上次实际结算的长度为准。
         double previous = 自然长度;
         自然长度 = next.随行() ? supply : 实际长度(p);
@@ -124,10 +139,19 @@ final class 牵引控制 {
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
         var load = 丝线承载.检测(p,轨迹.根实体(),轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
         if (load == null) return null;
+        if (当前.方式() instanceof 连线.甩动 && target != null && 上刻线形 != null) {
+            运动体冲撞.扫过(p,target,上刻线形.终点(),reach,
+                    other -> other != a.实体().orElse(null) && 线端.可连接(p,other),心之种配置.牵引破坏方块);
+        }
         var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
         上刻线形 = load.路径();
-        var change = spring.求解(start,end,load.路径().支点(),自然长度,load.侧压(),reel);
+        var drive = 驱动(p,load.路径(),input,material);
+        var swing = swinging || drive.lengthSqr() > 0
+                ? 绳摆.求解(load.路径(),自然长度,target == null ? Vec3.ZERO : target.getDeltaMovement(),
+                        end.逆质量(),drive,心之种配置.摆动限速.get())
+                : 绳摆.静止;
+        var change = spring.求解(start,end,load.路径().支点(),自然长度,load.侧压(),reel,swing);
         var contact = load.接触();
         var points = load.路径().点列();
         if (change.断裂()) {
@@ -143,7 +167,23 @@ final class 牵引控制 {
         a.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.起点增速(), 心之种配置.牵引破坏方块));
         b.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.终点增速(), 心之种配置.牵引破坏方块));
         load.施力(p, change.接触(), 心之种配置.牵引破坏方块);
+        if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
+            var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);
+            if (loose != null) {
+                double span = 绕线路径.长度(a.位置(),loose.getBoundingBox().getCenter(),bends);
+                return 当前.换头(线端.附着(loose),span);
+            }
+        }
         return next;
+    }
+
+    private Vec3 驱动(ServerPlayer p, 受载路径 path, Vec3 input, 线材 material) {
+        if (input.lengthSqr() == 0) return Vec3.ZERO;
+        var right = Vec3.directionFromRotation(0,p.getYRot()+90);
+        var up = Vec3.directionFromRotation(p.getXRot()-90,p.getYRot());
+        if (甩动朝向 == 0) 甩动朝向 = 绳摆.起摆朝向(path,right);
+        var motion = 绳摆.环向输入(path,input.dot(right)*甩动朝向,input.dot(up),right);
+        return 绳摆.切向驱动(path,motion.scale(心之种配置.甩动推力.get()*material.股数()),心之种配置.绕线摩擦.get());
     }
 
     private static 张力.端 受力端(线端.落点 end,Vec3 previous,double reach,boolean dynamic) {

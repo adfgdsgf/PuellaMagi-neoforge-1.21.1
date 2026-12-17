@@ -25,7 +25,7 @@ public final class 线端选取 {
         var stop = wall.getLocation();
         double best = eye.distanceToSqr(stop);
         for (var e : level.getEntities(p, new AABB(eye, stop).inflate(.5), e -> 实体锚点.可连接(p, e))) {
-            var endpoint = new 实体锚点(e.getUUID());
+            var endpoint = 线端.附着(e);
             if (endpoint.equals(exclude)) continue;
             var box = e.getBoundingBox();
             // 掉落物碰撞箱很小，放宽准星容差，但不越过墙面选择目标。

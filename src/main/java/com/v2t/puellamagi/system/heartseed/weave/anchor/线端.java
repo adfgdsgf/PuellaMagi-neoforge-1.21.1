@@ -13,5 +13,14 @@ public sealed interface 线端 permits 方块锚点, 实体锚点 {
         public static 落点 手持(ServerPlayer p) { return new 落点(p.getEyePosition(), Optional.of(p)); }
     }
 
+    static boolean 可连接(ServerPlayer p, Entity entity) { return 实体锚点.可连接(p,entity); }
+
+    static 线端 附着(Entity entity) { return new 实体锚点(entity.getUUID()); }
+
+    static boolean 可甩动(Entity e) {
+        return e instanceof net.minecraft.world.entity.LivingEntity
+                || e instanceof net.minecraft.world.entity.item.FallingBlockEntity;
+    }
+
     Optional<落点> 解析(ServerPlayer owner);
 }

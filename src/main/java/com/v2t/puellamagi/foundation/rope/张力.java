@@ -29,6 +29,10 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
     }
 
     public 结果 求解(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed) {
+        return 求解(a,b,pivots,length,loads,reelSpeed,绳摆.静止);
+    }
+
+    public 结果 求解(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed, 绳摆 swing) {
         var spring = 弹性(length);
         double stretch = 绕线路径.长度(a.位置, b.位置, pivots) - length;
         Vec3 da = (pivots.isEmpty() ? b.位置 : pivots.getFirst()).subtract(a.位置).normalize();
@@ -40,10 +44,11 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             geometryRate += side.长度变化率();
             inverseMass += side.响应() * side.点.伸长率();
         }
-        double tension = spring.拉力(stretch, geometryRate + reelSpeed);
+        double radial = Math.max(spring.拉力(stretch,geometryRate + reelSpeed),swing.径向修正());
+        double tension = Math.hypot(Math.max(radial,swing.向心负荷()),swing.切向力());
         if (截面.断裂(tension)) return new 结果(Vec3.ZERO, Vec3.ZERO, List.of(), tension, true);
 
-        double impulse = spring.冲量(tension, inverseMass);
+        double impulse = spring.冲量(radial, inverseMass);
         List<线体接触> contacts = List.of();
         if (!loads.isEmpty()) {
             var sample = new 线体接触.采样(a,b,pivots,loads);
@@ -54,12 +59,12 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
                 var motion = sample.运动(load,prefixRate,geometryRate,reelSpeed);
                 double speed = spring.增速(impulse,load.响应(),-motion.法向速度());
                 results.add(new 线体接触(point,sample.位置(point),motion,
-                        tension*point.伸长率(),point.方向().scale(-speed)));
+                        radial*point.伸长率(),point.方向().scale(-speed)));
                 prefixRate += load.长度变化率();
             }
             contacts = List.copyOf(results);
         }
         return new 结果(da.scale(spring.增速(impulse, a.逆质量, va)),
-                db.scale(spring.增速(impulse, b.逆质量, vb)), contacts, tension, false);
+                db.scale(spring.增速(impulse, b.逆质量, vb)).add(swing.切向增速()), contacts, tension, false);
     }
 }

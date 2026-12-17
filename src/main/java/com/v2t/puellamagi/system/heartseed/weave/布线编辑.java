@@ -67,25 +67,24 @@ final class 布线编辑 {
         double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
         // 交接时不允许一瞬间把短线撑断。拒绝操作时保留原连接和费用。
         if (span < 丝线.最短 || span > Math.min(丝线.最长(),cap.orElse(Double.POSITIVE_INFINITY))) return Optional.empty();
-        return Optional.of(new 连线(id,root,head,span,连线.操纵.静置,java.util.List.of(),cap));
+        return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap));
     }
 
-    private Optional<丝线> 起线(ServerPlayer p, 丝线 state, 线端 head) {
-        return 连接(p,state.新编号(),Optional.empty(),head,OptionalDouble.empty()).map(state::更新);
-    }
-
-    Optional<丝线> 固定(ServerPlayer p, 丝线 state, boolean chain) {
+    /** 两种右键共用起线、收尾规则。槽位键还允许从瞄准的已有线段就近续接。 */
+    Optional<丝线> 连线(ServerPlayer p, 丝线 state, boolean snapToLine) {
         if (!state.在场()) return Optional.empty();
-        var held = state.当前().filter(连线::手持).orElse(null);
-        if (chain && held == null) {
-            var selected = 选取(p,state);
-            if (selected.isPresent()) return 起线(p,state,selected.get().近端());
+        var held = state.当前().filter(连线::手持);
+        if (held.isPresent()) {
+            var line = held.get();
+            return 线端选取.瞄准(p,line.上限(),line.线头()).map(state::复用锚点)
+                    .flatMap(hit -> 连接(p,line.编号(),Optional.of(hit),line.线头(),line.限长()))
+                    .map(state::更新);
         }
-        var hit = 线端选取.瞄准(p,丝线.最长(),held == null ? null : held.线头()).map(state::复用锚点).orElse(null);
-        if (hit == null) return Optional.empty();
-        if (held == null) return 起线(p,state,hit);
-        var fixed = 连接(p,held.编号(),Optional.of(hit),held.线头(),held.限长()).map(state::更新);
-        return chain ? fixed.flatMap(next -> 起线(p,next,hit)) : fixed;
+
+        var start = snapToLine ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
+        return start.or(() -> 线端选取.瞄准(p,丝线.最长(),null).map(state::复用锚点))
+                .flatMap(hit -> 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty()))
+                .map(state::更新);
     }
 
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {

@@ -1,7 +1,7 @@
 {
   "skill.puellamagi.weave": "织命 · 丝线",
-  "skill.puellamagi.weave.desc": "  开启／牵回 · 面板关闭\n＋右键续接  ＋左键剪接\n＋滚轮调节最大线长",
-  "skill.puellamagi.weave.desc.modified": " ＋右键连线  ＋左键断线\n＋中键牵身  ＋甩动拉目标\n＋滚轮收放  ＋%s 切换投入",
+  "skill.puellamagi.weave.desc": "  开启／牵回 · 面板关闭\n＋右键两点连线  ＋左键剪接\n＋滚轮调节最大线长",
+  "skill.puellamagi.weave.desc.modified": " ＋右键连线  ＋左键断线\n＋中键牵身  ＋横甩绕圈\n＋滚轮收放  ＋%s 切换投入",
   "gui.puellamagi.slot_key": "技能键",
   "skill.puellamagi.weave_wrap": "织命 · 环绕",
   "skill.puellamagi.weave_wrap.short": "绕",

@@ -49,7 +49,7 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
     }
 
     Optional<丝线> 改长(int delta, 连线.操纵 mode, java.util.function.ToDoubleFunction<连线> length) {
-        if (!在场() || mode == 连线.操纵.牵身 && !手持()) return Optional.empty();
+        if (!在场() || mode == 连线.收放方式.牵身 && !手持()) return Optional.empty();
         if (连接.isEmpty()) {
             int next = Math.clamp(备线 + delta, 1, 心之种配置.最多段数.get());
             return Optional.of(new 丝线(next, 材料, 连接));

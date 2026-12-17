@@ -1,7 +1,7 @@
 {
   "skill.puellamagi.weave": "Weave · Thread",
-  "skill.puellamagi.weave.desc": " Open / take · Panel closes\nRMB chain · LMB cut & hold\nScroll to set max length",
-  "skill.puellamagi.weave.desc.modified": " RMB link · LMB cut\nMMB grapple · Flick pull\nScroll reel · %s power",
+  "skill.puellamagi.weave.desc": " Open / take · Panel closes\nRMB link pair · LMB split\nScroll to set max length",
+  "skill.puellamagi.weave.desc.modified": " RMB link · LMB cut\nMMB grapple · Flick to swing\nScroll reel · %s power",
   "gui.puellamagi.slot_key": "Slot",
   "skill.puellamagi.weave_wrap": "Weave · Wrap",
   "skill.puellamagi.weave_wrap.short": "R",

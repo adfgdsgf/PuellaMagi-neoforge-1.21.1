@@ -53,9 +53,8 @@ final class 布线控制 {
     丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, Vec3 drive) {
         var control = 在场.get(line.编号());
         if (control == null) return state;
-        double stroke = control.甩动行程(p,drive);
-        if (stroke <= 0) return state;
-        return state.更新(line.收放(control.实际长度(p) - stroke, 连线.操纵.手势));
+        // 起摆只锁住当前线长。连续甩动按刻提交，停手后的惯性来自实体自身。
+        return state.更新(line.收放(control.实际长度(p),new 连线.甩动(drive,p.level().getGameTime())));
     }
 
     List<Vec3> 路径(连线 line) {

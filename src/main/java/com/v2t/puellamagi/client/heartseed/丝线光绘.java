@@ -2,6 +2,8 @@ package com.v2t.puellamagi.client.heartseed;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
+import com.v2t.puellamagi.foundation.client.render.出线轨迹;
+import com.v2t.puellamagi.foundation.rope.弧长路径;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -124,6 +126,7 @@ public final class 丝线光绘 {
         double span = end == null ? 0 : 绕线路径.长度(root, end, state.支点());
         double length = state.工作长度(p.level().getGameTime() + partial, span);
         float taut = end == null ? 0 : (float) Math.clamp(1 + 绕线路径.长度(root, end, pivots) - length, 0, 1);
+        var cast = state.手持() && end != null ? 丝线贴合.出线(p,id,span,partial) : 出线轨迹.完成;
         var view = camera.getPosition();
         var mount = 丝线挂点.取景(p, camera, partial);
         var stack = event.getPoseStack();
@@ -136,7 +139,7 @@ public final class 丝线光绘 {
             var bundle = mount.悬浮();
             var tip = bundle.绘制(stack, buffers, view, frame.悬浮(), side, color, state.线径倍率());
             if (end != null && state.手持())
-                连线(p, stack, buffers, view, pivots, state.线径倍率(), tip, end, seconds, color, taut, (float) frame.悬浮());
+                连线(p, stack, buffers, view, cast, pivots, state.线径倍率(), tip, end, seconds, color, taut, (float) frame.悬浮());
         }
         if (end == null) return;
         if (!state.手持()) {
@@ -145,19 +148,20 @@ public final class 丝线光绘 {
             for (int side = -1; side <= 1; side += 2) {
                 if (frame.手臂(side) <= 0) continue;
                 var wrist = mount.手掌(side);
-                连线(p, stack, buffers, view, pivots, state.线径倍率(), wrist, end, seconds, color, taut, (float) frame.手臂(side));
+                连线(p, stack, buffers, view, cast, pivots, state.线径倍率(), wrist, end, seconds, color, taut, (float) frame.手臂(side));
             }
         }
+        if (cast.进度() < 1) return;
         var tip = end.subtract(view);
         stack.pushPose();
         try {
             stack.translate(tip.x, tip.y, tip.z);
-            if (target instanceof ItemEntity) 牵引丝线.wind(stack, buffers, 1, taut, color, seconds);
+            if (target instanceof ItemEntity) 牵引丝线.wind(stack, buffers, cast.缠绕(), taut, color, seconds);
             牵引光丝.contact(stack, buffers, new Vector3f(), seconds, selected ? 1 : .7f, color);
         } finally { stack.popPose(); }
     }
 
-    private static void 连线(Player p, PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots, float diameter,
+    private static void 连线(Player p, PoseStack stack, MultiBufferSource buffers, Vec3 view, 出线轨迹.帧 cast, List<Vec3> pivots, float diameter,
                            Vec3 start, Vec3 end, float time, int color, float tension, float gain) {
         // 骨骼手位与服务端眼位有偏差。只补手到首个支点的一跨，保留后续绕障和受力弧。
         var first = pivots.isEmpty() ? end : pivots.getFirst();
@@ -169,6 +173,23 @@ public final class 丝线光绘 {
             path.addAll(pivots);
             pivots = path;
         }
+        if (cast.进度() <= 0) return;
+        if (cast.进度() < 1) {
+            if (pivots.isEmpty()) end = start.lerp(end,cast.进度());
+            else {
+                var points = new java.util.ArrayList<Vec3>();
+                points.add(start);
+                points.addAll(pivots);
+                points.add(end);
+                var arc = new 弧长路径(points);
+                var visible = arc.截取(0,arc.长度()*cast.进度());
+                if (visible.size() < 2) return;
+                end = visible.getLast();
+                pivots = visible.subList(1,visible.size()-1);
+            }
+            牵引光丝.contact(stack,buffers,end.subtract(view).toVector3f(),time,gain,color);
+        }
+        tension *= cast.缠绕();
         if (!pivots.isEmpty()) {
             牵引丝线.沿路径(stack, buffers, view, pivots, start, end, time, color, gain, diameter);
             return;

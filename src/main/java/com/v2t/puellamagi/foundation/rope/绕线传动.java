@@ -2,7 +2,7 @@ package com.v2t.puellamagi.foundation.rope;
 
 import net.minecraft.world.phys.Vec3;
 
-/** 主动拖曳的行程损失。只计算固定接触，实体接触弧仍由张力求解。 */
+/** 主动驱动经绕点传递时的损失。只计算固定接触，实体接触弧仍由张力求解。 */
 public final class 绕线传动 {
     private 绕线传动() {}
 

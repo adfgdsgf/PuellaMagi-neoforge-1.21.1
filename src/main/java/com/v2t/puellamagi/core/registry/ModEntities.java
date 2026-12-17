@@ -3,6 +3,7 @@
 package com.v2t.puellamagi.core.registry;
 
 import com.v2t.puellamagi.常量;
+import com.v2t.puellamagi.foundation.world.游离方块;
 import com.v2t.puellamagi.system.ability.slash.斩击波实体;
 import com.v2t.puellamagi.system.ability.calamity.entity.导向坠物实体;
 import net.minecraft.world.entity.EntityType;
@@ -48,6 +49,10 @@ public class ModEntities {
                             .clientTrackingRange(8)
                             .updateInterval(1)
                             .build("slash_wave"));
+
+    public static final Supplier<EntityType<游离方块>> LOOSE_BLOCK = ENTITIES.register("loose_block",
+            () -> EntityType.Builder.<游离方块>of(游离方块::new, MobCategory.MISC)
+                    .sized(.98f,.98f).clientTrackingRange(10).updateInterval(1).build("loose_block"));
 
     // ==================== 灾厄系统 ====================
 

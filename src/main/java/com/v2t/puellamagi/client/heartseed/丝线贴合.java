@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.foundation.client.render.出线轨迹;
 import com.v2t.puellamagi.foundation.rope.横向接触;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import net.minecraft.world.entity.player.Player;
@@ -24,8 +25,19 @@ final class 丝线贴合 {
     private static final int 插值上限 = 10;
     private static final WeakHashMap<Player, Map<Integer,贴合>> 上次 = new WeakHashMap<>();
 
+    private record 发射(float 起始, 出线轨迹 轨迹) {}
+    private static final WeakHashMap<Player, Map<Integer,发射>> 出手 = new WeakHashMap<>();
+
     private 丝线贴合() {}
-    static void 清除(Player p) { 上次.remove(p); }
+    static void 清除(Player p) { 上次.remove(p); 出手.remove(p); }
+
+    /** 同一条手持线只发射一次。重新收放、目标移动与方块转实体都沿用这个时钟。 */
+    static 出线轨迹.帧 出线(Player p, int id, double span, float partial) {
+        float now = p.tickCount + partial;
+        var shot = 出手.computeIfAbsent(p,key -> new HashMap<>())
+                .computeIfAbsent(id,key -> new 发射(now,出线轨迹.创建(span)));
+        return shot.轨迹.采样(now - shot.起始);
+    }
 
     private static AABB 碰撞箱(Player p, int id, float partial) {
         var e = p.level().getEntity(id);
@@ -33,6 +45,9 @@ final class 丝线贴合 {
     }
 
     static void 保留(Player p, com.v2t.puellamagi.system.heartseed.weave.线组快照 group) {
+        var shots = 出手.get(p);
+        if (shots != null) shots.keySet().removeIf(id -> group.各线().stream()
+                .noneMatch(e -> e.编号() == id && e.轨迹().手持()));
         var map = 上次.get(p);
         if (map != null) map.keySet().removeIf(id -> group.各线().stream().noneMatch(e -> e.编号() == id));
     }

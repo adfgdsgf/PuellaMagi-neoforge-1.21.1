@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.input.gesture;
 
 import com.v2t.puellamagi.foundation.input.指向移动;
+import com.v2t.puellamagi.foundation.input.划动;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.foundation.client.render.即时网格;
@@ -27,11 +28,17 @@ public final class 划动拖影 {
         float 透明度(long now) { return 1 - (float) (now - 时间) / 寿命毫秒; }
     }
 
-    public static void 记录(LocalPlayer p, 指向移动 sample) {
+    public static void 记录(LocalPlayer p, 划动 stroke, 指向移动 sample, boolean start) {
         if (sample.角速度() == 0) return;
         float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        var point = p.getEyePosition(partial).add(p.getLookAngle().scale(3));
+        var eye = p.getEyePosition(partial);
+        var point = eye.add(Vec3.directionFromRotation(stroke.结束俯仰(),stroke.结束偏航()).scale(3));
         long now = Util.getMillis();
+        if (start) {
+            轨迹列表.clear();
+            var first = eye.add(Vec3.directionFromRotation(stroke.起始俯仰(),stroke.起始偏航()).scale(3));
+            轨迹列表.add(new 轨迹点(first,now,sample.角速度()));
+        }
         if (!轨迹列表.isEmpty() && now - 轨迹列表.getFirst().时间 >= 寿命毫秒)
             轨迹列表.removeIf(node -> now - node.时间 >= 寿命毫秒);
         轨迹列表.add(new 轨迹点(point, now, sample.角速度()));

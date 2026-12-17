@@ -32,6 +32,11 @@ public final class 拖动轴 {
         时长 += delta.秒();
     }
 
+    /** 镜头接管和帧间采样共用同一角速度死区。 */
+    public boolean 超过死区(指向移动 sample, double interval) {
+        return interval > 0 && sample.有位移() && sample.角速度() > 起步角 / interval;
+    }
+
     /** 任意方向甩动取一刻内的净角位移。慢瞄不会累积成甩动，来回抖动相互抵消。 */
     public Vec3 取甩速(double interval) {
         double duration = Math.max(interval, 时长);

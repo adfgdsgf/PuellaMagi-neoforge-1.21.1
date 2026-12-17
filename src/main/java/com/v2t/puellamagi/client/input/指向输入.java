@@ -21,13 +21,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 
-/** 一个输入只归一个正在操作的技能。按住划动优先，连续手势沿用起手目标，转向始终交给原版。 */
+/** 一个输入只归一个正在操作的技能。按住划动优先，连续手势沿用起手目标，仅在技能实际接管时抑制转向。 */
 public final class 指向输入 {
     private 指向输入() {}
     private record 笔(int 槽, ResourceLocation 技能, 划动识别 识别) {
         void 发送(划动 stroke) { 网络工具.发送到服务端(new 划动请求包(技能, stroke)); }
     }
     private record 轴(ResourceLocation 技能, int 目标, 拖动轴 识别) {}
+    private static final double 采样周期 = 1.0 / SharedConstants.TICKS_PER_SECOND;
     private static 笔 划线;
     private static 轴 拖动;
 
@@ -59,15 +60,22 @@ public final class 指向输入 {
                 && !客户端复刻管理器.本地玩家是否输入回放中() && !客户端复刻管理器.是否正在重放事件();
     }
 
-    public static boolean 接管选择(LocalPlayer p, double degrees) {
-        return !划动中() && 可输入() && 方案选择.移动(p,degrees);
-    }
-
-    public static void 记录拖动(LocalPlayer p, 指向移动 sample) {
-        if (!sample.有位移() || !按键绑定.技能修饰键.isDown() || !允许拖动()) return;
-        // 鼠标事件可能比按键后的第一次游戏刻更早。必须在原版转向前选取。
+    /** 返回原版应保留的转向比例。瞄准、选方案、划动和甩动只分派一次。 */
+    public static double 鼠标移动(LocalPlayer p, 指向移动 sample) {
+        if (!sample.有效() || !可输入()) return 1;
+        if (划线 != null) {
+            var pen = 划线.识别;
+            boolean start = pen.当前笔迹().isEmpty();
+            pen.移动(p.getYRot(),p.getXRot(),sample).ifPresent(划线::发送);
+            if (sample.有位移()) pen.当前笔迹().ifPresent(path -> 划动拖影.记录(p,path,sample,start));
+            return 客户端配置.手势镜头跟随.get();
+        }
+        if (方案选择.移动(p,sample.横移())) return 0;
+        if (!sample.有位移() || !按键绑定.技能修饰键.isDown() || !客户端配置.启用拖动.get()) return 1;
         if (拖动 == null) 拖动 = 瞄准(p);
-        if (拖动 != null) 拖动.识别.采样(sample, p.getYRot(), p.getXRot());
+        if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 1;
+        拖动.识别.采样(sample,p.getYRot(),p.getXRot());
+        return 客户端配置.手势镜头跟随.get();
     }
 
     public static boolean 选中(ResourceLocation skill, int id) {
@@ -77,12 +85,6 @@ public final class 指向输入 {
     public static boolean 划动中() { return 划线 != null; }
     private static boolean 允许拖动() {
         return 划线 == null && 可输入() && 客户端配置.启用拖动.get();
-    }
-
-    public static void 记录划动(LocalPlayer p, 指向移动 delta) {
-        if (划线 == null || !可输入() || !delta.有效()) return;
-        划线.识别.采样(p.getYRot(), p.getXRot(), delta).ifPresent(划线::发送);
-        划动拖影.记录(p, delta);
     }
 
     /** 将任意帧率的输入合并到每刻至多一个速度请求。停止时没有持续命令需要撤销。 */
@@ -100,7 +102,7 @@ public final class 指向输入 {
         var p = Minecraft.getInstance().player;
         // 松键只停止采样，仍提交松开前的最后一段。失焦、冻结或退出技能则直接丢弃。
         if (拖动 != null) {
-            var speed = 拖动.识别.取甩速(1.0 / SharedConstants.TICKS_PER_SECOND);
+            var speed = 拖动.识别.取甩速(采样周期);
             if (speed.lengthSqr() > 0 && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能)) {
                 网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能, 拖动.目标, speed));
                 if (!held) 拖动 = null;

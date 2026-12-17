@@ -2,7 +2,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
-import net.minecraft.world.entity.LivingEntity;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
@@ -16,9 +16,12 @@ final class 牵引选取 {
     private 牵引选取() {}
 
     static OptionalInt 瞄准(Player p, 线组快照 group) {
-        var candidates = group.各线().stream().filter(entry -> entry.轨迹().目标实体() != 0
-                && p.level().getEntity(entry.轨迹().目标实体()) instanceof LivingEntity e
-                && e != p && e.isAlive() && !e.isSpectator()).toList();
+        var candidates = group.各线().stream().filter(entry -> {
+            var frame = entry.轨迹();
+            if (frame.目标实体() == 0) return frame.手持() && frame.固定点().isPresent();
+            var e = p.level().getEntity(frame.目标实体());
+            return 线端.可甩动(e) && e != p && e.isAlive() && !e.isSpectator();
+        }).toList();
         if (candidates.isEmpty()) return OptionalInt.empty();
         if (candidates.size() == 1 && group.各线().size() == 1) return OptionalInt.of(candidates.getFirst().编号());
         var eye = p.getEyePosition();
@@ -28,13 +31,13 @@ final class 牵引选取 {
         var wire = new 最近();
         for (var entry : candidates) {
             var frame = entry.轨迹();
-            var e = p.level().getEntity(frame.目标实体());
-            if (e == null) continue;
-            var box = e.getBoundingBox().inflate(e.getPickRadius());
-            box.clip(eye,stop).ifPresent(hit -> body.命中(entry.编号(),eye.distanceToSqr(hit)));
+            var e = frame.目标实体() == 0 ? null : p.level().getEntity(frame.目标实体());
+            if (e != null) e.getBoundingBox().inflate(e.getPickRadius()).clip(eye,stop)
+                    .ifPresent(hit -> body.命中(entry.编号(),eye.distanceToSqr(hit)));
             var a = frame.起点(p,1).orElse(null);
             if (a == null) continue;
-            var b = box.getCenter();
+            var b = e == null ? frame.固定点().orElse(null) : e.getBoundingBox().getCenter();
+            if (b == null) continue;
             var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
