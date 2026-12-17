@@ -15,11 +15,11 @@ final class 方块模型 {
         final int[] corners;
         方向(int... corners) { this.corners=corners; }
     }
-    private static Vector3f vec(JsonObject obj,String key) {
+    static Vector3f vec(JsonObject obj,String key) {
         var a=obj.getAsJsonArray(key);
         return a==null ? new Vector3f() : new Vector3f(a.get(0).getAsFloat(),a.get(1).getAsFloat(),a.get(2).getAsFloat());
     }
-    private static String name(String s) {
+    static String name(String s) {
         return switch(s.replace("_","").toLowerCase(Locale.ROOT)) {
             case "body","upbody","torso" -> "UpBody";
             case "allbody" -> "AllBody";
@@ -38,6 +38,11 @@ final class 方块模型 {
         var geo=file.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject();
         var desc=geo.getAsJsonObject("description");
         float w=desc.get("texture_width").getAsFloat(), h=desc.get("texture_height").getAsFloat();
+        Map<String,Vector3f> pivots=new HashMap<>();
+        for (var entry:geo.getAsJsonArray("bones")) {
+            var bone=entry.getAsJsonObject();
+            pivots.put(name(bone.get("name").getAsString()),vec(bone,"pivot"));
+        }
         Map<String,骨> pending=new LinkedHashMap<>();
         float top=0;
         int count=0;
@@ -57,7 +62,8 @@ final class 方块模型 {
                 case "right" -> false;
                 default -> throw new IllegalArgumentException("Unknown hand on "+key);
             },vec(grip,"rotation").mul(-1,1,-1));
-            if (pending.put(key,new 骨(key,parent,vec(b,"pivot"),vec(b,"rotation").mul(-1,1,-1),faces,held))!=null)
+            var cloth=b.has("puellamagi:cloth")?衣料约束.parse(b.getAsJsonObject("puellamagi:cloth"),pivots):null;
+            if (pending.put(key,new 骨(key,parent,pivots.get(key),vec(b,"rotation").mul(-1,1,-1),faces,held,cloth))!=null)
                 throw new IllegalArgumentException("Duplicate bone "+key);
         }
         if (!(top>0 && w>0 && h>0) || pending.size()>1024) throw new IllegalArgumentException("Invalid geometry");

@@ -216,4 +216,104 @@ public class PerformanceAssetsTest {
             assertEquals(start,end);
         }
     }
+
+    @Test public void 接触只压低局部轮廓且移开后还原() {
+        var cloth=new 衣料约束(22,19,2,2,java.util.List.of(
+                new 衣料约束.接触球("contact",new org.joml.Vector3f(),1)));
+        var m=new org.joml.Matrix4f();
+        var hand=new org.joml.Matrix4f().translation(6,18,0);
+        var contacts=java.util.Map.of("contact",hand);
+        var frame=cloth.solve(m,contacts,1);
+        var tmp=new org.joml.Vector3f();
+        var vertex=new org.joml.Vector3f(6,18,0);
+        frame.apply(vertex,m,tmp);
+        assertTrue(vertex.x<6 && vertex.x>=4);
+        for (var fixed:java.util.List.of(new org.joml.Vector3f(-6,18,0),
+                new org.joml.Vector3f(6,22,0),new org.joml.Vector3f(0,18,-6))) {
+            var output=new org.joml.Vector3f(fixed);
+            frame.apply(output,m,tmp);
+            assertEquals(fixed,output);
+        }
+        hand.translation(11,18,0);
+        vertex.set(6,18,0);
+        cloth.solve(m,contacts,1).apply(vertex,m,tmp);
+        assertEquals(new org.joml.Vector3f(6,18,0),vertex);
+    }
+
+    @Test public void 裙褶随手臂摆动有松有紧() throws Exception {
+        var gait=玩家姿态.步态.parse(load("transformation/portrait.animation.json"));
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var skirt=model.bones.stream().filter(b->b.name().equals("Skirt")).findFirst().orElseThrow();
+        var tmp=new org.joml.Vector3f();
+        var point=new org.joml.Vector3f();
+        for (var mode:玩家姿态.模式.values()) {
+            var compression=new java.util.DoubleSummaryStatistics();
+            float duration=switch(mode) {
+                case walk -> gait.walk().duration();
+                case run -> gait.run().duration();
+                case idle -> gait.ambient().duration();
+            };
+            for (int i=0;i<48;i++) {
+                var pose=new 玩家姿态(gait,duration*20*i/48,mode);
+                var matrices=姿态矩阵(model,pose);
+                var matrix=matrices.get(skirt.name());
+                var frame=skirt.cloth().solve(matrix,matrices,1);
+                float max=0;
+                for (var face:skirt.faces()) for (var v:face.points()) {
+                    if (v.pos().x<0) continue;
+                    matrix.transformPosition(v.pos(),point);
+                    float x=point.x,y=point.y,z=point.z;
+                    frame.apply(point,matrix,tmp);
+                    max=Math.max(max,point.distance(x,y,z));
+                }
+                compression.accept(max);
+            }
+            assertTrue(compression.getMax()-compression.getMin()>.05);
+            if (mode!=玩家姿态.模式.idle)
+                assertTrue(compression.getMin()<compression.getMax()*.5);
+        }
+    }
+
+    private static java.util.Map<String,org.joml.Matrix4f> 姿态矩阵(角色骨架 model,玩家姿态 pose) {
+        var matrices=new java.util.HashMap<String,org.joml.Matrix4f>();
+        for (var bone:model.bones) {
+            var matrix=new org.joml.Matrix4f(matrices.getOrDefault(bone.parent(),new org.joml.Matrix4f()));
+            pose.apply(bone,matrix,1,false);
+            matrices.put(bone.name(),matrix);
+        }
+        return matrices;
+    }
+
+    @Test public void 奔跑时腰口跟随躯干且裙褶逐渐过渡到下摆() throws Exception {
+        var gait=玩家姿态.步态.parse(load("transformation/portrait.animation.json"));
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var bones=model.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));
+        var tmp=new org.joml.Vector3f();
+        var actual=new org.joml.Vector3f();
+        var expected=new org.joml.Vector3f();
+        for (String name:java.util.List.of("Skirt","CoatTails")) {
+            var part=bones.get(name);
+            assertEquals("UpBody",model.anchors.get(name));
+            var points=part.faces().stream().flatMap(f->java.util.Arrays.stream(f.points())).toList();
+            assertTrue(points.stream().anyMatch(v->v.weight()==1));
+            assertTrue(points.stream().anyMatch(v->v.weight()==0));
+            assertTrue(points.stream().anyMatch(v->v.weight()>.25f && v.weight()<.75f));
+            for(int i=0;i<48;i++) {
+                var pose=new 玩家姿态(gait,gait.run().duration()*20*i/48,玩家姿态.模式.run);
+                var matrices=姿态矩阵(model,pose);
+                var torso=matrices.get("UpBody");
+                var own=matrices.get(name);
+                var cloth=part.cloth()==null?null:part.cloth().solve(own,matrices,1);
+                boolean hemFree=false;
+                for (var v:points) {
+                    v.transform(own,torso,actual,tmp);
+                    if (cloth!=null) cloth.apply(actual,own,tmp);
+                    torso.transformPosition(v.pos(),expected);
+                    if (v.weight()==1) assertEquals(0,actual.distance(expected),.0001);
+                    if (v.weight()==0 && actual.distance(expected)>.2f) hemFree=true;
+                }
+                assertTrue(hemFree);
+            }
+        }
+    }
 }

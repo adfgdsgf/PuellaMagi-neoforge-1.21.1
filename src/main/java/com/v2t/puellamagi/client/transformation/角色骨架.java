@@ -23,9 +23,9 @@ final class 角色骨架 {
     }
     record 面(点[] points, Vector3f normal) {}
     record 握姿(boolean left,Vector3f rotation) {}
-    record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces,握姿 grip) {
+    record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces,握姿 grip,衣料约束 cloth) {
         骨(String name,String parent,Vector3f pivot,Vector3f rest,List<面> faces) {
-            this(name,parent,pivot,rest,faces,null);
+            this(name,parent,pivot,rest,faces,null,null);
         }
     }
     static final float STAGE = 44;
@@ -72,6 +72,7 @@ final class 角色骨架 {
 
         for (var bone:bones) {
             var matrix=matrices.get(bone.name);
+            clip.cloth=bone.cloth==null?null:bone.cloth.solve(matrix,matrices,scale);
             clip.anchor=matrices.get(anchors.get(bone.name));
             for (var face : bone.faces) clip.emit(face,matrix);
         }
@@ -180,6 +181,7 @@ final class 角色骨架 {
         final float cut;
         final boolean above;
         Matrix4f anchor;
+        衣料约束.形变 cloth;
         final Vector3f scratch = new Vector3f();
         final Vector3f normal = new Vector3f();
         final Vector3f[] v = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
@@ -193,10 +195,11 @@ final class 角色骨架 {
             int inside=0;
             for (int i=0;i<4;i++) {
                 points[i].transform(matrix,anchor,v[i],scratch);
+                if (cloth!=null) cloth.apply(v[i],matrix,scratch);
                 if ((v[i].y > cut)==above) inside++;
             }
             if (inside==0) return;
-            if (anchor!=null && (points[0].weight+points[1].weight+points[2].weight+points[3].weight)>0)
+            if (cloth!=null || anchor!=null && (points[0].weight+points[1].weight+points[2].weight+points[3].weight)>0)
                 normal.set(v[1]).sub(v[0]).cross(scratch.set(v[3]).sub(v[0]));
             else matrix.transformDirection(face.normal,normal);
             if (normal.lengthSquared()<1e-12f) return;

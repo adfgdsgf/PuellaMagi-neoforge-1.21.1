@@ -135,7 +135,8 @@ public final class 玩家姿态 {
             case "LeftArm","RightArm" -> {
                 float side=key.equals("LeftArm")?1:-1;
                 rot.x+=blend*(side*swing+((side>0)==left?attack:0));
-                rot.z+=side*(2+1.6f*Mth.cos(age*.09f))*blend*(gait==null?1:1-speed);
+                if (gait==null || gait.ambient==null || !gait.ambient.tracks().containsKey(key))
+                    rot.z+=side*(2+1.6f*Mth.cos(age*.09f))*blend*(gait==null?1:1-speed);
             }
             case "LeftLeg" -> rot.x-=swing*blend;
             case "RightLeg" -> rot.x+=swing*blend;
