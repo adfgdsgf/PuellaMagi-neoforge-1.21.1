@@ -52,6 +52,29 @@ final class 牵引丝线 {
         }
     }
 
+    /** 从掉落物下缘向上收拢，缠绕与直线共用材质和截面。 */
+    static void wind(PoseStack stack, MultiBufferSource buffers, float wound, float tension, int color) {
+        if (wound <= 0) return;
+        var out = buffers.getBuffer(SILK);
+        float radius = .26f - .055f * tension;
+        var up = new Vector3f(0, 1, 0);
+        var a = new Vector3f(radius, -.09f, 0);
+        var b = new Vector3f();
+        var radial = new Vector3f();
+        int segments = 48;
+        for (int i = 1; i <= segments; i++) {
+            float u = Math.min(wound, (float)i / segments);
+            float angle = u * Mth.TWO_PI * 2;
+            radial.set(Mth.cos(angle), 0, Mth.sin(angle));
+            b.set(radial).mul(radius).add(0, -.09f + u * .42f, 0);
+            int tint = (i % 5 == 0 ? 0xffedfcff : 0xff000000 | color);
+            ribbon(out, stack.last(), a, b, up, .015f, tint);
+            ribbon(out, stack.last(), a, b, radial, .012f, tint);
+            if (u >= wound) break;
+            a.set(b);
+        }
+    }
+
     private static void ribbon(VertexConsumer out, PoseStack.Pose pose, Vector3f a, Vector3f b,
                                Vector3f normal, float width, int core) {
         for (int sign = -1; sign <= 1; sign += 2) {
