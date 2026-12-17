@@ -73,9 +73,15 @@ public final class 变身渲染 {
     @SubscribeEvent
     public static void pose(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
-        if (player.hasData(ModCapabilities.变身能力) && player.getData(ModCapabilities.变身能力).是否已变身())
-            悬物动作.tick(player);
-        else 悬物动作.forget(player);
+        if (player.hasData(ModCapabilities.变身能力)) {
+            var cap = player.getData(ModCapabilities.变身能力);
+            var actor = cap.是否已变身() ? 外观目录.获取(cap.获取模型()) : null;
+            if (actor != null && actor.gait != null && actor.gait.suspension() != null) {
+                悬物动作.tick(player);
+                return;
+            }
+        }
+        悬物动作.forget(player);
     }
 
     private static 外观目录.外观 firstPerson(AbstractClientPlayer player) {

@@ -34,16 +34,28 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
         private UseAnim animation = UseAnim.NONE;
         private float previousUse, use, elapsed;
         private 操作目标 target, previousTarget;
-        private boolean releasing;
+        private boolean releasing, returning;
+        private float travel, previousTravel;
 
         void aim(操作目标 hit) {
+            if (hit == null) {
+                returning = true;
+                return;
+            }
+            if (target == null) previousTravel = 1;
             target = hit;
+            returning = false;
+            travel = 1;
         }
 
         void update(boolean swing, boolean using, UseAnim type, int ticks) {
             previousTarget = target;
+            previousTravel = travel;
             tick(swing || using);
-            if (current == 0 && previous == 0 || using && type != UseAnim.BRUSH) target = null;
+            // 目标消失（如方块碎裂）后继续在世界坐标收丝，手势和物品距离分开回落。
+            if (returning) travel = Math.max(0, travel - .20f);
+            if ((current == 0 && previous == 0) || (using && type != UseAnim.BRUSH)
+                    || (travel == 0 && previousTravel == 0)) target = null;
             previousUse = use;
             releasing = !using;
             if (using) {
@@ -61,8 +73,10 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
             var hit = target;
             if (target != null && previousTarget != null && previousTarget != target)
                 hit = new 操作目标(previousTarget.point().lerp(target.point(), partial), target.entity());
+            float range = returning ? smooth(Mth.lerp(partial, previousTravel, travel)) : 1;
+            float extension = hit == null ? 0 : weight * range;
             return new 帧(left, age, weight, swing, animation, elapsed + (releasing ? 0 : partial),
-                    Mth.lerp(partial, previousUse, use), releasing, weight > 0 ? hit : null);
+                    Mth.lerp(partial, previousUse, use), releasing, extension > 0 ? hit : null, extension);
         }
 
         private void tick(boolean active) {
@@ -73,7 +87,10 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
         }
 
         private float sample(float partial) {
-            float t = Mth.lerp(partial, previous, current);
+            return smooth(Mth.lerp(partial, previous, current));
+        }
+
+        private static float smooth(float t) {
             return t*t*(3-2*t);
         }
     }
@@ -93,7 +110,7 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
             var item = player.getItemInHand(hand);
             var state = hands.get(isLeft(player, hand));
             var type = using ? player.getUseItem().getUseAnimation() : UseAnim.NONE;
-            state.update(swing && !item.isEmpty(), using, type, player.getTicksUsingItem());
+            state.update(swing && !item.isEmpty(), using, type, using ? player.getTicksUsingItem() : 0);
             if (!item.isEmpty() && (swing && !using || type == UseAnim.BRUSH))
                 state.aim(操作目标.pick(player));
         }
@@ -106,7 +123,7 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
     }
 
     record 帧(boolean left, float age, float gesture, float swing, UseAnim use, float elapsed, float intensity,
-             boolean releasing, 操作目标 target) {
+             boolean releasing, 操作目标 target, float extension) {
         float strike() { return Mth.sin(swing * Mth.PI); }
         float sway(float period) { return Mth.sin(age * Mth.TWO_PI / (20 * period) + (left ? 1.2f : 0)); }
     }
@@ -114,7 +131,7 @@ public record 悬物动作(String anchor, Vector3f rest, Vector3f reach, Vector3
     static 帧 sample(AbstractClientPlayer player, boolean left, float partial) {
         var hands = players.get(player);
         float age = player.tickCount + partial;
-        if (hands == null) return new 帧(left, age, 0, 0, UseAnim.NONE, 0, 0, false, null);
+        if (hands == null) return new 帧(left, age, 0, 0, UseAnim.NONE, 0, 0, false, null, 0);
         boolean swinging = player.swingingArm != null && isLeft(player, player.swingingArm) == left;
         return hands.get(left).frame(left, age, swinging ? player.getAttackAnim(partial) : 0, partial);
     }

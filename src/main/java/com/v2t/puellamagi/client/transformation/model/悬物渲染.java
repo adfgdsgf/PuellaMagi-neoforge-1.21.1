@@ -90,12 +90,18 @@ public final class 悬物渲染 {
         if (drawn) buffers.endBatch();
     }
 
+    private static 操作轨迹.类别 category(ItemStack item, 悬物动作.帧 frame) {
+        if (item.is(ItemTags.SWORDS) || (frame.target() != null && frame.target().entity()))
+            return 操作轨迹.类别.劈砍;
+        if (item.has(DataComponents.TOOL) || frame.use() == UseAnim.BRUSH) return 操作轨迹.类别.凿击;
+        return 操作轨迹.类别.触碰;
+    }
+
     private static void strike(AbstractClientPlayer player, ItemStack item, 悬物动作.帧 frame, 悬物动作 style,
                                Vector3f hand, Vector3f idle, Vector3f hit, PoseStack stack, MultiBufferSource buffers, int light) {
-        var kind = item.is(ItemTags.SWORDS) || frame.target().entity() ? 操作轨迹.类别.劈砍
-                : item.has(DataComponents.TOOL) || frame.use() == UseAnim.BRUSH ? 操作轨迹.类别.凿击 : 操作轨迹.类别.触碰;
+        var kind = category(item, frame);
         float phase = frame.use() == UseAnim.BRUSH ? frame.elapsed() % 10 / 10 : frame.swing();
-        var path = 操作轨迹.sample(kind, phase, frame.left() ? -1 : 1, frame.gesture(), idle, hit);
+        var path = 操作轨迹.sample(kind, phase, frame.left() ? -1 : 1, frame.extension(), idle, hit);
         var center = path.center();
         // 正面第三人称相机有时位于目标与玩家之间，避免工具贴到近裁面上遮住整屏。
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -103,7 +109,7 @@ public final class 悬物渲染 {
         if (camera.isDetached()) {
             float distance = (float) camera.getPosition().distanceTo(frame.target().point());
             float f = Math.clamp(distance / path.size() - .45f, 0f, 1f);
-            visible = Mth.lerp(frame.gesture(), 1, f * f * (3 - 2 * f));
+            visible = Mth.lerp(frame.extension(), 1, f * f * (3 - 2 * f));
             if (visible < .01f) return;
         }
         stack.translate(center.x, center.y, center.z);
@@ -153,8 +159,9 @@ public final class 悬物渲染 {
         float side = frame.left() ? -1 : 1;
         float drift = frame.sway(style.period()), strike = frame.strike(), action = frame.intensity();
         float tilt = 0;
-        if (frame.use() == UseAnim.NONE && frame.swing() > 0 && (item.is(ItemTags.SWORDS) || item.has(DataComponents.TOOL))) {
-            var kind = item.is(ItemTags.SWORDS) ? 操作轨迹.类别.劈砍 : 操作轨迹.类别.凿击;
+        var bow = item.getUseAnimation() == UseAnim.BOW ? 张弓姿态.sample(frame) : null;
+        var kind = category(item, frame);
+        if (frame.use() == UseAnim.NONE && frame.swing() > 0 && kind != 操作轨迹.类别.触碰) {
             var hit = new Vector3f(target).add(-side * .23f, -.05f, -.50f);
             var path = 操作轨迹.sample(kind, frame.swing(), side, strike, target, hit);
             var center = path.center();
@@ -174,7 +181,7 @@ public final class 悬物渲染 {
             }
             case BLOCK -> target.x -= side * .26f * action;
             case BOW -> {
-                var bow = 张弓姿态.sample(frame);
+                if (bow == null) break;
                 target.add(-side * (.10f * action + .08f * bow.tension()), .090f * action,
                         .12f * bow.tension() - .13f * bow.recoil());
             }
@@ -190,8 +197,8 @@ public final class 悬物渲染 {
         stack.translate(target.x, target.y, target.z);
         stack.scale(size, size, size);
         牵引光丝.draw(stack, buffers, frame.age() / 20, style.color(), frame.gesture(), hand.sub(target).div(size));
-        if (item.getUseAnimation() == UseAnim.BOW) {
-            float length = 张弓姿态.sample(frame).orient(stack, side, drift);
+        if (bow != null) {
+            float length = bow.orient(stack, side, drift);
             render(player, item, length, stack, buffers, light);
             return;
         }
