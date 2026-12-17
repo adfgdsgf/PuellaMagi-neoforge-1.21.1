@@ -2,6 +2,7 @@ package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.system.heartseed.weave.布线余量;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
 import org.joml.Quaternionf;
 
 /** 画板的路径、方向标和按钮图形。 */
@@ -44,14 +45,30 @@ final class 画板图元 {
     }
 
     enum 图标 {
-        方案,撤销,删除,清空,取消,保存,三视,摊开,归正;
+        方案(null),
+        撤销("coil.button.undo"), 删除("coil.button.delete"), 清空("coil.button.clear"),
+        取消("gui.puellamagi.button.cancel"), 保存("gui.puellamagi.button.save"),
+        单人("coil.button.single"), 环视("coil.button.panorama"), 摊开("coil.button.unfold"),
+        归正("coil.button.reset_view");
+
+        final Component 名称;
+
+        图标(String key) {
+            名称 = key == null ? null : Component.translatable(key);
+        }
 
         void 绘制(GuiGraphics g,int x,int y,int index,int c) {
             switch (this) {
-                case 三视 -> {
-                    弧(g,x-5,y,2,5,0,Math.TAU,c);
-                    弧(g,x+3,y,4,4,0,Math.TAU,c);
-                    菱形(g,x+3,y+3,1,c);
+                case 单人 -> {
+                    弧(g,x,y-3,2,2,0,Math.TAU,c);
+                    弧(g,x,y+4,5,4,Math.PI,Math.TAU,c);
+                    线(g,x-5,y+4,x+5,y+4,c);
+                }
+                case 环视 -> {
+                    for (int offset=-6;offset<=6;offset+=4) {
+                        菱形(g,x+offset,y-3,1,c);
+                        线(g,x+offset,y-1,x+offset,y+4,c);
+                    }
                 }
                 case 摊开 -> {
                     for (int i=-1;i<=1;i++) 线(g,x+6*i,y-4,x+6*i,y+4,c);

@@ -29,6 +29,10 @@ public class 客户端配置 {
     public static final ModConfigSpec.IntValue 准星发光颜色G;
     public static final ModConfigSpec.IntValue 准星发光颜色B;
 
+    public static final ModConfigSpec.BooleanValue 画板环视;
+    public static final ModConfigSpec.DoubleValue 画板转速;
+    public static final double 画板最高倍率 = 2;
+
     public static final ModConfigSpec.BooleanValue 启用拖动;
     public static final ModConfigSpec.DoubleValue 拖动起步角, 拖动满速, 划动静止速度, 划动停顿;
 
@@ -62,6 +66,11 @@ public class 客户端配置 {
         拖动满速 = builder.comment("达到满速的纵向角速度（度/秒）").defineInRange("fullSpeed", 180.0, 10, 1080);
         划动静止速度 = builder.comment("低于此角速度视为停笔（度/秒）").defineInRange("idleSpeed", 6.0, 0, 100);
         划动停顿 = builder.comment("一笔结束前的停顿时间（秒）").defineInRange("pause", .08, .02, .5);
+        builder.pop();
+        builder.push("wrapBoard");
+        画板环视 = builder.comment("打开画板时使用循环视图，关闭时使用单人偶").define("panorama",false);
+        画板转速 = builder.comment("画线到达边缘时的自动转速倍率，0 为关闭，1 为默认")
+                .defineInRange("edgeSpeed",1.0,0,画板最高倍率);
         builder.pop();
         SPEC = builder.build();
     }
