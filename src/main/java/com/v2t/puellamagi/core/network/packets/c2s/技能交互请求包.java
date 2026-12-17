@@ -22,16 +22,15 @@ public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作
     public void encode(FriendlyByteBuf buf) {
         buf.writeResourceLocation(技能);
         buf.writeEnum(操作);
-        if (操作 == 技能交互.拖动) {
-            buf.writeVarInt(目标);
-            buf.writeVec3(速度);
-        }
+        if (操作 == 技能交互.拖动 || 操作.槽位组合()) buf.writeVarInt(目标);
+        if (操作 == 技能交互.拖动) buf.writeVec3(速度);
     }
 
     public static 技能交互请求包 decode(FriendlyByteBuf buf) {
         var skill = buf.readResourceLocation();
         var input = buf.readEnum(技能交互.class);
-        return input == 技能交互.拖动 ? 拖动(skill, buf.readVarInt(), buf.readVec3()) : new 技能交互请求包(skill, input);
+        int target = input == 技能交互.拖动 || input.槽位组合() ? buf.readVarInt() : 0;
+        return new 技能交互请求包(skill,input,target,input == 技能交互.拖动 ? buf.readVec3() : Vec3.ZERO);
     }
 
     public static void handle(技能交互请求包 packet, IPayloadContext ctx) {

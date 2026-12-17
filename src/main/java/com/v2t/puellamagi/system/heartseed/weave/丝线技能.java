@@ -26,7 +26,15 @@ public enum 丝线技能 implements 可开发技能, 投入选择 {
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }
     @Override public Component 获取描述() {
-        return Component.translatable(id.toLanguageKey("skill") + ".desc", Component.keybind(常量.技能修饰键标识));
+        return 获取描述(Component.translatable("gui.puellamagi.slot_key"));
+    }
+    @Override public Component 获取描述(Component slot) {
+        var key = id.toLanguageKey("skill") + ".desc";
+        var modifier = Component.keybind(常量.技能修饰键标识);
+        return Component.empty().append(slot.copy().withStyle(net.minecraft.ChatFormatting.AQUA))
+                .append(Component.translatable(key)).append("\n")
+                .append(modifier.withStyle(net.minecraft.ChatFormatting.AQUA))
+                .append(Component.translatable(key + ".modified",slot));
     }
     @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }

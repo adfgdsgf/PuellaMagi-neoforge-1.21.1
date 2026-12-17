@@ -1,10 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
-import com.v2t.puellamagi.system.heartseed.weave.anchor.线端选取;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -62,32 +60,24 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
         return Optional.of(更新(line.收放(base + delta * 心之种配置.收放步长.get(), mode)));
     }
 
-    private 线端 复用锚点(线端 hit) {
+    int 新编号() { return 连接.stream().mapToInt(连线::编号).max().orElse(0) + 1; }
+
+    丝线 开始(int level) {
+        return 连接.isEmpty() ? 准备(level) : new 丝线(1,new 线材(材料.股数(),level),连接);
+    }
+
+    丝线 停操() {
+        var fixed = 连接.stream().filter(line -> line.线根().isPresent()).toList();
+        return fixed.isEmpty() ? 收回 : new 丝线(0,材料,fixed);
+    }
+
+    线端 复用锚点(线端 hit) {
         if (!(hit instanceof 方块锚点 block)) return hit;
         for (var line : 连接) {
             if (line.已断()) continue;
-            if (line.线根().isPresent() && line.线根().get().邻近(block)) return line.线根().get();
+            if (line.线根().orElse(null) instanceof 方块锚点 root && root.邻近(block)) return root;
             if (line.线头() instanceof 方块锚点 head && head.邻近(block)) return head;
         }
         return hit;
-    }
-
-    Optional<丝线> 固定(ServerPlayer p) {
-        if (!在场()) return Optional.empty();
-        var hit = 线端选取.瞄准(p, 最长(), 手持()).map(this::复用锚点).orElse(null);
-        if (hit == null) return Optional.empty();
-        Optional<方块锚点> root = Optional.empty();
-        int id = 当前().map(连线::编号).orElse(0);
-        var head = hit;
-        if (手持()) {
-            if (!(hit instanceof 方块锚点 block)) return Optional.empty();
-            root = Optional.of(block);
-            head = 连接.getLast().线头();
-        } else id++;
-        var path = new 连线(id,root,head,最长()).解析(p).flatMap(pair -> pair.初始路径(p)).orElse(null);
-        if (path == null) return Optional.empty();
-        double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
-        if (span < 最短 || span > 最长()) return Optional.empty();
-        return Optional.of(更新(new 连线(id,root,head,span)));
     }
 }

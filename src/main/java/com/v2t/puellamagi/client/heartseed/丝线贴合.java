@@ -1,6 +1,5 @@
 package com.v2t.puellamagi.client.heartseed;
 
-import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.foundation.rope.横向接触;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
@@ -18,7 +17,7 @@ final class 丝线贴合 {
     private record 记录(横向接触 接触, int 时刻) {}
     private record 贴合(丝线快照 快照, Map<Integer, 记录> 缓存) {
         boolean 同一路径(丝线快照 state) {
-            return 快照.线根().equals(state.线根()) && 快照.固定点().equals(state.固定点())
+            return 快照.根实体() == state.根实体() && 快照.线根().equals(state.线根()) && 快照.固定点().equals(state.固定点())
                     && 快照.目标实体()==state.目标实体() && 快照.支点().equals(state.支点());
         }
     }
@@ -31,11 +30,6 @@ final class 丝线贴合 {
     private static AABB 碰撞箱(Player p, int id, float partial) {
         var e = p.level().getEntity(id);
         return e == null ? null : e.getBoundingBox().move(e.getPosition(partial).subtract(e.position()));
-    }
-
-    private static 受载路径 重建(Player p, 丝线快照 state, Vec3 root, Vec3 end, float partial, List<横向接触> contacts) {
-        return 受载路径.求解(root, end, state.支点(), contacts, id -> 碰撞箱(p, id, partial), new 方块碰撞(p))
-                .orElseGet(() -> 受载路径.空载(root,end,state.支点()));
     }
 
     static void 保留(Player p, com.v2t.puellamagi.system.heartseed.weave.线组快照 group) {
@@ -67,7 +61,7 @@ final class 丝线贴合 {
         }
         if (old == null) map.put(id, new 贴合(state, cache));
         var contacts = cache.values().stream().map(记录::接触).toList();
-        var path = 重建(p, state, root, end, partial, contacts);
+        var path = state.重建(root,end,contacts,key -> 碰撞箱(p,key,partial),new 方块碰撞(p));
         cache.values().removeIf(item -> item.时刻 < p.tickCount && path.受力里程(item.接触.实体()) < 0);
         return path.支点();
     }

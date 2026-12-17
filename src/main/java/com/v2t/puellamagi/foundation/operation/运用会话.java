@@ -24,6 +24,10 @@ public final class 运用会话<C, S> {
 
     public S 状态() { return 当前; }
     public boolean 使用中() { return !初态.equals(当前); }
+    public boolean 操纵中() { return 使用中() && 规则.操纵中(当前); }
+    public Optional<Component> 停操(C context) {
+        return 操纵中() ? 提交(context, 规则.停操(context, 当前)) : Optional.empty();
+    }
     public Set<String> 操作名() { return 操作表.keySet(); }
     public boolean 可作起手(技巧 plan) {
         return 操作名().containsAll(plan.步骤()) && 规则.允许起手(plan);
@@ -52,7 +56,7 @@ public final class 运用会话<C, S> {
     public Optional<Component> 拖动(C context, int target, Vec3 speed, long tick) {
         double magnitude = speed.length();
         // 单位向量归一化允许一个舍入单位的误差，非有限分量和超速均不占用本刻输入。
-        if (!使用中() || tick == 上次拖动 || !(magnitude > 0 && magnitude <= Math.nextUp(1.0)))
+        if (!操纵中() || tick == 上次拖动 || !(magnitude > 0 && magnitude <= Math.nextUp(1.0)))
             return Optional.empty();
         上次拖动 = tick;
         var limit = 规则.限制(context);

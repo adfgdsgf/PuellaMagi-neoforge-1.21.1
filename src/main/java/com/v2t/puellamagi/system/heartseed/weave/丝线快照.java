@@ -1,17 +1,28 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
+import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.rope.横向接触;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntFunction;
 
 /** 实体位置复用原版跟踪，只有连接、收放曲线、接触关系或地形支点变化才发快照。 */
 public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 目标实体, List<Vec3> 支点,
-                   double 起始长度, double 目标长度, double 速度, long 开始时刻, List<横向接触> 接触, int 股数) {
+                   double 起始长度, double 目标长度, double 速度, long 开始时刻, List<横向接触> 接触, int 股数,
+                   int 根实体, double 限长) {
+    public 丝线快照(Optional<Vec3> root, Optional<Vec3> end, int entity, List<Vec3> pivots,
+                double start, double length, double speed, long tick, List<横向接触> contacts, int strands) {
+        this(root,end,entity,pivots,start,length,speed,tick,contacts,strands,0,Double.MAX_VALUE);
+    }
+
     public 丝线快照(Optional<Vec3> root, Optional<Vec3> end, int entity, List<Vec3> pivots,
                 double start, double length, double speed, long tick) {
         this(root, end, entity, pivots, start, length, speed, tick, List.of(), 1);
@@ -23,6 +34,8 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
             StreamCodec.ofMember(丝线快照::写入, 丝线快照::读取);
 
     public 丝线快照 {
+        if (!(限长 > 0 && Double.isFinite(限长)) || 根实体 != 0 && (线根.isPresent() || 目标实体 == 根实体))
+            throw new IllegalArgumentException("Invalid thread anchors or limit");
         if (股数 <= 0) throw new IllegalArgumentException("Invalid strand count");
         支点 = List.copyOf(支点);
         接触 = List.copyOf(接触);
@@ -31,23 +44,36 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
                 throw new IllegalArgumentException("Invalid thread support");
             var ids = new java.util.HashSet<Integer>();
             for (var c : 接触) {
-                if (c.线段() < 0 || c.线段() > 支点.size() || c.实体()==目标实体 || !ids.add(c.实体()))
+                if (c.线段() < 0 || c.线段() > 支点.size() || c.实体()==目标实体 || c.实体()==根实体 || !ids.add(c.实体()))
                     throw new IllegalArgumentException("Invalid contact span or duplicate entity");
             }
         }
         if (支点.size() > 绕线路径.支点上限) throw new IllegalArgumentException("Too many thread bends");
     }
 
-    public double 长度(double now) {
-        double step = Math.max(0, now - 开始时刻) * 速度;
-        return 起始长度 + Math.clamp(目标长度 - 起始长度, -step, step);
+    /** 选线和绘制共用已同步的绕点。客户端插值只替换实体的碰撞箱和仍在接触的对象。 */
+    public 受载路径 重建(Vec3 start, Vec3 end, List<横向接触> contacts, IntFunction<AABB> boxes, 碰撞场景 world) {
+        return 受载路径.求解(start,end,支点,contacts,boxes,world).orElseGet(() -> 受载路径.空载(start,end,支点));
     }
 
-    public boolean 手持() { return 线根.isEmpty() && (目标实体 != 0 || 固定点.isPresent()); }
+    public double 长度(double now) {
+        double step = Math.max(0, now - 开始时刻) * 速度;
+        double delta = 目标长度 - 起始长度;
+        return step >= Math.abs(delta) ? 目标长度 : 起始长度 + Math.copySign(step, delta);
+    }
+
+    public Optional<Vec3> 起点(Player p, float partial) {
+        if (根实体 == 0) return 线根.or(() -> Optional.of(p.getEyePosition(partial)));
+        var e = p.level().getEntity(根实体);
+        return e == null ? Optional.empty() : Optional.of(e.getPosition(partial).add(0,e.getBbHeight()*.5,0));
+    }
+
+    public boolean 手持() { return 根实体 == 0 && 线根.isEmpty() && (目标实体 != 0 || 固定点.isPresent()); }
 
     /** 手中静置的线按地形路径放出，实体压弯的额外长度仍然产生张力。 */
     public double 工作长度(double now, double span) {
         if (!手持()) return 长度(now);
+        span = Math.min(span,限长);
         if (起始长度 == 目标长度) return span;
         return 目标长度 > 起始长度 ? Math.max(span, 长度(now)) : 长度(now);
     }
@@ -58,17 +84,21 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
     }
 
     boolean 收紧中(long now) {
-        return 起始长度 > 目标长度 && (now - 开始时刻 - 1) * 速度 < 起始长度 - 目标长度;
+        return 长度(now - 1) > 目标长度;
     }
 
     丝线快照 定长(double length, long now) {
-        return new 丝线快照(线根, 固定点, 目标实体, 支点, length, length, 速度, now, 接触, 股数);
+        return new 丝线快照(线根, 固定点, 目标实体, 支点, length, length, 速度, now, 接触, 股数, 根实体, 限长);
     }
 
     public float 线径倍率() { return (float) Math.sqrt(股数); }
 
+    丝线快照 限制(double max) {
+        return max == 限长 ? this : new 丝线快照(线根,固定点,目标实体,支点,起始长度,目标长度,速度,开始时刻,接触,股数,根实体,max);
+    }
+
     public 丝线快照 并股(int count) {
-        return 股数 == count ? this : new 丝线快照(线根, 固定点, 目标实体, 支点, 起始长度, 目标长度, 速度, 开始时刻, 接触, count);
+        return 股数 == count ? this : new 丝线快照(线根, 固定点, 目标实体, 支点, 起始长度, 目标长度, 速度, 开始时刻, 接触, count, 根实体, 限长);
     }
 
     /** 单次滚动按基准速度。连续滚动尚未收完的距离越大，收得越快，至牵引限速为止。 */
@@ -79,11 +109,11 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
     }
 
     丝线快照 收放(double length, double speed, long now) {
-        return new 丝线快照(线根, 固定点, 目标实体, 支点, 长度(now), length, speed, now, 接触, 股数);
+        return new 丝线快照(线根, 固定点, 目标实体, 支点, 长度(now), length, speed, now, 接触, 股数, 根实体, 限长);
     }
 
     丝线快照 绕过(List<Vec3> pivots, List<横向接触> contact) {
-        return new 丝线快照(线根, 固定点, 目标实体, pivots, 起始长度, 目标长度, 速度, 开始时刻, contact, 股数);
+        return new 丝线快照(线根, 固定点, 目标实体, pivots, 起始长度, 目标长度, 速度, 开始时刻, contact, 股数, 根实体, 限长);
     }
 
     private void 写入(FriendlyByteBuf buf) {
@@ -102,6 +132,8 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
             out.writeBoolean(c.反向());
         });
         buf.writeVarInt(股数);
+        buf.writeVarInt(根实体);
+        buf.writeDouble(限长);
     }
 
     private static 丝线快照 读取(FriendlyByteBuf buf) {
@@ -118,6 +150,6 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
         if (size < 0 || size > 接触上限) throw new IllegalArgumentException("Invalid thread contact count");
         var contacts = new java.util.ArrayList<横向接触>(size);
         for (int i = 0; i < size; i++) contacts.add(new 横向接触(buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
-        return new 丝线快照(root, end, entity, points, start, length, speed, tick, contacts, buf.readVarInt());
+        return new 丝线快照(root, end, entity, points, start, length, speed, tick, contacts, buf.readVarInt(),buf.readVarInt(),buf.readDouble());
     }
 }

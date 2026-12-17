@@ -46,6 +46,7 @@ public final class 指向输入 {
 
     public static void 清除全部() {
         方案选择.取消();
+        槽位组合输入.取消();
         划线 = null;
         拖动 = null;
         划动拖影.清除全部();
@@ -63,8 +64,10 @@ public final class 指向输入 {
     }
 
     public static void 记录拖动(LocalPlayer p, 指向移动 sample) {
-        if (拖动 == null || !按键绑定.技能修饰键.isDown() || !可输入()) return;
-        拖动.识别.采样(sample, p.getYRot(), p.getXRot());
+        if (!sample.有位移() || !按键绑定.技能修饰键.isDown() || !允许拖动()) return;
+        // 鼠标事件可能比按键后的第一次游戏刻更早。必须在原版转向前选取。
+        if (拖动 == null) 拖动 = 瞄准(p);
+        if (拖动 != null) 拖动.识别.采样(sample, p.getYRot(), p.getXRot());
     }
 
     public static boolean 选中(ResourceLocation skill, int id) {
@@ -72,7 +75,9 @@ public final class 指向输入 {
     }
 
     public static boolean 划动中() { return 划线 != null; }
-    public static boolean 拖动中() { return 拖动 != null; }
+    private static boolean 允许拖动() {
+        return 划线 == null && 可输入() && 客户端配置.启用拖动.get();
+    }
 
     public static void 记录划动(LocalPlayer p, 指向移动 delta) {
         if (划线 == null || !可输入() || !delta.有效()) return;
@@ -86,27 +91,33 @@ public final class 指向输入 {
             if (!可输入()) 清除全部();
             return;
         }
-        if (!按键绑定.技能修饰键.isDown() || !可输入() || !客户端配置.启用拖动.get()) {
+        boolean held = 按键绑定.技能修饰键.isDown();
+        if (!held && 拖动 == null) return;
+        if (!允许拖动()) {
             拖动 = null;
             return;
         }
         var p = Minecraft.getInstance().player;
-        // 先消费上次瞄准后的移动。甩动途中即使准星扫过另一条线也不重新选取。
+        // 松键只停止采样，仍提交松开前的最后一段。失焦、冻结或退出技能则直接丢弃。
         if (拖动 != null) {
             var speed = 拖动.识别.取甩速(1.0 / SharedConstants.TICKS_PER_SECOND);
             if (speed.lengthSqr() > 0 && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能)) {
                 网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能, 拖动.目标, speed));
+                if (!held) 拖动 = null;
                 return;
             }
         }
+        拖动 = held ? 瞄准(p) : null;
+    }
+
+    private static 轴 瞄准(LocalPlayer p) {
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
             if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)) continue;
             var target = skill.拖动目标(p);
             if (target.isEmpty()) continue;
-            if (!选中(id, target.getAsInt())) 拖动 = new 轴(id, target.getAsInt(),
+            return 选中(id, target.getAsInt()) ? 拖动 : new 轴(id, target.getAsInt(),
                     new 拖动轴(客户端配置.拖动起步角.get(), 客户端配置.拖动满速.get()));
-            return;
         }
-        拖动 = null;
+        return null;
     }
 }

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public final class 松弛线 {
         }
     }
 
-    public void 推进(Vec3 anchor, 绕线路径.障碍 world) {
+    public void 推进(Vec3 anchor, 碰撞场景 world) {
         // 挂点移动时立即唤醒。静止时偶尔复查支撑物是否被移走。
         if (固定 && 静止 >= 入眠刻数 && 当前位置[0].distanceToSqr(anchor)<1e-8) {
             if (++休眠 < 复查间隔) return;
@@ -81,7 +82,7 @@ public final class 松弛线 {
         静止 = Math.min(入眠刻数,静止+1);
     }
 
-    private Vec3 截止(绕线路径.障碍 world,Vec3 a,Vec3 b) {
+    private Vec3 截止(碰撞场景 world,Vec3 a,Vec3 b) {
         var box = world.首个(a,b).orElse(null);
         if (box == null) return b;
         var hit = box.clip(a,b).orElse(null);

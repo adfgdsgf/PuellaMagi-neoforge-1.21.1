@@ -18,7 +18,13 @@ public final class 运用会话表 {
 
     public boolean 使用中(ResourceLocation id) {
         var session = 会话.get(id);
-        return session != null && session.使用中();
+        return session != null && session.操纵中();
+    }
+
+    public void 维持后台(ServerPlayer p) {
+        for (var session : 会话.values()) {
+            if (session.使用中() && !session.操纵中()) session.tick(p);
+        }
     }
 
     public void 结束(ServerPlayer p, ResourceLocation id) {

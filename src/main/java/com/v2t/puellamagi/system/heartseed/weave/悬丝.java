@@ -43,7 +43,7 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
         }
 
         static 约束 连线(丝线快照 frame, double length) {
-            var start = frame.线根().map(挂点::方块).orElseGet(挂点::手持);
+            var start = frame.根实体() != 0 ? 挂点.实体(frame.根实体()) : frame.线根().map(挂点::方块).orElseGet(挂点::手持);
             var end = frame.固定点().map(挂点::方块).orElseGet(() -> 挂点.实体(frame.目标实体()));
             return new 约束(length,Map.of(线体分割.原端.起点,start,线体分割.原端.终点,end));
         }

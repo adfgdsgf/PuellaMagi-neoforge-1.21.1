@@ -42,12 +42,13 @@ public final class 技能交互输入 {
     @SubscribeEvent
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         double y = event.getScrollDeltaY();
-        if (y == 0 || !按键绑定.技能修饰键.isDown() || 客户端复刻管理器.本地玩家是否输入回放中()) return;
+        if (y == 0 || 客户端复刻管理器.本地玩家是否输入回放中()) return;
         if (发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)) event.setCanceled(true);
     }
 
     static boolean 尝试处理(int button, int action) {
-        return 解析(button, action, 按键绑定.技能修饰键.isDown()).filter(技能交互输入::发送).isPresent();
+        boolean modified = 按键绑定.技能修饰键.isDown() || 槽位组合输入.按住中();
+        return 解析(button, action, modified).filter(技能交互输入::发送).isPresent();
     }
 
     private static boolean 发送(技能交互 input) {
@@ -55,6 +56,7 @@ public final class 技能交互输入 {
         var p = mc.player;
         if (mc.screen != null || mc.getOverlay() != null || p == null || !p.isAlive() || p.isSpectator()
                 || 时停冻结帧.处于冻结状态()) return false;
+        if (!按键绑定.技能修饰键.isDown()) return 槽位组合输入.组合(p,input);
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
             if (技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill
                     && skill.接收交互(p,input)) {

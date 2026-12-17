@@ -4,31 +4,41 @@ import com.v2t.puellamagi.foundation.rope.线体分割;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
-import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.List;
 
 /** 未固定的这一端由玩家持有，线头可以附在方块或移动目标上。 */
-record 连线(int 编号, Optional<方块锚点> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线) {
+record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线, OptionalDouble 限长) {
     连线 { 垂线 = List.copyOf(垂线); }
-    连线(int id, Optional<方块锚点> root, 线端 head, double length) { this(id, root, head, length, 操纵.静置, List.of()); }
+    连线(int id, Optional<线端> root, 线端 head, double length) { this(id, root, head, length, 操纵.静置, List.of(), OptionalDouble.empty()); }
 
     enum 操纵 { 静置, 滚轮, 手势, 牵身 }
 
     boolean 手持() { return 线根.isEmpty() && !已断(); }
     boolean 随行() { return 手持() && 方式 == 操纵.静置; }
 
+    double 上限() { return Math.min(丝线.最长(), 限长.orElse(Double.POSITIVE_INFINITY)); }
+
+    连线 改限长(double cap) {
+        double bound = Math.clamp(cap,丝线.最短,丝线.最长());
+        // 调高上限只增加可用余量，不会提前放出或收费。调低到现有长度以内才需要收线。
+        var mode = bound >= 目标长度 ? 方式 : (手持() ? 操纵.静置 : 操纵.滚轮);
+        return new 连线(编号,线根,线头,Math.min(目标长度,bound),mode,List.of(),OptionalDouble.of(bound));
+    }
+
     连线 收放(double length, 操纵 mode) {
-        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 丝线.最长()), mode, List.of());
+        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 上限()), mode, List.of(), 限长);
     }
 
     /** 随行时只有跨过计费段界才需要更新会话。每刻的精确路长由牵引控制采样。 */
     连线 随行(double span) {
         if (随行() && 线材.段数(span) == 线材.段数(目标长度)) return this;
-        return new 连线(编号, 线根, 线头, span);
+        return new 连线(编号,线根,线头,span,操纵.静置,List.of(),限长);
     }
 
     boolean 已断() { return !垂线.isEmpty(); }
@@ -39,7 +49,7 @@ record 连线(int 编号, Optional<方块锚点> 线根, 线端 线头, double �
 
     Optional<连线> 保留(List<悬丝> pieces) {
         if (pieces.isEmpty()) return Optional.empty();
-        return Optional.of(垂线.equals(pieces) ? this : new 连线(编号,线根,线头,目标长度,操纵.静置,pieces));
+        return Optional.of(垂线.equals(pieces) ? this : new 连线(编号,线根,线头,目标长度,操纵.静置,pieces,限长));
     }
 
     Optional<线端.落点> 解析(ServerPlayer p, 线体分割.原端 end) {
@@ -48,8 +58,8 @@ record 连线(int 编号, Optional<方块锚点> 线根, 线端 线头, double �
     }
 
     record 两端(线端.落点 起, 线端.落点 止) {
-        Optional<受载路径> 初始路径(ServerPlayer p) {
-            return 绕线路径.求解(起.位置(),止.位置(),List.of(),new 方块碰撞(p))
+        Optional<受载路径> 布设(ServerPlayer p, List<Vec3> previous) {
+            return 绕线路径.求解(起.位置(),止.位置(),previous,new 方块碰撞(p))
                     .map(bends -> 受载路径.空载(起.位置(),止.位置(),bends));
         }
     }

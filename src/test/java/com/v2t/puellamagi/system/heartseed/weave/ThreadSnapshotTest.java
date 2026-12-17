@@ -73,6 +73,28 @@ public class ThreadSnapshotTest {
         }
     }
 
+    @Test public void 两端都能跟随实体且停操后保留路径和限长() {
+        var link = new 丝线快照(Optional.empty(),Optional.empty(),42,List.of(A),
+                4,4,.25,20,List.of(),1,41,6);
+        assertFalse(link.手持());
+        assertFalse(link.随行(21,8));
+        assertEquals(4,link.工作长度(21,8),0);
+        assertThrows(IllegalArgumentException.class,() -> link.绕过(List.of(A),List.of(new 横向接触(0,41,false))));
+        var parked = new 线组快照(List.of(new 线组快照.条目(3,link.收放(3,.3,25).并股(2))),false);
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            线组快照.CODEC.encode(buf,parked);
+            assertEquals(parked,线组快照.CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally { buf.release(); }
+    }
+
+    @Test public void 手持随行在上限处保留伸长量() {
+        var hand = new 丝线快照(Optional.empty(),Optional.empty(),14,List.of(),3,3,.25,20).限制(4);
+        assertEquals(4,hand.工作长度(22,5.5),0);
+        assertEquals(2,hand.工作长度(23,2),0);
+    }
+
     @Test public void 线端目标和未连接的准备态不能成为侧压() {
         var contacts=List.of(new 横向接触(0,172,false));
         assertThrows(IllegalArgumentException.class,() -> 活线.绕过(List.of(),contacts));

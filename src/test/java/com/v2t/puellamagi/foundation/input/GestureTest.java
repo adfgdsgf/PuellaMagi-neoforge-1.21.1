@@ -28,6 +28,17 @@ public class GestureTest {
         }
     }
 
+    @Test public void 静止帧不占用甩动时间或改变起手朝向() {
+        var held = new 拖动轴(1.5,180);
+        var immediate = new 拖动轴(1.5,180);
+        var stroke = new 指向移动(16,0,.04);
+        held.采样(new 指向移动(0,0,.05),90,30);
+        held.采样(stroke,0,0);
+        held.采样(new 指向移动(0,0,.02),90,0);
+        immediate.采样(stroke,0,0);
+        assertEquals(immediate.取甩速(.05),held.取甩速(.05));
+    }
+
     @Test public void 左右与俯仰按起手视角映射到世界() {
         var axis = new 拖动轴(0,180);
         axis.采样(new 指向移动(6,0,.025),0,0);
@@ -85,10 +96,13 @@ public class GestureTest {
             var drag = 技能交互请求包.拖动(id, 246, new Vec3(-.7, .2, .45));
             var click = new 技能交互请求包(id, 技能交互.使用);
             var scroll = new 技能交互请求包(id, 技能交互.下滚);
+            var edit = new 技能交互请求包(id, 技能交互.槽位取消,4,Vec3.ZERO);
+            edit.encode(buf);
             stroke.encode(buf);
             drag.encode(buf);
             click.encode(buf);
             scroll.encode(buf);
+            assertEquals(edit, 技能交互请求包.decode(buf));
             assertEquals(stroke, 划动请求包.decode(buf));
             assertEquals(drag, 技能交互请求包.decode(buf));
             assertEquals(click, 技能交互请求包.decode(buf));

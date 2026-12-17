@@ -29,7 +29,7 @@ public record 丝线挂点(Player player, int side, boolean floating) {
 
     public static Optional<丝线挂点> 接续(Player p, int targetId) {
         return p.getExistingData(ModCapabilities.丝线显现).map(group -> group.当前())
-                .filter(state -> state.目标实体() == targetId && state.线根().isEmpty())
+                .filter(state -> state.目标实体() == targetId && state.手持())
                 .map(state -> {
                     var pose = 丝线手位.读取(p);
                     return new 丝线挂点(p, pose.方向(), pose.悬浮());

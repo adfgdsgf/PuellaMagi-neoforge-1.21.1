@@ -1,11 +1,11 @@
 package com.v2t.puellamagi.system.heartseed.weave.physics;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.rope.线体接触;
 import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.接触跟踪;
 import com.v2t.puellamagi.foundation.rope.横向接触;
-import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,15 +51,15 @@ public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<I
     private static Vec3 位移(Entity e) { return e.position().subtract(e.xo, e.yo, e.zo); }
 
     /** 上一刻的实际线形决定来向。本刻所有约束一起参与求解，包括在原处被移动的线碰到的物体。 */
-    public static Optional<丝线承载> 检测(ServerPlayer caster, int attachedId, Vec3 a, Vec3 b, List<Vec3> pivots,
-                                        受载路径 last, double reach, 绕线路径.障碍 world) {
+    public static Optional<丝线承载> 检测(ServerPlayer caster, int rootId, int attachedId, Vec3 a, Vec3 b, List<Vec3> pivots,
+                                        受载路径 last, double reach, 碰撞场景 world) {
         var level = caster.serverLevel();
         var scan = new 接触跟踪(last, reach);
         var bodies = new HashMap<Integer, Entity>();
         for (int i = 0; i <= pivots.size(); i++) {
             var span = scan.跨段(i, 横向接触.跨段.取(a, b, pivots, i));
             if (!span.连续()) continue;
-            for (var e : level.getEntities(caster, span.搜索范围(), e -> e.getId()!=attachedId && 可承载(e))) {
+            for (var e : level.getEntities(caster, span.搜索范围(), e -> e.getId()!=rootId && e.getId()!=attachedId && 可承载(e))) {
                 span.采集(e.getId(), e.getBoundingBox(), 位移(e));
                 bodies.put(e.getId(), e);
             }

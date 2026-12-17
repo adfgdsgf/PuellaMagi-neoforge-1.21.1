@@ -31,15 +31,23 @@ final class 牵引控制 {
     /** 连上就甩时按初始绕行求解。之后复用实际受载路径，包含侧压引出的新绕点。 */
     double 甩动行程(ServerPlayer p, Vec3 drive) {
         if (线.已断()) return 0;
-        var path = 上刻线形 != null ? 上刻线形 : 当前.解析(p).flatMap(pair -> pair.初始路径(p)).orElse(null);
+        var path = 上刻线形 != null ? 上刻线形 : 当前.解析(p).flatMap(pair -> pair.布设(p,List.of())).orElse(null);
         return path == null ? 0 : 绕线传动.有效行程(path, drive, 心之种配置.绕线摩擦.get());
     }
 
     private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹,自然长度),() -> {});
     丝线快照 快照() { return 轨迹; }
+    boolean 已限长() { return 当前 != null && 当前.限长().isPresent(); }
     List<Vec3> 路径() { return 线.路径(); }
+    List<Vec3> 继承支点(线端 head) {
+        if (当前 == null || 当前.已断()) return List.of();
+        if (当前.线头().equals(head)) return 轨迹.支点();
+        return 当前.线根().filter(head::equals).isPresent() ? 轨迹.支点().reversed() : List.of();
+    }
+
     void 更新(ServerPlayer p, 连线 next, 线材 material) {
         if (next.equals(当前) && material.股数() == 轨迹.股数()) return;
+        var pivots = 继承支点(next.线头());
         var previous = 当前;
         当前 = next;
         if (next.已断()) {
@@ -52,7 +60,7 @@ final class 牵引控制 {
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
         if (same) {
-            if (!next.equals(previous)) {
+            if (next.方式() != previous.方式() || next.目标长度() != previous.目标长度()) {
                 // 从当前实放长度接手，避免玩家走远之后第一下收线跳回初始长度。
                 var base = 轨迹.定长(实际长度(p), now);
                 轨迹 = switch (next.方式()) {
@@ -62,14 +70,18 @@ final class 牵引控制 {
                 };
             }
         } else {
-            var end = next.线头().解析(p).orElse(null);
-            if (end == null) return;
-            var id = end.实体().map(Entity::getId);
+            var pair = next.解析(p).orElse(null);
+            if (pair == null) return;
+            var start = pair.起();
+            var end = pair.止();
+            int rootId = next.手持() ? 0 : start.实体().map(Entity::getId).orElse(0);
+            int headId = end.实体().map(Entity::getId).orElse(0);
             自然长度 = 路长 = next.目标长度();
-            轨迹 = new 丝线快照(next.线根().map(a -> a.位置()), id.isPresent() ? Optional.empty() : Optional.of(end.位置()),
-                    id.orElse(0), List.of(), next.目标长度(), next.目标长度(), speed, now);
+            轨迹 = new 丝线快照(next.手持() || rootId != 0 ? Optional.empty() : Optional.of(start.位置()),
+                    headId == 0 ? Optional.of(end.位置()) : Optional.empty(),headId,pivots,
+                    自然长度,自然长度,speed,now,List.of(),material.股数(),rootId,next.上限());
         }
-        轨迹 = 轨迹.并股(material.股数());
+        轨迹 = 轨迹.并股(material.股数()).限制(next.上限());
     }
 
     void 结束() { 线.释放(); }
@@ -101,24 +113,23 @@ final class 牵引控制 {
         var spring = new 张力(心之种配置.线弹性模量.get(), 心之种配置.牵引限速.get(), material.截面());
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
-        if (当前.手持() && 路长 > range) return null;
+        double supply = Math.min(路长,当前.上限());
         boolean self = 当前.手持() && 轨迹.收紧中(now) && (当前.方式() == 连线.操纵.牵身 || b.实体().isEmpty());
-        var next = 轨迹.随行(now, 路长) ? 当前.随行(路长) : 当前;
-        自然长度 = next.随行() ? 路长 : 实际长度(p);
-        double reel = next.随行() ? 0 : 自然长度 - 轨迹.工作长度(now + 1, 路长);
+        var next = 轨迹.随行(now, 路长) ? 当前.随行(supply) : 当前;
+        // 位移、伸长和收线速度必须对应同一段时间。连续输入会重设曲线，以上次实际结算的长度为准。
+        double previous = 自然长度;
+        自然长度 = next.随行() ? supply : 实际长度(p);
+        double reel = next.随行() ? 0 : previous - 自然长度;
         double reach = 心之种配置.接触扫掠距离.get();
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
-        var load = 丝线承载.检测(p,轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
+        var load = 丝线承载.检测(p,轨迹.根实体(),轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
         if (load == null) return null;
-        var start = 受力端(a,last == null ? null : last.起点(),reach,self);
+        var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
         上刻线形 = load.路径();
         var change = spring.求解(start,end,load.路径().支点(),自然长度,load.侧压(),reel);
         var contact = load.接触();
-        var points = new java.util.ArrayList<Vec3>();
-        points.add(a.位置());
-        points.addAll(load.路径().支点());
-        points.add(b.位置());
+        var points = load.路径().点列();
         if (change.断裂()) {
             var velocity = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,自然长度);
             线.拉断(p,material.股数(),points,load.路径().受力里程(load.路径().主要受力体()),velocity);

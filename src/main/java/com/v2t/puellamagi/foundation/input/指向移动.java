@@ -5,5 +5,6 @@ public record 指向移动(double 横移, double 纵移, double 秒) {
     public boolean 有效() {
         return 秒 > 0 && Double.isFinite(秒) && Double.isFinite(横移) && Double.isFinite(纵移);
     }
+    public boolean 有位移() { return 有效() && (横移 != 0 || 纵移 != 0); }
     public double 角速度() { return Math.hypot(横移, 纵移) / 秒; }
 }

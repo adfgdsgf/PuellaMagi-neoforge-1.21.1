@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -53,7 +54,7 @@ final class 绷紧路径 {
 
     /** 每新增地形支撑就重求相邻切线，直到每一段都不穿过方块。 */
     static Optional<List<节点>> 求解(横向接触.跨段 span, int index, List<横向接触> contacts,
-                                    IntFunction<AABB> boxes, 绕线路径.障碍 world) {
+                                    IntFunction<AABB> boxes, 碰撞场景 world) {
         var supports = 绷紧(span, index, contacts, boxes);
         int terrain = 0;
         while (true) {
@@ -68,7 +69,7 @@ final class 绷紧路径 {
         }
     }
 
-    private static Optional<List<节点>> 绕行(横向接触.跨段 span, List<节点> nodes, 绕线路径.障碍 world) {
+    private static Optional<List<节点>> 绕行(横向接触.跨段 span, List<节点> nodes, 碰撞场景 world) {
         if (nodes.isEmpty()) return Optional.of(nodes);
         var result = new ArrayList<节点>();
         var prev = span.a();

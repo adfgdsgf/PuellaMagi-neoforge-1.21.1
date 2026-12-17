@@ -88,11 +88,16 @@ public class 技能槽位内容 implements I槽位内容 {
         details.add(skill.获取名称());
 
         int cd = skill.获取冷却时间();
-        details.add(Component.translatable("gui.puellamagi.skill.stats", skill.获取按键类型().name(),
-                String.format(java.util.Locale.ROOT, "%.1f", cd / 20f)).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (skill.槽位可关闭() || cd > 0) {
+            details.add(Component.translatable("gui.puellamagi.skill.stats", skill.获取按键类型().name(),
+                    String.format(java.util.Locale.ROOT, "%.1f", cd / 20f)).withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
 
         // 描述
-        Component desc = skill.获取描述();
+        Component slot = com.v2t.puellamagi.client.keybind.技能键解析器.绑定(技能ID)
+                .map(net.minecraft.client.KeyMapping::getTranslatedKeyMessage)
+                .orElseGet(() -> Component.translatable("gui.puellamagi.slot_key"));
+        Component desc = skill.获取描述(slot);
         if (desc != null && !desc.getString().isEmpty()) {
             details.add(desc);
         }

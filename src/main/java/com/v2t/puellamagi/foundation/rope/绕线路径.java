@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.三角面;
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -7,41 +9,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** 从上次的折线继续求解。只在有遮挡的线段上增设支点，能直达时立即解绕。 */
+/** 沿已有折线逐跨绕障。只有能连续拉直且不穿过碰撞体的转角才允许释放。 */
 public final class 绕线路径 {
     public static final int 支点上限 = 10;
     private static final double 间隙 = .035;
 
-    public interface 障碍 {
-        Optional<AABB> 首个(Vec3 a, Vec3 b);
-        boolean 空闲(Vec3 point);
-
-        /** 将局部碰撞箱并入已有场景，取这一段最先到达的表面。 */
-        default 障碍 包含(AABB bounds) {
-            var scene = this;
-            return new 障碍() {
-                @Override public boolean 空闲(Vec3 p) { return !bounds.contains(p) && scene.空闲(p); }
-                @Override public Optional<AABB> 首个(Vec3 from,Vec3 to) {
-                    var hit = bounds.clip(from,to).orElse(null);
-                    if (hit == null) return scene.首个(from,to);
-                    return scene.首个(from,hit).or(() -> Optional.of(bounds));
-                }
-            };
-        }
-    }
-
     private 绕线路径() {}
 
-    public static Optional<List<Vec3>> 求解(Vec3 start, Vec3 end, List<Vec3> old, 障碍 world) {
-        if (world.首个(start, end).isEmpty()) return Optional.of(List.of());
+    public static Optional<List<Vec3>> 求解(Vec3 start, Vec3 end, List<Vec3> old, 碰撞场景 world) {
+        if (old.isEmpty() && world.首个(start, end).isEmpty()) return Optional.of(List.of());
         var nodes = new ArrayList<Vec3>();
         nodes.add(start);
         for (var point : old) if (world.空闲(point)) nodes.add(point);
         nodes.add(end);
-        for (int i = 0; i + 2 < nodes.size();) {
-            if (world.首个(nodes.get(i), nodes.get(i + 2)).isEmpty()) nodes.remove(i + 1);
-            else i++;
-        }
         for (int i = 0; i + 1 < nodes.size();) {
             var a = nodes.get(i);
             var b = nodes.get(i + 1);
@@ -52,11 +32,23 @@ public final class 绕线路径 {
             if (detour.isEmpty() || nodes.size() + detour.size() > 支点上限 + 2) return Optional.empty();
             nodes.addAll(i + 1, detour);
         }
+        // 两端隔着柱子绕行后，即使另一侧可以直达，线也不能穿过柱子换边。
+        // 每次只缩掉一个局部转角。邻段发生改变时回退一步，一次解开连续松脱的多个支点。
+        for (int i = 1; i + 1 < nodes.size();) {
+            var a = nodes.get(i - 1);
+            var b = nodes.get(i + 1);
+            if (world.首个(a,b).isPresent() || world.遮挡(new 三角面(a,nodes.get(i),b))) {
+                i++;
+                continue;
+            }
+            nodes.remove(i);
+            i = Math.max(1,i - 1);
+        }
         return Optional.of(List.copyOf(nodes.subList(1, nodes.size() - 1)));
     }
 
     /** 棱间的面被邻块遮住时，沿实际命中的相邻碰撞箱向外找边。开销只发生在新增绕点时。 */
-    private static List<Vec3> 绕过(Vec3 a, Vec3 b, AABB box, 障碍 world) {
+    private static List<Vec3> 绕过(Vec3 a, Vec3 b, AABB box, 碰撞场景 world) {
         var blocked = new ArrayList<AABB>();
         for (int depth = 0; depth < 支点上限; depth++) {
             if (box.contains(a) || box.contains(b)) break;
@@ -76,7 +68,7 @@ public final class 绕线路径 {
     }
 
     /** 在碰撞盒的十二条棱上找一到两个切点，第三坐标按两端到棱的距离插值。 */
-    private static List<Vec3> 切点(Vec3 a, Vec3 b, AABB box, 障碍 world, List<AABB> blocked) {
+    private static List<Vec3> 切点(Vec3 a, Vec3 b, AABB box, 碰撞场景 world, List<AABB> blocked) {
         var bounds = box.inflate(间隙);
         var from = new ArrayList<Vec3>();
         var to = new ArrayList<Vec3>();

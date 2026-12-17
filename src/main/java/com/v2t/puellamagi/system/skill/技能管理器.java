@@ -86,15 +86,17 @@ public final class 技能管理器 {
 
     private static final Map<UUID, Map<Integer, ResourceLocation>> 槽位按键归属 = new HashMap<>();
 
+    public static java.util.Optional<ResourceLocation> 槽位技能(Player player, int slot) {
+        return 玩家能力.获取技能能力(player).map(cap -> cap.获取当前预设())
+                .filter(preset -> slot >= 0 && slot < preset.获取槽位数量())
+                .map(preset -> preset.获取槽位(slot)).filter(data -> !data.是否为空())
+                .map(data -> data.获取技能ID());
+    }
+
     public static void 槽位按下(ServerPlayer 玩家, int 槽位, boolean 修饰键) {
-        玩家能力.获取技能能力(玩家).ifPresent(cap -> {
-            var 预设 = cap.获取当前预设();
-            if (预设 == null || 槽位 < 0 || 槽位 >= 预设.获取槽位数量()) return;
-            var 数据 = 预设.获取槽位(槽位);
-            if (数据 == null || 数据.是否为空()) return;
+        槽位技能(玩家,槽位).ifPresent(id -> {
             if (槽位按键归属.computeIfAbsent(玩家.getUUID(), key -> new HashMap<>())
-                    .putIfAbsent(槽位, 数据.获取技能ID()) != null) return;
-            按键按下(玩家, 数据.获取技能ID(), 修饰键);
+                    .putIfAbsent(槽位,id) == null) 按键按下(玩家,id,修饰键);
         });
     }
 
@@ -207,6 +209,7 @@ public final class 技能管理器 {
 
         // 结束已开启技能不需要再次满足释放条件或支付资源。
         if (active) {
+            if (action == null && !skill.槽位可关闭()) return;
             处理开关状态按下(player, skill, player.level());
             return;
         }
@@ -363,6 +366,7 @@ public final class 技能管理器 {
         更新按键状态(player);
 
         // 驱动需要tick的技能
+        com.v2t.puellamagi.system.development.运用入口.维持后台(player);
         驱动开启技能tick(player);
 
         // 把"开启中技能集合"同步给本人客户端（变化才发）
@@ -850,6 +854,7 @@ public final class 技能管理器 {
     /** 先取消按住的技能，防止迟到的松开包结算蓄力，再按技能自己的关闭策略终止开关效果。 */
     public static void 解除变身(ServerPlayer player) {
         清理输入追踪(player);
+        com.v2t.puellamagi.system.development.运用入口.结束(player);
         for (var id:收集开启技能(player)) {
             技能注册表.获取实例(id).ifPresent(skill->
                     skill.请求关闭(player,player.level(),com.v2t.puellamagi.api.技能关闭原因.解除变身));

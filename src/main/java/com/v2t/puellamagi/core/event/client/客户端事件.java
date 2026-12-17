@@ -3,6 +3,7 @@
 package com.v2t.puellamagi.core.event.client;
 
 import com.v2t.puellamagi.client.input.方案选择;
+import com.v2t.puellamagi.client.input.槽位组合输入;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.client.gui.hud.队友头像HUD;
@@ -408,13 +409,16 @@ public class 客户端事件 {
                 boolean 当前按住 = 按键绑定.技能键[i].isDown();
                 boolean 之前按住 = 技能键按住状态[i];
 
-                if (当前按住 && !之前按住) {
+                if (!当前按住 && !之前按住) {
+                    // 按键与点击都落在两刻之间时，组合已消费，不把旧的按住状态带到下次。
+                    槽位组合输入.取消(i);
+                } else if (当前按住 && !之前按住) {
                     boolean 修饰键 = 按键绑定.技能修饰键.isDown()
                             && 蓄力状态管理.获取槽位技能信息(player, i).filter(s -> s.支持修饰键()).isPresent();
                     if (!修饰键 && 检查技能是否冷却中(player, i)) continue;
 
                     技能键按住状态[i] = true;
-                    if (!修饰键 && 方案选择.按下(player,i)) continue;
+                    if (!修饰键 && (槽位组合输入.按下(player,i) || 方案选择.按下(player,i))) continue;
                     网络工具.发送到服务端(new 技能按下请求包(i, 修饰键));
                     if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
@@ -425,7 +429,7 @@ public class 客户端事件 {
                     PuellaMagi.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
                 } else if (!当前按住 && 之前按住) {
                     技能键按住状态[i] = false;
-                    if (方案选择.松开(player,i)) continue;
+                    if (槽位组合输入.松开(player,i) || 方案选择.松开(player,i)) continue;
                     指向输入.松开(i);
                     网络工具.发送到服务端(new 技能松开请求包(i));
                     蓄力状态管理.结束槽位蓄力(i);

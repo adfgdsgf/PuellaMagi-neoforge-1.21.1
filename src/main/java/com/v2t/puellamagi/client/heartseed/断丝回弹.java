@@ -1,11 +1,11 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.foundation.rope.松弛线;
-import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.悬丝;
 import com.v2t.puellamagi.system.heartseed.weave.环绕图;
@@ -115,7 +115,7 @@ public final class 断丝回弹 {
             };
         }
 
-        void 绘制(MultiBufferSource buffers,Player p,RenderLevelStageEvent event,绕线路径.障碍 world) {
+        void 绘制(MultiBufferSource buffers,Player p,RenderLevelStageEvent event,碰撞场景 world) {
             var camera = event.getCamera();
             float t = camera.getPartialTickTime();
             long now = p.level().getGameTime();

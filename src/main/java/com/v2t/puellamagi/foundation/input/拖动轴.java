@@ -25,7 +25,8 @@ public final class 拖动轴 {
     }
 
     public void 采样(指向移动 delta) {
-        if (!delta.有效()) return;
+        // 空帧已包含在取样周期里。重复累计会让按住再甩比刚按下就甩更弱。
+        if (!delta.有位移()) return;
         横向 += delta.横移();
         累积 += delta.纵移();
         时长 += delta.秒();

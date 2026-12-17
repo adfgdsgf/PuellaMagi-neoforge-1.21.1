@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import org.junit.Test;
@@ -21,11 +22,7 @@ public class ThreadBreakTest {
         assertEquals(new Vec3(1.5,0,2),path.位置(path.长度()*.5));
     }
 
-    private final 绕线路径.障碍 地面 = new 绕线路径.障碍() {
-        final AABB floor = new AABB(-8,-2,-8,8,0,8);
-        public boolean 空闲(Vec3 pos) { return !floor.contains(pos); }
-        public java.util.Optional<AABB> 首个(Vec3 a,Vec3 b) { return floor.clip(a,b).map(hit -> floor); }
-    };
+    private final 碰撞场景 地面 = 碰撞场景.空.包含(new AABB(-8,-2,-8,8,0,8));
 
     @Test public void 固定端保持跟随断头回弹下垂() {
         var root = new Vec3(0,2,0);

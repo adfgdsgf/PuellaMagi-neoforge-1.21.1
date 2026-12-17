@@ -72,6 +72,11 @@ public class WrapPatternTest {
         var pulled = new 连线(1,a.线根(),anchor,3);
         assertEquals(List.of(pulled,b),state.更新(pulled).连接());
         assertTrue(state.更新(pulled).手持());
+        var parked = state.停操();
+        assertFalse(parked.在场());
+        assertEquals(List.of(a),parked.连接());
+        assertEquals(state.松开(java.util.Set.of(2)),parked.开始(1));
+        assertEquals(丝线.收回,丝线.准备(1).更新(b).停操());
     }
 
     @Test public void 断头继承原端跨缝不改变图稿() {

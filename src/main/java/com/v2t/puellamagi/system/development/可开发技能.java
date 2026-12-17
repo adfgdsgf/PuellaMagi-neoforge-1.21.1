@@ -37,6 +37,17 @@ public interface 可开发技能 extends I技能 {
         if (player instanceof ServerPlayer p) 运用入口.按下(p, this);
     }
 
+    @Override default boolean 槽位可关闭() { return !交互表().containsKey(技能交互.槽位点按); }
+
+    @Override default boolean 请求关闭(Player player, Level level, com.v2t.puellamagi.api.技能关闭原因 reason) {
+        if (reason != com.v2t.puellamagi.api.技能关闭原因.玩家主动 || !(player instanceof ServerPlayer p))
+            return I技能.super.请求关闭(player,level,reason);
+        if (!允许关闭(reason)) return false;
+        var error = 运用入口.会话(p,this).停操(p);
+        error.ifPresent(msg -> 操作反馈(p,msg));
+        return error.isEmpty();
+    }
+
     @Override default void 关闭时(Player player, Level level) {
         if (player instanceof ServerPlayer p) 运用入口.结束(p, this);
     }

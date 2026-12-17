@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.physics.受拉材料;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -7,7 +8,6 @@ import org.junit.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.Assert.*;
 
@@ -17,10 +17,7 @@ public class LateralContactTest {
     private static final 张力 spring = new 张力(.84, .72, new 受拉材料.截面(new 受拉材料(.8, 1), 1));
     private static final 张力.端 a = new 张力.端(start, Vec3.ZERO, 0);
     private static final 张力.端 b = new 张力.端(end, Vec3.ZERO, 0);
-    private static final 绕线路径.障碍 empty = new 绕线路径.障碍() {
-        public Optional<AABB> 首个(Vec3 a, Vec3 b) { return Optional.empty(); }
-        public boolean 空闲(Vec3 point) { return true; }
-    };
+    private static final 碰撞场景 empty = 碰撞场景.空;
 
     private static AABB body(double x, double z) { return AABB.ofSize(new Vec3(x, 1, z), 1, 2, 1); }
 
@@ -107,10 +104,7 @@ public class LateralContactTest {
 
     @Test public void 反向压线相互独立且会绕过锚点边角() {
         var obstacle = new AABB(-4, 0, .025, -2.7, 2, 1.025);
-        var terrain = new 绕线路径.障碍() {
-            public Optional<AABB> 首个(Vec3 a, Vec3 b) { return obstacle.clip(a, b).map(hit -> obstacle); }
-            public boolean 空闲(Vec3 p) { return !obstacle.contains(p); }
-        };
+        var terrain = empty.包含(obstacle);
         var boxes = Map.of(1, body(-1,.1), 2, body(1,-.1));
         var held = 受载路径.求解(start, end, List.of(),
                 List.of(new 横向接触(0,1,false), new 横向接触(0,2,true)), boxes::get, terrain).orElseThrow();

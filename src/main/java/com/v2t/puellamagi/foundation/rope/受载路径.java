@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -47,6 +48,14 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
     public Vec3 起点() { return 跨段.getFirst().点().getFirst(); }
     public Vec3 终点() { return 跨段.getLast().点().getLast(); }
 
+    public List<Vec3> 点列() {
+        var points = new ArrayList<Vec3>(支点.size()+2);
+        points.add(起点());
+        points.addAll(支点);
+        points.add(终点());
+        return points;
+    }
+
     /** 里程、受力弧和地形索引都以含首尾端点的路径计。 */
     public Vec3 点(int index) {
         if (index == 0) return 起点();
@@ -91,7 +100,8 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
 
     /** 先求实体约束，再为受压后的每一段求地形绕行。任一段无解时由上层决定如何释放整条约束。 */
     public static Optional<受载路径> 求解(Vec3 start, Vec3 end, List<Vec3> terrain,
-                                      List<横向接触> contacts, IntFunction<AABB> boxes, 绕线路径.障碍 world) {
+                                      List<横向接触> contacts, IntFunction<AABB> boxes, 碰撞场景 world) {
+        if (contacts.isEmpty()) return Optional.of(空载(start,end,terrain));
         var shapes = new ArrayList<线形>();
         var points = new ArrayList<Vec3>();
         var fixed = new ArrayList<Integer>();

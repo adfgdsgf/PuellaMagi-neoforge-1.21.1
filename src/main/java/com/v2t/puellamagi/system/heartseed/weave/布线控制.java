@@ -1,15 +1,14 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.foundation.geometry.路径扫掠;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
+import java.util.List;
 
 /** 让每条线保有自己的接触历史与收放时钟。只在集合或轨迹变化时同步。 */
 final class 布线控制 {
@@ -22,8 +21,13 @@ final class 布线控制 {
             entry.getValue().结束();
             return true;
         });
-        for (var line : state.连接())
-            在场.computeIfAbsent(line.编号(),key -> new 牵引控制()).更新(p,line,state.材料());
+        for (var line : state.连接()) {
+            var control = 在场.computeIfAbsent(line.编号(),key -> new 牵引控制());
+            if (line.限长().isPresent() && (control.快照().限长() != line.上限() || !control.已限长()))
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                        String.format(java.util.Locale.ROOT,"↔ %.1f",line.上限())),true);
+            control.更新(p,line,state.材料());
+        }
         发布(p,state);
         var tails = new 悬丝.集合(state.连接().stream().flatMap(line -> line.垂线().stream()).toList());
         if (tails.各段().isEmpty()) p.removeData(ModCapabilities.连线悬丝);
@@ -37,7 +41,7 @@ final class 布线控制 {
         }
         if (state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.材料().股数())));
-        var image = new 线组快照(frames);
+        var image = new 线组快照(frames,state.在场());
         if (!image.equals(p.getExistingData(ModCapabilities.丝线显现).orElse(null))) p.setData(ModCapabilities.丝线显现,image);
     }
 
@@ -54,22 +58,14 @@ final class 布线控制 {
         return state.更新(line.收放(control.实际长度(p) - stroke, 连线.操纵.手势));
     }
 
-    丝线 松开(ServerPlayer p, 丝线 state) {
-        if (state.连接().isEmpty()) return state;
-        int id = state.连接().getLast().编号();
-        if (!state.手持() && 在场.size() > 1) {
-            var eye = p.getEyePosition();
-            var end = eye.add(p.getLookAngle().scale(丝线.最长()));
-            var wall = p.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
-            double nearest = Double.POSITIVE_INFINITY;
-            for (var entry : 在场.entrySet()) {
-                var hit = 路径扫掠.首次(eye,wall.getLocation(),牵引选取.选线半径,entry.getValue().路径()).orElse(null);
-                if (hit == null || hit.时刻() >= nearest) continue;
-                nearest = hit.时刻();
-                id = entry.getKey();
-            }
-        }
-        return state.松开(Set.of(id));
+    List<Vec3> 路径(连线 line) {
+        var control = 在场.get(line.编号());
+        return control == null ? List.of() : control.路径();
+    }
+
+    List<Vec3> 继承支点(int id, 线端 head) {
+        var control = 在场.get(id);
+        return control == null ? List.of() : control.继承支点(head);
     }
 
     丝线 推进(ServerPlayer p, 丝线 state) {

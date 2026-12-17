@@ -243,30 +243,10 @@ public final class 蓄力状态管理 {
      * 获取槽位技能ID
      */
     public static Optional<ResourceLocation> 获取槽位技能ID(Player player, int slotIndex) {
-        return 玩家能力.获取技能能力(player).flatMap(cap -> {
-            var preset = cap.获取当前预设();
-            if (slotIndex < preset.获取槽位数量()) {
-                技能槽位数据 slotData = preset.获取槽位(slotIndex);
-                if (slotData != null && !slotData.是否为空()) {
-                    return Optional.ofNullable(slotData.获取技能ID());
-                }
-            }
-            return Optional.empty();
-        });
+        return com.v2t.puellamagi.system.skill.技能管理器.槽位技能(player,slotIndex);
     }
 
-    // ==================== 内部工具方法 ====================
-
     public static Optional<I技能> 获取槽位技能信息(Player player, int slotIndex) {
-        return 玩家能力.获取技能能力(player).flatMap(cap -> {
-            var preset = cap.获取当前预设();
-            if (slotIndex < preset.获取槽位数量()) {
-                技能槽位数据 slotData = preset.获取槽位(slotIndex);
-                if (slotData != null && !slotData.是否为空()) {
-                    return 技能注册表.创建实例(slotData.获取技能ID());
-                }
-            }
-            return Optional.empty();
-        });
+        return 获取槽位技能ID(player,slotIndex).flatMap(技能注册表::创建实例);
     }
 }

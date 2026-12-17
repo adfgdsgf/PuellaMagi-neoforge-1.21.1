@@ -34,13 +34,8 @@ public final class 丝线光绘 {
     }
 
     static boolean 可见(Player p) {
-        if (!p.hasData(ModCapabilities.丝线显现)) {
-            丝线过渡.清除(p);
-            丝线挂点.清除(p);
-            丝线贴合.清除(p);
-            return false;
-        }
-        return 玩家可见(p);
+        return 玩家可见(p) && p.getExistingData(ModCapabilities.丝线显现)
+                .map(com.v2t.puellamagi.system.heartseed.weave.线组快照::操纵中).orElse(false);
     }
 
     private static boolean 玩家可见(Player p) {
@@ -54,7 +49,12 @@ public final class 丝线光绘 {
         var buffer = mc.renderBuffers().bufferSource();
         boolean used = false;
         for (var player : mc.level.players()) {
-            boolean active = 可见(player);
+            boolean active = player.hasData(ModCapabilities.丝线显现);
+            if (!active) 丝线贴合.清除(player);
+            if (!active || !player.getData(ModCapabilities.丝线显现).操纵中()) {
+                丝线过渡.清除(player);
+                丝线挂点.清除(player);
+            }
             if (!玩家可见(player)) continue;
             var wrap = player.getExistingData(ModCapabilities.环绕显现).orElse(环绕线组.空);
             if (!active && wrap.各笔().isEmpty() && !断丝回弹.存在(player)) continue;
@@ -118,8 +118,8 @@ public final class 丝线光绘 {
         if (end == null) {
             if (frame.悬浮() <= 0) return;
         }
-        var eye = p.getEyePosition(partial);
-        var root = state.线根().orElse(eye);
+        var root = state.起点(p,partial).orElse(null);
+        if (root == null) return;
         var pivots = 丝线贴合.支点(p, id, state, root, end, partial);
         double span = end == null ? 0 : 绕线路径.长度(root, end, state.支点());
         double length = state.工作长度(p.level().getGameTime() + partial, span);
@@ -131,15 +131,15 @@ public final class 丝线光绘 {
                 com.v2t.puellamagi.system.heartseed.weave.丝线技能.INSTANCE.获取ID(), id);
         int color = selected ? 0xd4faff : 色彩(p);
         float seconds = (float) time / 20;
-        if (frame.悬浮() > 0) {
+        if (frame.悬浮() > 0 && p.getData(ModCapabilities.丝线显现).操纵中()) {
             int side = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
             var bundle = mount.悬浮();
             var tip = bundle.绘制(stack, buffers, view, frame.悬浮(), side, color, state.线径倍率());
-            if (end != null && state.线根().isEmpty())
+            if (end != null && state.手持())
                 连线(p, stack, buffers, view, pivots, state.线径倍率(), tip, end, seconds, color, taut, (float) frame.悬浮());
         }
         if (end == null) return;
-        if (state.线根().isPresent()) {
+        if (!state.手持()) {
             牵引丝线.沿路径(stack, buffers, view, pivots, root, end, seconds, color, 1, state.线径倍率());
         } else {
             for (int side = -1; side <= 1; side += 2) {

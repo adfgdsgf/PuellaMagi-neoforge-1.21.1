@@ -1,12 +1,12 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import com.v2t.puellamagi.foundation.physics.受拉材料;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -52,19 +52,17 @@ public class ThreadDynamicsTest {
         assertEquals(0, spring.求解(moving, pin, List.of(), 2).起点增速().length(), 1e-6);
     }
 
-    private record 场景(List<AABB> blocks) implements 绕线路径.障碍 {
-        @Override public Optional<AABB> 首个(Vec3 a, Vec3 b) {
-            return blocks.stream().filter(box -> box.clip(a, b).isPresent())
-                    .min(Comparator.comparingDouble(box -> a.distanceToSqr(box.clip(a, b).orElseThrow())));
-        }
-        @Override public boolean 空闲(Vec3 p) { return blocks.stream().noneMatch(b -> b.contains(p)); }
+    private static 碰撞场景 场景(List<AABB> boxes) {
+        var world = 碰撞场景.空;
+        for (var box : boxes) world = world.包含(box);
+        return world;
     }
 
     @Test public void 迎面遇到整面墙要走到外沿而非穿过内部接缝() {
         var boxes = new java.util.ArrayList<AABB>();
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
             boxes.add(new AABB(x,y,0,x+1,y+1,1));
-        var wall = new 场景(boxes);
+        var wall = 场景(boxes);
         var a = new Vec3(.5,.5,-3);
         var b = new Vec3(.5,.5,4);
         var path = 绕线路径.求解(a,b,List.of(),wall).orElseThrow();
@@ -75,8 +73,38 @@ public class ThreadDynamicsTest {
         assertEquals(path,绕线路径.求解(a,b,path,wall).orElseThrow());
     }
 
+    @Test public void 从柱左侧绕到右侧有直视也不能跳边() {
+        var pillar = 场景(List.of(new AABB(9,-4,11,10,8,12)));
+        var target = new Vec3(8.5,.7,14.975);
+        var origin = new Vec3(8.5,1.2,8.5);
+        List<Vec3> bends = List.of();
+        for (int step = 0; step <= 40; step++) {
+            var hand = origin.add(step*.1,0,0);
+            bends = 绕线路径.求解(hand,target,bends,pillar).orElseThrow();
+            if (step >= 15) assertTrue("跳边于 " + step + " " + bends, bends.stream().anyMatch(v -> v.x < 9));
+        }
+        var right = origin.add(4,0,0);
+        assertTrue(pillar.首个(right,target).isEmpty());
+        assertTrue(绕线路径.求解(right,target,List.of(),pillar).orElseThrow().isEmpty());
+        assertTrue(绕线路径.求解(right,target,bends,场景(List.of())).orElseThrow().isEmpty());
+        for (int step = 39; step >= 0; step--)
+            bends = 绕线路径.求解(origin.add(step*.1,0,0),target,bends,pillar).orElseThrow();
+        assertTrue(bends.isEmpty());
+    }
+
+    @Test public void 两端可直视时也要检查抽直途中的扫面() {
+        var wall = 场景(List.of(new AABB(-.2,-1,-.2,.2,1,.2)));
+        var a = new Vec3(-2,0,-1);
+        var b = new Vec3(2,0,-1);
+        var old = List.of(new Vec3(0,0,2));
+        assertTrue(wall.首个(a,old.getFirst()).isEmpty());
+        assertTrue(wall.首个(old.getFirst(),b).isEmpty());
+        assertTrue(wall.首个(a,b).isEmpty());
+        assertFalse(绕线路径.求解(a,b,old,wall).orElseThrow().isEmpty());
+    }
+
     @Test public void 绕柱保持原侧并在拆除后恢复直线() {
-        var pillar = new 场景(List.of(new AABB(0, -5, 0, 1, 5, 1)));
+        var pillar = 场景(List.of(new AABB(0, -5, 0, 1, 5, 1)));
         var path = 绕线路径.求解(A, B, List.of(), pillar).orElseThrow();
         assertEquals(2, path.size());
         assertTrue(绕线路径.长度(A, B, path) > A.distanceTo(B));
@@ -84,11 +112,11 @@ public class ThreadDynamicsTest {
         assertTrue(pillar.首个(path.getFirst(), path.getLast()).isEmpty());
         assertTrue(pillar.首个(path.getLast(), B).isEmpty());
         assertEquals(path, 绕线路径.求解(A, B, path, pillar).orElseThrow());
-        assertTrue(绕线路径.求解(A, B, path, new 场景(List.of())).orElseThrow().isEmpty());
+        assertTrue(绕线路径.求解(A, B, path, 场景(List.of())).orElseThrow().isEmpty());
     }
 
     @Test public void 方块柱的内部接缝不可通行() {
-        var pillar = new 场景(java.util.stream.IntStream.range(-1, 3)
+        var pillar = 场景(java.util.stream.IntStream.range(-1, 3)
                 .mapToObj(y -> new AABB(0, y, 0, 1, y + 1, 1)).toList());
         var a = new Vec3(.5, .62, -3.5);
         var b = new Vec3(.5, .62, 3.975);
@@ -99,7 +127,7 @@ public class ThreadDynamicsTest {
     }
 
     @Test public void 只用一个棱点即可绕开的斜线不绕远() {
-        var pillar = new 场景(List.of(new AABB(0, -5, 0, 1, 5, 1)));
+        var pillar = 场景(List.of(new AABB(0, -5, 0, 1, 5, 1)));
         var path = 绕线路径.求解(new Vec3(-1,.5,1.2), new Vec3(1.2,.5,-1), List.of(), pillar).orElseThrow();
         assertEquals(1, path.size());
     }

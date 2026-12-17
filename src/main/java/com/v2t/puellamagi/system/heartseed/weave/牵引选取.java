@@ -1,14 +1,12 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
-import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.OptionalInt;
 
 /** 选择的是一条连接，共用方块的多根线不会因此成为一组。 */
@@ -34,17 +32,14 @@ final class 牵引选取 {
             if (e == null) continue;
             var box = e.getBoundingBox().inflate(e.getPickRadius());
             box.clip(eye,stop).ifPresent(hit -> body.命中(entry.编号(),eye.distanceToSqr(hit)));
-            var a = frame.线根().orElse(eye);
+            var a = frame.起点(p,1).orElse(null);
+            if (a == null) continue;
             var b = box.getCenter();
-            var points = new ArrayList<Vec3>();
-            points.add(a);
-            if (frame.接触().isEmpty()) points.addAll(frame.支点());
-            else points.addAll(受载路径.求解(a,b,frame.支点(),frame.接触(),id -> {
+            var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
-            },new 方块碰撞(p)).map(受载路径::支点).orElse(frame.支点()));
-            points.add(b);
-            路径扫掠.首次(eye,stop,选线半径,points).ifPresent(hit -> wire.命中(entry.编号(),hit.时刻()));
+            },new 方块碰撞(p));
+            路径扫掠.首次(eye,stop,选线半径,path.点列()).ifPresent(hit -> wire.命中(entry.编号(),hit.时刻()));
         }
         return body.选中.isPresent() ? body.选中 : wire.选中;
     }

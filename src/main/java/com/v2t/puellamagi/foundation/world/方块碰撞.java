@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.world;
 
-import com.v2t.puellamagi.foundation.rope.绕线路径;
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
+import com.v2t.puellamagi.foundation.geometry.三角面;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -11,7 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /** 读取当前区块的真实碰撞形状，包括半砖、楼梯、栅栏。未加载的区块不可通行。 */
-public record 方块碰撞(Player 玩家) implements 绕线路径.障碍 {
+public record 方块碰撞(Player 玩家) implements 碰撞场景 {
+    private static final double 查询容差 = 1e-5;
+
     @Override public Optional<AABB> 首个(Vec3 a, Vec3 b) {
         var world = 玩家.level();
         var start = BlockPos.containing(a);
@@ -25,9 +28,19 @@ public record 方块碰撞(Player 玩家) implements 绕线路径.障碍 {
         var shape = query.getBlockShape(world.getBlockState(pos), world, pos);
         for (var box : shape.toAabbs()) {
             var bounds = box.move(pos);
-            if (bounds.inflate(1e-5).contains(hit.getLocation())) return Optional.of(bounds);
+            if (bounds.inflate(查询容差).contains(hit.getLocation())) return Optional.of(bounds);
         }
         return Optional.of(new AABB(pos));
+    }
+
+    @Override public boolean 遮挡(三角面 sweep) {
+        var level = 玩家.level();
+        var area = sweep.包围盒().inflate(查询容差);
+        if (!level.hasChunksAt(BlockPos.containing(area.minX,area.minY,area.minZ),
+                BlockPos.containing(area.maxX,area.maxY,area.maxZ))) return true;
+        for (var shape : level.getBlockCollisions(玩家,area))
+            for (var box : shape.toAabbs()) if (sweep.相交(box)) return true;
+        return false;
     }
 
     @Override public boolean 空闲(Vec3 point) {

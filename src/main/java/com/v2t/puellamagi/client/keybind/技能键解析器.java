@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.keybind;
 
-import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.skill.技能管理器;
+import net.minecraft.resources.ResourceLocation;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import net.minecraft.client.KeyMapping;
@@ -48,24 +49,17 @@ public final class 技能键解析器 {
                 continue;
             }
 
-            var 技能能力 = 玩家能力.获取技能能力(mc.player);
-            if (技能能力.isEmpty()) {
-                return Optional.empty();
-            }
-
-            var 预设 = 技能能力.get().获取当前预设();
-            if (预设 == null || i >= 预设.获取槽位列表().size()) {
-                continue;
-            }
-
-            var 槽位 = 预设.获取槽位列表().get(i);
-            if (槽位 == null || 槽位.获取技能ID() == null) {
-                continue;
-            }
-
-            return 技能注册表.创建实例(槽位.获取技能ID());
+            var skill = 技能管理器.槽位技能(mc.player,i);
+            if (skill.isPresent()) return skill.flatMap(技能注册表::创建实例);
         }
+        return Optional.empty();
+    }
 
+    public static Optional<KeyMapping> 绑定(ResourceLocation id) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return Optional.empty();
+        for (int i = 0; i < 按键绑定.技能键.length; i++)
+            if (技能管理器.槽位技能(player,i).filter(id::equals).isPresent()) return Optional.of(按键绑定.技能键[i]);
         return Optional.empty();
     }
 }

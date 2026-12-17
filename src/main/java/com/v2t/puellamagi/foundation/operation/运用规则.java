@@ -14,6 +14,9 @@ public interface 运用规则<C, S> {
     }
 
     S 初态();
+    /** 造物仍在维持时，技能可放弃输入而保留会话。 */
+    default boolean 操纵中(S state) { return true; }
+    default S 停操(C context, S state) { return 初态(); }
     Map<String, 操作<C, S>> 操作表();
     技巧 默认操作(S state);
 

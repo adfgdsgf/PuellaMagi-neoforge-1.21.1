@@ -80,6 +80,11 @@ public interface I技能 {
         return Component.empty();
     }
 
+    default Component 获取描述(Component slot) { return 获取描述(); }
+
+    /** 开启后槽位可用作编辑操作，此时主动关闭交给面板。 */
+    default boolean 槽位可关闭() { return true; }
+
     /** 获取技能图标资源路径 */
     ResourceLocation 获取图标();
 

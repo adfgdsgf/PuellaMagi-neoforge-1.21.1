@@ -16,26 +16,39 @@ import java.util.Optional;
 
 public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     private static final String 放出 = "draw", 固定 = "pin", 松开 = "unpin", 收线 = "shorten", 放线 = "extend", 牵身 = "grapple";
+    private static final String 牵回 = "take", 续接 = "chain", 剪接 = "split", 增限 = "longer", 减限 = "shorter";
     static final Map<技能交互, 技巧> 交互表 = Map.of(
+            技能交互.槽位点按, 技巧.组合(牵回), 技能交互.槽位使用, 技巧.组合(续接),
+            技能交互.槽位取消, 技巧.组合(剪接), 技能交互.槽位上滚, 技巧.组合(增限), 技能交互.槽位下滚, 技巧.组合(减限),
             技能交互.使用, 技巧.组合(固定), 技能交互.取消, 技巧.组合(松开),
             技能交互.中键, 技巧.组合(牵身), 技能交互.上滚, 技巧.组合(收线), 技能交互.下滚, 技巧.组合(放线));
     private final 布线控制 牵引 = new 布线控制();
+    private final 布线编辑 编辑 = new 布线编辑(牵引);
     private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"));
 
     private 织命运用() {}
     public static 运用会话<ServerPlayer, ?> 创建() { return new 运用会话<>(new 织命运用()); }
 
     @Override public 丝线 初态() { return 丝线.收回; }
+    @Override public boolean 操纵中(丝线 state) { return state.在场(); }
+    @Override public 丝线 停操(ServerPlayer p, 丝线 state) { return state.停操(); }
+
     @Override public Map<String, 操作<ServerPlayer, 丝线>> 操作表() {
-        return Map.of(
-                放出, (p, s) -> s.在场() ? Optional.empty() : Optional.of(丝线.准备(丝线技能.INSTANCE.获取投入档位(p))),
-                "bundle", (p, s) -> s.改股(1),
-                "unbundle", (p, s) -> s.改股(-1),
-                放线, (p, s) -> s.改长(1, 连线.操纵.滚轮, line -> 牵引.实际长度(p,line)),
-                收线, (p, s) -> s.改长(-1, 连线.操纵.滚轮, line -> 牵引.实际长度(p,line)),
-                牵身, (p, s) -> s.改长(-1, 连线.操纵.牵身, line -> 牵引.实际长度(p,line)),
-                固定, (p, s) -> s.固定(p),
-                松开, (p, s) -> s.在场() ? Optional.of(牵引.松开(p,s)) : Optional.empty());
+        Map<String, 操作<ServerPlayer, 丝线>> actions = new java.util.HashMap<>();
+        actions.put(放出, (p,s) -> s.在场() ? Optional.empty() : Optional.of(s.开始(丝线技能.INSTANCE.获取投入档位(p))));
+        actions.put("bundle", (p,s) -> s.改股(1));
+        actions.put("unbundle", (p,s) -> s.改股(-1));
+        actions.put(放线, (p,s) -> s.改长(1,连线.操纵.滚轮,line -> 牵引.实际长度(p,line)));
+        actions.put(收线, (p,s) -> s.改长(-1,连线.操纵.滚轮,line -> 牵引.实际长度(p,line)));
+        actions.put(牵身, (p,s) -> s.改长(-1,连线.操纵.牵身,line -> 牵引.实际长度(p,line)));
+        actions.put(固定, (p,s) -> 编辑.固定(p,s,false));
+        actions.put(松开, 编辑::松开);
+        actions.put(牵回, (p,s) -> 编辑.牵回(p,s,false));
+        actions.put(续接, (p,s) -> 编辑.固定(p,s,true));
+        actions.put(剪接, (p,s) -> 编辑.牵回(p,s,true));
+        actions.put(增限, (p,s) -> 编辑.限长(p,s,1));
+        actions.put(减限, (p,s) -> 编辑.限长(p,s,-1));
+        return Map.copyOf(actions);
     }
 
     @Override public 技巧 默认操作(丝线 state) {
@@ -44,7 +57,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     @Override public boolean 允许起手(技巧 plan) {
         return plan.步骤().getFirst().equals(放出) && plan.步骤().lastIndexOf(放出) == 0
-                && !plan.步骤().contains(固定) && !plan.步骤().contains(松开) && !plan.步骤().contains(牵身);
+                && plan.步骤().stream().skip(1).allMatch(java.util.Set.of("bundle","unbundle",放线,收线)::contains);
     }
 
     @Override public 丝线 拖动(ServerPlayer p, 丝线 state, int target, Vec3 speed) {
@@ -75,6 +88,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
                 || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长()) || state.材料().股数() > 心之种配置.并股上限.get()
                 || state.材料().投入() > 心之种配置.档数.get() || !投入.维持(p, state.魔耗())) return 初态();
         var next = 牵引.推进(p,state);
+        if (!next.在场() && next.连接().isEmpty()) return 初态();
         if (next != state && next.手持() && next.段数() > state.段数()
                 && !投入.可调整(p, next.占用(), next.魔耗())) {
             // 随行无法再供线时只松开手中这一根，保留原有布线和准备态。
@@ -86,6 +100,10 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     @Override public Component 操作失败(String action, 丝线 state) {
         if (固定.equals(action) && state.在场())
             return Component.translatable(state.手持() ? "heart.thread_root" : "heart.thread_miss");
+        if (java.util.Set.of(牵回,剪接).contains(action) && !state.手持())
+            return Component.translatable("heart.thread_reach");
+        if (java.util.Set.of(牵回,续接,剪接,增限,减限).contains(action))
+            return Component.translatable(state.手持() ? "heart.thread_held" : "heart.thread_select");
         return 运用规则.super.操作失败(action, state);
     }
 
