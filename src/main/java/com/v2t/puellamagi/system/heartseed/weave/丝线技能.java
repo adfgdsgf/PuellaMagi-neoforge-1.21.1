@@ -13,9 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Optional;
 
 public enum 丝线技能 implements 可开发技能, 投入选择 {
@@ -30,11 +30,13 @@ public enum 丝线技能 implements 可开发技能, 投入选择 {
     }
     @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
-    @Override public boolean 可拖动(Player p) {
-        var state = p.getExistingData(ModCapabilities.丝线显现).map(group -> group.当前()).orElse(null);
-        if (state == null || state.线根().isPresent() || state.目标实体() == 0) return false;
-        return p.level().getEntity(state.目标实体()) instanceof LivingEntity target
-                && target != p && target.isAlive() && !target.isSpectator();
+    @Override public boolean 接收交互(Player p, 技能交互 input) {
+        if (input == 技能交互.中键)
+            return p.getExistingData(ModCapabilities.丝线显现).map(group -> group.当前().手持()).orElse(false);
+        return 可开发技能.super.接收交互(p,input);
+    }
+    @Override public OptionalInt 拖动目标(Player p) {
+        return 牵引选取.瞄准(p, p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备));
     }
     @Override public boolean 支持修饰键() { return true; }
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {

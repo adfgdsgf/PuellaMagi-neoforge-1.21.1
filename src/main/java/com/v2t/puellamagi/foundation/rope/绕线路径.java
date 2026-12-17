@@ -55,9 +55,28 @@ public final class 绕线路径 {
         return Optional.of(List.copyOf(nodes.subList(1, nodes.size() - 1)));
     }
 
-    /** 在碰撞盒的十二条棱上找一到两个切点，第三坐标按两端到棱的距离插值。 */
+    /** 棱间的面被邻块遮住时，沿实际命中的相邻碰撞箱向外找边。开销只发生在新增绕点时。 */
     private static List<Vec3> 绕过(Vec3 a, Vec3 b, AABB box, 障碍 world) {
-        if (box.contains(a) || box.contains(b)) return List.of();
+        var blocked = new ArrayList<AABB>();
+        for (int depth = 0; depth < 支点上限; depth++) {
+            if (box.contains(a) || box.contains(b)) break;
+            blocked.clear();
+            var path = 切点(a,b,box,world,blocked);
+            if (!path.isEmpty()) return path;
+            var outer = box;
+            for (var other : blocked) {
+                if (!box.inflate(间隙).intersects(other)) continue;
+                var expanded = outer.minmax(other);
+                if (!expanded.contains(a) && !expanded.contains(b)) outer = expanded;
+            }
+            if (outer.equals(box)) break;
+            box = outer;
+        }
+        return List.of();
+    }
+
+    /** 在碰撞盒的十二条棱上找一到两个切点，第三坐标按两端到棱的距离插值。 */
+    private static List<Vec3> 切点(Vec3 a, Vec3 b, AABB box, 障碍 world, List<AABB> blocked) {
         var bounds = box.inflate(间隙);
         var from = new ArrayList<Vec3>();
         var to = new ArrayList<Vec3>();
@@ -86,7 +105,13 @@ public final class 绕线路径 {
             double distance = a.distanceTo(first) + first.distanceTo(last) + last.distanceTo(b);
             if (distance >= shortest || box.clip(first, last).isPresent()) continue;
             // 两个转角之间必须是外露面。上下相接的方块不能把中间的接缝当成通路。
-            if (!first.equals(last) && world.首个(first, last).isPresent()) continue;
+            if (!first.equals(last)) {
+                var obstacle = world.首个(first,last);
+                if (obstacle.isPresent()) {
+                    blocked.add(obstacle.get());
+                    continue;
+                }
+            }
             shortest = distance;
             best = first.equals(last) ? List.of(first) : List.of(first, last);
         }

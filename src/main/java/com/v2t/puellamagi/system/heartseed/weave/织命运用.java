@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.operation.运用规则;
@@ -14,10 +15,10 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
-    private static final String 放出 = "draw", 固定 = "pin", 松开 = "unpin", 收线 = "shorten", 放线 = "extend";
+    private static final String 放出 = "draw", 固定 = "pin", 松开 = "unpin", 收线 = "shorten", 放线 = "extend", 牵身 = "grapple";
     static final Map<技能交互, 技巧> 交互表 = Map.of(
             技能交互.使用, 技巧.组合(固定), 技能交互.取消, 技巧.组合(松开),
-            技能交互.上滚, 技巧.组合(收线), 技能交互.下滚, 技巧.组合(放线));
+            技能交互.中键, 技巧.组合(牵身), 技能交互.上滚, 技巧.组合(收线), 技能交互.下滚, 技巧.组合(放线));
     private final 布线控制 牵引 = new 布线控制();
     private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"));
 
@@ -30,8 +31,9 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
                 放出, (p, s) -> s.在场() ? Optional.empty() : Optional.of(丝线.准备(丝线技能.INSTANCE.获取投入档位(p))),
                 "bundle", (p, s) -> s.改股(1),
                 "unbundle", (p, s) -> s.改股(-1),
-                放线, (p, s) -> s.改长(1),
-                收线, (p, s) -> s.改长(-1),
+                放线, (p, s) -> s.改长(1, 连线.操纵.滚轮, line -> 牵引.实际长度(p,line)),
+                收线, (p, s) -> s.改长(-1, 连线.操纵.滚轮, line -> 牵引.实际长度(p,line)),
+                牵身, (p, s) -> s.改长(-1, 连线.操纵.牵身, line -> 牵引.实际长度(p,line)),
                 固定, (p, s) -> s.固定(p),
                 松开, (p, s) -> s.在场() ? Optional.of(牵引.松开(p,s)) : Optional.empty());
     }
@@ -42,12 +44,18 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     @Override public boolean 允许起手(技巧 plan) {
         return plan.步骤().getFirst().equals(放出) && plan.步骤().lastIndexOf(放出) == 0
-                && !plan.步骤().contains(固定) && !plan.步骤().contains(松开);
+                && !plan.步骤().contains(固定) && !plan.步骤().contains(松开) && !plan.步骤().contains(牵身);
     }
 
-    @Override public 丝线 拖动(ServerPlayer p, 丝线 state, float speed) {
-        return state.当前().filter(line -> !line.已断()).map(line -> state.更新(
-                line.拖动(牵引.实际长度(p,line), speed, 心之种配置.牵引限速.get(), 丝线.最长()))).orElse(state);
+    @Override public 丝线 拖动(ServerPlayer p, 丝线 state, int target, Vec3 speed) {
+        // 客户端只给出起手线号和甩动向量。归属、端点身份和存活状态以本会话为准。
+        for (var line : state.连接()) {
+            if (line.编号() != target || line.已断() || line.方式() == 连线.操纵.牵身) continue;
+            if (line.线头().解析(p).flatMap(end -> end.实体())
+                    .filter(net.minecraft.world.entity.LivingEntity.class::isInstance).isEmpty()) return state;
+            return 牵引.拖动(p,state,line,speed.scale(心之种配置.牵引限速.get()));
+        }
+        return state;
     }
 
     @Override public 丝线 调整投入(ServerPlayer p, 丝线 state, int target) {
@@ -66,7 +74,13 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
         if (state.备线() > 心之种配置.最多段数.get()
                 || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长()) || state.材料().股数() > 心之种配置.并股上限.get()
                 || state.材料().投入() > 心之种配置.档数.get() || !投入.维持(p, state.魔耗())) return 初态();
-        return 牵引.推进(p,state);
+        var next = 牵引.推进(p,state);
+        if (next != state && next.手持() && next.段数() > state.段数()
+                && !投入.可调整(p, next.占用(), next.魔耗())) {
+            // 随行无法再供线时只松开手中这一根，保留原有布线和准备态。
+            return next.松开(java.util.Set.of(next.连接().getLast().编号()));
+        }
+        return next;
     }
 
     @Override public Component 操作失败(String action, 丝线 state) {

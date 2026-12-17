@@ -29,6 +29,7 @@ public final class 技能交互输入 {
         return switch (button) {
             case GLFW.GLFW_MOUSE_BUTTON_RIGHT -> Optional.of(技能交互.使用);
             case GLFW.GLFW_MOUSE_BUTTON_LEFT -> Optional.of(技能交互.取消);
+            case GLFW.GLFW_MOUSE_BUTTON_MIDDLE -> Optional.of(技能交互.中键);
             default -> Optional.empty();
         };
     }
@@ -56,7 +57,7 @@ public final class 技能交互输入 {
                 || 时停冻结帧.处于冻结状态()) return false;
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
             if (技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill
-                    && skill.交互表().containsKey(input)) {
+                    && skill.接收交互(p,input)) {
                 网络工具.发送到服务端(new 技能交互请求包(id, input));
                 return true;
             }

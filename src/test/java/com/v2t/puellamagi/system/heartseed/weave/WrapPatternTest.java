@@ -69,6 +69,9 @@ public class WrapPatternTest {
         assertEquals(List.of(b),state.松开(java.util.Set.of(1)).连接());
         assertEquals(List.of(a),state.松开(java.util.Set.of(2)).连接());
         assertEquals(2,state.连接().size());
+        var pulled = new 连线(1,a.线根(),anchor,3);
+        assertEquals(List.of(pulled,b),state.更新(pulled).连接());
+        assertTrue(state.更新(pulled).手持());
     }
 
     @Test public void 断头继承原端跨缝不改变图稿() {
@@ -98,7 +101,7 @@ public class WrapPatternTest {
         assertFalse(split.脱落().getFirst().双断口());
         assertTrue(ends.分配(线体分割.断开(path,List.of(0.)),1,4,断裂运动.静止).挂住().isEmpty());
         var paired = new 丝线快照(java.util.Optional.of(Vec3.ZERO),java.util.Optional.of(Vec3.ZERO),0,List.of(),8,8,.1,0);
-        var suspended = 悬丝.约束.连线(paired).分配(pieces,1,4,断裂运动.静止);
+        var suspended = 悬丝.约束.连线(paired,paired.目标长度()).分配(pieces,1,4,断裂运动.静止);
         assertEquals(2,suspended.挂住().size());
         assertTrue(suspended.脱落().isEmpty());
     }

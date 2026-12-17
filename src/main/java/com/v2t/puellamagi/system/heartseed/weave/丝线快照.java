@@ -43,6 +43,28 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
         return 起始长度 + Math.clamp(目标长度 - 起始长度, -step, step);
     }
 
+    public boolean 手持() { return 线根.isEmpty() && (目标实体 != 0 || 固定点.isPresent()); }
+
+    /** 手中静置的线按地形路径放出，实体压弯的额外长度仍然产生张力。 */
+    public double 工作长度(double now, double span) {
+        if (!手持()) return 长度(now);
+        if (起始长度 == 目标长度) return span;
+        return 目标长度 > 起始长度 ? Math.max(span, 长度(now)) : 长度(now);
+    }
+
+    boolean 随行(long now, double span) {
+        boolean slack = 目标长度 > 起始长度 && span < 目标长度;
+        return 手持() && !收紧中(now) && !slack;
+    }
+
+    boolean 收紧中(long now) {
+        return 起始长度 > 目标长度 && (now - 开始时刻 - 1) * 速度 < 起始长度 - 目标长度;
+    }
+
+    丝线快照 定长(double length, long now) {
+        return new 丝线快照(线根, 固定点, 目标实体, 支点, length, length, 速度, now, 接触, 股数);
+    }
+
     public float 线径倍率() { return (float) Math.sqrt(股数); }
 
     public 丝线快照 并股(int count) {

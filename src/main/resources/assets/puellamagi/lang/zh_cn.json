@@ -1,6 +1,6 @@
 {
   "skill.puellamagi.weave": "织命 · 丝线",
-  "skill.puellamagi.weave.desc": "按住%s，右键依次选两端，继续右键可再架线。左键拆线，滚轮收放。手牵生物时下拉收线、上推放线。",
+  "skill.puellamagi.weave.desc": "按住%s，右键连线，再点方块固定。瞄准生物或线甩动收线，中键牵引自己。滚轮收放，左键拆线。",
   "skill.puellamagi.weave_wrap": "织命 · 环绕",
   "skill.puellamagi.weave_wrap.short": "绕",
   "skill.puellamagi.weave_wrap.desc": "沿画好的路径缠绕自身。每一笔都是一根独立的丝线。",

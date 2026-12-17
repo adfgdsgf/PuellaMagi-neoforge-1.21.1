@@ -60,6 +60,21 @@ public class ThreadDynamicsTest {
         @Override public boolean 空闲(Vec3 p) { return blocks.stream().noneMatch(b -> b.contains(p)); }
     }
 
+    @Test public void 迎面遇到整面墙要走到外沿而非穿过内部接缝() {
+        var boxes = new java.util.ArrayList<AABB>();
+        for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++)
+            boxes.add(new AABB(x,y,0,x+1,y+1,1));
+        var wall = new 场景(boxes);
+        var a = new Vec3(.5,.5,-3);
+        var b = new Vec3(.5,.5,4);
+        var path = 绕线路径.求解(a,b,List.of(),wall).orElseThrow();
+        assertEquals(2,path.size());
+        assertTrue(wall.首个(a,path.getFirst()).isEmpty());
+        assertTrue(wall.首个(path.getFirst(),path.getLast()).isEmpty());
+        assertTrue(wall.首个(path.getLast(),b).isEmpty());
+        assertEquals(path,绕线路径.求解(a,b,path,wall).orElseThrow());
+    }
+
     @Test public void 绕柱保持原侧并在拆除后恢复直线() {
         var pillar = new 场景(List.of(new AABB(0, -5, 0, 1, 5, 1)));
         var path = 绕线路径.求解(A, B, List.of(), pillar).orElseThrow();

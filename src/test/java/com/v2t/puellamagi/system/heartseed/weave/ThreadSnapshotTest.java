@@ -16,6 +16,26 @@ public class ThreadSnapshotTest {
     private static final 丝线快照 活线 = new 丝线快照(Optional.of(A), Optional.empty(), 172,
             List.of(new Vec3(2, 0, 1)), 7, 3, .25, 20);
 
+    @Test public void 随行跟随地形并保留主动放出的余量() {
+        var hand = new 丝线快照(Optional.empty(),Optional.empty(),172,List.of(),4,4,.25,20);
+        assertEquals(7,hand.工作长度(21,7),0);
+        assertEquals(2,hand.工作长度(22,2),0);
+        assertFalse(hand.收紧中(21));
+        assertTrue(hand.随行(21,7));
+        assertFalse(活线.随行(100,7));
+        var reel = hand.定长(7,22).收放(6,.25,22);
+        assertTrue(reel.收紧中(26));
+        assertFalse(reel.收紧中(27));
+        assertTrue(reel.随行(27,7));
+        assertEquals(6.75,reel.工作长度(23,7),0);
+        var slack = hand.收放(5,.25,22);
+        assertFalse(slack.随行(27,3));
+        assertTrue(slack.随行(27,6));
+        assertEquals(5,slack.工作长度(27,3),0);
+        assertEquals(6,slack.工作长度(27,6),0);
+        assertEquals(4,活线.定长(4,22).工作长度(27,7),0);
+    }
+
     @Test public void 连续收线提速但不突破限速且并股不改变长度() {
         var single = 活线.收放(6, .25, 1, .6, 20);
         assertEquals(.25, single.速度(), 0);

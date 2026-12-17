@@ -42,10 +42,10 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
             return new 约束(stroke.线长(),Map.of(线体分割.原端.起点,stroke.挂点()));
         }
 
-        static 约束 连线(丝线快照 frame) {
+        static 约束 连线(丝线快照 frame, double length) {
             var start = frame.线根().map(挂点::方块).orElseGet(挂点::手持);
             var end = frame.固定点().map(挂点::方块).orElseGet(() -> 挂点.实体(frame.目标实体()));
-            return new 约束(frame.目标长度(),Map.of(线体分割.原端.起点,start,线体分割.原端.终点,end));
+            return new 约束(length,Map.of(线体分割.原端.起点,start,线体分割.原端.终点,end));
         }
 
         分离 分配(List<线体分割.残段> pieces,int strands,long now,断裂运动 velocity) {

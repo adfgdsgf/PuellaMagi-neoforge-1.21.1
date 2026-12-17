@@ -21,13 +21,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 
-/** 一个输入只归一个正在操作的技能。按住划动优先，持续技能只在确实有可操纵对象时接管纵轴。 */
+/** 一个输入只归一个正在操作的技能。按住划动优先，连续手势沿用起手目标，转向始终交给原版。 */
 public final class 指向输入 {
     private 指向输入() {}
     private record 笔(int 槽, ResourceLocation 技能, 划动识别 识别) {
         void 发送(划动 stroke) { 网络工具.发送到服务端(new 划动请求包(技能, stroke)); }
     }
-    private record 轴(ResourceLocation 技能, 拖动轴 识别) {}
+    private record 轴(ResourceLocation 技能, int 目标, 拖动轴 识别) {}
     private static 笔 划线;
     private static 轴 拖动;
 
@@ -62,10 +62,13 @@ public final class 指向输入 {
         return !划动中() && 可输入() && 方案选择.移动(p,degrees);
     }
 
-    public static boolean 接管纵轴(指向移动 sample) {
-        if (拖动 == null || !按键绑定.技能修饰键.isDown() || !可输入()) return false;
-        拖动.识别.采样(sample);
-        return true;
+    public static void 记录拖动(LocalPlayer p, 指向移动 sample) {
+        if (拖动 == null || !按键绑定.技能修饰键.isDown() || !可输入()) return;
+        拖动.识别.采样(sample, p.getYRot(), p.getXRot());
+    }
+
+    public static boolean 选中(ResourceLocation skill, int id) {
+        return 拖动 != null && 拖动.技能.equals(skill) && 拖动.目标 == id;
     }
 
     public static boolean 划动中() { return 划线 != null; }
@@ -88,11 +91,20 @@ public final class 指向输入 {
             return;
         }
         var p = Minecraft.getInstance().player;
+        // 先消费上次瞄准后的移动。甩动途中即使准星扫过另一条线也不重新选取。
+        if (拖动 != null) {
+            var speed = 拖动.识别.取甩速(1.0 / SharedConstants.TICKS_PER_SECOND);
+            if (speed.lengthSqr() > 0 && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能)) {
+                网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能, 拖动.目标, speed));
+                return;
+            }
+        }
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
-            if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill) || !skill.可拖动(p)) continue;
-            if (拖动 == null || !拖动.技能.equals(id)) 拖动 = new 轴(id, new 拖动轴(客户端配置.拖动起步角.get(), 客户端配置.拖动满速.get()));
-            float speed = 拖动.识别.取速度(1.0 / SharedConstants.TICKS_PER_SECOND);
-            if (speed != 0) 网络工具.发送到服务端(技能交互请求包.拖动(id, speed));
+            if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)) continue;
+            var target = skill.拖动目标(p);
+            if (target.isEmpty()) continue;
+            if (!选中(id, target.getAsInt())) 拖动 = new 轴(id, target.getAsInt(),
+                    new 拖动轴(客户端配置.拖动起步角.get(), 客户端配置.拖动满速.get()));
             return;
         }
         拖动 = null;

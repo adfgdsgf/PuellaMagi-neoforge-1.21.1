@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.input;
 
+import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.core.network.packets.c2s.划动请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.技能交互请求包;
 import io.netty.buffer.Unpooled;
@@ -10,6 +11,34 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class GestureTest {
+    @Test public void 甩动按合速度识别且慢瞄不会跨刻累积() {
+        for (int fps : new int[]{20,60,120,240}) {
+            var axis = new 拖动轴(1.5,180);
+            for (int i = 0; i < 20; i++) {
+                axis.采样(new 指向移动(1,0,.05));
+                assertEquals(0,axis.取甩速(.05).length(),0);
+            }
+            for (int i = 0; i < fps / 20; i++) axis.采样(new 指向移动(-72.0/fps,96.0/fps,1.0/fps));
+            assertEquals(.5f,axis.取甩速(.05).length(),1e-6);
+            axis.采样(new 指向移动(0,-6,.05));
+            assertEquals(.5f,axis.取甩速(.05).length(),1e-6);
+            axis.采样(new 指向移动(-45,0,.05));
+            assertEquals(1,axis.取甩速(.05).length(),0);
+            assertEquals(0,axis.取甩速(.05).length(),0);
+        }
+    }
+
+    @Test public void 左右与俯仰按起手视角映射到世界() {
+        var axis = new 拖动轴(0,180);
+        axis.采样(new 指向移动(6,0,.025),0,0);
+        axis.采样(new 指向移动(6,0,.025),90,0);
+        assertEquals(0,axis.取甩速(.05).distanceTo(new Vec3(-1,0,0)),1e-5);
+        axis.采样(new 指向移动(12,0,.05),180,0);
+        assertEquals(0,axis.取甩速(.05).distanceTo(new Vec3(1,0,0)),1e-5);
+        axis.采样(new 指向移动(0,-12,.05),90,0);
+        assertEquals(0,axis.取甩速(.05).distanceTo(new Vec3(0,1,0)),1e-5);
+    }
+
     @Test public void 等速移动不随渲染帧率改变() {
         for (int fps : new int[]{20, 60, 120, 240}) {
             var axis = new 拖动轴(0, 180);
@@ -53,7 +82,7 @@ public class GestureTest {
         try {
             var id = ResourceLocation.withDefaultNamespace("test");
             var stroke = new 划动请求包(id, new 划动(1, 2, 3, 4));
-            var drag = 技能交互请求包.拖动(id, -.7f);
+            var drag = 技能交互请求包.拖动(id, 246, new Vec3(-.7, .2, .45));
             var click = new 技能交互请求包(id, 技能交互.使用);
             var scroll = new 技能交互请求包(id, 技能交互.下滚);
             stroke.encode(buf);

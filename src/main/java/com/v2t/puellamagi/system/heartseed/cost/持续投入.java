@@ -19,6 +19,17 @@ public final class 持续投入 {
 
     public 持续投入(ResourceLocation id) { 来源 = id; }
 
+    private float 应付(float rate, boolean renew) {
+        return renew ? rate : Math.max(0, rate - 已付);
+    }
+
+    public boolean 可调整(ServerPlayer p, int output, float rate) {
+        var table = 出力管理器.分配(p);
+        long now = p.level().getGameTime();
+        return table.可容纳(来源, output, 出力管理器.上限(p), now)
+                && 资源管理器.是否足够(p, 魔力值.ID, 应付(rate, !table.已占用(来源) || now >= 到期));
+    }
+
     public Optional<Component> 调整(ServerPlayer p, int output, float rate, Runnable revoke) {
         var table = 出力管理器.分配(p);
         long now = p.level().getGameTime();
@@ -26,7 +37,7 @@ public final class 持续投入 {
         if (!table.可容纳(来源, output, limit, now))
             return Optional.of(Component.translatable("heart.output_low"));
         boolean renew = !table.已占用(来源) || now >= 到期;
-        float extra = renew ? rate : Math.max(0, rate - 已付);
+        float extra = 应付(rate, renew);
         if (!资源管理器.尝试消耗(p, 魔力值.ID, extra, () -> table.调整(来源, output, limit, now, revoke)))
             return Optional.of(Component.translatable("heart.mana_low"));
         if (资源管理器.是否豁免资源消耗(p,魔力值.ID)) return Optional.empty();

@@ -31,6 +31,19 @@ public class ContactMotionTest {
                 path.支点(),rest,path.受力().stream().map(pt->pt.侧压(body,1)).toList(),reel);
     }
 
+    @Test public void 侧压弧只算承载不重复算作地形摩擦() {
+        var path = hit(0);
+        assertFalse(path.支点().isEmpty());
+        assertTrue(path.地形索引().isEmpty());
+        assertEquals(1,绕线传动.有效行程(path,Z,.35),EPS);
+        var pivot = B.add(-.5,0,0);
+        var mixed = 受载路径.求解(A,B,List.of(pivot),List.of(new 横向接触(0,1,false)),
+                id -> box(0,.25),empty).orElseThrow();
+        assertFalse(mixed.受力().isEmpty());
+        assertEquals(1,mixed.地形索引().size());
+        assertEquals(pivot,mixed.点(mixed.地形索引().getFirst()));
+    }
+
     @Test public void 撞向静线与移动的线扫过静物等价() {
         var v=Z.scale(.45);
         var p=hit(0);

@@ -4,6 +4,7 @@ import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,7 +41,18 @@ final class 布线控制 {
         if (!image.equals(p.getExistingData(ModCapabilities.丝线显现).orElse(null))) p.setData(ModCapabilities.丝线显现,image);
     }
 
-    double 实际长度(ServerPlayer p, 连线 line) { return 在场.get(line.编号()).实际长度(p); }
+    double 实际长度(ServerPlayer p, 连线 line) {
+        var control = 在场.get(line.编号());
+        return control == null ? line.目标长度() : control.实际长度(p);
+    }
+
+    丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, Vec3 drive) {
+        var control = 在场.get(line.编号());
+        if (control == null) return state;
+        double stroke = control.甩动行程(p,drive);
+        if (stroke <= 0) return state;
+        return state.更新(line.收放(control.实际长度(p) - stroke, 连线.操纵.手势));
+    }
 
     丝线 松开(ServerPlayer p, 丝线 state) {
         if (state.连接().isEmpty()) return state;
@@ -51,7 +63,7 @@ final class 布线控制 {
             var wall = p.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
             double nearest = Double.POSITIVE_INFINITY;
             for (var entry : 在场.entrySet()) {
-                var hit = 路径扫掠.首次(eye,wall.getLocation(),.15,entry.getValue().路径()).orElse(null);
+                var hit = 路径扫掠.首次(eye,wall.getLocation(),牵引选取.选线半径,entry.getValue().路径()).orElse(null);
                 if (hit == null || hit.时刻() >= nearest) continue;
                 nearest = hit.时刻();
                 id = entry.getKey();

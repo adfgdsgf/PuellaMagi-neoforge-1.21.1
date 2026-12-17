@@ -1,6 +1,6 @@
 {
   "skill.puellamagi.weave": "Weave · Thread",
-  "skill.puellamagi.weave.desc": "Hold %s and right-click each end. Repeat for more lines. Left-click to detach, scroll to reel. Drag down or up to pull or release a creature.",
+  "skill.puellamagi.weave.desc": "Hold %s and right-click to attach, then click a block to anchor. Aim at a creature or its thread and flick to pull it. Middle-click to pull yourself, scroll to reel, left-click to detach.",
   "skill.puellamagi.weave_wrap": "Weave · Wrap",
   "skill.puellamagi.weave_wrap.short": "R",
   "skill.puellamagi.weave_wrap.desc": "Wrap the saved paths around yourself. Each stroke is one thread.",

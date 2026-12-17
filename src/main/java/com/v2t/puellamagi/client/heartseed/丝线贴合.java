@@ -35,7 +35,7 @@ final class 丝线贴合 {
 
     private static 受载路径 重建(Player p, 丝线快照 state, Vec3 root, Vec3 end, float partial, List<横向接触> contacts) {
         return 受载路径.求解(root, end, state.支点(), contacts, id -> 碰撞箱(p, id, partial), new 方块碰撞(p))
-                .orElseGet(() -> new 受载路径(state.支点(), List.of(), List.of()));
+                .orElseGet(() -> 受载路径.空载(root,end,state.支点()));
     }
 
     static void 保留(Player p, com.v2t.puellamagi.system.heartseed.weave.线组快照 group) {

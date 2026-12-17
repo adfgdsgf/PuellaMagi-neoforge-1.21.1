@@ -46,6 +46,7 @@ public final class 心之种配置 {
     public static final ModConfigSpec.IntValue 最多段数 = builder.comment("单线允许放出的最大段数").defineInRange("segments", 4, 1, 12);
     public static final ModConfigSpec.IntValue 每段出力 = builder.comment("每段丝线持续占用的出力").defineInRange("output", 4, 1, 100000);
     public static final ModConfigSpec.DoubleValue 每段魔耗 = 数值("mana", "每段丝线每秒消耗魔力", 0.25);
+    public static final ModConfigSpec.DoubleValue 绕线摩擦 = builder.comment("主动甩动时地形绕角对收线行程的阻力系数，0 关闭").defineInRange("bendFriction", .35, 0, 2);
     public static final ModConfigSpec.DoubleValue 收放步长 = builder.comment("连接后每滚动一格收放的长度").defineInRange("reelStep", 1.0, .1, 4.0);
     public static final ModConfigSpec.DoubleValue 收线速度 = builder.comment("每刻收放的基准长度，连续收线可加速至牵引限速").defineInRange("reelSpeed", .24, .05, 1.0);
     public static final ModConfigSpec.DoubleValue 线弹性模量 = builder.comment("单股轴向弹性模量。静态拉力等于模量乘股数乘相对伸长").defineInRange("elasticModulus", .84, .01, 10.0);

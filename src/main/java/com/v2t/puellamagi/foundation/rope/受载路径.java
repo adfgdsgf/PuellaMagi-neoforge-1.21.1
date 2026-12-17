@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.function.IntFunction;
 
 /** 固定支点分隔跨段。每跨沿轴排序后求满足各受压面约束的最短折线，未碰到绷紧路径的物体不受力。 */
-public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线形> 跨段) {
+public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线形> 跨段, List<Integer> 地形索引) {
     /** 索引按含两个端点的完整路径计。每段接触弧只交给动力学一次。 */
     public record 受力点(横向接触 接触, Vec3 方向, double 伸长率, double 中心里程,
                       int 首点, int 末点, Vec3 入向, Vec3 出向) {
@@ -29,6 +29,7 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
         支点 = List.copyOf(支点);
         受力 = List.copyOf(受力);
         跨段 = List.copyOf(跨段);
+        地形索引 = List.copyOf(地形索引);
     }
 
     /** 未发生侧压也保留各跨的实际位置，下一刻可以检测线本身的扫动。 */
@@ -38,11 +39,20 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
             var span = 横向接触.跨段.取(start,end,terrain,i);
             spans.add(new 线形(List.of(span.a(),span.b())));
         }
-        return new 受载路径(terrain,List.of(),spans);
+        var indices = terrain.isEmpty() ? List.<Integer>of()
+                : java.util.stream.IntStream.rangeClosed(1,terrain.size()).boxed().toList();
+        return new 受载路径(terrain,List.of(),spans,indices);
     }
 
     public Vec3 起点() { return 跨段.getFirst().点().getFirst(); }
     public Vec3 终点() { return 跨段.getLast().点().getLast(); }
+
+    /** 里程、受力弧和地形索引都以含首尾端点的路径计。 */
+    public Vec3 点(int index) {
+        if (index == 0) return 起点();
+        if (index == 支点.size() + 1) return 终点();
+        return 支点.get(index - 1);
+    }
 
     /** 同一张力下，伸长率最大的受力点承受最大的法向力。没有侧压时由表现层按总长取中点。 */
     public int 主要受力体() {
@@ -84,6 +94,7 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
                                       List<横向接触> contacts, IntFunction<AABB> boxes, 绕线路径.障碍 world) {
         var shapes = new ArrayList<线形>();
         var points = new ArrayList<Vec3>();
+        var fixed = new ArrayList<Integer>();
         var loads = new LinkedHashMap<横向接触, 接触弧>();
         double distance = 0;
         for (int i = 0; i <= terrain.size(); i++) {
@@ -103,7 +114,10 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
                 line.add(at);
                 var incoming = at.subtract(prev).normalize();
                 prev = at;
-                if (node.来源() == null) continue;
+                if (node.来源() == null) {
+                    fixed.add(points.size());
+                    continue;
+                }
                 var outgoing = next.subtract(at).normalize();
                 var gradient = incoming.subtract(outgoing).multiply(1, 0, 1);
                 if (gradient.dot(node.法向()) > 1e-8)
@@ -113,10 +127,13 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
             line.add(span.b());
             shapes.add(new 线形(line));
             distance += prev.distanceTo(span.b());
-            if (i < terrain.size()) points.add(span.b());
+            if (i < terrain.size()) {
+                points.add(span.b());
+                fixed.add(points.size());
+            }
         }
         return Optional.of(new 受载路径(points, loads.entrySet().stream()
-                .map(entry -> entry.getValue().结算(entry.getKey())).filter(c -> c.伸长率 > 1e-4).toList(), shapes));
+                .map(entry -> entry.getValue().结算(entry.getKey())).filter(c -> c.伸长率 > 1e-4).toList(), shapes, fixed));
     }
 
 }

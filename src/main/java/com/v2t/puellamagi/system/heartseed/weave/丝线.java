@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
@@ -20,7 +21,7 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
     static double 最长() { return (double) 心之种配置.每段长度.get() * 心之种配置.最多段数.get(); }
     boolean 在场() { return 备线 > 0; }
     Optional<连线> 当前() { return 连接.isEmpty() ? Optional.empty() : Optional.of(连接.getLast()); }
-    boolean 手持() { return !连接.isEmpty() && !连接.getLast().已断() && 连接.getLast().线根().isEmpty(); }
+    boolean 手持() { return !连接.isEmpty() && 连接.getLast().手持(); }
 
     int 段数() {
         return Math.max(备线, 连接.stream().mapToInt(line -> 线材.段数(line.维持长度())).sum());
@@ -35,8 +36,10 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
 
     丝线 更新(连线 next) {
         var list = new ArrayList<>(连接);
-        if (!list.isEmpty() && list.getLast().编号() == next.编号()) list.removeLast();
-        list.add(next);
+        int index = 0;
+        while (index < list.size() && list.get(index).编号() != next.编号()) index++;
+        if (index == list.size()) list.add(next);
+        else list.set(index, next);
         return new 丝线(备线,材料,list);
     }
 
@@ -47,16 +50,16 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
         return Optional.of(new 丝线(备线, new 线材(next, 材料.投入()), 连接));
     }
 
-    Optional<丝线> 改长(int delta) {
-        if (!在场()) return Optional.empty();
+    Optional<丝线> 改长(int delta, 连线.操纵 mode, java.util.function.ToDoubleFunction<连线> length) {
+        if (!在场() || mode == 连线.操纵.牵身 && !手持()) return Optional.empty();
         if (连接.isEmpty()) {
             int next = Math.clamp(备线 + delta, 1, 心之种配置.最多段数.get());
             return Optional.of(new 丝线(next, 材料, 连接));
         }
         var line = 连接.getLast();
         if (line.已断()) return Optional.empty();
-        var length = Math.clamp(line.目标长度() + delta * 心之种配置.收放步长.get(), 最短, 最长());
-        return Optional.of(更新(new 连线(line.编号(),line.线根(),line.线头(),length)));
+        double base = line.随行() || line.方式() != mode ? length.applyAsDouble(line) : line.目标长度();
+        return Optional.of(更新(line.收放(base + delta * 心之种配置.收放步长.get(), mode)));
     }
 
     private 线端 复用锚点(线端 hit) {
@@ -81,9 +84,9 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
             root = Optional.of(block);
             head = 连接.getLast().线头();
         } else id++;
-        var pair = new 连线(id,root,head,最长()).解析(p).orElse(null);
-        if (pair == null) return Optional.empty();
-        double span = pair.起().位置().distanceTo(pair.止().位置());
+        var path = new 连线(id,root,head,最长()).解析(p).flatMap(pair -> pair.初始路径(p)).orElse(null);
+        if (path == null) return Optional.empty();
+        double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
         if (span < 最短 || span > 最长()) return Optional.empty();
         return Optional.of(更新(new 连线(id,root,head,span)));
     }

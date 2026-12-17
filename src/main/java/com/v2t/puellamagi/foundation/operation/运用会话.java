@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.operation;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 
 import java.util.Map;
@@ -48,12 +49,14 @@ public final class 运用会话<C, S> {
         return 提交(context, next);
     }
 
-    public Optional<Component> 拖动(C context, float speed, long tick) {
-        if (!使用中() || tick == 上次拖动 || !Float.isFinite(speed) || speed == 0 || Math.abs(speed) > 1)
+    public Optional<Component> 拖动(C context, int target, Vec3 speed, long tick) {
+        double magnitude = speed.length();
+        // 单位向量归一化允许一个舍入单位的误差，非有限分量和超速均不占用本刻输入。
+        if (!使用中() || tick == 上次拖动 || !(magnitude > 0 && magnitude <= Math.nextUp(1.0)))
             return Optional.empty();
         上次拖动 = tick;
         var limit = 规则.限制(context);
-        return limit.isPresent() ? limit : 提交(context, 规则.拖动(context, 当前, speed));
+        return limit.isPresent() ? limit : 提交(context, 规则.拖动(context, 当前, target, speed));
     }
 
     public Optional<Component> 调整投入(C context, int target) {

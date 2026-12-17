@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.operation;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import org.junit.Test;
 
@@ -33,7 +34,7 @@ public class OperationSessionTest {
             c.撤销 = revoke;
             return Optional.empty();
         }
-        @Override public Integer 拖动(环境 c, Integer state, float speed) { return state + 1; }
+        @Override public Integer 拖动(环境 c, Integer state, int target, Vec3 speed) { return state + 1; }
         @Override public Integer 调整投入(环境 c, Integer state, int target) { return target; }
         @Override public void 生效(环境 c, Integer state) { c.显现++; }
         @Override public Integer 推进(环境 c, Integer state) { return c.可维持 ? Math.max(0, state - c.衰减) : 初态(); }
@@ -70,17 +71,19 @@ public class OperationSessionTest {
     }
 
     @Test public void 连续输入不能自动起手重复推进或越界() {
-        session.拖动(ctx, 1, 1);
+        session.拖动(ctx, 1, new Vec3(1,0,0), 1);
         assertFalse(session.使用中());
         session.执行(ctx, combo);
-        session.拖动(ctx, Float.NaN, 2);
-        session.拖动(ctx, 2, 2);
+        session.拖动(ctx, 1, new Vec3(Float.NaN,0,0), 2);
+        session.拖动(ctx, 1, new Vec3(2,0,0), 2);
+        session.拖动(ctx, 1, new Vec3(.8,.8,0), 2);
+        session.拖动(ctx, 1, new Vec3(0,0,Double.POSITIVE_INFINITY), 2);
         assertEquals(3, session.状态().intValue());
-        session.拖动(ctx, .5f, 2);
-        session.拖动(ctx, 1, 2);
+        session.拖动(ctx, 1, new Vec3(.5f,0,0), 2);
+        session.拖动(ctx, 1, new Vec3(1,0,0), 2);
         assertEquals(4, session.状态().intValue());
         ctx.拒付 = true;
-        assertTrue(session.拖动(ctx, 1, 3).isPresent());
+        assertTrue(session.拖动(ctx, 1, new Vec3(1,0,0), 3).isPresent());
         assertEquals(4, session.状态().intValue());
     }
 

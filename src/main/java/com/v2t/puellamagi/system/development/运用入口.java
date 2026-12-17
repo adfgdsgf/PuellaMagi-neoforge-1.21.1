@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.development;
 
+import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.input.技能交互;
@@ -63,11 +64,11 @@ public final class 运用入口 {
     }
 
     /** 鼠标不能直接激活技能。迟到的输入和不属于当前玩家的技能均忽略。 */
-    public static void 交互(ServerPlayer p, ResourceLocation id, 技能交互 input, float speed) {
+    public static void 交互(ServerPlayer p, ResourceLocation id, 技能交互 input, int target, Vec3 speed) {
         if (!技能注册表.是否已注册(id) || !(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)
                 || !使用中(p, skill) || !可操作(p, skill) || !技能管理器.获取可用技能(p).contains(id)) return;
         if (input == 技能交互.拖动) {
-            if (skill.可拖动(p)) 会话(p, skill).拖动(p, speed, p.level().getGameTime())
+            会话(p, skill).拖动(p, target, speed, p.level().getGameTime())
                     .ifPresent(msg -> p.displayClientMessage(msg, true));
             return;
         }

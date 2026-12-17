@@ -61,9 +61,9 @@ public class 客户端配置 {
         builder.pop();
 
         builder.push("gesture");
-        启用拖动 = builder.comment("允许正在操纵目标的技能接管修饰键下的纵向鼠标移动").define("drag", true);
-        拖动起步角 = builder.comment("开始拖动前过滤的累计角度（度）").defineInRange("deadZone", 1.5, 0, 15);
-        拖动满速 = builder.comment("达到满速的纵向角速度（度/秒）").defineInRange("fullSpeed", 180.0, 10, 1080);
+        启用拖动 = builder.comment("允许正在操纵目标的技能读取修饰键下的鼠标划动速度").define("drag", true);
+        拖动起步角 = builder.comment("每游戏刻过滤的微小转角（度）").defineInRange("deadZone", 1.5, 0, 15);
+        拖动满速 = builder.comment("达到满速的角速度（度/秒）").defineInRange("fullSpeed", 180.0, 10, 1080);
         划动静止速度 = builder.comment("低于此角速度视为停笔（度/秒）").defineInRange("idleSpeed", 6.0, 0, 100);
         划动停顿 = builder.comment("一笔结束前的停顿时间（秒）").defineInRange("pause", .08, .02, .5);
         builder.pop();

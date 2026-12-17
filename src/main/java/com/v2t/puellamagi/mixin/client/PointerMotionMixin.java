@@ -25,8 +25,8 @@ public abstract class PointerMotionMixin {
             original.call(player, x, y);
             指向输入.记录划动(player, new 指向移动(Mth.wrapDegrees(player.getYRot() - yaw), player.getXRot() - pitch, seconds));
         } else {
-            boolean drag = 指向输入.拖动中() && 指向输入.接管纵轴(new 指向移动(x * PUELLAMAGI_DEGREES, y * PUELLAMAGI_DEGREES, seconds));
-            original.call(player, x, drag ? 0.0 : y);
+            if (指向输入.拖动中()) 指向输入.记录拖动(player, new 指向移动(x * PUELLAMAGI_DEGREES, y * PUELLAMAGI_DEGREES, seconds));
+            original.call(player, x, y);
         }
     }
 }
