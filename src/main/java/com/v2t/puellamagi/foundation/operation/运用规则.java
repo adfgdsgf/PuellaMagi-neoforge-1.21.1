@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.foundation.operation;
 
-import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import net.minecraft.network.chat.Component;
 
 import java.util.Map;
@@ -20,8 +20,8 @@ public interface 运用规则<C, S> {
     Map<String, 操作<C, S>> 操作表();
     技巧 默认操作(S state);
 
-    /** 单刻世界空间速度，向量长度为归一化输入强度。无输入时无需维持或撤销命令。 */
-    default S 拖动(C context, S state, int target, Vec3 speed) { return state; }
+    /** 技能所选坐标系下的单刻速度，向量长度为归一化输入强度。无输入时无需维持或撤销命令。 */
+    default S 拖动(C context, S state, int target, 拖动输入 speed) { return state; }
 
     /** 从同一份运行状态推导投入调整，交给会话统一提交。 */
     default S 调整投入(C context, S state, int target) { return state; }

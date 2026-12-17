@@ -2,6 +2,7 @@ package com.v2t.puellamagi.core.event.client;
 
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.input.gesture.划动拖影;
+import com.v2t.puellamagi.client.input.gesture.甩动镜头;
 import com.v2t.puellamagi.client.timestop.时停灰度效果;
 import com.v2t.puellamagi.client.选中目标追踪器;
 import com.v2t.puellamagi.kekkai.client.离屏渲染上下文;
@@ -38,6 +39,7 @@ public class 客户端渲染事件 {
         选中目标追踪器.更新();
         // 分身回放（§19）：每渲染帧按视角刷新相机绑定（响应 F5：第一人称回本体、第三人称锁分身）
         com.v2t.puellamagi.client.clone.分身驱动器.刷新相机();
+        甩动镜头.更新(event.getPartialTick().getGameTimeDeltaPartialTick(false));
         // 时删命运虚影：按缓存内容增删命运身载体（内部幂等，无虚影时零成本）
         com.v2t.puellamagi.client.phantom.命运身驱动器.同步命运身集合();
     }

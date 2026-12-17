@@ -15,6 +15,8 @@ public class ConfigCategoryTest {
         var first = 配置草稿.从规格(new 配置目录.项("a/example.toml", spec, field), "5");
         var second = 配置草稿.从规格(new 配置目录.项("b/example.toml", spec, field), "2");
         var third = 配置草稿.从规格(new 配置目录.项("a/example.toml", spec, other), "false");
+        assertFalse(first.常用());
+        assertTrue(third.常用());
         var all = List.of(first, second, third);
         var groups = 配置分类.按文件(all);
         assertEquals(2, groups.size());

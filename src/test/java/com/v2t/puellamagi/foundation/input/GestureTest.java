@@ -39,6 +39,15 @@ public class GestureTest {
         assertEquals(immediate.取甩速(.05),held.取甩速(.05));
     }
 
+    @Test public void 环向补力与起手朝向和后续转动无关() {
+        for (int yaw : new int[]{0,90,180,-90}) {
+            var axis = new 拖动轴(0,180);
+            axis.采样(new 指向移动(6,-8,.025),yaw,45);
+            axis.采样(new 指向移动(6,-8,.025),yaw+90,-30);
+            assertEquals(0,axis.取平面甩速(.05).distanceTo(new Vec3(.6,.8,0)),1e-6);
+        }
+    }
+
     @Test public void 左右与俯仰按起手视角映射到世界() {
         var axis = new 拖动轴(0,180);
         axis.采样(new 指向移动(6,0,.025),0,0);
@@ -110,10 +119,10 @@ public class GestureTest {
         try {
             var id = ResourceLocation.withDefaultNamespace("test");
             var stroke = new 划动请求包(id, new 划动(1, 2, 3, 4));
-            var drag = 技能交互请求包.拖动(id, 246, new Vec3(-.7, .2, .45));
+            var drag = 技能交互请求包.拖动(id, 246, new 拖动输入(new Vec3(-.7, .2, .45),.4));
             var click = new 技能交互请求包(id, 技能交互.使用);
             var scroll = new 技能交互请求包(id, 技能交互.下滚);
-            var edit = new 技能交互请求包(id, 技能交互.槽位取消,4,Vec3.ZERO);
+            var edit = new 技能交互请求包(id, 技能交互.槽位取消,4,拖动输入.空);
             edit.encode(buf);
             stroke.encode(buf);
             drag.encode(buf);

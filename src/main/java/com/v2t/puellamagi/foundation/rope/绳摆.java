@@ -28,8 +28,27 @@ public record 绳摆(Vec3 切向增速, double 切向力, double 径向修正, d
         return tangent.scale(绕线传动.有效行程(path,input,friction)/amount);
     }
 
+    /** 均匀摆臂关于末支点的转动惯量为 μL³/3，折算到线头的附加切向质量为 μL/3。 */
+    public static double 切向逆质量(double inverseMass, double radius, double density) {
+        return inverseMass / (1 + inverseMass * density * radius / 3);
+    }
+
+    /** 用手势的角行程推导末跨的切向速度。只能沿施力方向补足差额，不吸收已有的同向惯性。 */
+    public static Vec3 随手施力(Vec3 force, double angle, double radius, Vec3 velocity, double inverseMass) {
+        if (angle == 0 || inverseMass <= 0 || force.lengthSqr() == 0) return force;
+        var direction = force.normalize();
+        double desired = radius * Math.sin(Math.min(angle, Math.PI / 2));
+        double deficit = desired - velocity.dot(direction);
+        return direction.scale(Math.clamp(deficit / inverseMass, 0, force.length()));
+    }
+
     public static 绳摆 求解(受载路径 path, double rest, Vec3 velocity, double inverseMass,
                            Vec3 force, double speedLimit) {
+        return 求解(path,rest,velocity,inverseMass,force,speedLimit,0);
+    }
+
+    public static 绳摆 求解(受载路径 path, double rest, Vec3 velocity, double inverseMass,
+                           Vec3 force, double speedLimit, double density) {
         if (inverseMass <= 0) return new 绳摆(Vec3.ZERO,force.length(),0,0);
         var pivot = path.点(path.支点().size());
         var arm = path.终点().subtract(pivot);
@@ -39,11 +58,12 @@ public record 绳摆(Vec3 切向增速, double 切向力, double 径向修正, d
         double outward = velocity.dot(axis);
         var tangent = velocity.subtract(axis.scale(outward));
 
-        var next = tangent.add(force.scale(inverseMass));
+        double response = 切向逆质量(inverseMass,radius,density);
+        var next = tangent.add(force.scale(response));
         double bound = Math.max(speedLimit,tangent.length());
         if (next.lengthSqr() > bound*bound) next = next.normalize().scale(bound);
         var delta = next.subtract(tangent);
-        double transverse = delta.length()/inverseMass;
+        double transverse = delta.length()/response;
 
         // 前面的跨段已占去一部分线长。额外伸长仍由原有弹性约束负责，不能重复校正。
         double length = 绕线路径.长度(path.起点(),path.终点(),path.支点());

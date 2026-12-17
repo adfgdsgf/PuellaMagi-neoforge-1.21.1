@@ -33,6 +33,56 @@ public class SwingTest {
         assertEquals(-1,绳摆.环向输入(straight,sign,0,RIGHT).dot(RIGHT),EPS);
     }
 
+    @Test public void 传力按线长推进且连续反甩不会覆盖上一股力() {
+        var shortLine = new 沿线传递<Vec3>();
+        var longLine = new 沿线传递<Vec3>();
+        for (var line : List.of(shortLine,longLine)) line.送入(RIGHT);
+        shortLine.推进(4,1,.04);
+        longLine.推进(12,1,.04);
+        assertEquals(RIGHT,shortLine.取出());
+        assertNull(longLine.取出());
+        longLine.送入(RIGHT.reverse());
+        longLine.推进(12,1,.04);
+        assertNull(longLine.取出());
+        longLine.推进(12,1,.04);
+        assertEquals(RIGHT,longLine.取出());
+        assertNull(longLine.取出());
+        longLine.推进(12,1,.04);
+        assertEquals(RIGHT.reverse(),longLine.取出());
+        assertFalse(longLine.有信号());
+    }
+
+    @Test public void 伸缩积累在途进度换线清空() {
+        var line = new 沿线传递<Vec3>();
+        line.送入(RIGHT);
+        line.推进(20,1,.04);
+        assertNull(line.取出());
+        line.推进(6,1,.04);
+        assertEquals(RIGHT,line.取出());
+        line.送入(RIGHT);
+        line.清空();
+        line.推进(2,1,.04);
+        assertNull(line.取出());
+    }
+
+    @Test public void 长线转动惯量使相同反向冲量更难刹停() {
+        var far = 受载路径.空载(Vec3.ZERO,END.scale(3),List.of());
+        var brake = RIGHT.scale(-.5);
+        var near = 绳摆.求解(straight,4,RIGHT,1,brake,2,.04);
+        var distant = 绳摆.求解(far,12,RIGHT,1,brake,2,.04);
+        assertTrue(near.切向增速().length() > distant.切向增速().length());
+        assertTrue(RIGHT.add(distant.切向增速()).dot(RIGHT) > 0);
+        assertEquals(0,绳摆.求解(far,12,RIGHT,1,Vec3.ZERO,2,.04).切向增速().length(),EPS);
+    }
+
+    @Test public void 跟手只沿手势补力不主动消除同向惯性() {
+        var fast = RIGHT.scale(2);
+        var force = RIGHT.scale(.4);
+        assertEquals(0,绳摆.随手施力(force,.1,4,fast,1).length(),EPS);
+        assertEquals(.4,绳摆.随手施力(force.reverse(),.1,4,fast,1).length(),EPS);
+        assertEquals(4*Math.sin(.05),绳摆.随手施力(force,.05,4,Vec3.ZERO,1).length(),EPS);
+    }
+
     @Test public void 主动驱动不暗中收线且反甩会刹车() {
         var v = RIGHT.scale(.5);
         assertEquals(0,绳摆.切向驱动(straight,END,.35).length(),EPS);

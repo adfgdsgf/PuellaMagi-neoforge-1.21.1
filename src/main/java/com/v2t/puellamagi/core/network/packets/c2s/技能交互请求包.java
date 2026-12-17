@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.core.network.packets.c2s;
 
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.system.development.运用入口;
@@ -10,9 +11,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作, int 目标, Vec3 速度) implements CustomPacketPayload {
-    public 技能交互请求包(ResourceLocation skill, 技能交互 input) { this(skill, input, 0, Vec3.ZERO); }
-    public static 技能交互请求包 拖动(ResourceLocation skill, int target, Vec3 speed) {
+public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作, int 目标, 拖动输入 速度) implements CustomPacketPayload {
+    public 技能交互请求包(ResourceLocation skill, 技能交互 input) { this(skill, input, 0, 拖动输入.空); }
+    public static 技能交互请求包 拖动(ResourceLocation skill, int target, 拖动输入 speed) {
         return new 技能交互请求包(skill, 技能交互.拖动, target, speed);
     }
 
@@ -23,14 +24,17 @@ public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作
         buf.writeResourceLocation(技能);
         buf.writeEnum(操作);
         if (操作 == 技能交互.拖动 || 操作.槽位组合()) buf.writeVarInt(目标);
-        if (操作 == 技能交互.拖动) buf.writeVec3(速度);
+        if (操作 == 技能交互.拖动) {
+            buf.writeVec3(速度.力度());
+            buf.writeDouble(速度.转角());
+        }
     }
 
     public static 技能交互请求包 decode(FriendlyByteBuf buf) {
         var skill = buf.readResourceLocation();
         var input = buf.readEnum(技能交互.class);
         int target = input == 技能交互.拖动 || input.槽位组合() ? buf.readVarInt() : 0;
-        return new 技能交互请求包(skill,input,target,input == 技能交互.拖动 ? buf.readVec3() : Vec3.ZERO);
+        return new 技能交互请求包(skill,input,target,input == 技能交互.拖动 ? new 拖动输入(buf.readVec3(),buf.readDouble()) : 拖动输入.空);
     }
 
     public static void handle(技能交互请求包 packet, IPayloadContext ctx) {

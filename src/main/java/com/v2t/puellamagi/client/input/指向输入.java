@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.input;
 
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.foundation.input.划动识别;
@@ -20,6 +21,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 
 /** 一个输入只归一个正在操作的技能。按住划动优先，连续手势沿用起手目标，仅在技能实际接管时抑制转向。 */
 public final class 指向输入 {
@@ -27,14 +29,41 @@ public final class 指向输入 {
     private record 笔(int 槽, ResourceLocation 技能, 划动识别 识别) {
         void 发送(划动 stroke) { 网络工具.发送到服务端(new 划动请求包(技能, stroke)); }
     }
-    private record 轴(ResourceLocation 技能, int 目标, 拖动轴 识别) {}
+    private record 轴(可开发技能 定义, int 目标, 拖动轴 识别) {
+        ResourceLocation 技能() { return 定义.获取ID(); }
+    }
     private static final double 采样周期 = 1.0 / SharedConstants.TICKS_PER_SECOND;
     private static 笔 划线;
     private static 轴 拖动;
+    private static 轴 已甩动;
+
+    private static double 手动横移, 手动纵移;
+
+    public static void 放弃跟拍() { 已甩动 = null; }
+
+    private static double 手动瞄准(指向移动 sample) {
+        if (已甩动 != null) {
+            手动横移 += sample.横移();
+            手动纵移 += sample.纵移();
+            if (Math.hypot(手动横移, 手动纵移) > 客户端配置.拖动起步角.get()) 放弃跟拍();
+        }
+        return 1;
+    }
+
+    public static Entity 跟拍目标(LocalPlayer p) {
+        if (已甩动 == null) return null;
+        if (!允许拖动()) {
+            放弃跟拍();
+            return null;
+        }
+        var id = 已甩动.定义.跟拍实体(p, 已甩动.目标);
+        return id.isEmpty() ? null : p.level().getEntity(id.getAsInt());
+    }
 
     public static void 按下(int slot, 划动技能 skill) {
         if (!可输入() || 划线 != null) return;
         拖动 = null;
+        放弃跟拍();
         划动拖影.清除全部();
         划线 = new 笔(slot, skill.获取ID(), new 划动识别(skill.最小划幅(), 客户端配置.划动静止速度.get(), 客户端配置.划动停顿.get()));
     }
@@ -50,6 +79,7 @@ public final class 指向输入 {
         槽位组合输入.取消();
         划线 = null;
         拖动 = null;
+        放弃跟拍();
         划动拖影.清除全部();
     }
 
@@ -71,15 +101,20 @@ public final class 指向输入 {
             return 客户端配置.手势镜头跟随.get();
         }
         if (方案选择.移动(p,sample.横移())) return 0;
-        if (!sample.有位移() || !按键绑定.技能修饰键.isDown() || !客户端配置.启用拖动.get()) return 1;
+        if (!sample.有位移()) return 1;
+        if (!按键绑定.技能修饰键.isDown() || !客户端配置.启用拖动.get()) return 手动瞄准(sample);
         if (拖动 == null) 拖动 = 瞄准(p);
-        if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 1;
+        if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 手动瞄准(sample);
         拖动.识别.采样(sample,p.getYRot(),p.getXRot());
-        return 客户端配置.手势镜头跟随.get();
+        return 跟手() ? 1 : 客户端配置.手势镜头跟随.get();
+    }
+
+    private static boolean 跟手() {
+        return 客户端配置.甩动镜头.get() == 客户端配置.甩动视角.HAND_SWING;
     }
 
     public static boolean 选中(ResourceLocation skill, int id) {
-        return 拖动 != null && 拖动.技能.equals(skill) && 拖动.目标 == id;
+        return 拖动 != null && 拖动.技能().equals(skill) && 拖动.目标 == id;
     }
 
     public static boolean 划动中() { return 划线 != null; }
@@ -102,14 +137,18 @@ public final class 指向输入 {
         var p = Minecraft.getInstance().player;
         // 松键只停止采样，仍提交松开前的最后一段。失焦、冻结或退出技能则直接丢弃。
         if (拖动 != null) {
-            var speed = 拖动.识别.取甩速(采样周期);
-            if (speed.lengthSqr() > 0 && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能)) {
-                网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能, 拖动.目标, speed));
+            double angle = 跟手() ? 拖动.识别.每刻转角(采样周期) : 0;
+            var speed = new 拖动输入(拖动.定义.读取拖动(拖动.识别, 采样周期), angle);
+            if (speed.有效() && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能())) {
+                网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能(), 拖动.目标, speed));
+                已甩动 = 拖动;
+                手动横移 = 手动纵移 = 0;
                 if (!held) 拖动 = null;
                 return;
             }
         }
-        拖动 = held ? 瞄准(p) : null;
+        // 补力仍作用于起手目标，主动瞄准才重新选线。
+        拖动 = !held ? null : 跟拍目标(p) != null ? 已甩动 : 瞄准(p);
     }
 
     private static 轴 瞄准(LocalPlayer p) {
@@ -117,7 +156,7 @@ public final class 指向输入 {
             if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)) continue;
             var target = skill.拖动目标(p);
             if (target.isEmpty()) continue;
-            return 选中(id, target.getAsInt()) ? 拖动 : new 轴(id, target.getAsInt(),
+            return 选中(id, target.getAsInt()) ? 拖动 : new 轴(skill, target.getAsInt(),
                     new 拖动轴(客户端配置.拖动起步角.get(), 客户端配置.拖动满速.get()));
         }
         return null;

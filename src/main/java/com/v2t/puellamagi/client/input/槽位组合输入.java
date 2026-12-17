@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.input;
 
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.client.蓄力状态管理;
 import com.v2t.puellamagi.core.network.packets.c2s.技能交互请求包;
@@ -7,7 +8,6 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.system.development.可开发技能;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +26,7 @@ public final class 槽位组合输入 {
         boolean 发送(Player p, int slot, 技能交互 action) {
             if (!技能.接收交互(p,action) || !蓄力状态管理.技能是否开启(p,技能)
                     || 蓄力状态管理.获取槽位技能ID(p,slot).filter(技能.获取ID()::equals).isEmpty()) return false;
-            网络工具.发送到服务端(new 技能交互请求包(技能.获取ID(),action,slot,Vec3.ZERO));
+            网络工具.发送到服务端(new 技能交互请求包(技能.获取ID(),action,slot,拖动输入.空));
             已使用 = true;
             return true;
         }

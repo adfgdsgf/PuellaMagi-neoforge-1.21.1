@@ -16,6 +16,18 @@ public class ThreadSnapshotTest {
     private static final 丝线快照 活线 = new 丝线快照(Optional.of(A), Optional.empty(), 172,
             List.of(new Vec3(2, 0, 1)), 7, 3, .25, 20);
 
+    @Test public void 多线甩动状态按编号同步且不改变其他轨迹() {
+        var group = new 线组快照(List.of(new 线组快照.条目(7,活线,true), new 线组快照.条目(0,丝线快照.准备)));
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            线组快照.CODEC.encode(buf,group);
+            assertEquals(group,线组快照.CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally {
+            buf.release();
+        }
+    }
+
     @Test public void 随行跟随地形并保留主动放出的余量() {
         var hand = new 丝线快照(Optional.empty(),Optional.empty(),172,List.of(),4,4,.25,20);
         assertEquals(7,hand.工作长度(21,7),0);

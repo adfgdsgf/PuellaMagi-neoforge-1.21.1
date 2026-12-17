@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import com.v2t.puellamagi.foundation.input.技能交互;
@@ -61,7 +61,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
                 && plan.步骤().stream().skip(1).allMatch(java.util.Set.of("bundle","unbundle",放线,收线)::contains);
     }
 
-    @Override public 丝线 拖动(ServerPlayer p, 丝线 state, int target, Vec3 speed) {
+    @Override public 丝线 拖动(ServerPlayer p, 丝线 state, int target, 拖动输入 speed) {
         // 客户端只给出起手线号和甩动向量。归属、端点身份和存活状态以本会话为准。
         for (var line : state.连接()) {
             if (line.编号() != target || line.已断() || line.方式() == 连线.收放方式.牵身) continue;

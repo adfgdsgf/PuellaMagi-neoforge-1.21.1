@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.foundation.input.拖动轴;
+import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.development.可开发技能;
@@ -45,6 +47,17 @@ public enum 丝线技能 implements 可开发技能, 投入选择 {
     }
     @Override public OptionalInt 拖动目标(Player p) {
         return 牵引选取.瞄准(p, p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备));
+    }
+    @Override public Vec3 读取拖动(拖动轴 axis, double interval) { return axis.取平面甩速(interval); }
+    @Override public OptionalInt 跟拍实体(Player p, int handle) {
+        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(null);
+        if (group != null && group.操纵中()) {
+            for (var line : group.各线()) {
+                if (line.编号() == handle && line.甩动中() && line.轨迹().目标实体() != 0)
+                    return OptionalInt.of(line.轨迹().目标实体());
+            }
+        }
+        return OptionalInt.empty();
     }
     @Override public boolean 支持修饰键() { return true; }
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {

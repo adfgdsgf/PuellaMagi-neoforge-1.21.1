@@ -37,8 +37,14 @@ public final class 拖动轴 {
         return interval > 0 && sample.有位移() && sample.角速度() > 起步角 / interval;
     }
 
-    /** 任意方向甩动取一刻内的净角位移。慢瞄不会累积成甩动，来回抖动相互抵消。 */
-    public Vec3 取甩速(double interval) {
+    public double 每刻转角(double interval) {
+        if (interval <= 0) return 0;
+        double degrees = Math.hypot(横向, 累积) * interval / Math.max(时长, interval);
+        return Math.min(Math.PI, Math.toRadians(degrees));
+    }
+
+    /** 屏幕右、上分别为正。轴向控制直接消费这两个分量，不受采样后镜头运动的影响。 */
+    public Vec3 取平面甩速(double interval) {
         double duration = Math.max(interval, 时长);
         double x = 横向, y = 累积;
         横向 = 累积 = 时长 = 0;
@@ -46,9 +52,15 @@ public final class 拖动轴 {
         double rate = Math.hypot(x,y) / duration;
         double speed = Math.clamp((rate - 起步角 / interval) / 满速, 0, 1);
         if (speed == 0) return Vec3.ZERO;
+        return new Vec3(x, -y, 0).normalize().scale(speed);
+    }
+
+    /** 世界空间控制按起手视角映射。 */
+    public Vec3 取甩速(double interval) {
+        var input = 取平面甩速(interval);
         var right = Vec3.directionFromRotation(0, 偏航 + 90);
-        var down = Vec3.directionFromRotation(俯仰 + 90, 偏航);
-        return right.scale(x).add(down.scale(y)).normalize().scale(speed);
+        var up = Vec3.directionFromRotation(俯仰 - 90, 偏航);
+        return right.scale(input.x).add(up.scale(input.y));
     }
 
     public float 取速度(double interval) {

@@ -30,8 +30,9 @@ final class 配置草稿 {
         String group = item.文件().substring(item.文件().lastIndexOf('/') + 1).replaceFirst("\\.toml$", "");
         String comment = spec.getComment() == null ? "" : spec.getComment();
         String fallback = comment.isBlank() ? field.getPath().getLast() : comment.lines().findFirst().orElseThrow().split("[。；]", 2)[0];
-        String label = spec.getTranslationKey() == null ? fallback :
-                Component.translatableWithFallback(spec.getTranslationKey(), fallback).getString();
+        String key = spec.getTranslationKey();
+        if (key == null) key = "config.puellamagi." + String.join(".", field.getPath());
+        String label = Component.translatableWithFallback(key, fallback).getString();
         数域 range = null;
         if (spec.getRange() != null && field.getDefault() instanceof Number n) {
             double min = ((Number) spec.getRange().getMin()).doubleValue();
@@ -58,6 +59,9 @@ final class 配置草稿 {
         校验 = valid;
         修改(initial);
     }
+
+    /** 常用页保留可直接选择的行为；需要填写参数的项目留在高级页。 */
+    boolean 常用() { return 是开关 || !候选.isEmpty(); }
 
     boolean 匹配(String query) {
         return (分组 + " " + 名称 + " " + 键 + " " + 说明).toLowerCase(Locale.ROOT).contains(query);

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.线体分割;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.rope.受载路径;
@@ -19,7 +20,7 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
 
     sealed interface 操纵 permits 收放方式, 甩动 {}
     enum 收放方式 implements 操纵 { 静置, 滚轮, 牵身 }
-    record 甩动(Vec3 方向速度, long 时刻) implements 操纵 {}
+    record 甩动(拖动输入 手势, long 时刻) implements 操纵 {}
 
     连线 换头(线端 end, double span) {
         return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长);

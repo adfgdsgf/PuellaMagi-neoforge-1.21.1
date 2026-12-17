@@ -34,6 +34,8 @@ public class 客户端配置 {
     public static final double 画板最高倍率 = 2;
 
     public static final ModConfigSpec.BooleanValue 启用拖动;
+    public enum 甩动视角 { FREE_LOOK, HAND_SWING, PULL_BACK }
+    public static final ModConfigSpec.EnumValue<甩动视角> 甩动镜头;
     public static final ModConfigSpec.DoubleValue 手势镜头跟随;
     public static final ModConfigSpec.DoubleValue 拖动起步角, 拖动满速, 划动静止速度, 划动停顿;
 
@@ -62,7 +64,9 @@ public class 客户端配置 {
         builder.pop();
 
         builder.push("gesture");
-        手势镜头跟随 = builder.comment("划动技能和甩动目标时，镜头跟随鼠标的比例。0 稳定镜头，1 完整转向").defineInRange("cameraFollow",0.0,0,1);
+        甩动镜头 = builder.comment("自由保留原有手势转向比例，跟手按鼠标转向施力，拉远临时扩大取景")
+                .defineEnum("swingCamera", 甩动视角.FREE_LOOK);
+        手势镜头跟随 = builder.comment("划动、自由或拉远模式下的鼠标转向比例。0 忽略，1 完整转向").defineInRange("cameraFollow",0.0,0,1);
         启用拖动 = builder.comment("允许正在操纵目标的技能读取修饰键下的鼠标划动速度").define("drag", true);
         拖动起步角 = builder.comment("每游戏刻过滤的微小转角（度）").defineInRange("deadZone", 1.5, 0, 15);
         拖动满速 = builder.comment("达到满速的角速度（度/秒）").defineInRange("fullSpeed", 180.0, 10, 1080);

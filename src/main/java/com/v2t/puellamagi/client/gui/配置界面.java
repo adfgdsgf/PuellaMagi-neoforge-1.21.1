@@ -27,7 +27,9 @@ abstract class 配置界面 extends 编辑界面 {
     private GUI输入框 搜索;
     private 面板布局 面板;
     private static final int 栏高 = 40;
-    private Button 保存, 重置, 取消, 返回分类;
+    private Button 保存, 重置, 取消, 返回分类, 切换层级;
+    private boolean 高级;
+    private List<配置草稿> 当前范围 = List.of();
     private List<配置分类> 分类列表 = List.of();
     private 配置分类 当前分类;
     private int 分类列数, 目录首行;
@@ -78,6 +80,12 @@ abstract class 配置界面 extends 编辑界面 {
         搜索 = addRenderableWidget(new GUI输入框(font, 左 + 1, 顶 - 23, 宽 - 2, 18, 提示("search")));
         返回分类 = addRenderableWidget(Button.builder(提示("categories"), b -> 打开分类(null))
                 .bounds(左, 顶 - 24, 66, 20).build(GUI按钮::new));
+        切换层级 = addRenderableWidget(Button.builder(提示("advanced"), b -> {
+            高级 = !高级;
+            目录首行 = 0;
+            滚动条.设置当前行(0);
+            刷新();
+        }).bounds(左 + 宽 - 58, 顶 - 24, 58, 20).build(GUI按钮::new));
         搜索.启用清空();
         搜索.setMaxLength(100);
         搜索.setValue(query);
@@ -87,7 +95,7 @@ abstract class 配置界面 extends 编辑界面 {
         });
         int y = 顶 + 行数 * 行高 + 20;
         重置 = addRenderableWidget(Button.builder(Component.translatable("gui.puellamagi.button.reset_all"), b -> {
-            if (当前分类 == null) 全部.forEach(row -> row.修改(row.默认));
+            if (当前分类 == null) 当前范围.forEach(row -> row.修改(row.默认));
             else 当前分类.重置();
             重建行();
         }).bounds(左, y, 84, 20).build(GUI按钮::new));
@@ -108,7 +116,14 @@ abstract class 配置界面 extends 编辑界面 {
     }
 
     protected void 刷新() {
-        if (全部.isEmpty()) 当前分类 = null;
+        当前范围 = 高级 ? 全部 : 全部.stream().filter(配置草稿::常用).toList();
+        if (分类浏览()) {
+            分类列表 = 配置分类.按文件(当前范围);
+            if (当前分类 != null) 当前分类 = 分类列表.stream()
+                    .filter(group -> group.文件().equals(当前分类.文件())).findFirst().orElse(null);
+        }
+        切换层级.setMessage(提示(高级 ? "simple" : "advanced"));
+        切换层级.active = !等待;
         String query = 搜索.getValue().strip().toLowerCase(Locale.ROOT);
         boolean 详情 = 当前分类 != null;
         显示目录 = 分类浏览() && !详情 && query.isEmpty();
@@ -116,16 +131,15 @@ abstract class 配置界面 extends 编辑界面 {
         返回分类.visible = 详情 && !等待;
         int offset = 详情 ? 返回分类.getWidth() + 5 : 0;
         搜索.setX(左 + 1 + offset);
-        搜索.setWidth(宽 - 2 - offset);
+        搜索.setWidth(宽 - 2 - offset - 切换层级.getWidth() - 4);
         搜索.setHint(提示(详情 ? "search_category" : "search"));
-        重置.setMessage(详情 ? 提示("reset_category") : Component.translatable("gui.puellamagi.button.reset_all"));
-        重置.setTooltip(Tooltip.create(提示(详情 ? "reset_category_hint" : "reset_hint")));
+        重置.setMessage(!高级 ? 提示("basic_reset") : 详情 ? 提示("reset_category") : Component.translatable("gui.puellamagi.button.reset_all"));
+        重置.setTooltip(Tooltip.create(提示(!高级 ? "basic_hint" : 详情 ? "reset_category_hint" : "reset_hint")));
         if (显示目录) {
-            分类列表 = 配置分类.按文件(全部);
             分类列数 = Math.clamp((宽 - 9) / 116, 1, 4);
             滚动条.滚动范围(Math.ceilDiv(分类列表.size(), 分类列数), 行数);
         } else {
-            var scope = 详情 ? 当前分类.项目() : 全部;
+            var scope = 详情 ? 当前分类.项目() : 当前范围;
             结果 = scope.stream().filter(row -> row.匹配(query)).toList();
             滚动条.滚动范围(结果.size(), 行数);
         }
@@ -217,10 +231,10 @@ abstract class 配置界面 extends 编辑界面 {
         long dirty = 全部.stream().filter(配置草稿::已修改).count();
         var invalid = 全部.stream().filter(row -> !row.合法()).findFirst();
         保存.active = !等待 && dirty > 0 && invalid.isEmpty();
-        重置.active = !等待 && !全部.isEmpty();
+        重置.active = !等待 && !当前范围.isEmpty();
         取消.active = shouldCloseOnEsc();
         String summary = 显示目录 ? 提示("category_count", 分类列表.size()).getString()
-                : 结果.size() + "/" + (当前分类 == null ? 全部.size() : 当前分类.项目().size());
+                : 结果.size() + "/" + (当前分类 == null ? 当前范围.size() : 当前分类.项目().size());
         String count = font.plainSubstrByWidth(summary + "   " + 提示("changed", dirty).getString(), 宽 * 2 / 3);
         String heading = title.getString() + (当前分类 == null ? "" : "  ›  " + 当前分类.名称());
         g.drawString(font, font.plainSubstrByWidth(heading, 宽 - font.width(count) - 6), 左, 顶 - 39, 0xFFFFFF);
@@ -239,11 +253,12 @@ abstract class 配置界面 extends 编辑界面 {
             int y = 顶 + i * 行高;
             int labelWidth = 控件左 - 左 - 8;
             g.fill(左, y, 左 + 宽 - 9, y + 行高 - 1, i % 2 == 0 ? 0x80362946 : 0x60221932);
-            if (当前分类 == null) g.drawString(font, font.plainSubstrByWidth(row.分组, labelWidth), 左 + 4, y + 3, 0x99ACCF, false);
-            g.drawString(font, font.plainSubstrByWidth(row.名称, labelWidth), 左 + 4, y + (当前分类 == null ? 15 : 9),
+            boolean showGroup = 当前分类 == null && (分类浏览() || 高级);
+            if (showGroup) g.drawString(font, font.plainSubstrByWidth(row.分组, labelWidth), 左 + 4, y + 3, 0x99ACCF, false);
+            g.drawString(font, font.plainSubstrByWidth(row.名称, labelWidth), 左 + 4, y + (showGroup ? 15 : 9),
                     !row.合法() ? 0xFF6666 : row.已修改() ? 0xFFDC87 : 0xFFFFFF, false);
             if (展开 == null && mx >= 左 && mx < 控件左 && my >= y && my < y + 行高) {
-                var help = Component.literal(row.名称 + "\n" + row.键 + "\n")
+                var help = Component.literal(row.名称 + "\n" + (高级 ? row.键 + "\n" : ""))
                         .append(提示("default", row.文本(row.默认))).append("\n" + row.说明);
                 setTooltipForNextRenderPass(font.split(help, Math.min(width - 30, 320)));
             }

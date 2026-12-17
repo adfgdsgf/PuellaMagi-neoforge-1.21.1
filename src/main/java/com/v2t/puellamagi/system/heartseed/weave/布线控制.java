@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.server.level.ServerPlayer;
@@ -37,7 +38,8 @@ final class 布线控制 {
     private void 发布(ServerPlayer p, 丝线 state) {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
-            if (!line.已断()) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照()));
+            if (!line.已断()) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
+                    line.方式() instanceof 连线.甩动));
         }
         if (state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.材料().股数())));
@@ -50,7 +52,7 @@ final class 布线控制 {
         return control == null ? line.目标长度() : control.实际长度(p);
     }
 
-    丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, Vec3 drive) {
+    丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, 拖动输入 drive) {
         var control = 在场.get(line.编号());
         if (control == null) return state;
         // 起摆只锁住当前线长。连续甩动按刻提交，停手后的惯性来自实体自身。

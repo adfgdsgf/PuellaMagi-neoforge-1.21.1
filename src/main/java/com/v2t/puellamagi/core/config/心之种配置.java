@@ -52,6 +52,7 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 停摆速度 = builder.comment("目标减速到此值后，手持线恢复随行（格/刻）").defineInRange("swingRestSpeed", .12, .01, 1);
     public static final ModConfigSpec.DoubleValue 收放步长 = builder.comment("连接后每滚动一格收放的长度").defineInRange("reelStep", 1.0, .1, 4.0);
     public static final ModConfigSpec.DoubleValue 收线速度 = builder.comment("每刻收放的基准长度，连续收线可加速至牵引限速").defineInRange("reelSpeed", .24, .05, 1.0);
+    public static final ModConfigSpec.DoubleValue 单股线密度 = builder.comment("每格单股丝线质量。越重，操纵传递越慢，摆动惯量越大").defineInRange("linearDensity", .04, .001, 1);
     public static final ModConfigSpec.DoubleValue 线弹性模量 = builder.comment("单股轴向弹性模量。静态拉力等于模量乘股数乘相对伸长").defineInRange("elasticModulus", .84, .01, 10.0);
     public static final ModConfigSpec.DoubleValue 丝线强度 = builder.comment("单位截面的标称承载力，按限速前的张力计算").defineInRange("tensileStrength", .8, .01, 10.0);
     public static final ModConfigSpec.DoubleValue 丝线韧性 = builder.comment("断裂负荷相对标称值的倍率，1.2 表示可承受 120%").defineInRange("toughness", 1.0, .1, 10.0);
