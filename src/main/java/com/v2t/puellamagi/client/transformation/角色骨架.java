@@ -22,7 +22,12 @@ final class 角色骨架 {
         }
     }
     record 面(点[] points, Vector3f normal) {}
-    record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces) {}
+    record 握姿(boolean left,Vector3f rotation) {}
+    record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces,握姿 grip) {
+        骨(String name,String parent,Vector3f pivot,Vector3f rest,List<面> faces) {
+            this(name,parent,pivot,rest,faces,null);
+        }
+    }
     static final float STAGE = 44;
     static final float UNIT = 1.875f/STAGE;
     final List<骨> bones;
@@ -59,7 +64,9 @@ final class 角色骨架 {
             String key = bone.name;
             var matrix = new Matrix4f(matrices.getOrDefault(bone.parent,root));
             matrices.put(key,matrix);
-            pose.apply(bone,matrix,scale);
+            var grip=bone.grip();
+            boolean holding=equipment && grip!=null && !item(player,grip.left()).isEmpty();
+            pose.apply(bone,matrix,scale,holding);
         }
         // 同级骨骼的声明顺序不决定姿态依赖，先求完整骨架再绘制。
 
@@ -135,10 +142,14 @@ final class 角色骨架 {
         return List.copyOf(parts);
     }
 
+    private static net.minecraft.world.item.ItemStack item(AbstractClientPlayer p,boolean left) {
+        boolean main=left==(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT);
+        return main?p.getMainHandItem():p.getOffhandItem();
+    }
+
     private void held(AbstractClientPlayer p,PoseStack stack,MultiBufferSource buffers,int light,
                       Map<String,Matrix4f> poses,boolean left,float scale) {
-        boolean main=left==(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT);
-        var item=main?p.getMainHandItem():p.getOffhandItem();
+        var item=item(p,left);
         if (item.isEmpty()) return;
         String side=left?"Left":"Right";
         String name=poses.containsKey(side+"HandLocator") ? side+"HandLocator" : side+"Arm";

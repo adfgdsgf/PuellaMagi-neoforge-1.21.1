@@ -15,10 +15,11 @@ import static com.v2t.puellamagi.client.transformation.骨骼动作.动作;
 /** 一帧只读取一次玩家状态。以移动相位驱动两套动作，切换速度时保持同一只脚着地。 */
 public final class 玩家姿态 {
     public enum 模式 { idle, walk, run }
-    record 步态(动作 walk,动作 run) {
+    record 步态(动作 walk,动作 run,动作 ambient) {
         static 步态 parse(JsonObject file) {
             var clips=file.getAsJsonObject("animations");
-            return new 步态(骨骼动作.parse(clips.getAsJsonObject("walk")),骨骼动作.parse(clips.getAsJsonObject("run")));
+            return new 步态(骨骼动作.parse(clips.getAsJsonObject("walk")),骨骼动作.parse(clips.getAsJsonObject("run")),
+                    clips.has("ambient")?骨骼动作.parse(clips.getAsJsonObject("ambient")):null);
         }
         static 步态 load(String key) {
             if (!key.matches("[a-z0-9_-]+")) return null;
@@ -32,6 +33,28 @@ public final class 玩家姿态 {
         }
     }
 
+    /** 步态由游戏刻推进，每个玩家独立计时。渲染多次只做插值。 */
+    static final class 步伐 {
+        private static final float TRANSITION_TICKS=4;
+        private int lastTick=Integer.MIN_VALUE;
+        private float phase,step,run,previousRun;
+        void advance(int tick,float movement,boolean sprint,步态 gait) {
+            if (tick==lastTick) return;
+            if (lastTick!=tick-1) {
+                run=sprint?1:0;
+                phase=0;
+            } else phase=(phase+step)%1;
+            lastTick=tick;
+            previousRun=run;
+            run=Mth.approach(run,sprint?1:0,1f/TRANSITION_TICKS);
+            float duration=Mth.lerp((previousRun+run)*.5f,gait.walk.duration(),gait.run.duration());
+            step=movement/(20*duration);
+        }
+        float position(float partial) { return phase+partial*step; }
+        float sprint(float partial) { return Mth.lerp(partial,previousRun,run); }
+    }
+    private static final java.util.Map<AbstractClientPlayer,步伐> strides=new java.util.WeakHashMap<>();
+
     private final float blend,time,age,phase,speed,yaw,pitch,attack,runWeight;
     private final boolean crouch,left;
     private final 动作 show;
@@ -43,14 +66,27 @@ public final class 玩家姿态 {
         this.time=time;
         blend=show==null?1:Math.clamp(1-(show.duration()-time)/.35f,0f,1f);
         age=p.tickCount+partial;
-        phase=p.walkAnimation.position(partial)*.6662f/Mth.TWO_PI;
-        speed=Math.clamp(p.walkAnimation.speed(partial),0f,1f);
-        runWeight=p.isSprinting()?Math.clamp(speed*2,0f,1f):0;
+        if (gait==null) {
+            phase=p.walkAnimation.position(partial)*.6662f/Mth.TWO_PI;
+            speed=Math.clamp(p.walkAnimation.speed(partial),0f,1f);
+            runWeight=0;
+        } else {
+            var stride=strides.computeIfAbsent(p,key->new 步伐());
+            stride.advance(p.tickCount,intensity(p.walkAnimation.speed(1)),p.isSprinting(),gait);
+            phase=stride.position(partial);
+            speed=intensity(p.walkAnimation.speed(partial));
+            runWeight=stride.sprint(partial);
+        }
         yaw=Mth.wrapDegrees(Mth.rotLerp(partial,p.yHeadRotO,p.yHeadRot)-Mth.rotLerp(partial,p.yBodyRotO,p.yBodyRot));
         pitch=p.getViewXRot(partial);
         crouch=p.isCrouching();
         left=p.getMainArm()==HumanoidArm.LEFT;
         attack=p.swinging?95*Mth.sin(p.getAttackAnim(partial)*Mth.PI):0;
+    }
+
+    private static float intensity(float movement) {
+        float v=Math.clamp(movement,0,1);
+        return v*v*(3-2*v);
     }
 
     玩家姿态(步态 gait,float age,模式 mode) {
@@ -72,22 +108,25 @@ public final class 玩家姿态 {
             var value=show.sample(bone,key,time);
             if (value!=null) result.lerp(value.mul(units),1-blend);
         }
-        if (gait!=null && blend*speed>0) {
-            add(result,gait.walk,bone,key,base,1-runWeight);
-            add(result,gait.run,bone,key,base,runWeight);
+        if (gait!=null && blend>0) {
+            // 自然动作独立于步点，停步后仍会延续。步态只贡献与落脚同步的部分。
+            if (gait.ambient!=null)
+                add(result,gait.ambient,bone,key,base,age/(20*gait.ambient.duration()),1);
+            add(result,gait.walk,bone,key,base,phase,speed*(1-runWeight));
+            add(result,gait.run,bone,key,base,phase,speed*runWeight);
         }
         return result;
     }
 
-    private void add(Vector3f result,动作 clip,String bone,String key,float base,float weight) {
+    private void add(Vector3f result,动作 clip,String bone,String key,float base,float cycle,float weight) {
         if (weight<=0) return;
-        var v=clip.sample(bone,key,(phase-Mth.floor(phase))*clip.duration());
-        if (v!=null) result.add(v.sub(base,base,base).mul(weight*speed*blend));
+        var v=clip.sample(bone,key,(cycle-Mth.floor(cycle))*clip.duration());
+        if (v!=null) result.add(v.sub(base,base,base).mul(weight*blend));
     }
 
-    void apply(角色骨架.骨 bone,Matrix4f matrix,float scale) {
+    void apply(角色骨架.骨 bone,Matrix4f matrix,float scale,boolean holding) {
         String key=bone.name();
-        var rot=channel(key,"rotation",0,1).add(bone.rest());
+        var rot=holding?new Vector3f(bone.grip().rotation()):channel(key,"rotation",0,1).add(bone.rest());
         var offset=channel(key,"position",0,1/scale);
         var size=channel(key,"scale",1,1);
         float swing=gait==null ? Mth.cos(phase*Mth.TWO_PI)*speed*65 : 0;
@@ -96,7 +135,7 @@ public final class 玩家姿态 {
             case "LeftArm","RightArm" -> {
                 float side=key.equals("LeftArm")?1:-1;
                 rot.x+=blend*(side*swing+((side>0)==left?attack:0));
-                rot.z+=side*(2+1.6f*Mth.cos(age*.09f))*blend;
+                rot.z+=side*(2+1.6f*Mth.cos(age*.09f))*blend*(gait==null?1:1-speed);
             }
             case "LeftLeg" -> rot.x-=swing*blend;
             case "RightLeg" -> rot.x+=swing*blend;

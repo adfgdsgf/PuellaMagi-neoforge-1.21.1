@@ -60,7 +60,11 @@ public class 变身同步包 implements CustomPacketPayload {
             if (player == null) return;
 
             能力工具.获取变身能力(player).ifPresent(cap -> {
+                var previous=cap.是否已变身()?cap.获取模型():null;
+                var show=player.getData(com.v2t.puellamagi.core.registry.ModCapabilities.变身能力)
+                        .当前演出(player.level().getGameTime());
                 cap.从NBT读取(packet.数据);
+                com.v2t.puellamagi.client.transformation.解除余光.同步(player,previous,show,cap.是否已变身());
             });
         }
     }

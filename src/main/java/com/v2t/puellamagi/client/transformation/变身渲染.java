@@ -28,8 +28,9 @@ public final class 变身渲染 {
         if (!p.hasData(ModCapabilities.变身能力) || p.isInvisible() || p.isSpectator() || !p.isAlive()) return false;
         if (客户端复刻管理器.是否分身回放模式() && p==Minecraft.getInstance().player) return false;
         var cap=p.getData(ModCapabilities.变身能力);
-        if (!cap.是否已变身()) return false;
-        var actor=外观目录.获取(cap.获取模型());
+        var fade=cap.是否已变身()?null:解除余光.current(p);
+        if (fade==null && !cap.是否已变身()) return false;
+        var actor=外观目录.获取(fade==null?cap.获取模型():fade.model());
         if (actor==null) return false;
         long now=p.level().getGameTime();
         var timeline=cap.当前演出(now);
@@ -42,7 +43,8 @@ public final class 变身渲染 {
             stack.scale(-unit,unit,unit);
             if (timeline==null || scene==null) {
                 if (p.isCrouching()) stack.translate(0,2,0);
-                actor.draw(p,stack,buffers,light,partial,null,0,Float.POSITIVE_INFINITY,false);
+                if (fade!=null) fade.draw(p,actor,stack,buffers,light,partial);
+                else actor.draw(p,stack,buffers,light,partial,null,0,Float.POSITIVE_INFINITY,false);
             } else {
                 float time=timeline.进度(now,partial)*scene.after.duration();
                 float height=scene.sweep.at(time,1);
@@ -86,7 +88,13 @@ public final class 变身渲染 {
         var cap=p.getData(ModCapabilities.变身能力);
         long now=p.level().getGameTime();
         var timeline=cap.当前演出(now);
-        if (timeline==null || !外观目录.可用(cap.获取模型())) { stop(mc); return; }
+        if (timeline==null || !外观目录.可用(cap.获取模型())) {
+            stop(mc);
+            var fade=解除余光.current(p);
+            if (fade!=null && mc.getCameraEntity()==p && mc.options.getCameraType().isFirstPerson() && !mc.isPaused())
+                fade.firstPerson(p);
+            return;
+        }
         if (timeline.equals(current)) {
             if (mc.options.getCameraType()!=CameraType.THIRD_PERSON_FRONT) previous=null;
             return;
@@ -145,6 +153,7 @@ public final class 变身渲染 {
     }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         stop(Minecraft.getInstance());
+        解除余光.clear();
         外观目录.刷新();
     }
 

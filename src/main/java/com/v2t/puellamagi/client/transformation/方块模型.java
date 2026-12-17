@@ -51,7 +51,13 @@ final class 方块模型 {
                 add(cube.getAsJsonObject(),faces,w,h);
             }
             for (var face:faces) for (var v:face.points()) top=Math.max(top,v.pos().y);
-            if (pending.put(key,new 骨(key,parent,vec(b,"pivot"),vec(b,"rotation").mul(-1,1,-1),faces))!=null)
+            var grip=b.getAsJsonObject("puellamagi:grip");
+            握姿 held=grip==null?null:new 握姿(switch(grip.get("hand").getAsString()) {
+                case "left" -> true;
+                case "right" -> false;
+                default -> throw new IllegalArgumentException("Unknown hand on "+key);
+            },vec(grip,"rotation").mul(-1,1,-1));
+            if (pending.put(key,new 骨(key,parent,vec(b,"pivot"),vec(b,"rotation").mul(-1,1,-1),faces,held))!=null)
                 throw new IllegalArgumentException("Duplicate bone "+key);
         }
         if (!(top>0 && w>0 && h>0) || pending.size()>1024) throw new IllegalArgumentException("Invalid geometry");

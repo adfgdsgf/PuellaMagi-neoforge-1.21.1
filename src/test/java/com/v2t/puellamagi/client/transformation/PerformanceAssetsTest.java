@@ -120,4 +120,100 @@ public class PerformanceAssetsTest {
             assertEquals(4,depth.getMax()-depth.getMin(),.001);
         }
     }
+
+    @Test public void 消散从当前换装高度单向退去() {
+        for (float start:new float[]{12,角色骨架.STAGE+2}) {
+            var effect=new 解除余光(变身演出.内置,0,start);
+            assertEquals(start,effect.height(0),.001);
+            float previous=start;
+            for(int i=1;i<=解除余光.DURATION;i++) {
+                float cut=effect.height((float)i/解除余光.DURATION);
+                assertTrue(cut<=previous);
+                previous=cut;
+            }
+            assertTrue(previous<0);
+        }
+    }
+
+    @Test public void 步态循环首尾连续并由手腕带动持物点() throws Exception {
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var bones=model.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));
+        var gait=玩家姿态.步态.parse(load("transformation/portrait.animation.json"));
+        for (String side:java.util.List.of("Left","Right")) {
+            String wrist=side+"Wrist";
+            assertEquals(side+"ForeArm",bones.get(wrist).parent());
+            assertEquals(wrist,bones.get(side+"HandLocator").parent());
+            for (var clip:java.util.List.of(gait.walk(),gait.run())) {
+                assertNotNull(clip.sample(wrist,"rotation",0));
+                clip.tracks().values().forEach(channels->channels.values().forEach(curve->
+                        assertEquals(0,curve.vec(0).distance(curve.vec(clip.duration())),.001)));
+            }
+        }
+    }
+
+    @Test public void 切换走跑不重置步点且重复渲染不推进动作() throws Exception {
+        var gait=玩家姿态.步态.parse(load("transformation/portrait.animation.json"));
+        var stride=new 玩家姿态.步伐();
+        stride.advance(1,1,false,gait);
+        float end=stride.position(1);
+        stride.advance(2,1,true,gait);
+        assertEquals(end,stride.position(0),.0001);
+        float mid=stride.position(.5f);
+        stride.advance(2,1,true,gait);
+        assertEquals(mid,stride.position(.5f),.0001);
+        assertTrue(stride.sprint(.5f)>0 && stride.sprint(.5f)<1);
+        for(int tick=3;tick<=8;tick++) stride.advance(tick,1,true,gait);
+        assertEquals(1,stride.sprint(1),.0001);
+    }
+
+    @Test public void 空手指尖舒展且左右握姿独立() throws Exception {
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        var bones=model.bones.stream().collect(Collectors.toMap(角色骨架.骨::name,b->b));
+        var pose=new 玩家姿态(null,0,玩家姿态.模式.idle);
+        for (String side:java.util.List.of("Left","Right")) {
+            for (String digit:java.util.List.of("Thumb","Index","Middle","Ring","Little")) {
+                var base=bones.get(side+digit);
+                var tip=bones.get(side+digit+"Tip");
+                assertEquals(side+"Wrist",base.parent());
+                assertEquals(base.name(),tip.parent());
+                for (var joint:java.util.List.of(base,tip)) {
+                    assertEquals(side.equals("Left"),joint.grip().left());
+                    assertFalse(joint.faces().isEmpty());
+                }
+                var open=new org.joml.Matrix4f();
+                var grip=new org.joml.Matrix4f();
+                for (var joint:java.util.List.of(base,tip)) {
+                    pose.apply(joint,open,1,false);
+                    pose.apply(joint,grip,1,true);
+                }
+                var end=new org.joml.Vector3f(tip.pivot()).add(0,-.6f,0);
+                assertTrue(open.transformPosition(new org.joml.Vector3f(end)).distance(grip.transformPosition(end))>.25f);
+            }
+        }
+    }
+
+    @Test public void 手指空闲时自然活动且握持时锁定() throws Exception {
+        var gait=玩家姿态.步态.parse(load("transformation/portrait.animation.json"));
+        var model=方块模型.bake(load("geo/portrait.geo.json"),变身演出.内置);
+        for (var joint:model.bones) {
+            if (joint.grip()==null) continue;
+            for (var clip:java.util.List.of(gait.walk(),gait.run(),gait.ambient())) {
+                var curve=clip.tracks().get(joint.name()).get("rotation");
+                assertEquals(0,curve.vec(0).distance(curve.vec(clip.duration())),.001);
+                assertTrue(joint.name(),java.util.stream.IntStream.range(1,16)
+                        .anyMatch(i->curve.vec(0).distance(curve.vec(clip.duration()*i/16))>1));
+            }
+            var idle=new 玩家姿态(gait,0,玩家姿态.模式.idle);
+            var later=new 玩家姿态(gait,27,玩家姿态.模式.idle);
+            var run=new 玩家姿态(gait,12,玩家姿态.模式.run);
+            var start=new org.joml.Matrix4f();
+            var end=new org.joml.Matrix4f();
+            idle.apply(joint,start,1,false);
+            later.apply(joint,end,1,false);
+            assertNotEquals(start,end);
+            idle.apply(joint,start.identity(),1,true);
+            run.apply(joint,end.identity(),1,true);
+            assertEquals(start,end);
+        }
+    }
 }

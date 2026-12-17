@@ -151,6 +151,7 @@ public final class 变身管理器 {
                 return false;
             }
 
+            com.v2t.puellamagi.system.skill.技能管理器.解除变身(serverPlayer);
             // 先失效能力（清理时停、丝线等效果）
             能力管理器.失效能力(serverPlayer);
 

@@ -13,7 +13,6 @@ final class 时轮特效 {
     private final float time;
     private final PoseStack stack;
     private final MultiBufferSource buffers;
-    private VertexConsumer out;
 
     时轮特效(时轮 scene,float time,PoseStack stack,MultiBufferSource buffers) {
         this.scene=scene; this.time=time; this.stack=stack; this.buffers=buffers;
@@ -35,44 +34,44 @@ final class 时轮特效 {
         dial(at("seal.radius"),at("seal.power"),-time*.41f);
         stack.popPose();
 
-        out=buffers.getBuffer(RenderType.lightning());
+        var glow=new 辉光(stack,buffers,time);
         float flash=at("accent.power");
         if (flash>0 && pose!=null && pose.containsKey(scene.joint)) {
             var socket=pose.get(scene.joint).transformPosition(new org.joml.Vector3f(scene.accent));
-            diamond(socket.x,socket.y,socket.z,2.8f*flash,flash);
+            glow.diamond(socket.x,socket.y,socket.z,2.8f*flash,flash);
             for (int i=0;i<14;i++) {
                 float angle=Mth.TWO_PI*i/14;
                 float spread=flash*(3+i%3);
-                diamond(socket.x+flash,socket.y+spread*Mth.cos(angle),socket.z+spread*Mth.sin(angle),.4f,flash);
+                glow.diamond(socket.x+flash,socket.y+spread*Mth.cos(angle),socket.z+spread*Mth.sin(angle),.4f,flash);
             }
         }
         var p=scene.effects.get("crystal.position").vec(time);
         float size=at("crystal.size");
-        if (size>0) diamond(p.x,p.y,p.z,size,1);
+        if (size>0) glow.diamond(p.x,p.y,p.z,size,1);
         float power=at("spiral.power");
         if (power>0) {
             // 连续的光幕盖住两副骨架比例不同产生的切口。
             for (int i=0;i<64;i++) {
                 float a=i*Mth.TWO_PI/64,b=(i+1)*Mth.TWO_PI/64;
                 for (int sign=-1;sign<=1;sign+=2) {
-                    vertex(20*Mth.cos(a),height,20*Mth.sin(a),power*.67f);
-                    vertex(20*Mth.cos(b),height,20*Mth.sin(b),power*.67f);
-                    vertex(20*Mth.cos(b),height+sign*4,20*Mth.sin(b),0);
-                    vertex(20*Mth.cos(a),height+sign*4,20*Mth.sin(a),0);
+                    glow.vertex(20*Mth.cos(a),height,20*Mth.sin(a),power*.67f);
+                    glow.vertex(20*Mth.cos(b),height,20*Mth.sin(b),power*.67f);
+                    glow.vertex(20*Mth.cos(b),height+sign*4,20*Mth.sin(b),0);
+                    glow.vertex(20*Mth.cos(a),height+sign*4,20*Mth.sin(a),0);
                 }
             }
-            ring(height,14,power,0,0);
-            ring(height,16,power*.6f,2,at("spiral.turn"));
-            ring(height,16,power*.6f,2,at("spiral.turn")+Mth.PI);
+            glow.ring(height,14,power,0,0);
+            glow.ring(height,16,power*.6f,2,at("spiral.turn"));
+            glow.ring(height,16,power*.6f,2,at("spiral.turn")+Mth.PI);
         }
         float wave=(time-scene.landing)/scene.life;
-        if (wave>=0 && wave<1) ring(.42f,scene.radius*Mth.sqrt(wave),1-wave,0,0);
+        if (wave>=0 && wave<1) glow.ring(.42f,scene.radius*Mth.sqrt(wave),1-wave,0,0);
         float spark=at("sparkles.power");
         for (int i=0;i<58;i++) {
             float a=i*2.4f+time*.91f;
             float r=10+9*Mth.sin(i*.35f);
             float f=(i*.618f+time*.33f)%1;
-            diamond(Mth.cos(a)*r,50*f,Mth.sin(a)*r,.25f+.13f*Mth.sin(i+time*5),spark*Mth.sin(f*Mth.PI));
+            glow.diamond(Mth.cos(a)*r,50*f,Mth.sin(a)*r,.25f+.13f*Mth.sin(i+time*5),spark*Mth.sin(f*Mth.PI));
         }
     }
     private void dial(float radius,float power,float turn) {
@@ -88,28 +87,5 @@ final class 时轮特效 {
                     .setColor(k,k,k,1f).setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(LightTexture.FULL_BRIGHT).setNormal(stack.last(),0,0,-1);
         }
-    }
-    private void ring(float h,float r,float power,float amp,float turn) {
-        for (int i=0;i<80;i++) {
-            float a=i*Mth.TWO_PI/80,b=(i+1)*Mth.TWO_PI/80;
-            float y=h+amp*Mth.sin(a+turn), z=h+amp*Mth.sin(b+turn);
-            float width=amp==0?.65f:.3f;
-            vertex(r*Mth.cos(a),y,r*Mth.sin(a),power);
-            vertex(r*Mth.cos(b),z,r*Mth.sin(b),power);
-            vertex((r+width)*Mth.cos(b),z+width,(r+width)*Mth.sin(b),power*.12f);
-            vertex((r+width)*Mth.cos(a),y+width,(r+width)*Mth.sin(a),power*.12f);
-        }
-    }
-    private void diamond(float x,float y,float z,float r,float power) {
-        for (int i=0;i<4;i++) {
-            float a=i*Mth.HALF_PI+time*3,b=a+Mth.HALF_PI;
-            vertex(x,y+r*1.7f,z,power);
-            vertex(x+r*Mth.cos(a),y,z+r*Mth.sin(a),power*.32f);
-            vertex(x,y-r*1.7f,z,power*.8f);
-            vertex(x+r*Mth.cos(b),y,z+r*Mth.sin(b),power*.55f);
-        }
-    }
-    private void vertex(float x,float y,float z,float power) {
-        out.addVertex(stack.last(),x,y,z).setColor(209,146,255,(int)(Math.clamp(power,0,1)*255));
     }
 }
