@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.ability;
 
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.api.I能力;
+import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.util.能力工具;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,7 +81,11 @@ public final class 能力管理器 {
 
         if (ability != null) {
             try {
-                ability.失效时(player);
+                try {
+                    if (player instanceof ServerPlayer p) 运用入口.结束(p);
+                } finally {
+                    ability.失效时(player);
+                }
                 PuellaMagi.LOGGER.debug("玩家 {} 能力已失效: {}",
                         player.getName().getString(), ability.获取ID());
             } catch (Exception e) {
@@ -97,9 +102,6 @@ public final class 能力管理器 {
         return Optional.ofNullable(激活能力表.get(player.getUUID()));
     }
 
-    /**
-     * 检查玩家是否有激活的能力
-     */
     /** 登录时从已保存的变身类型恢复运行实例，不重新执行变身或修改资源余额。 */
     public static void 恢复已变身能力(ServerPlayer player) {
         if (是否有激活能力(player)) return;

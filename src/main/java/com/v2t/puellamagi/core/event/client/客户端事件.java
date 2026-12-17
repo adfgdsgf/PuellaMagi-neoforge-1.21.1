@@ -12,13 +12,12 @@ import com.v2t.puellamagi.client.gui.心之种HUD;
 import com.v2t.puellamagi.client.soulgem.灵魂宝石外观;
 import com.v2t.puellamagi.client.gui.hud.可编辑HUD注册表;
 import com.v2t.puellamagi.client.gui.搜身界面;
-import com.v2t.puellamagi.client.slash.甩动触发器;
+import com.v2t.puellamagi.client.input.指向输入;
+import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.client.slash.斩击波渲染器;
-import com.v2t.puellamagi.client.slash.斩击拖影渲染器;
 import com.v2t.puellamagi.core.registry.ModEntities;
 import com.v2t.puellamagi.core.registry.ModMenuTypes;
 import com.v2t.puellamagi.system.replay.input.玩家输入帧;
-import com.v2t.puellamagi.system.skill.impl.斩击解技能;
 import com.v2t.puellamagi.util.资源工具;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.客户端状态管理;
@@ -61,8 +60,7 @@ public class 客户端事件 {
 
     private static final boolean[] 技能键按住状态 = new boolean[6];
 
-    /** 斩击解技能的ResourceLocation（缓存，避免每次创建） */
-    private static final ResourceLocation 斩击解ID = 资源工具.本mod(斩击解技能.注册名);
+
 
     /**
      * MOD总线事件（客户端）
@@ -242,7 +240,6 @@ public class 客户端事件 {
                 处理技能管理界面按键(mc, player);
             }
 
-            // 甩动触发器现在在渲染帧中运行（客户端渲染事件），此处不再调用
 
             // 如果在GUI界面中，释放所有按住的按键
             if (mc.screen != null) {
@@ -372,8 +369,7 @@ public class 客户端事件 {
 
             // 预测握手：清掉待补确认的序号（防跨世界带着一个陈旧序号去结算别人的预测）
             com.v2t.puellamagi.client.prediction.预测握手修复器.清除();
-            甩动触发器.清除全部();
-            斩击拖影渲染器.清除全部();
+            指向输入.清除全部();
             com.v2t.puellamagi.client.选中目标追踪器.清除();
             com.v2t.puellamagi.client.客户端灾厄标记缓存.清除();
             com.v2t.puellamagi.client.客户端技能开启缓存.清除全部();
@@ -400,9 +396,6 @@ public class 客户端事件 {
 
         /**
          * 处理技能键状态
-         * 按住/松开逻辑：
-         * - 按下时发送按下请求，如果是斩击解则激活甩动触发器
-         * - 松开时发送松开请求，如果是斩击解则关闭甩动触发器
          */
         private static void 处理技能键状态(Player player) {
             if (!能力工具.是否已变身(player)) {
@@ -424,44 +417,20 @@ public class 客户端事件 {
                     if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
 
-                    // 按住式甩动激活：按下技能键时开启
-                    检查并设置甩动触发器(player, i, true);
+                    if (蓄力状态管理.获取槽位技能信息(player, i).orElse(null) instanceof 划动技能 stroke)
+                        指向输入.按下(i, stroke);
 
                     PuellaMagi.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
                 } else if (!当前按住 && 之前按住) {
                     技能键按住状态[i] = false;
+                    指向输入.松开(i);
                     网络工具.发送到服务端(new 技能松开请求包(i));
                     蓄力状态管理.结束槽位蓄力(i);
 
-                    // 按住式甩动关闭：松开技能键时关闭
-                    检查并设置甩动触发器(player, i, false);
 
                     PuellaMagi.LOGGER.debug("技能键 {} 松开", i);
                 }
             }
-        }
-
-        /**
-         * 检查指定槽位的技能是否为斩击解，如果是则设置甩动触发器的激活状态
-         *
-         * @param player 玩家
-         * @param slotIndex 槽位索引
-         * @param 激活 true=按下时激活, false=松开时关闭
-         */
-        private static void 检查并设置甩动触发器(Player player, int slotIndex, boolean 激活) {
-            能力工具.获取技能能力(player).ifPresent(cap -> {
-                var preset = cap.获取当前预设();
-                if (slotIndex >= preset.获取槽位数量()) return;
-
-                var slotData = preset.获取槽位(slotIndex);
-                if (slotData == null || slotData.是否为空()) return;
-
-                ResourceLocation skillId = slotData.获取技能ID();
-                if (斩击解ID.equals(skillId)) {
-                    甩动触发器.设置激活(激活);
-                    PuellaMagi.LOGGER.debug("客户端甩动触发器: {}", 激活 ? "激活" : "关闭");
-                }
-            });
         }
 
         private static boolean 检查技能是否冷却中(Player player, int slotIndex) {
@@ -480,6 +449,7 @@ public class 客户端事件 {
         }
 
         private static void 释放所有技能键(Player player) {
+            指向输入.清除全部();
             for (int i = 0; i < 技能键按住状态.length; i++) {
                 if (技能键按住状态[i]) {
                     技能键按住状态[i] = false;

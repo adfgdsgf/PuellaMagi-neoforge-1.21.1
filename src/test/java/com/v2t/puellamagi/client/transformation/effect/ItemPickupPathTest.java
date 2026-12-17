@@ -31,6 +31,16 @@ public class ItemPickupPathTest {
         }
     }
 
+    @Test public void 已缠好的物品从线头直接收回() {
+        var start = new Vec3(1, 2, 3);
+        var path = 拾取轨迹.from(start, Vec3.ZERO);
+        var first = path.收尾(0, Vec3.ZERO);
+        assertEquals(start, first.tip());
+        assertEquals(1, first.wound(), 0);
+        assertTrue(path.收尾刻数() < path.ticks());
+        assertEquals(Vec3.ZERO, path.收尾(path.收尾刻数(), Vec3.ZERO).item());
+    }
+
     @Test public void 长距离回拉在手边先减速再淡出() {
         var path = 拾取轨迹.from(new Vec3(200, 0, 0), Vec3.ZERO);
         var arriving = path.sample(.83f * path.ticks(), Vec3.ZERO);

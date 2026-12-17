@@ -27,7 +27,7 @@ import net.neoforged.api.distmarker.OnlyIn;
  * {@link 技能按键授权}（纯授权，不知输入来源），据其返回值决定放行与录制。
  * 判定与授权都不在本类实现，本类也不为任何单一按键写特判。</p>
  *
- * <p>键鼠 Mixin 只许调本类并按返回值 cancel，自身不得再做任何判断。</p>
+ * <p>键鼠按键由本类决定是否放行。指向位移由指向输入在原版计算灵敏度后分发。</p>
  */
 @OnlyIn(Dist.CLIENT)
 public final class 输入闸门 {
@@ -95,7 +95,7 @@ public final class 输入闸门 {
      * 鼠标按键是否放行（同时完成"该录则录"）
      *
      * <p>与键盘同一条流程；差异仅在归属判定入口与录制内容（鼠标需带事件发生时刻的光标坐标，
-     * 容器点击位置才能精确还原）。鼠标不参与技能授权——技能绑在键盘映射上。</p>
+     * 容器点击位置才能精确还原）。修饰点击在录制前由已开启的技能处理。</p>
      *
      * @param button    GLFW 鼠标按钮编号（0=左 1=右 2=中）
      * @param action    GLFW 动作（按下/松开）
@@ -110,6 +110,9 @@ public final class 输入闸门 {
         if (输入归属判定器.判定鼠标(button) == 输入归属.戏外) {
             return true;
         }
+
+        // 已由持续技能接管的点击不能再被录成普通攻击或物品使用。
+        if (!客户端复刻管理器.本地玩家是否输入回放中() && 技能交互输入.尝试处理(button, action)) return false;
 
         if (客户端复刻管理器.是否录制中()) {
             Minecraft mc = Minecraft.getInstance();

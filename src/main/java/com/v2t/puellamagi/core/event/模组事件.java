@@ -21,6 +21,7 @@ import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
 import com.v2t.puellamagi.system.heartseed.织命能力;
+import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.series.impl.测试系列;
 import com.v2t.puellamagi.system.skill.技能注册表;
@@ -234,11 +235,12 @@ public class 模组事件 {
         PuellaMagi.LOGGER.debug("开始注册技能...");
 
         基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
+        技能注册表.注册(丝线技能.INSTANCE.获取ID(), () -> 丝线技能.INSTANCE);
         技能注册表.注册(资源工具.本mod("test_skill"), 测试技能::new);
         技能注册表.注册(资源工具.本mod("time_stop"), 时间停止技能::new);
         技能注册表.注册(资源工具.本mod("epitaph"), 预知技能::new);
         技能注册表.注册(资源工具.本mod("time_erasure"), 时间删除技能::new);
-        技能注册表.注册(资源工具.本mod("slash_kai"), 斩击解技能::new);
+        技能注册表.注册(资源工具.本mod(斩击解技能.注册名), 斩击解技能::new);
         技能注册表.注册(资源工具.本mod("calamity_mark"), 灾厄标记技能::new);
         // 力场护盾：暂不挂任何能力（归属未定），仅注册进技能注册表；
         // 测试能力会遍历注册表全量解锁，故 test 环境可直接使用。

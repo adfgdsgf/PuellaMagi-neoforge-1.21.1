@@ -47,6 +47,7 @@ public class 调试命令 {
     public static void register(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(Commands.literal("debug")
                 .requires(source -> source.hasPermission(OP_LEVEL))
+                .then(心之种阶段命令.子命令())
 
                 .then(Commands.literal("gemview")
                         .then(Commands.literal("test")

@@ -17,6 +17,7 @@
     "access.ServerPlayerGameModeAccessor",
     "access.FallingBlockEntityAccessor",
 
+    "physics.ImpactMovementMixin",
     "projectile.ControlledProjectileMixin",
     "projectile.ControlledAbstractArrowMixin",
     "projectile.ControlledHurtingProjectileMixin",
@@ -69,6 +70,7 @@
   ],
   "client": [
     "client.TransformationRenderMixin",
+    "client.ThreadArmMixin",
     "client.TransformationSprintMixin",
     "client.TransformationPickupMixin",
     "client.TransformationCameraMixin",
@@ -76,6 +78,7 @@
     "access.KeyMappingAccessor",
     "access.MinecraftAccessor",
     "access.MouseHandlerAccessor",
+    "access.HandRenderAccess",
     "access.ModelPartAccessor",
     "access.ModelPartVertexAccessor",
     "access.AccessParticleMixin",
@@ -112,6 +115,7 @@
     "epitaph.client.EpitaphHandSwayFixMixin",
     "epitaph.client.EpitaphReplayKeyboardInputMixin",
     "epitaph.client.EpitaphReplayMouseMixin",
+    "client.PointerMotionMixin",
     "epitaph.client.EpitaphKeyboardRecordMixin",
     "epitaph.client.EpitaphMouseRecordMixin",
     "epitaph.client.EpitaphReplayHitResultMixin",

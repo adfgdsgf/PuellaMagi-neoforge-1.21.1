@@ -16,6 +16,9 @@ public final class ModNetwork {
         registrar.playToServer(变身请求包.TYPE,
                 StreamCodec.ofMember(变身请求包::encode, 变身请求包::decode), 变身请求包::handle);
 
+        registrar.playToServer(技能交互请求包.TYPE,
+                StreamCodec.ofMember(技能交互请求包::encode, 技能交互请求包::decode), 技能交互请求包::handle);
+
         registrar.playToServer(技能按下请求包.TYPE,
                 StreamCodec.ofMember(技能按下请求包::encode, 技能按下请求包::decode), 技能按下请求包::handle);
 
@@ -70,14 +73,16 @@ public final class ModNetwork {
         registrar.playToServer(按键状态上报包.TYPE,
                 StreamCodec.ofMember(按键状态上报包::encode, 按键状态上报包::decode), 按键状态上报包::handle);
 
-        registrar.playToServer(斩击请求包.TYPE,
-                StreamCodec.ofMember(斩击请求包::encode, 斩击请求包::decode), 斩击请求包::handle);
+        registrar.playToServer(划动请求包.TYPE,
+                StreamCodec.ofMember(划动请求包::encode, 划动请求包::decode), 划动请求包::handle);
 
         registrar.playToServer(残肢物化请求包.TYPE,
                 StreamCodec.ofMember(残肢物化请求包::encode, 残肢物化请求包::decode), 残肢物化请求包::handle);
 
 
         // ==================== S2C 包 ====================
+        registrar.playToClient(丝线断裂包.TYPE,
+                StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,
                 StreamCodec.ofMember(魔力弹事件包::encode, 魔力弹事件包::decode), 魔力弹事件包::handle);
 

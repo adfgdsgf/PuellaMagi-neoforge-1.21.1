@@ -5,6 +5,9 @@ package com.v2t.puellamagi.util;
 import com.v2t.puellamagi.core.config.通用配置;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.CommonHooks;
 
 /**
  * 方块破坏工具（通用 · 静态）
@@ -37,6 +40,21 @@ public final class 方块破坏工具 {
      */
     public static boolean 是否允许破坏(boolean 能力自身破坏开关) {
         return 通用配置.是否允许破坏方块() && 能力自身破坏开关;
+    }
+
+    /** 外力造成的环境破坏。沿用玩家权限、保护事件和实际撞击的方块状态，不消耗手中无关的工具。 */
+    public static boolean 撞碎(ServerPlayer owner, BlockPos pos, BlockState state, boolean enabled) {
+        return 能力破坏(owner, pos, state, enabled, true);
+    }
+
+    public static boolean 能力破坏(ServerPlayer owner, BlockPos pos, BlockState state, boolean enabled, boolean drops) {
+        var level = owner.serverLevel();
+        if (!是否允许破坏(enabled) || !owner.isAlive() || owner.isSpectator() || !owner.mayBuild()
+                || !level.hasChunkAt(pos) || !level.mayInteract(owner, pos) || !level.getWorldBorder().isWithinBounds(pos)
+                || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || level.getBlockState(pos) != state)
+            return false;
+        var event = CommonHooks.fireBlockBreak(level, owner.gameMode.getGameModeForPlayer(), owner, pos, state);
+        return !event.isCanceled() && level.getBlockState(pos) == state && level.destroyBlock(pos, drops, owner);
     }
 
     // ==================== 破坏形状 ====================

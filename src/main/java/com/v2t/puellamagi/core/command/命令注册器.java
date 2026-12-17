@@ -18,6 +18,7 @@ public class 命令注册器 {
         // 注册各模块子命令
         契约命令.register(root);
         变身命令.register(root);
+        能力开发命令.register(root);
         灵魂宝石命令.register(root);
         调试命令.register(root);
         结界命令.register(root);

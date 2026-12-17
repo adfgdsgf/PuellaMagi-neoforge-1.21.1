@@ -70,6 +70,10 @@ public final class 角色骨架 {
         var matrices=matrices(pose,equipment && !item(player,true).isEmpty(),equipment && !item(player,false).isEmpty());
         drawFrame(player,stack,buffers,light,matrices,cut,before,null);
         if (equipment) {
+            if (player.hasData(com.v2t.puellamagi.core.registry.ModCapabilities.丝线显现)) {
+                缠丝(player, stack, buffers, matrices, true);
+                缠丝(player, stack, buffers, matrices, false);
+            }
             held(player,stack,buffers,light,matrices,true,pose);
             held(player,stack,buffers,light,matrices,false,pose);
         }
@@ -183,6 +187,19 @@ public final class 角色骨架 {
     private static net.minecraft.world.item.ItemStack item(AbstractClientPlayer p,boolean left) {
         boolean main=left==(p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT);
         return main?p.getMainHandItem():p.getOffhandItem();
+    }
+
+    private void 缠丝(AbstractClientPlayer player, PoseStack stack, MultiBufferSource buffers,
+                    Map<String, Matrix4f> poses, boolean left) {
+        String side = left ? "Left" : "Right";
+        var palm = byName.get(side + "HandLocator");
+        if (palm == null) return;
+        var elbow = palm;
+        while (elbow != null && !elbow.name.equalsIgnoreCase(side + "Forearm"))
+            elbow = byName.get(elbow.parent);
+        if (elbow != null) com.v2t.puellamagi.client.heartseed.前臂缠丝.骨架(player, left, stack, buffers,
+                poses.get(elbow.name).transformPosition(new Vector3f(elbow.pivot)),
+                poses.get(palm.name).transformPosition(new Vector3f(palm.pivot)));
     }
 
     private void held(AbstractClientPlayer p,PoseStack stack,MultiBufferSource buffers,int light,

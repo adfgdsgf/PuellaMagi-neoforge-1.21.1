@@ -20,6 +20,7 @@ public final class 常量 {
     public static final int GUI_槽位尺寸 = 22;
 
     // ==================== 技能栏 ====================
+    public static final String 技能修饰键标识 = "key." + MOD_ID + ".skill_modifier";
     public static final int 默认技能槽位数 = 6;      // 每个预设默认6个槽位
     public static final int 默认槽位大小 = 20;       // 像素
     public static final float 最小缩放 = 0.5f;
@@ -27,7 +28,7 @@ public final class 常量 {
     // 注意：预设数量不设上限，由List动态管理
 
     // ==================== 网络 ====================
-    public static final String 网络协议版本 = "8";
+    public static final String 网络协议版本 = "14";
 
     // ==================== 游戏机制 ====================
     public static final int 变身冷却 = 100;          // tick (5秒)

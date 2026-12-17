@@ -127,8 +127,10 @@ public final class 变身渲染 {
         var model = firstPerson(event.getPlayer());
         if (model == null) return;
         boolean left=event.getArm()==net.minecraft.world.entity.HumanoidArm.LEFT;
-        if (model.arms().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight()))
+        if (model.arms().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight())) {
+            com.v2t.puellamagi.client.heartseed.前臂缠丝.变身(event.getPlayer(), left, event.getPoseStack(), event.getMultiBufferSource());
             event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

@@ -1,8 +1,7 @@
 package com.v2t.puellamagi.core.event.client;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.client.slash.甩动触发器;
-import com.v2t.puellamagi.client.slash.斩击拖影渲染器;
+import com.v2t.puellamagi.client.input.gesture.划动拖影;
 import com.v2t.puellamagi.client.timestop.时停灰度效果;
 import com.v2t.puellamagi.client.选中目标追踪器;
 import com.v2t.puellamagi.kekkai.client.离屏渲染上下文;
@@ -35,10 +34,6 @@ public class 客户端渲染事件 {
         com.v2t.puellamagi.kekkai.client.客户端穿越管理器.每帧判定(event.getPartialTick().getGameTimeDeltaPartialTick(false));
 
         时停灰度效果.onRenderTick();
-        // 甩动触发器：每渲染帧采样（和准星同步）
-        甩动触发器.tick();
-        // 斩击拖影：衰减
-        斩击拖影渲染器.onRenderTick();
         // 准星选中追踪：每渲染帧更新准星指向目标（供发光描边读取）
         选中目标追踪器.更新();
         // 分身回放（§19）：每渲染帧按视角刷新相机绑定（响应 F5：第一人称回本体、第三人称锁分身）
@@ -67,8 +62,9 @@ public class 客户端渲染事件 {
 
         // 在半透明方块之后渲染拖影（这样拖影不会被方块遮挡）
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-            斩击拖影渲染器.renderInWorld(event);
+            划动拖影.renderInWorld(event);
             com.v2t.puellamagi.client.heartseed.魔力光绘.绘制(event);
+            com.v2t.puellamagi.client.heartseed.丝线光绘.绘制(event);
             // 肢体破坏诊断：把刀面/覆盖盒/身体中轴画进世界（默认关闭，零开销）
             com.v2t.puellamagi.client.destruction.破坏诊断渲染器.渲染(event);
             // 身体地图：每个区域的盒子按角色上色（蓝=支撑 白=主体 橙=末端 紫=中间）

@@ -3,6 +3,8 @@
 package com.v2t.puellamagi.system.skill;
 
 import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.api.input.划动;
+import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.core.network.packets.s2c.技能开启状态同步包;
@@ -110,8 +112,12 @@ public final class 技能管理器 {
     private record 连击状态(int 已完成段数, long 结束时刻) {}
     private static final Map<UUID, Map<ResourceLocation, 连击状态>> 连击状态表 = new HashMap<>();
 
-    // 玩家按键状态：UUID -> 技能ID -> 按住时间(tick)
-    private static final Map<UUID, Map<ResourceLocation, Integer>> 按键状态表 = new HashMap<>();
+    /** 划动属于一次按住。松手、切换维度或打断时一起销毁。 */
+    private static final class 按住状态 {
+        int 持续刻数;
+        long 最后划动 = Long.MIN_VALUE;
+    }
+    private static final Map<UUID, Map<ResourceLocation, 按住状态>> 按键状态表 = new HashMap<>();
 
     // 玩家语音播放时间：UUID -> 技能ID -> 上次播放时间戳
     private static final Map<UUID, Map<ResourceLocation, Long>> 语音时间表 = new HashMap<>();
@@ -133,15 +139,15 @@ public final class 技能管理器 {
      * 通过技能的行为声明方法决定处理方式
      */
     public static void 按键按下(Player player, ResourceLocation skillId, boolean 修饰键) {
-        if (player instanceof ServerPlayer server) 处理输入(server, skillId, 修饰键, null);
+        if (player instanceof ServerPlayer server) 处理输入(server, skillId, 修饰键, null, 0);
     }
 
-    public static void 面板输入(ServerPlayer player, ResourceLocation id, 面板操作 action) {
-        处理输入(player, id, action == 面板操作.修饰, java.util.Objects.requireNonNull(action));
+    public static void 面板输入(ServerPlayer player, ResourceLocation id, 面板操作 action, int target) {
+        处理输入(player, id, action == 面板操作.修饰, java.util.Objects.requireNonNull(action), target);
     }
 
     private static void 处理输入(ServerPlayer player, ResourceLocation skillId, boolean 修饰键,
-                                  @org.jetbrains.annotations.Nullable 面板操作 action) {
+                                  @org.jetbrains.annotations.Nullable 面板操作 action, int target) {
         if (!player.isAlive() || player.isSpectator()) return;
         // ===== 行动限制检查 =====
         if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
@@ -182,11 +188,15 @@ public final class 技能管理器 {
 
         // 修饰键也是技能输入，不能绕过归属校验；已开启技能仍允许结束。
         boolean active = skill.支持开关状态() && skill.是否开启(player);
-        if (action != null && !action.允许(skill, active)) return;
+        if (action != null && !action.允许(skill, active, target)) return;
         boolean modified = 修饰键 && skill.支持修饰键();
-        if ((!active || modified) && !获取可用技能(player).contains(skillId)) return;
+        boolean selecting = action == 面板操作.选择投入;
+        if ((!active || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
 
-        // 修饰键处理：优先级最高
+        if (selecting) {
+            skill.设置投入档位(player, target);
+            return;
+        }
         if (modified) {
             skill.修饰键按下时(player, player.level());
             return;
@@ -241,7 +251,7 @@ public final class 技能管理器 {
                 skill.蓄力完成激活时(player, level);
                 if (skill.是否开启(player)) {
                     skill.进入保护期(player);
-                    按键状态表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).put(skillId, 0);
+                    按键状态表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).put(skillId, new 按住状态());
                     开始持续消耗(player, skill);
                 }
             } else {
@@ -282,11 +292,12 @@ public final class 技能管理器 {
     public static void 按键松开(Player player, ResourceLocation skillId) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
-        Map<ResourceLocation, Integer> playerStates = 按键状态表.get(player.getUUID());
+        var playerStates = 按键状态表.get(player.getUUID());
         if (playerStates == null) return;
 
-        Integer holdTime = playerStates.remove(skillId);
-        if (holdTime == null) return;
+        var held = playerStates.remove(skillId);
+        if (held == null) return;
+        int holdTime = held.持续刻数;
 
         Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
         if (optSkill.isEmpty()) return;
@@ -313,6 +324,19 @@ public final class 技能管理器 {
                 player.getName().getString(), skillId, holdTime);
     }
 
+    public static void 划动输入(ServerPlayer p, ResourceLocation id, 划动 stroke) {
+        var held = 按键状态表.getOrDefault(p.getUUID(), Map.of()).get(id);
+        long now = p.level().getGameTime();
+        if (held == null || held.最后划动 == now || !stroke.有效()
+                || !p.isAlive() || p.isSpectator() || !能力工具.是否已变身(p)
+                || 行动限制管理器.是否被限制(p, 限制类型.释放技能)) return;
+        if (技能注册表.获取实例(id).orElse(null) instanceof 划动技能 skill
+                && stroke.幅度() >= skill.最小划幅() && skill.可以使用(p) && 获取可用技能(p).contains(id)) {
+            held.最后划动 = now;
+            skill.划动时(p, stroke);
+        }
+    }
+
     // ==================== 按键状态追踪 ====================
 
     /**
@@ -320,7 +344,7 @@ public final class 技能管理器 {
      */
     private static void 开始按键追踪(Player player, I技能 skill) {
         按键状态表.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
-                .put(skill.获取ID(), 0);
+                .put(skill.获取ID(), new 按住状态());
         skill.按下时(player, player.level());
         PuellaMagi.LOGGER.debug("玩家 {} 开始蓄力/引导: {}",
                 player.getName().getString(), skill.获取ID());
@@ -346,7 +370,7 @@ public final class 技能管理器 {
      * 更新按键状态
      */
     private static void 更新按键状态(ServerPlayer player) {
-        Map<ResourceLocation, Integer> playerStates = 按键状态表.get(player.getUUID());
+        var playerStates = 按键状态表.get(player.getUUID());
         if (playerStates == null || playerStates.isEmpty()) return;
 
         // 检查是否被限制释放技能
@@ -372,8 +396,7 @@ public final class 技能管理器 {
         while (iterator.hasNext()) {
             var entry = iterator.next();
             ResourceLocation skillId = entry.getKey();
-            int holdTime = entry.getValue() + 1;
-            entry.setValue(holdTime);
+            int holdTime = ++entry.getValue().持续刻数;
 
             Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
             if (optSkill.isEmpty()) continue;
@@ -485,7 +508,7 @@ public final class 技能管理器 {
      */
     private static void 处理蓄满检查(
             ServerPlayer player, I技能 skill, Level level, int holdTime,
-            java.util.Iterator<Map.Entry<ResourceLocation, Integer>> iterator) {
+            java.util.Iterator<Map.Entry<ResourceLocation, 按住状态>> iterator) {
 
         int 实际蓄力时间 = skill.获取实际蓄力时间(player);
         boolean 已蓄满 = 实际蓄力时间 <= 0 || holdTime >= 实际蓄力时间;
@@ -649,7 +672,7 @@ public final class 技能管理器 {
                     continue; // 明确豁免时保留计费，不伪造已经关闭的冷却状态。
                 }
                 iterator.remove();
-                Map<ResourceLocation, Integer> 按住 = 按键状态表.get(player.getUUID());
+                var 按住 = 按键状态表.get(player.getUUID());
                 if (按住 != null) 按住.remove(skillId);
                 if (!skill.支持开关状态()) {
                     if (skill.支持蓄力()) skill.蓄力取消时(player, player.level());

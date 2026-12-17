@@ -57,28 +57,50 @@ public record 技能面板操作栏(int 右, int 顶) {
             boolean modified = button.操作 == 面板操作.修饰;
             boolean highlight = hover || (modified && 修饰按下());
             界面外观.按钮(g, x, 顶, 宽, 高, button.可用 && highlight, false, button.可用 ? 1 : .55f);
-            if (button.投入 > 0) 晶片(g, x, button, highlight);
-            else GUI按钮.绘制标签(g, font, button.名称, x, 顶, 宽, 高, button.可用 ? 0xFFF2FA : 0x968BA4);
+            if (button.上限 > 0) {
+                var strip = new 投入条(x, 宽, button.上限);
+                int target = hover && button.可用 ? strip.命中(mx) : 0;
+                晶片(g, strip, button.投入, target);
+                if (target > 0) hint = 文案("select_power", target, button.上限);
+                continue;
+            }
+            GUI按钮.绘制标签(g, font, button.名称, x, 顶, 宽, 高, button.可用 ? 0xFFF2FA : 0x968BA4);
             if (hover && button.可用) {
                 hint = modified ? 文案("modified", 按键绑定.技能修饰键.getTranslatedKeyMessage()) : 文案("quick");
             }
         }
-        if (hint != null) g.renderTooltip(font, hint, mx, my);
+        if (hint != null) g.renderTooltip(font, hint, mx, 顶 - 5);
         return actions.size() * (宽 + 间距);
     }
 
-    /** 窄间距下改画短刻度，确保自定义上限时仍能数清每一格。 */
-    private void 晶片(GuiGraphics g, int x, 按钮 button, boolean highlight) {
-        int count = Math.max(button.投入, button.上限);
-        int step = Math.clamp((宽 - 4) / count, 1, 7);
-        int left = x + (宽 - (count - 1) * step) / 2;
+    /** 每一档占一整格，菱形之间的空隙也可点击。 */
+    record 投入条(int 左, int 宽度, int 档数) {
+        private static final int 留白 = 2;
+        private int 内宽() { return 宽度 - 2 * 留白; }
+
+        int 命中(int mx) {
+            if (mx < 左 || mx >= 左 + 宽度) return 0;
+            for (int i = 1; i < 档数; i++) {
+                if (mx * 2 < 中心(i) + 中心(i + 1)) return i;
+            }
+            return 档数;
+        }
+
+        int 中心(int level) {
+            return 左 + 留白 + (2 * level - 1) * 内宽() / (2 * 档数);
+        }
+    }
+
+    private void 晶片(GuiGraphics g, 投入条 strip, int current, int target) {
         int y = 顶 + 高 / 2;
-        int radius = Math.min(2, (step - 1) / 2);
-        for (int i = 0; i < count; i++) {
-            int cx = left + i * step;
-            boolean lit = i < button.投入;
-            int top = lit ? (highlight ? 0xFFFFFFFF : 0xFFFFF2CA) : 0xFF786583;
-            int base = lit ? 0xFFE2A357 : 0xFF483955;
+        int radius = Math.min(2, (strip.内宽() / strip.档数 - 1) / 2);
+        for (int level = 1; level <= strip.档数; level++) {
+            int cx = strip.中心(level);
+            boolean lit = level <= current;
+            boolean hover = level == target;
+            int top = hover ? 0xFFFFFFFF : lit ? 0xFFFFF2CA : 0xFF786583;
+            int base = hover ? 0xFF9FE7FF : lit ? 0xFFE2A357 : 0xFF483955;
+            if (hover) g.fill(cx - radius, y + 4, cx + radius + 1, y + 5, base);
             for (int j = -2; j <= 2; j++) {
                 int dx = Math.min(radius, 2 - Math.abs(j));
                 g.fill(cx - dx, y + j, cx + dx + 1, y + j + 1, j <= 0 ? top : base);
@@ -90,9 +112,12 @@ public record 技能面板操作栏(int 右, int 顶) {
         var actions = 按钮组(content);
         if (actions.isEmpty()) return false;
         for (int i = 0; i < actions.size(); i++) {
-            if (GUI按钮.命中检测(mx, my, 横坐标(i, actions.size()), 顶, 宽, 高)) {
-                if (修饰按下()) 快捷操作(content);
-                else 发送(content, actions.get(i));
+            int x = 横坐标(i, actions.size());
+            if (GUI按钮.命中检测(mx, my, x, 顶, 宽, 高)) {
+                var button = actions.get(i);
+                if (button.上限 > 0) 发送(content, button, new 投入条(x, 宽, button.上限).命中(mx));
+                else if (修饰按下()) 快捷操作(content);
+                else 发送(content, button, 0);
                 return true;
             }
         }
@@ -104,7 +129,7 @@ public record 技能面板操作栏(int 右, int 顶) {
         var buttons = 按钮组(content);
         for (var button : buttons) {
             if (button.操作 == 面板操作.修饰 ? modified : !modified || buttons.size() == 1) {
-                发送(content, button);
+                发送(content, button, 0);
                 return;
             }
         }
@@ -112,7 +137,9 @@ public record 技能面板操作栏(int 右, int 顶) {
 
     private static boolean 修饰按下() { return 物理按键同步器.物理是否按下(按键绑定.技能修饰键); }
 
-    private static void 发送(技能槽位内容 content, 按钮 button) {
-        if (button.可用) 网络工具.发送到服务端(new 面板技能请求包(content.获取ID(), button.操作));
+    private static void 发送(技能槽位内容 content, 按钮 button, int target) {
+        if (!button.可用) return;
+        var action = target > 0 ? 面板操作.选择投入 : button.操作;
+        网络工具.发送到服务端(new 面板技能请求包(content.获取ID(), action, target));
     }
 }

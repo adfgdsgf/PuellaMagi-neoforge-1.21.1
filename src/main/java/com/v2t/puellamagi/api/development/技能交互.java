@@ -1,0 +1,6 @@
+package com.v2t.puellamagi.api.development;
+
+/** 技能已开启时可接收的世界交互。含义由技能定义，按键由客户端映射。 */
+public enum 技能交互 {
+    使用, 取消, 上滚, 下滚, 拖动
+}

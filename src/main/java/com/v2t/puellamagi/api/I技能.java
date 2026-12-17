@@ -4,6 +4,7 @@ package com.v2t.puellamagi.api;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -258,6 +259,9 @@ public interface I技能 {
     /** 可调整的投入量，0 表示无需显示档位。 */
     default int 获取投入档位(Player player) { return 0; }
     default int 获取投入上限() { return 0; }
+
+    /** 直接指定目标投入，不触发技能释放或开关。 */
+    default void 设置投入档位(ServerPlayer player, int target) {}
 
     /** 没有正式图标时的槽位标识。 */
     default String 获取简记() {

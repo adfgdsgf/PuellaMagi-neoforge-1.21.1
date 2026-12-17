@@ -38,5 +38,21 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 修复速度 = 数值("healing", "魔力身每秒修复的生命值", 4);
     public static final ModConfigSpec.DoubleValue 修复耗魔 = 数值("repairCost", "每恢复一点生命消耗的魔力", 2);
     public static final ModConfigSpec.DoubleValue 本相耐久 = builder.comment("本相完整时可承受的直接伤害").defineInRange("essence", 20.0, 1.0, 10000.0);
+    static { builder.push("weave"); }
+    public static final ModConfigSpec.IntValue 每段长度 = builder.comment("每段丝线的可达距离（格）").defineInRange("length", 4, 1, 16);
+    public static final ModConfigSpec.IntValue 最多段数 = builder.comment("单线允许放出的最大段数").defineInRange("segments", 4, 1, 12);
+    public static final ModConfigSpec.IntValue 每段出力 = builder.comment("每段丝线持续占用的出力").defineInRange("output", 4, 1, 100000);
+    public static final ModConfigSpec.DoubleValue 每段魔耗 = 数值("mana", "每段丝线每秒消耗魔力", 0.25);
+    public static final ModConfigSpec.DoubleValue 收放步长 = builder.comment("连接后每滚动一格收放的长度").defineInRange("reelStep", 1.0, .1, 4.0);
+    public static final ModConfigSpec.DoubleValue 收线速度 = builder.comment("每刻收放的基准长度，连续收线可加速至牵引限速").defineInRange("reelSpeed", .24, .05, 1.0);
+    public static final ModConfigSpec.DoubleValue 线弹性模量 = builder.comment("单股轴向弹性模量。静态拉力等于模量乘股数乘相对伸长").defineInRange("elasticModulus", .84, .01, 10.0);
+    public static final ModConfigSpec.DoubleValue 丝线强度 = builder.comment("单位截面的标称承载力，按限速前的张力计算").defineInRange("tensileStrength", .8, .01, 10.0);
+    public static final ModConfigSpec.DoubleValue 丝线韧性 = builder.comment("断裂负荷相对标称值的倍率，1.2 表示可承受 120%").defineInRange("toughness", 1.0, .1, 10.0);
+    public static final ModConfigSpec.DoubleValue 强化增幅 = builder.comment("每追加一档魔力投入增加的单位强度比例").defineInRange("reinforcement", .5, 0.0, 5.0);
+    public static final ModConfigSpec.IntValue 并股上限 = builder.comment("允许并行分担负荷的股数，每股独立占用出力和魔力").defineInRange("maxStrands", 4, 1, 16);
+    public static final ModConfigSpec.DoubleValue 牵引限速 = builder.comment("线方向上的最大牵引速度（格/刻）").defineInRange("pullSpeed", .72, .1, 2.0);
+    public static final ModConfigSpec.DoubleValue 接触扫掠距离 = builder.comment("每刻检测侧向接触的最大移动距离，跳过更远的传送（格）").defineInRange("contactSweep", 4.0, .5, 8.0);
+    public static final ModConfigSpec.BooleanValue 牵引破坏方块 = builder.comment("丝线牵引导致的撞击能否击碎方块，另受全局总闸和破坏权限限制。关闭时仅显示裂纹").define("impactBreakBlocks", false);
+    static { builder.pop(); }
     public static final ModConfigSpec SPEC = builder.build();
 }

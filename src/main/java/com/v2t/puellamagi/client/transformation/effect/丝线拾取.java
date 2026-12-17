@@ -3,6 +3,8 @@ package com.v2t.puellamagi.client.transformation.effect;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.v2t.puellamagi.client.heartseed.丝线挂点;
+import com.v2t.puellamagi.client.render.牵引丝线;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -28,6 +30,7 @@ public final class 丝线拾取 extends ItemPickupParticle {
     private final AbstractClientPlayer player;
     private final ItemStack item;
     private final 拾取轨迹 path;
+    private final 丝线挂点 tether;
     private final RenderBuffers buffers;
     private final float spin, height;
     private final int color, seed, side;
@@ -55,7 +58,8 @@ public final class 丝线拾取 extends ItemPickupParticle {
         Vec3 start = drop.position().add(0, drop.getBbHeight() * .5, 0);
         side = start.subtract(player.position()).yRot(player.yBodyRot * Mth.DEG_TO_RAD).x < 0 ? -1 : 1;
         path = 拾取轨迹.from(start, player.position().add(0, height * .5, 0));
-        lifetime = path.ticks();
+        tether = 丝线挂点.接续(player, seed).orElse(null);
+        lifetime = tether == null ? path.ticks() : path.收尾刻数();
     }
 
     @Override public void tick() {
@@ -63,6 +67,7 @@ public final class 丝线拾取 extends ItemPickupParticle {
     }
 
     private Vec3 receiver(Camera camera, float partial) {
+        if (tether != null) return tether.位置(camera, partial);
         if (camera.getEntity() == player && !camera.isDetached()) {
             int main = player.getMainArm() == HumanoidArm.LEFT ? 1 : -1;
             int visible = player.getOffhandItem().isEmpty() ? main : side;
@@ -78,19 +83,22 @@ public final class 丝线拾取 extends ItemPickupParticle {
     @Override public void render(VertexConsumer ignored, Camera camera, float partial) {
         float time = age + partial;
         var palm = receiver(camera, partial);
-        var frame = path.sample(time, palm);
+        var frame = tether == null ? path.sample(time, palm) : path.收尾(time, palm);
+        float seconds = (player.tickCount + partial) / 20;
         if (frame.scale() <= 0) return;
         var stack = new PoseStack();
         var out = buffers.bufferSource();
         var tip = frame.tip().subtract(camera.getPosition());
         stack.translate(tip.x, tip.y, tip.z);
         var delta = palm.subtract(frame.tip()).toVector3f();
-        牵引丝线.draw(stack, out, delta, time / 20, frame.tension(), color);
+        牵引丝线.draw(stack, out, delta, seconds, frame.tension(), color);
         var shift = frame.item().subtract(frame.tip());
         stack.translate(shift.x, shift.y, shift.z);
-        stack.scale(frame.scale(), frame.scale(), frame.scale());
+        // 限制入手时的视角大小，避免物品和绕线贴近相机后遮住准星。
+        float scale = frame.scale() * (float) Math.min(1, frame.item().distanceTo(camera.getPosition()) / 1.5);
+        stack.scale(scale, scale, scale);
         stack.mulPose(Axis.YP.rotation(spin + time / 20 + frame.tension() * Mth.PI));
-        牵引丝线.wind(stack, out, frame.wound(), frame.tension(), color);
+        牵引丝线.wind(stack, out, frame.wound(), frame.tension(), color, seconds);
         int light = LevelRenderer.getLightColor(level, BlockPos.containing(frame.item()));
         Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.GROUND,
                 light, OverlayTexture.NO_OVERLAY, stack, out, level, seed);

@@ -26,6 +26,9 @@ public class 通用配置 {
 
     public static final ModConfigSpec.BooleanValue 允许破坏方块;
 
+    public static final ModConfigSpec.DoubleValue 安全碰撞速度, 单位冲击伤害, 方块吸能系数, 单位硬度破坏功;
+    public static final ModConfigSpec.IntValue 损伤保留刻数, 惯性保留刻数;
+
     // ==================== 构建配置 ====================
 
     static {
@@ -47,6 +50,14 @@ public class 通用配置 {
 
         builder.pop();
 
+        builder.push("impact");
+        安全碰撞速度 = builder.comment("外力造成的法向速度低于此值时无碰撞伤害（格/刻）").defineInRange("safeSpeed", .3, 0, 4);
+        单位冲击伤害 = builder.comment("生物每吸收一单位冲击能量造成的生命值伤害").defineInRange("damageScale", 24.0, 0, 100);
+        方块吸能系数 = builder.comment("生物和方块各吸收一半能量时对应的方块硬度").defineInRange("halfHardness", 1.0, .01, 100);
+        单位硬度破坏功 = builder.comment("方块每单位硬度可吸收的能量").defineInRange("fractureEnergy", .35, .01, 100);
+        损伤保留刻数 = builder.comment("上次撞击后保留方块损伤的游戏刻数").defineInRange("crackTicks", 80, 1, 400);
+        惯性保留刻数 = builder.comment("松开后最多跟踪外力贡献的游戏刻数").defineInRange("inertiaTicks", 12, 1, 100);
+        builder.pop();
         builder.pop();
 
         SPEC = builder.build();

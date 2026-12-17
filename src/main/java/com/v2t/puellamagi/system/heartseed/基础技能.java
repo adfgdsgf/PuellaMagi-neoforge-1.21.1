@@ -3,8 +3,7 @@ package com.v2t.puellamagi.system.heartseed;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.core.network.packets.s2c.变身同步包;
-import com.v2t.puellamagi.util.网络工具;
+import com.v2t.puellamagi.system.heartseed.cost.投入选择;
 import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
@@ -21,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** 只保存技能定义。玩家选择的档位随变身数据保存，实际占用由出力分配表持有。 */
-public enum 基础技能 implements I技能 {
+public enum 基础技能 implements 投入选择 {
     飞行("flight", 心之种配置.飞行, 按键类型.切换, false) {
         @Override void 生效(ServerPlayer p, int level) { 身体能力.飞行(p, true); }
         @Override void 结束(ServerPlayer p) { 身体能力.飞行(p, false); }
@@ -71,14 +70,6 @@ public enum 基础技能 implements I技能 {
     @Override public float 获取激活消耗(Player p) { return 魔耗(档位(p)); }
     @Override public float 获取持续消耗(Player p) { return 支持开关状态() ? 魔耗(档位(p)) : 0; }
 
-    @Override public int 获取投入上限() { return 可调 ? 心之种配置.档数.get() : 0; }
-
-    @Override public int 获取投入档位(Player p) {
-        if (!可调) return 0;
-        int saved = p.getData(ModCapabilities.变身能力).获取能力数据().getInt(id.toString());
-        return Math.clamp(saved, 1, 获取投入上限());
-    }
-
     private int 档位(Player p) {
         return Math.max(1, 获取投入档位(p));
     }
@@ -107,25 +98,20 @@ public enum 基础技能 implements I技能 {
         return Component.translatable(出力足够(p, 档位(p)) ? "heart.mana_low" : "heart.output_low");
     }
 
-    @Override public void 修饰键按下时(Player player, Level world) {
-        if (!(player instanceof ServerPlayer p) || !可调) return;
+    @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {
         int current = 档位(p);
-        int next = current % 获取投入上限() + 1;
         if (是否开启(p)) {
-            // 升档要能随时退回一档，不能因出力不足而卡在当前档。
-            if (!出力足够(p, next)) next = 1;
+            if (!出力足够(p, next)) return Optional.of(Component.translatable("heart.output_low"));
             float extra = 魔耗(next) - 魔耗(current);
             if (extra > 0 && !能力管理器.是否豁免施法资源(p)
                     && !资源管理器.尝试消耗(p, 魔力值.ID, extra)) {
-                next = 1;
+                return Optional.of(Component.translatable("heart.mana_low"));
             }
             维持(p, next);
         }
-        var data = p.getData(ModCapabilities.变身能力);
-        data.获取能力数据().putInt(id.toString(), next);
-        网络工具.发送给玩家(p, new 变身同步包(p.getUUID(), data.写入NBT()));
         String key = 支持开关状态() ? "heart.invest_rate" : "heart.invest";
         p.displayClientMessage(Component.translatable(key, 获取名称(), 出力(next), 魔耗(next)), true);
+        return Optional.empty();
     }
 
     private void 维持(ServerPlayer p, int level) {

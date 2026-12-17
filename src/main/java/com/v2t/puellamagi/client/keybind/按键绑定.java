@@ -114,7 +114,7 @@ public final class 按键绑定 {
      * 默认：左Ctrl
      */
     public static final KeyMapping 技能修饰键 = new KeyMapping(
-            "key." + 常量.MOD_ID + ".skill_modifier",
+            常量.技能修饰键标识,
             KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_LEFT_CONTROL,
@@ -159,23 +159,10 @@ public final class 按键绑定 {
             类别
     );
 
-    // ==================== 获取所有按键 ====================
-
     public static KeyMapping[] 获取所有按键() {
-        KeyMapping[] all = new KeyMapping[技能键.length + 9];
-
-        all[0] = 技能栏编辑键;
-        all[1] = 变身键;
-        all[2] = 下一预设键;
-        all[3] = 上一预设键;
-        all[4] = 技能栏折叠键;
-        all[5] = 搜身修饰键;
-        all[6] = 技能修饰键;
-        all[7] = 破坏诊断键;
-        all[8] = 适应界面键;
-
-        System.arraycopy(技能键, 0, all, 9, 技能键.length);
-
-        return all;
+        var all = new java.util.ArrayList<>(java.util.List.of(技能栏编辑键, 变身键, 下一预设键, 上一预设键,
+                技能栏折叠键, 搜身修饰键, 技能修饰键, 破坏诊断键, 适应界面键));
+        java.util.Collections.addAll(all, 技能键);
+        return all.toArray(KeyMapping[]::new);
     }
 }

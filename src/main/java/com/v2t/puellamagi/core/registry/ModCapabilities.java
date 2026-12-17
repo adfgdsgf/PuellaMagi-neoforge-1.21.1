@@ -14,6 +14,9 @@ import com.v2t.puellamagi.system.settings.玩家设置能力;
 import com.v2t.puellamagi.system.resource.资源池能力;
 import com.v2t.puellamagi.system.resource.出力分配;
 import com.v2t.puellamagi.system.heartseed.魔力弹场;
+import com.v2t.puellamagi.system.physics.撞击场;
+import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
+import com.v2t.puellamagi.system.development.runtime.运用会话表;
 
 /** 附件按需创建，死亡和跨维度的差异化复制统一交给核心事件。 */
 public final class ModCapabilities {
@@ -31,9 +34,16 @@ public final class ModCapabilities {
     public static final Supplier<AttachmentType<玩家设置能力>> 玩家设置能力 =
             TYPES.register("player_settings", () -> AttachmentType.serializable(玩家设置能力::new).build());
     // 运行中的效果随玩家实体退出而释放，不把失效的连接写进存档。
+    public static final Supplier<AttachmentType<运用会话表>> 技能运用 =
+            TYPES.register("skill_operations", () -> AttachmentType.builder(运用会话表::new).build());
+    public static final Supplier<AttachmentType<丝线快照>> 丝线显现 =
+            TYPES.register("thread_visual", () -> AttachmentType.builder(() -> 丝线快照.准备)
+                    .sync(丝线快照.CODEC).build());
     // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
     public static final Supplier<AttachmentType<Integer>> 强化显现 =
             TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
+            TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
     public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
             TYPES.register("mana_bolts", () -> AttachmentType.builder(魔力弹场::new).build());
     public static final Supplier<AttachmentType<出力分配>> 出力分配表 =
