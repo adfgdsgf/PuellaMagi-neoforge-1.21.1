@@ -3,6 +3,8 @@ package com.v2t.puellamagi.client.transformation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.v2t.puellamagi.api.settings.玩家设置项;
+import com.v2t.puellamagi.client.transformation.model.悬物动作;
+import com.v2t.puellamagi.client.transformation.model.悬物渲染;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
@@ -18,12 +20,22 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid=常量.MOD_ID,value=Dist.CLIENT)
 public final class 变身渲染 {
     private static CameraType previous;
     private static 变身演出.时间轴 current;
     private static SoundInstance sound;
+
+    /** 只影响客户端脚边扬尘，移动速度和地面判定仍由原版处理。 */
+    public static boolean 悬浮疾跑(AbstractClientPlayer player) {
+        if (!player.hasData(ModCapabilities.变身能力)) return false;
+        var cap = player.getData(ModCapabilities.变身能力);
+        if (!cap.是否已变身() || cap.当前演出(player.level().getGameTime()) != null) return false;
+        var actor = 外观目录.获取(cap.获取模型());
+        return actor != null && actor.gait != null && actor.gait.runInFlight();
+    }
 
     public static boolean render(AbstractClientPlayer p,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         if (!p.hasData(ModCapabilities.变身能力) || p.isInvisible() || p.isSpectator() || !p.isAlive()) return false;
@@ -58,22 +70,58 @@ public final class 变身渲染 {
         return true;
     }
 
-    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST)
-    public static void arm(RenderArmEvent event) {
-        var player=event.getPlayer();
-        if (player.isInvisible() || player.isSpectator() || !player.hasData(ModCapabilities.变身能力)) return;
+    @SubscribeEvent
+    public static void pose(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
+        if (player.hasData(ModCapabilities.变身能力) && player.getData(ModCapabilities.变身能力).是否已变身())
+            悬物动作.tick(player);
+        else 悬物动作.forget(player);
+    }
+
+    private static 外观目录.外观 firstPerson(AbstractClientPlayer player) {
+        if (player.isInvisible() || player.isSpectator() || !player.hasData(ModCapabilities.变身能力)) return null;
         var cap=player.getData(ModCapabilities.变身能力);
-        if (!cap.是否已变身()) return;
+        if (!cap.是否已变身()) return null;
         var show=cap.当前演出(player.level().getGameTime());
         if (show!=null) {
             var scene=外观目录.场景(cap.获取模型());
             if (scene!=null && scene.sweep.at(scene.time(show.进度(player.level().getGameTime(),0)),1)
-                    <角色骨架.STAGE*.5f) return;
+                    <角色骨架.STAGE*.5f) return null;
         }
         var model=外观目录.加载(cap.获取模型());
-        if (model==null) return;
+        if (model==null || model.arms()==null) return null;
+        return model;
+    }
+
+    @SubscribeEvent
+    public static void distantItem(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (player == null || event.getCamera().isDetached() || event.getCamera().getEntity() != player
+                || mc.options.hideGui || player.isScoping()) return;
+        var model = firstPerson(player);
+        if (model != null && model.main().gait != null && model.main().gait.suspension() != null)
+            悬物渲染.distant(player, model.main().gait.suspension(), event);
+    }
+
+    @SubscribeEvent
+    public static void item(RenderHandEvent event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || event.getItemStack().isEmpty()) return;
+        var model = firstPerson(player);
+        if (model == null || model.main().gait == null) return;
+        var projection = model.main().gait.suspension();
+        if (projection != null && 悬物渲染.first(player, model.arms(), projection, event))
+            event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void arm(RenderArmEvent event) {
+        var model = firstPerson(event.getPlayer());
+        if (model == null) return;
         boolean left=event.getArm()==net.minecraft.world.entity.HumanoidArm.LEFT;
-        if (model.手臂().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight()))
+        if (model.arms().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight()))
             event.setCanceled(true);
     }
 

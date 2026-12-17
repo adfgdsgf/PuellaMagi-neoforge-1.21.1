@@ -69,6 +69,7 @@
   ],
   "client": [
     "client.TransformationRenderMixin",
+    "client.TransformationSprintMixin",
     "client.TransformationCameraMixin",
     "access.TransformationNameAccess",
     "access.KeyMappingAccessor",

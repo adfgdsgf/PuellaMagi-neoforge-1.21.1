@@ -34,9 +34,8 @@ public final class 外观目录 {
     private record 条目(Component label, Component shortName, 来源 source) {
         条目(Component label, 来源 source) { this(label,label,source); }
     }
-    record 外观(角色骨架 main, 角色骨架 arms) {
-        角色骨架 手臂() { return arms==null ? main : arms; }
-    }
+    /** 缺少独立手臂时交给原版渲染，避免把第三人称手指和肩饰带到镜头前。 */
+    record 外观(角色骨架 main, 角色骨架 arms) {}
     private interface 来源 { 外观 load(ResourceLocation id) throws IOException; }
     private interface 文件集 { InputStream open(String file) throws IOException; }
 
@@ -128,7 +127,7 @@ public final class 外观目录 {
                 String path="geo/"+entry.name();
                 try (var reader=manager.openAsReader(变身演出.id(path+".geo.json"))) {
                     var main=方块模型.bake(JsonParser.parseReader(reader).getAsJsonObject(),texture,玩家姿态.步态::load);
-                    return 配对(main,name->manager.open(变身演出.id(name)),entry.separateArms?path+"_arm.geo.json":null);
+                    return 配对(main,name->manager.open(变身演出.id(name)),path+"_arm.geo.json");
                 }
             }));
         }
@@ -195,13 +194,13 @@ public final class 外观目录 {
             Minecraft.getInstance().getTextureManager().register(id,new DynamicTexture(image));
             dynamic.add(id);
         }
-        return 配对(actor,files,arm);
+        return geo == null ? new 外观(actor, actor) : 配对(actor,files,arm);
     }
     private static 外观 配对(角色骨架 main,文件集 files,String arm) {
         if (arm!=null) try {
             return new 外观(main,方块模型.bake(read(files,arm),main.texture));
         } catch (IOException | RuntimeException e) {
-            PuellaMagi.LOGGER.warn("独立手臂加载失败，改用主体手臂 {}",arm,e);
+            PuellaMagi.LOGGER.warn("独立手臂加载失败，改用原版手臂 {}",arm,e);
         }
         return new 外观(main,null);
     }

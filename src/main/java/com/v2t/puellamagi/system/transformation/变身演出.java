@@ -12,16 +12,14 @@ public record 变身演出(ResourceLocation model, 动画 motion) {
     public static final ResourceLocation 原貌 = id("original");
     /** 服务端校验与客户端资源目录共用同一份内置外观定义。 */
     public enum 外观 {
-        portrait("hourglass", true), cuique("weave", false);
+        portrait("hourglass"), cuique("weave");
 
         public final ResourceLocation model;
         public final String scene;
-        public final boolean separateArms;
 
-        外观(String scene, boolean separateArms) {
+        外观(String scene) {
             this.model = ResourceLocation.fromNamespaceAndPath(常量.MOD_ID, name());
             this.scene = scene;
-            this.separateArms = separateArms;
         }
 
         public String resource(String file) {

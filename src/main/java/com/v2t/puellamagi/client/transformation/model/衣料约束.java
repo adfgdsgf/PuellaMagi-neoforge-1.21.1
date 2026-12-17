@@ -61,7 +61,7 @@ record 衣料约束(float waist,float free,float spread,float limit,List<接触�
             float distance=(float)Math.sqrt(x*x+z*z);
             if (distance<1e-5f) return;
             float nx=x/distance,nz=z/distance;
-            float push=0,support=0,lift=0;
+            float push=0,support=0,lift=0,flare=0;
             for (int i=0;i<local.length;i++) {
                 var contact=local[i];
                 var c=contact.center;
@@ -72,13 +72,20 @@ record 衣料约束(float waist,float free,float spread,float limit,List<接触�
                 float extent=contact.radius+spread;
                 float d2=dy*dy+tangent*tangent;
                 if (contact.mode==作用.gather) {
-                    // 只有手靠近原抓点时才提起下方的同一束裙褶。挥手、松开时平滑归零。
-                    var rest=contacts.get(i).center;
-                    float pull=(c.y-rest.y)*sy;
-                    float dx=(c.x-rest.x)*sx,dz=(c.z-rest.z)*sz;
-                    float grip=smooth(1-(dx*dx+dz*dz+pull*pull)/(extent*extent));
-                    float fold=smooth(1-tangent*tangent/(extent*extent));
-                    lift=Math.max(lift,Math.min(limit,pull)*grip*fold);
+                    // 抓点可沿提起方向移动。只对脱离抓取范围的位移衰减，避免越提越松。
+                    var rest = contacts.get(i).center;
+                    float pull = (c.y - rest.y) * sy;
+                    if (pull <= 0) continue;
+                    float dx = (c.x - rest.x) * sx, dz = (c.z - rest.z) * sz;
+                    float over = Math.max(0, pull - extent);
+                    float grip = smooth(1 - (dx*dx + dz*dz + over*over) / (extent*extent));
+                    float fold = smooth(1 - tangent*tangent / (extent*extent));
+                    float weight = grip * fold;
+                    lift = Math.max(lift, Math.min(extent, pull) * weight);
+                    // 径向位移沿同一束褶传至下摆；手松开时不再拖动布料。
+                    float outward = nx * dx + nz * dz;
+                    flare = Math.max(flare, Math.min(outward, pull) * weight);
+                    continue;
                 }
                 if (d2>=extent*extent) continue;
                 if (contact.mode==作用.support) {
@@ -94,7 +101,7 @@ record 衣料约束(float waist,float free,float spread,float limit,List<接触�
             }
             if (push<=0 && lift<=0 && support<=0) return;
             float weight=smooth((waist-p.y)/(waist-free))*smooth(distance/limit);
-            float radial=(support-push)*weight;
+            float radial=(Math.max(support,flare)-push)*weight;
             p.x+=nx*radial/sx;
             p.z+=nz*radial/sz;
             p.y+=(lift+.16f*push)*weight/sy;

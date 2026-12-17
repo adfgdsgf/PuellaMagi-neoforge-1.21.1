@@ -79,8 +79,6 @@ public class CuiqueAssetsTest {
         for (var clip:java.util.List.of(actor.gait.walk(),actor.gait.run(),actor.gait.ambient(),scene().after)) {
             assertTrue(bones.keySet().containsAll(clip.tracks().keySet()));
         }
-        assertFalse(actor.bakeArm(true).isEmpty());
-        assertFalse(actor.bakeArm(false).isEmpty());
         for (var side:java.util.List.of("Left","Right")) {
             assertEquals(side+"Hand",bones.get(side+"HandLocator").parent());
             assertEquals(side+"Foot",bones.get(side+"Shoe").parent());
@@ -118,7 +116,57 @@ public class CuiqueAssetsTest {
                     else right=Math.max(right,v.y-y);
                 }
             }
-            assertTrue("hem lift at "+i+": "+left+" / "+right,Math.min(left,right)>.04);
+            assertTrue("hem lift at "+i+": "+left+" / "+right,Math.min(left,right) * 角色骨架.UNIT > .055f);
+        }
+    }
+
+    @Test public void 悬浮全程前倾且双脚不触地不交替迈步() throws Exception {
+        var actor = actor();
+        var bones = actor.bones.stream().collect(Collectors.toMap(角色骨架.骨::name, b -> b));
+        var clearance = new java.util.DoubleSummaryStatistics();
+        var spacing = new java.util.DoubleSummaryStatistics();
+        for (int i = 0; i <= 96; i++) {
+            float age = actor.gait.run().duration() * 20 * i / 96;
+            var pose = new 玩家姿态(actor.gait, age, 玩家姿态.模式.run);
+            var matrices = actor.matrices(pose, false, false);
+            var lean = matrices.get("UpBody").transformDirection(new Vector3f(0, 1, 0)).normalize();
+            assertTrue(lean.z < -.57f);
+            double lowest = Double.POSITIVE_INFINITY;
+            for (var side : java.util.List.of("Left", "Right")) {
+                String shoe = side + "Shoe";
+                double sole = heightRange(bones.get(shoe), matrices.get(shoe)).getMin() * 角色骨架.UNIT;
+                lowest = Math.min(lowest, sole);
+            }
+            clearance.accept(lowest);
+            float left = matrices.get("LeftFoot").transformPosition(new Vector3f(bones.get("LeftFoot").pivot())).z;
+            float right = matrices.get("RightFoot").transformPosition(new Vector3f(bones.get("RightFoot").pivot())).z;
+            spacing.accept((right - left) * 角色骨架.UNIT);
+        }
+        assertTrue("clearance " + clearance, clearance.getMin() > .12);
+        assertTrue(clearance.getMax() - clearance.getMin() < .045);
+        assertTrue("spacing " + spacing, spacing.getMin() > 0 && spacing.getMax() - spacing.getMin() < .02);
+    }
+
+    @Test public void 第一人称使用独立方臂且没有第三人称指骨() throws Exception {
+        var arms = 方块模型.bake(load("geo/" + STYLE.name() + "_arm.geo"), STYLE.model);
+        var bones = arms.bones.stream().collect(Collectors.toMap(角色骨架.骨::name, b -> b));
+        for (String side : java.util.List.of("Left", "Right")) {
+            assertFalse(arms.bakeArm(side.equals("Left")).isEmpty());
+            var arm = bones.get(side + "Arm");
+            var forearm = bones.get(side + "Forearm");
+            assertEquals(arm.name(), forearm.parent());
+            assertEquals(forearm.name(), bones.get(side + "HandLocator").parent());
+            assertFalse(bones.containsKey(side + "Index"));
+            var width = new java.util.DoubleSummaryStatistics();
+            var depth = new java.util.DoubleSummaryStatistics();
+            for (var face : arm.faces()) for (var vertex : face.points()) {
+                width.accept(vertex.pos().x);
+                depth.accept(vertex.pos().z);
+            }
+            assertEquals(4, width.getMax() - width.getMin(), .001);
+            assertEquals(4, depth.getMax() - depth.getMin(), .001);
+            assertEquals(12, heightRange(arm, new Matrix4f()).getMax()
+                    - heightRange(forearm, new Matrix4f()).getMin(), .001);
         }
     }
 

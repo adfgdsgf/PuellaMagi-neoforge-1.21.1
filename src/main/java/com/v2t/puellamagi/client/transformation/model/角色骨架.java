@@ -32,6 +32,7 @@ public final class 角色骨架 {
     public static final float STAGE = 44;
     public static final float UNIT = 1.875f/STAGE;
     final List<骨> bones;
+    private final Map<String, 骨> byName;
     final float height;
     public final float stageHeight;
 
@@ -49,6 +50,12 @@ public final class 角色骨架 {
         this.anchors=Map.copyOf(anchors);
         this.gait=gait;
         this.bones = List.copyOf(bones);
+        this.byName = bones.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(骨::name, b -> b));
+        if (gait != null && gait.suspension() != null) {
+            var style = gait.suspension();
+            if (!byName.containsKey("Head") || !byName.containsKey(style.anchor()) || !byName.keySet().containsAll(style.gesture().tracks().keySet()))
+                throw new IllegalArgumentException("Unbound item gesture");
+        }
         this.height = height;
         this.texture = texture;
     }
@@ -63,8 +70,8 @@ public final class 角色骨架 {
         var matrices=matrices(pose,equipment && !item(player,true).isEmpty(),equipment && !item(player,false).isEmpty());
         drawFrame(player,stack,buffers,light,matrices,cut,before,null);
         if (equipment) {
-            held(player,stack,buffers,light,matrices,true,scale());
-            held(player,stack,buffers,light,matrices,false,scale());
+            held(player,stack,buffers,light,matrices,true,pose);
+            held(player,stack,buffers,light,matrices,false,pose);
         }
         return matrices;
     }
@@ -101,12 +108,13 @@ public final class 角色骨架 {
         var matrices = new HashMap<String,Matrix4f>();
         float scale = scale();
         var root = new Matrix4f().scaling(scale);
+        boolean physicalGrip = gait == null || gait.suspension() == null;
         for (var bone : bones) {
             String key = bone.name;
             var matrix = new Matrix4f(matrices.getOrDefault(bone.parent,root));
             matrices.put(key,matrix);
             var grip=bone.grip();
-            boolean holding=grip!=null && (grip.left()?leftHeld:rightHeld);
+            boolean holding=physicalGrip && grip!=null && (grip.left()?leftHeld:rightHeld);
             pose.apply(bone,matrix,scale,holding);
         }
         return matrices;
@@ -178,27 +186,37 @@ public final class 角色骨架 {
     }
 
     private void held(AbstractClientPlayer p,PoseStack stack,MultiBufferSource buffers,int light,
-                      Map<String,Matrix4f> poses,boolean left,float scale) {
+                      Map<String,Matrix4f> poses,boolean left,玩家姿态 pose) {
         var item=item(p,left);
         if (item.isEmpty()) return;
-        String side=left?"Left":"Right";
-        String name=poses.containsKey(side+"HandLocator") ? side+"HandLocator" : side+"Arm";
-        for (var bone:bones) {
-            if (!name.equals(bone.name)) continue;
-            var point=new Vector3f(bone.pivot);
-            if (name.endsWith("Arm")) point.add(0,-height*.31f,-height*.04f);
-            stack.pushPose();
-            stack.mulPose(poses.get(name));
-            stack.translate(point.x,point.y,point.z);
-            float itemSize=1/(UNIT*scale);
-            stack.scale(-itemSize,itemSize,itemSize);
-            stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
-            var display=left?net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-                    :net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
-            net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer()
-                    .renderItem(p,item,display,left,stack,buffers,light);
-            stack.popPose();
+        String side = left ? "Left" : "Right";
+        String name = poses.containsKey(side + "HandLocator") ? side + "HandLocator" : side + "Arm";
+        var bone = byName.get(name);
+        if (bone == null) return;
+        var point = new Vector3f(bone.pivot);
+        if (name.endsWith("Arm")) point.add(0, -height * .31f, -height * .04f);
+        var matrix = poses.get(name);
+        if (pose.control(left) != null) {
+            var style = gait.suspension();
+            var origin = poses.get(style.anchor()).transformPosition(new Vector3f(byName.get(style.anchor()).pivot));
+            var palm = matrix.transformPosition(point);
+            var mouth = poses.get("Head").transformPosition(new Vector3f(style.mouth()));
+            悬物渲染.world(p, item, style, pose.control(left), origin, palm, mouth, stack, buffers, light);
             return;
+        }
+        stack.pushPose();
+        try {
+            stack.mulPose(matrix);
+            stack.translate(point.x, point.y, point.z);
+            float itemSize = 1 / (UNIT * scale());
+            stack.scale(-itemSize, itemSize, itemSize);
+            stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
+            var display = left ? net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+                    : net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+            net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer()
+                    .renderItem(p, item, display, left, stack, buffers, light);
+        } finally {
+            stack.popPose();
         }
     }
 
