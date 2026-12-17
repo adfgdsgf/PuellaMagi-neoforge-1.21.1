@@ -60,6 +60,9 @@ public class 时间删除技能 implements I技能 {
     @Override
     public boolean 是否入剧本() { return false; }
 
+    // 录制/回放控制的第二次按下会推进流程，不能当作普通开关。
+    @Override public boolean 支持面板开关() { return false; }
+
     // ==================== 污浊度 ====================
 
     @Override

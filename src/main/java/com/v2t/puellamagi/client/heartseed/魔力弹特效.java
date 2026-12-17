@@ -1,0 +1,90 @@
+package com.v2t.puellamagi.client.heartseed;
+
+import com.v2t.puellamagi.system.heartseed.魔力弹道;
+import com.v2t.puellamagi.常量;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
+@EventBusSubscriber(modid = 常量.MOD_ID, value = Dist.CLIENT)
+public final class 魔力弹特效 {
+    private static final Map<Integer, 光弹> 活跃 = new HashMap<>();
+    private static final boolean 有光照 = ModList.get().isLoaded("photon");
+    static final int 散逸时间 = 7;
+    private 魔力弹特效() {}
+
+    static final class 光弹 {
+        final 魔力弹道 轨迹;
+        final Vec3 横, 纵;
+        final double 大小;
+        final long 开始;
+        double 落点, 结束;
+        boolean 命中;
+
+        光弹(魔力弹道 path, long now) {
+            轨迹 = path;
+            开始 = now;
+            大小 = Math.sqrt(path.档位());
+            var axis = path.方向();
+            横 = axis.cross(Math.abs(axis.y) > .999 ? new Vec3(0, 0, 1) : new Vec3(0, 1, 0)).normalize();
+            纵 = 横.cross(axis);
+            落点 = path.射程();
+            结束 = path.寿命();
+        }
+
+        // 从惯用手一侧向准星汇合，近距离命中时收束到真实接触点。
+        Vec3 位置(double age) {
+            double d = Math.min(落点, 轨迹.距离(age));
+            double offset = Math.max(0, 1 - d / Math.min(5, Math.max(.01, 落点)));
+            return 轨迹.位置(Math.min(落点, d + .86 * offset))
+                    .add(横.scale((轨迹.左手() ? -.31 : .31) * offset)).add(纵.scale(-.21 * offset));
+        }
+
+        double 强度(double age) {
+            if (age < 魔力弹道.凝聚时间) return Math.clamp(age / 魔力弹道.凝聚时间, 0, 1);
+            if (age < 结束) return 1;
+            return (命中 ? 1.55 : .55) * Math.pow(Math.max(0, 1 - (age - 结束) / 散逸时间), 2);
+        }
+    }
+
+    public static void 生成(int id, 魔力弹道 path) {
+        var world = Minecraft.getInstance().level;
+        if (world == null) return;
+        if (有光照 && 活跃.isEmpty()) 光子照明.开启(活跃.values());
+        活跃.put(id, new 光弹(path, world.getGameTime()));
+    }
+
+    public static void 命中(int id, double distance) {
+        var bolt = 活跃.get(id);
+        if (bolt == null) return;
+        bolt.命中 = true;
+        bolt.落点 = distance;
+        bolt.结束 = 魔力弹道.凝聚时间 + distance / bolt.轨迹.弹速();
+    }
+
+    @SubscribeEvent
+    public static void 清理(ClientTickEvent.Post event) {
+        if (活跃.isEmpty()) return;
+        var world = Minecraft.getInstance().level;
+        活跃.values().removeIf(b -> world == null || world.getGameTime() - b.开始 >= b.结束 + 散逸时间);
+        if (有光照 && 活跃.isEmpty()) 光子照明.关闭();
+    }
+
+    @SubscribeEvent
+    public static void 卸载(LevelEvent.Unload event) {
+        if (!event.getLevel().isClientSide() || 活跃.isEmpty()) return;
+        活跃.clear();
+        if (有光照) 光子照明.关闭();
+    }
+
+    static Collection<光弹> 当前光弹() { return 活跃.values(); }
+}

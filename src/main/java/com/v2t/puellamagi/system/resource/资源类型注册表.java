@@ -3,6 +3,7 @@
 package com.v2t.puellamagi.system.resource;
 
 import com.v2t.puellamagi.system.resource.impl.魔力值;
+import com.v2t.puellamagi.system.resource.impl.出力占用;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 
 import com.v2t.puellamagi.PuellaMagi;
@@ -66,6 +67,8 @@ public final class 资源类型注册表 {
      */
     public static void 初始化() {
         注册(魔力值.INSTANCE);
+        注册(com.v2t.puellamagi.system.resource.impl.本相.INSTANCE);
+        注册(出力占用.INSTANCE);
         // 污浊度：逆向资源（攒的是负债），只有灵魂宝石系玩家的池里才会有它的条目。
         // 注册在此而非"灵魂宝石系列初始化"里——注册表登记的是"世上存在这种资源"，
         // 与"谁拥有它"无关；拥有关系由惰性创建决定。

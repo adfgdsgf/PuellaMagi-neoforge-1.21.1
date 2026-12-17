@@ -20,6 +20,8 @@ import com.v2t.puellamagi.system.restriction.行动限制管理器;
 import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
+import com.v2t.puellamagi.system.heartseed.织命能力;
+import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.series.impl.测试系列;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.system.transformation.持有本人有效灵魂宝石条件;
@@ -217,6 +219,7 @@ public class 模组事件 {
     private static void 注册所有能力() {
         PuellaMagi.LOGGER.debug("开始注册能力...");
 
+        能力注册表.注册(织命能力.ID, 织命能力::new);
         能力注册表.注册(资源工具.本mod("test"), 测试能力::new);
         能力注册表.注册(资源工具.本mod("time_control"), 时间操控能力::new);
         能力注册表.注册(资源工具.本mod("calamity"), 灾厄能力::new);
@@ -230,6 +233,7 @@ public class 模组事件 {
     private static void 注册所有技能() {
         PuellaMagi.LOGGER.debug("开始注册技能...");
 
+        基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
         技能注册表.注册(资源工具.本mod("test_skill"), 测试技能::new);
         技能注册表.注册(资源工具.本mod("time_stop"), 时间停止技能::new);
         技能注册表.注册(资源工具.本mod("epitaph"), 预知技能::new);
@@ -250,6 +254,8 @@ public class 模组事件 {
      */
     private static void 注册所有魔法少女类型() {
         PuellaMagi.LOGGER.debug("开始注册魔法少女类型...");
+
+        魔法少女类型注册表.注册(new 魔法少女类型(织命能力.ID, 心之种系列.ID, 织命能力.ID, null));
 
         // 测试类型（测试系列）
         魔法少女类型 测试类型 = new 魔法少女类型(资源工具.本mod("test"),

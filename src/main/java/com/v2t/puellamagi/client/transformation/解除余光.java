@@ -1,6 +1,9 @@
 package com.v2t.puellamagi.client.transformation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.v2t.puellamagi.client.transformation.effect.辉光;
+import com.v2t.puellamagi.client.transformation.model.玩家姿态;
+import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.system.transformation.变身演出;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -8,6 +11,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+
 import java.util.WeakHashMap;
 
 /** 只保存旧外观的短暂残影。它没有变身能力、镜头或保护，也不写回玩家数据。 */
@@ -23,9 +27,9 @@ public record 解除余光(ResourceLocation model,long start,float initialHeight
         if (previous==null || !player.isAlive() || 外观目录.获取(previous)==null) return;
         long now=player.level().getGameTime();
         float height=角色骨架.STAGE+2;
-        var scene=外观目录.场景();
+        var scene=外观目录.场景(previous);
         if (show!=null && scene!=null)
-            height=Math.min(height,scene.sweep.at(show.进度(now,0)*scene.after.duration(),1));
+            height=Math.min(height,scene.sweep.at(scene.time(show.进度(now,0)),1));
         if (height>0) active.put(player,new 解除余光(previous,now,height));
     }
 

@@ -1,0 +1,4 @@
+{
+  "texture": {"blur": true, "clamp": true},
+  "puellamagi:crystal": {"x": 0.483, "y": 0.43, "inner": 0.64, "outer": 0.38}
+}

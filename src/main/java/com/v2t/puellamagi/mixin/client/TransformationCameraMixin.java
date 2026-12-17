@@ -36,7 +36,8 @@ public abstract class TransformationCameraMixin {
         float yaw=camera.getYRot(), pitch=camera.getXRot(), roll=camera.getRoll();
         setRotation(frame.yaw(),frame.pitch(),frame.roll());
         setPosition(frame.target());
-        float distance=getMaxZoom(4);
+        // 近景若仍固定后退四格，最小视场角会把眼部特写拉回半身景。
+        float distance=getMaxZoom(frame.distance());
         if (distance<1) {
             setPosition(original);
             setRotation(yaw,pitch,roll);

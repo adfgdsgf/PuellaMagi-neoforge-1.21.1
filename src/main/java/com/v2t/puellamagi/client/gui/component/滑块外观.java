@@ -7,7 +7,7 @@ import com.v2t.puellamagi.client.gui.component.界面外观.图块;
 
 /** 原图以 UV 取景。轨道只伸缩中段，宝石中心与原版 AbstractSliderButton 的拖动坐标一致。 */
 final class 滑块外观 {
-    private static final 图块 轨道 = new 图块(资源工具.GUI纹理("slider/track"), 2172, 724, 9, 339, 2154, 46, 32);
+    static final 图块 轨道 = new 图块(资源工具.GUI纹理("slider/track"), 2172, 724, 9, 339, 2154, 46, 32);
     static final 图块 宝石 = new 图块(资源工具.GUI纹理("slider/thumb"), 1254, 1254, 362, 136, 528, 981, 0);
     // 原版鼠标映射在两端各预留 4 个 GUI 单位。
     private static final int 把手宽 = 8, 把手高 = 15, 显示端宽 = 把手宽 / 2, 显示高度 = 6;

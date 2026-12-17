@@ -229,11 +229,15 @@ public interface I技能 {
     /**
      * 是否支持修饰键操作
      * 返回true的技能在修饰键+技能键按下时调用修饰键按下时()
-     * 默认：切换、蓄力切换支持
+     * 只有实现了独立操作的技能声明支持。
      */
-    default boolean 支持修饰键() {
-        return 支持开关状态();
-    }
+    default boolean 支持修饰键() { return false; }
+
+    /** 单次点击可完成的开关。多阶段技能可自行关闭此入口。 */
+    default boolean 支持面板开关() { return 支持开关状态() && !需要按键追踪(); }
+
+    /** 与普通开关独立，例如瞬发攻击可以在面板调档，但不能从面板射击。 */
+    default boolean 支持面板修饰() { return 支持修饰键() && !需要按键追踪(); }
 
     // ==================== 条件判断 ====================
 
@@ -242,6 +246,23 @@ public interface I技能 {
      * 检查前置条件（变身状态、冷却、资源等）
      */
     boolean 可以使用(Player player);
+
+    default Component 获取不可用提示(Player player) {
+        return Component.translatable("message.puellamagi.skill_fail_cannot_use");
+    }
+
+    /** 实际结算允许按玩家的当前投入求值。固定费用技能沿用原声明。 */
+    default float 获取激活消耗(Player player) { return 获取激活消耗(); }
+    default float 获取持续消耗(Player player) { return 获取持续消耗(); }
+
+    /** 可调整的投入量，0 表示无需显示档位。 */
+    default int 获取投入档位(Player player) { return 0; }
+    default int 获取投入上限() { return 0; }
+
+    /** 没有正式图标时的槽位标识。 */
+    default String 获取简记() {
+        return 获取ID().getPath().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+    }
 
     // ==================== 通用执行方法 ====================
 

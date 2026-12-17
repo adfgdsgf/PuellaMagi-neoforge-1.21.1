@@ -4,7 +4,7 @@ package com.v2t.puellamagi.client.gui.component;
 
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
-import com.v2t.puellamagi.util.本地化工具;
+import com.v2t.puellamagi.client.蓄力状态管理;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -13,7 +13,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * 技能的槽位内容实现
@@ -31,7 +30,7 @@ public class 技能槽位内容 implements I槽位内容 {
         this.技能ID = skillId;
     }
 
-    private I技能 获取技能() {
+    public I技能 获取技能() {
         if (!已加载) {
             缓存技能 = 技能注册表.创建实例(技能ID).orElse(null);
             已加载 = true;
@@ -61,21 +60,16 @@ public class 技能槽位内容 implements I槽位内容 {
     public void 绘制(GuiGraphics graphics, int x, int y, int size) {
         I技能 skill = 获取技能();
 
-        //尝试绘制图标
-        ResourceLocation icon = 获取图标();
-        if (icon != null) {
-            // TODO: 实际绘制图标纹理
-            // graphics.blit(icon, x +2, y + 2, 0, 0, size - 4, size - 4, size - 4, size - 4);
-        }
-
-        // 暂时用首字母表示
-        String initial = 技能ID.getPath().substring(0, 1).toUpperCase();
+        var player = Minecraft.getInstance().player;
+        boolean active = skill != null && player != null &&
+                蓄力状态管理.技能是否开启(player, skill);
+        String initial = skill == null ? "?" : skill.获取简记();
         graphics.drawCenteredString(
                 Minecraft.getInstance().font,
                 initial,
                 x + size / 2,
                 y + (size - 8) / 2,
-                0xFFFFFF
+                active ? 0x79FBCD : 0xFFFFFF
         );
     }
 
@@ -92,17 +86,13 @@ public class 技能槽位内容 implements I槽位内容 {
         // 名称
         details.add(skill.获取名称());
 
-        // 类型
-        details.add(Component.literal("§7类型: " + skill.获取按键类型().name()));
-
-        // 冷却
         int cd = skill.获取冷却时间();
-        details.add(Component.literal("§7冷却: " + String.format("%.1f", cd / 20f) + "秒"));
+        details.add(Component.translatable("gui.puellamagi.skill.stats", skill.获取按键类型().name(),
+                String.format(java.util.Locale.ROOT, "%.1f", cd / 20f)).withStyle(net.minecraft.ChatFormatting.GRAY));
 
         // 描述
         Component desc = skill.获取描述();
         if (desc != null && !desc.getString().isEmpty()) {
-            details.add(Component.empty());
             details.add(desc);
         }
 

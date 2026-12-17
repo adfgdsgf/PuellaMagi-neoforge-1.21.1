@@ -72,15 +72,15 @@ public final class 技能管理器 {
         return true;
     }
 
-    private static float 激活费用(I技能 技能) {
-        return 技能.获取消耗时机() == I技能.消耗时机.无 ? 0 : 技能.获取激活消耗();
+    private static float 激活费用(Player player, I技能 技能) {
+        return 技能.获取消耗时机() == I技能.消耗时机.无 ? 0 : 技能.获取激活消耗(player);
     }
 
-    private static float 蓄力费用(I技能 技能, int 已蓄力tick) {
+    private static float 蓄力费用(Player player, I技能 技能, int 已蓄力tick) {
         return switch (技能.获取消耗时机()) {
             case 无, 持续_每秒, 持续_每tick -> 0;
             case 按蓄力比例 -> 技能.计算蓄力消耗(已蓄力tick);
-            default -> 技能.获取激活消耗();
+            default -> 技能.获取激活消耗(player);
         };
     }
 
@@ -133,8 +133,16 @@ public final class 技能管理器 {
      * 通过技能的行为声明方法决定处理方式
      */
     public static void 按键按下(Player player, ResourceLocation skillId, boolean 修饰键) {
-        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        if (player instanceof ServerPlayer server) 处理输入(server, skillId, 修饰键, null);
+    }
 
+    public static void 面板输入(ServerPlayer player, ResourceLocation id, 面板操作 action) {
+        处理输入(player, id, action == 面板操作.修饰, java.util.Objects.requireNonNull(action));
+    }
+
+    private static void 处理输入(ServerPlayer player, ResourceLocation skillId, boolean 修饰键,
+                                  @org.jetbrains.annotations.Nullable 面板操作 action) {
+        if (!player.isAlive() || player.isSpectator()) return;
         // ===== 行动限制检查 =====
         if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
             PuellaMagi.LOGGER.debug("玩家 {} 被限制释放技能", player.getName().getString());
@@ -143,7 +151,7 @@ public final class 技能管理器 {
 
         // 基础检查：是否已变身
         if (!能力工具.是否已变身(player)) {
-            serverPlayer.displayClientMessage(本地化工具.消息("skill_fail_not_transformed"), true);
+            player.displayClientMessage(本地化工具.消息("skill_fail_not_transformed"), true);
             return;
         }
 
@@ -167,23 +175,26 @@ public final class 技能管理器 {
         // 此时直接跳过——录制时已真实改过世界、状态保留至今，重演会把状态再翻转一次导致错乱。
         // 这里只【读】预知的复刻状态，不改预知系统任何内部逻辑。
         if (skill.回放重演时跳过执行()
-                && 预知状态管理.是否复刻中(serverPlayer.getUUID())) {
+                && 预知状态管理.是否复刻中(player.getUUID())) {
             PuellaMagi.LOGGER.debug("回放重演中跳过技能执行: {}", skillId);
             return;
         }
 
         // 修饰键也是技能输入，不能绕过归属校验；已开启技能仍允许结束。
-        if (!skill.是否开启(player) && !获取可用技能(player).contains(skillId)) return;
+        boolean active = skill.支持开关状态() && skill.是否开启(player);
+        if (action != null && !action.允许(skill, active)) return;
+        boolean modified = 修饰键 && skill.支持修饰键();
+        if ((!active || modified) && !获取可用技能(player).contains(skillId)) return;
 
         // 修饰键处理：优先级最高
-        if (修饰键 && skill.支持修饰键()) {
+        if (modified) {
             skill.修饰键按下时(player, player.level());
             return;
         }
 
         // 结束已开启技能不需要再次满足释放条件或支付资源。
-        if (skill.支持开关状态() && skill.是否开启(player)) {
-            处理开关状态按下(serverPlayer, skill, player.level());
+        if (active) {
+            处理开关状态按下(player, skill, player.level());
             return;
         }
 
@@ -197,7 +208,7 @@ public final class 技能管理器 {
 
         // 检查可用性
         if (!skill.可以使用(player)) {
-            serverPlayer.displayClientMessage(本地化工具.消息("skill_fail_cannot_use"), true);
+            player.displayClientMessage(skill.获取不可用提示(player), true);
             return;
         }
 
@@ -205,27 +216,27 @@ public final class 技能管理器 {
 
         // ===== 支持开关状态的技能：检查是否需要关闭 =====
         if (skill.支持开关状态()) {
-            if (处理开关状态按下(serverPlayer, skill, level)) {
+            if (处理开关状态按下(player, skill, level)) {
                 return;
             }
         }
 
         // ===== 支持充能的技能：检查充能层数 =====
         if (skill.支持充能()) {
-            处理充能按下(serverPlayer, skill, level);
+            处理充能按下(player, skill, level);
             return;
         }
 
         if (skill.支持连击()) {
-            处理连击按下(serverPlayer, skill);
+            处理连击按下(player, skill);
             return;
         }
 
         // 零时长蓄力也走统一支付；具体技能只声明时长，不自行绕过费用。
         if (skill.支持蓄力() && skill.蓄满自动释放() && skill.获取实际蓄力时间(player) <= 0) {
-            float 费用 = skill.支持开关状态() ? 激活费用(skill)
-                    : 蓄力费用(skill, Math.max(0, skill.获取最大蓄力时间()));
-            if (!支付(serverPlayer, skill, 费用)) return;
+            float 费用 = skill.支持开关状态() ? 激活费用(player, skill)
+                    : 蓄力费用(player, skill, Math.max(0, skill.获取最大蓄力时间()));
+            if (!支付(player, skill, 费用)) return;
             if (skill.支持开关状态()) {
                 skill.蓄力完成激活时(player, level);
                 if (skill.是否开启(player)) {
@@ -235,17 +246,17 @@ public final class 技能管理器 {
                 }
             } else {
                 skill.执行(player, level);
-                应用冷却(serverPlayer, skill);
+                应用冷却(player, skill);
             }
             return;
         }
 
         // ===== 需要按键追踪的技能：进入追踪模式 =====
         if (skill.需要按键追踪()) {
-            if (!skill.支持蓄力() && !支付(serverPlayer, skill, 激活费用(skill))) return;
+            if (!skill.支持蓄力() && !支付(player, skill, 激活费用(player, skill))) return;
             开始按键追踪(player, skill);
             if (skill.支持蓄力()) {
-                尝试播放蓄力语音(serverPlayer, skill);
+                尝试播放蓄力语音(player, skill);
             }
             // 引导类技能按下时开始持续消耗
             if (!skill.支持蓄力()) {
@@ -255,9 +266,9 @@ public final class 技能管理器 {
         }
 
         // ===== 默认行为：直接执行（瞬发类及其他） =====
-        if (!支付(serverPlayer, skill, 激活费用(skill))) return;
+        if (!支付(player, skill, 激活费用(player, skill))) return;
         skill.执行(player, level);
-        应用冷却(serverPlayer, skill);
+        应用冷却(player, skill);
         PuellaMagi.LOGGER.debug("玩家 {} 释放技能: {}",
                 player.getName().getString(), skillId);
     }
@@ -408,7 +419,7 @@ public final class 技能管理器 {
             if (!skill.是否开启(player) || !skill.需要持续支付(player)) 停止持续消耗(player, skill);
             if (!skill.是否开启(player)) 应用冷却(player, skill);
         } else {
-            if (!支付(player, skill, 激活费用(skill))) return true;
+            if (!支付(player, skill, 激活费用(player, skill))) return true;
             skill.开启时(player, level);
             skill.执行(player, level);
             if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill);
@@ -423,7 +434,7 @@ public final class 技能管理器 {
      */
     private static void 处理充能按下(ServerPlayer player, I技能 skill, Level level) {
         if (skill.获取当前充能层数(player) > 0) {
-            float 费用 = 激活费用(skill);
+            float 费用 = 激活费用(player, skill);
             if (!Float.isFinite(费用) || 费用 < 0) return;
             if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)) 费用 = 0;
             var 资源 = skill.获取施法资源(player);
@@ -458,7 +469,7 @@ public final class 技能管理器 {
 
         // 纯蓄力类：检查是否蓄够
         if (holdTime >= skill.获取最小蓄力时间()) {
-            if (!支付(player, skill, 蓄力费用(skill, holdTime))) {
+            if (!支付(player, skill, 蓄力费用(player, skill, holdTime))) {
                 skill.蓄力取消时(player, level);
                 return;
             }
@@ -484,7 +495,7 @@ public final class 技能管理器 {
         // 蓄力切换类：蓄满后激活
         if (skill.支持开关状态()) {
             if (!skill.是否开启(player) && !skill.是否保护期中(player)) {
-                if (!支付(player, skill, 激活费用(skill))) {
+                if (!支付(player, skill, 激活费用(player, skill))) {
                     skill.蓄力取消时(player, level);
                     iterator.remove();
                     return;
@@ -502,7 +513,7 @@ public final class 技能管理器 {
             }
         } else {
             // 纯蓄力类：蓄满自动释放
-            if (!支付(player, skill, 蓄力费用(skill, holdTime))) {
+            if (!支付(player, skill, 蓄力费用(player, skill, holdTime))) {
                 iterator.remove();
                 skill.蓄力取消时(player, level);
                 return;
@@ -530,7 +541,7 @@ public final class 技能管理器 {
         }
         int 段数 = 旧 == null ? 1 : 旧.已完成段数() + 1;
         float 费用 = 技能.获取消耗时机() == I技能.消耗时机.每段连击 || 段数 == 1
-                ? 激活费用(技能) : 0;
+                ? 激活费用(玩家, 技能) : 0;
         if (!支付(玩家, 技能, 费用)) return;
         技能.执行连击(玩家, 玩家.level(), 段数);
         if (段数 >= 总段数) {
@@ -626,7 +637,7 @@ public final class 技能管理器 {
             }
 
             I技能.消耗时机 timing = skill.获取消耗时机();
-            float amount = skill.获取持续消耗();
+            float amount = skill.获取持续消耗(player);
 
             if (amount == 0) continue; // 非法负数、NaN 仍交给支付入口拒绝。
 
@@ -725,7 +736,7 @@ public final class 技能管理器 {
             var 技能 = 技能注册表.获取实例(技能ID);
             if (技能.isEmpty()) continue;
             I技能 s = 技能.get();
-            float 数量 = s.获取持续消耗();
+            float 数量 = s.获取持续消耗(player);
             var 时机 = s.获取消耗时机();
             if ((时机 == I技能.消耗时机.持续_每秒 || 时机 == I技能.消耗时机.持续_每tick)
                     && Float.isFinite(数量) && 数量 > 0

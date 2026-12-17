@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.core.registry;
 
 import com.v2t.puellamagi.常量;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -11,6 +12,8 @@ import com.v2t.puellamagi.system.contract.契约能力;
 import com.v2t.puellamagi.system.destruction.残缺能力;
 import com.v2t.puellamagi.system.settings.玩家设置能力;
 import com.v2t.puellamagi.system.resource.资源池能力;
+import com.v2t.puellamagi.system.resource.出力分配;
+import com.v2t.puellamagi.system.heartseed.魔力弹场;
 
 /** 附件按需创建，死亡和跨维度的差异化复制统一交给核心事件。 */
 public final class ModCapabilities {
@@ -27,6 +30,14 @@ public final class ModCapabilities {
             TYPES.register("destruction", () -> AttachmentType.serializable(残缺能力::new).build());
     public static final Supplier<AttachmentType<玩家设置能力>> 玩家设置能力 =
             TYPES.register("player_settings", () -> AttachmentType.serializable(玩家设置能力::new).build());
+    // 运行中的效果随玩家实体退出而释放，不把失效的连接写进存档。
+    // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
+    public static final Supplier<AttachmentType<Integer>> 强化显现 =
+            TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
+            TYPES.register("mana_bolts", () -> AttachmentType.builder(魔力弹场::new).build());
+    public static final Supplier<AttachmentType<出力分配>> 出力分配表 =
+            TYPES.register("output_allocations", () -> AttachmentType.builder(出力分配::new).build());
     public static final Supplier<AttachmentType<资源池能力>> 资源池能力 =
             TYPES.register("resource_pool", () -> AttachmentType.serializable(资源池能力::new).build());
 }

@@ -122,6 +122,7 @@ public final class 变身管理器 {
             // 激活对应的能力
             ResourceLocation abilityId = type.获取固有能力ID();
             激活能力(serverPlayer, abilityId);
+            契约管理器.获取所属系列(player).ifPresent(series -> series.变身时(player));
 
             // 同步给客户端
             com.v2t.puellamagi.system.adaptation.适应管理器.变身状态变化(serverPlayer);
@@ -152,6 +153,7 @@ public final class 变身管理器 {
             }
 
             com.v2t.puellamagi.system.skill.技能管理器.解除变身(serverPlayer);
+            com.v2t.puellamagi.system.resource.出力管理器.清理(serverPlayer);
             // 先失效能力（清理时停、丝线等效果）
             能力管理器.失效能力(serverPlayer);
 
@@ -161,6 +163,7 @@ public final class 变身管理器 {
             com.v2t.puellamagi.system.ability.barrier.护盾同步器.同步(serverPlayer);
 
             // 执行解除
+            契约管理器.获取所属系列(player).ifPresent(series -> series.解除变身时(player));
             cap.解除(serverPlayer.level().getGameTime(), serverPlayer.isCreative() ? 0 : 契约配置.再变身冷却秒.get());
             变身保护.更新(serverPlayer);
 

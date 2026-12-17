@@ -6,11 +6,7 @@ import com.v2t.puellamagi.system.settings.玩家设置管理器;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
-
-import java.util.function.Predicate;
+import com.v2t.puellamagi.util.交互工具;
 
 /**
  * 选中目标追踪器（纯客户端 · 准星指向反馈的数据源）
@@ -34,9 +30,6 @@ public final class 选中目标追踪器 {
 
     private 选中目标追踪器() {}
 
-    /** 选中拾取的最大距离（方块），与灾厄标记技能射线一致，保证"看得到光=标得到" */
-    private static final double 拾取距离 = 32.0;
-
     /** 当前准星指向的实体 id；-1 表示无选中 */
     private static int 选中实体ID = -1;
 
@@ -55,39 +48,8 @@ public final class 选中目标追踪器 {
             return;
         }
 
-        LivingEntity 命中 = 射线拾取生物(mc, 拾取距离);
+        LivingEntity 命中 = 交互工具.获取准星指向生物(mc.getCameraEntity(), 交互工具.准星距离, e -> e != mc.player);
         选中实体ID = (命中 != null) ? 命中.getId() : -1;
-    }
-
-    /**
-     * 沿摄像机视线做实体射线拾取，返回命中的第一个生物（排除自己）；无命中返回 null。
-     * 每帧实时计算，准星移开即返回 null，从根本上杜绝残留发光。
-     */
-    private static LivingEntity 射线拾取生物(Minecraft mc, double 距离) {
-        Entity 视点 = mc.getCameraEntity();
-        if (视点 == null) return null;
-
-        Vec3 起点 = 视点.getEyePosition(1.0f);
-        Vec3 视向 = 视点.getViewVector(1.0f);
-        Vec3 终点 = 起点.add(视向.x * 距离, 视向.y * 距离, 视向.z * 距离);
-
-        AABB 搜索框 = 视点.getBoundingBox()
-                .expandTowards(视向.scale(距离))
-                .inflate(1.0);
-
-        Predicate<Entity> 可选 = e ->
-                e instanceof LivingEntity
-                        && !e.equals(mc.player)
-                        && e.isPickable()
-                        && !e.isSpectator();
-
-        EntityHitResult 命中 = net.minecraft.world.entity.projectile.ProjectileUtil
-                .getEntityHitResult(视点, 起点, 终点, 搜索框, 可选, 距离 * 距离);
-
-        if (命中 != null && 命中.getEntity() instanceof LivingEntity 生物) {
-            return 生物;
-        }
-        return null;
     }
 
     /**

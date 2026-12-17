@@ -64,6 +64,7 @@ import java.util.Optional;
 public final class 资源管理器 {
 
     private 资源管理器() {}
+    private static final int 自然恢复同步间隔 = 5;
 
     private static boolean 是否足够(资源数据 数据, 资源极性 极性, float 数量) {
         if (!Float.isFinite(数量) || 数量 < 0) return false;
@@ -408,7 +409,7 @@ public final class 资源管理器 {
      * <p>每 tick 按 1/20 秒的量恢复（而非每秒一次性跳一大格）：资源条平滑上涨，
      * HUD 不会一跳一跳。</p>
      *
-     * @return 是否有任何资源发生变化（供调用方决定是否同步）
+     * @return 是否有任何资源发生变化，连续恢复的同步由本方法合并
      */
     public static boolean tick(ServerPlayer player) {
         if (player == null) {
@@ -425,6 +426,7 @@ public final class 资源管理器 {
 
         long 当前时刻 = player.level().getGameTime();
         boolean 有变化 = false;
+        boolean 到达上限 = false;
 
         // 复制一份 ID 集合再遍历：恢复过程不改结构，但防御未来有人在此加入"耗尽即移除"逻辑
         for (ResourceLocation 资源ID :池.获取全部资源ID().toArray(new ResourceLocation[0])) {
@@ -453,8 +455,11 @@ public final class 资源管理器 {
             float 实际增加 = 恢复(数据, 类型.获取极性(), 每秒 / 20f);
             if (实际增加 > 0f) {
                 有变化 = true;
+                到达上限 |= 类型.获取极性().是逆向() ? 数据.是否为空() : 数据.是否已满();
             }
         }
+        // 只合并自然恢复的连续变化，最后一次不足间隔的回满也立即送达。
+        if (有变化 && (到达上限 || player.tickCount % 自然恢复同步间隔 == 0)) 同步(player);
         return 有变化;
     }
 

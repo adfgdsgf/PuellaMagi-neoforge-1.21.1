@@ -10,8 +10,12 @@ public final class 界面外观 {
     private 界面外观() {}
 
     record 图块(ResourceLocation 图, int 原宽, int 原高, int u, int v, int 宽, int 高, int 端宽) {
+        int 显示端宽(int w, int h) {
+            return Math.min(w / 2, Math.round((float)端宽 * h / 高));
+        }
+
         void 画(GuiGraphics g, int x, int y, int w, int h) {
-            int edge = Math.min(w / 2, Math.round((float)端宽 * h / 高));
+            int edge = 显示端宽(w, h);
             if (edge > 0) {
                 g.blit(图, x, y, edge, h, (float)u, (float)v, 端宽, 高, 原宽, 原高);
                 g.blit(图, x+w-edge, y, edge, h, (float)(u+宽-端宽), (float)v, 端宽, 高, 原宽, 原高);

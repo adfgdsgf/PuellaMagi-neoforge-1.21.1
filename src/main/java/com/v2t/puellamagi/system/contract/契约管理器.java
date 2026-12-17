@@ -169,6 +169,7 @@ public final class 契约管理器 {
 
         // 同步契约状态和技能状态到客户端
         同步契约状态(player);
+        变身管理器.同步变身数据(player);
         同步技能状态(player);
 
         // 如果是灵魂宝石系，自动发放灵魂宝石
@@ -226,8 +227,7 @@ public final class 契约管理器 {
             if (cap.是否已变身()) {
                 变身管理器.解除变身(player);
             }
-            cap.设置所属系列(null);
-            cap.设置少女类型(null);
+            cap.清空();
         });
 
         // 重置技能
@@ -256,6 +256,7 @@ public final class 契约管理器 {
         // 同步状态到客户端
         if (sendSync) {
             同步契约状态(player);
+            变身管理器.同步变身数据(player);
             同步技能状态(player);
             // 确保客户端清除假死状态
             网络工具.发送给玩家(player, new 假死状态同步包(false));

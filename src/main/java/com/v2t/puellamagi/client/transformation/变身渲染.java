@@ -2,16 +2,17 @@ package com.v2t.puellamagi.client.transformation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.v2t.puellamagi.api.settings.玩家设置项;
+import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
+import com.v2t.puellamagi.system.settings.玩家设置管理器;
 import com.v2t.puellamagi.system.transformation.变身演出;
 import com.v2t.puellamagi.常量;
 import net.minecraft.client.*;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.client.resources.sounds.*;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,7 +35,9 @@ public final class 变身渲染 {
         if (actor==null) return false;
         long now=p.level().getGameTime();
         var timeline=cap.当前演出(now);
-        var scene=外观目录.场景();
+        var scene=外观目录.场景(cap.获取模型());
+        // 本人全屏背景在 HUD 阶段只提交一次。旁观客户端始终使用世界坐标。
+        if (timeline!=null && scene!=null && p==Minecraft.getInstance().player && backdrop()) return true;
         stack.pushPose();
         try {
             float body=Mth.rotLerp(partial,p.yBodyRotO,p.yBodyRot);
@@ -46,16 +49,10 @@ public final class 变身渲染 {
                 if (fade!=null) fade.draw(p,actor,stack,buffers,light,partial);
                 else actor.draw(p,stack,buffers,light,partial,null,0,Float.POSITIVE_INFINITY,false);
             } else {
-                float time=timeline.进度(now,partial)*scene.after.duration();
-                float height=scene.sweep.at(time,1);
-                if (height<角色骨架.STAGE+8) {
-                    var original=外观目录.原版(p.getSkin().model()==PlayerSkin.Model.SLIM);
-                    original.draw(p,stack,buffers,light,partial,scene.before,time,height,true);
-                }
-                var pose=height>0 ? actor.draw(p,stack,buffers,light,partial,scene.after,time,height,false) : null;
+                float time=scene.time(timeline.进度(now,partial));
                 var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
                 var eye=camera.getPosition().subtract(p.getPosition(partial)).yRot(body*Mth.DEG_TO_RAD);
-                new 时轮特效(scene,time,stack,buffers).draw(height,pose,eye);
+                scene.render(p,actor,stack,buffers,light,partial,time,eye,false);
             }
         } finally { stack.popPose(); }
         return true;
@@ -69,8 +66,8 @@ public final class 变身渲染 {
         if (!cap.是否已变身()) return;
         var show=cap.当前演出(player.level().getGameTime());
         if (show!=null) {
-            var scene=外观目录.场景();
-            if (scene!=null && scene.sweep.at(show.进度(player.level().getGameTime(),0)*scene.after.duration(),1)
+            var scene=外观目录.场景(cap.获取模型());
+            if (scene!=null && scene.sweep.at(scene.time(show.进度(player.level().getGameTime(),0)),1)
                     <角色骨架.STAGE*.5f) return;
         }
         var model=外观目录.加载(cap.获取模型());
@@ -101,40 +98,63 @@ public final class 变身渲染 {
         }
         stop(mc);
         current=timeline;
-        if (mc.getCameraEntity()==p && com.v2t.puellamagi.system.settings.玩家设置管理器.获取布尔(p,
-                com.v2t.puellamagi.api.settings.玩家设置项.变身运镜.获取key())) {
+        if (mc.getCameraEntity()==p && 玩家设置管理器.获取布尔(p,玩家设置项.变身运镜.获取key())) {
             previous=mc.options.getCameraType();
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
         if (now-timeline.start()<5) {
-            String key=timeline.motion()==变身演出.动画.fast ? "transformation.fast" : "transformation.hourglass";
-            sound=new SimpleSoundInstance(变身演出.id(key),SoundSource.PLAYERS,.65f,1,
-                    RandomSource.create(),false,0,SoundInstance.Attenuation.NONE,0,0,0,true);
+            var scene=外观目录.场景(cap.获取模型());
+            sound=scene.audio(timeline.motion());
             mc.getSoundManager().play(sound);
         }
     }
 
     public record 取景(net.minecraft.world.phys.Vec3 target,float yaw,float pitch,float roll,float height) {
+        public float distance() {
+            return Math.clamp((float)(height/(2*Math.tan(Math.toRadians(7)))),1.05f,4f);
+        }
         public double fov(float distance) {
             return Math.clamp(Math.toDegrees(2*Math.atan2(height,2*distance)),8,85);
         }
     }
 
+    private static boolean directing() {
+        var mc=Minecraft.getInstance();
+        return previous!=null && current!=null && mc.player!=null && mc.getCameraEntity()==mc.player
+                && mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
+    }
+
+    private static boolean backdrop() {
+        var mc=Minecraft.getInstance();
+        return directing() && mc.screen==null && !mc.options.hideGui && mc.getOverlay()==null
+                && 玩家设置管理器.获取布尔(mc.player,玩家设置项.变身背景.获取key());
+    }
+
     public static 取景 shot(float partial) {
         var mc=Minecraft.getInstance();
-        if (previous==null || current==null || mc.player==null || mc.getCameraEntity()!=mc.player
-                || mc.options.getCameraType()!=CameraType.THIRD_PERSON_FRONT) return null;
-        var scene=外观目录.场景();
-        if (scene==null) return null;
-        float time=current.进度(mc.player.level().getGameTime(),partial)*scene.after.duration();
-        var shots=current.motion()==变身演出.动画.fast ? scene.wide : scene.shots;
-        return shots.frame(mc.player,partial,time);
+        if (!directing() || backdrop()) return null;
+        var id=mc.player.getData(ModCapabilities.变身能力).获取模型();
+        var scene=外观目录.场景(id);
+        var actor=外观目录.获取(id);
+        if (scene==null || actor==null) return null;
+        float time=scene.time(current.进度(mc.player.level().getGameTime(),partial));
+        return scene.aim(current.motion(),actor,time).frame(mc.player,partial);
     }
 
     @SubscribeEvent public static void hideHud(RenderGuiEvent.Pre event) {
         var mc=Minecraft.getInstance();
-        if (mc.screen==null && previous!=null && mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT
-                && mc.getCameraEntity()==mc.player) event.setCanceled(true);
+        var player=mc.player;
+        if (!directing() || mc.screen!=null) return;
+        event.setCanceled(true);
+        if (!backdrop()) return;
+        var id=player.getData(ModCapabilities.变身能力).获取模型();
+        var scene=外观目录.场景(id);
+        var actor=外观目录.获取(id);
+        if (actor==null || scene==null) return;
+        var g=event.getGuiGraphics();
+        float partial=event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float t=scene.time(current.进度(player.level().getGameTime(),partial));
+        演出画布.draw(g,player,actor,scene,current.motion(),t,partial,0,0,g.guiWidth(),g.guiHeight(),false);
     }
 
     @SubscribeEvent public static void view(ViewportEvent.ComputeFov event) {

@@ -8,6 +8,7 @@ import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.client.客户端队伍缓存;
 import com.v2t.puellamagi.client.gui.HUD编辑界面;
 import com.v2t.puellamagi.client.gui.污浊度HUD;
+import com.v2t.puellamagi.client.gui.心之种HUD;
 import com.v2t.puellamagi.client.soulgem.灵魂宝石外观;
 import com.v2t.puellamagi.client.gui.hud.可编辑HUD注册表;
 import com.v2t.puellamagi.client.gui.搜身界面;
@@ -93,6 +94,8 @@ public class 客户端事件 {
                     污浊度HUD.INSTANCE
             );
 
+            event.registerBelow(VanillaGuiLayers.TAB_LIST, 资源工具.本mod(心之种HUD.INSTANCE.获取HUD标识()), 心之种HUD.INSTANCE);
+
             // 队友头像HUD
             event.registerAbove(
                     VanillaGuiLayers.HOTBAR,
@@ -176,6 +179,7 @@ public class 客户端事件 {
 
             // 污浊度HUD
             可编辑HUD注册表.注册(污浊度HUD.INSTANCE);
+            可编辑HUD注册表.注册(心之种HUD.INSTANCE);
 
             PuellaMagi.LOGGER.info("可编辑HUD注册完成，共 {} 个",
                     可编辑HUD注册表.获取所有().size());
@@ -411,13 +415,13 @@ public class 客户端事件 {
                 boolean 之前按住 = 技能键按住状态[i];
 
                 if (当前按住 && !之前按住) {
-                    if (检查技能是否冷却中(player, i)) {
-                        continue;
-                    }
+                    boolean 修饰键 = 按键绑定.技能修饰键.isDown()
+                            && 蓄力状态管理.获取槽位技能信息(player, i).filter(s -> s.支持修饰键()).isPresent();
+                    if (!修饰键 && 检查技能是否冷却中(player, i)) continue;
 
                     技能键按住状态[i] = true;
-                    boolean 修饰键 = 按键绑定.技能修饰键.isDown();
                     网络工具.发送到服务端(new 技能按下请求包(i, 修饰键));
+                    if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
 
                     // 按住式甩动激活：按下技能键时开启

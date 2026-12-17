@@ -81,6 +81,12 @@ public class 预知技能 implements I技能 {
     @Override
     public boolean 是否入剧本() { return false; }
 
+    // 录制/回放控制的第二次按下会推进流程，不能当作普通开关。
+    @Override public boolean 支持面板开关() { return false; }
+
+    @Override public boolean 支持修饰键() { return true; }
+    @Override public boolean 支持面板修饰() { return false; }
+
     @Override
     public int 获取冷却时间() { return 冷却; }
 

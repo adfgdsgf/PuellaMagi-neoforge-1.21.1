@@ -29,9 +29,6 @@ public class 灾厄标记技能 extends 抽象基类技能 {
 
     public static final String 注册名 = "calamity_mark";
 
-    /** 准星射线最大命中距离（方块）。标记是"指认"动作，给一个略大于交互距离的范围 */
-    private static final double 射线最大距离 = 32.0;
-
     public 灾厄标记技能() {
         super(注册名);
     }
@@ -69,7 +66,7 @@ public class 灾厄标记技能 extends 抽象基类技能 {
         if (level.isClientSide) return;
 
         // 准星射线：命中第一个生物（排除自己；自己由工具内部过滤）
-        LivingEntity 目标 = 交互工具.获取准星指向生物(player, 射线最大距离, 生物 -> true);
+        LivingEntity 目标 = 交互工具.获取准星指向生物(player, 交互工具.准星距离, null);
 
         if (目标 == null) {
             player.displayClientMessage(本地化工具.消息("calamity_mark_no_target"), true);

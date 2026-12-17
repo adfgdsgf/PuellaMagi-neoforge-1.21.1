@@ -42,7 +42,8 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
             (screenW, screenH) -> {
                 int[] size = 计算基础尺寸();
                 int defaultX = (screenW - size[0]) / 2;
-                int defaultY = screenH - size[1] - 40;
+                // 在原版护甲和快捷提示行上方保留空隙。自定义布局仍由玩家决定。
+                int defaultY = screenH - size[1] - 80;
                 return new int[]{defaultX, defaultY};
             },
             true, true,
@@ -370,8 +371,9 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         if (alpha > 0.1f && occupied) {
             ResourceLocation skillId = slot.获取技能ID();
             if (skillId != null) {
-                String initial = skillId.getPath().substring(0, 1).toUpperCase();
-                int iconColor = 渲染工具.调整透明度(渲染工具.颜色_白色, alpha);
+                var skill = com.v2t.puellamagi.system.skill.技能注册表.获取实例(skillId);
+                String initial = skill.map(s -> s.获取简记()).orElse("?");
+                int iconColor = 渲染工具.调整透明度(enabled ? 0xFF86E5FF : 渲染工具.颜色_白色, alpha);
 
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 100);
@@ -385,6 +387,15 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
                 int textY = scaledY + (scaledSize - font.lineHeight) / 2;
 
                 graphics.drawString(font, initial, textX, textY, iconColor, false);
+                int level = skill.map(s -> s.获取投入档位(player)).orElse(0);
+                if (level > 0) {
+                    int step = Math.max(1, Math.min(3, (scaledSize - 4) / level));
+                    int left = scaledX + (scaledSize - level * step + 1) / 2;
+                    for (int i = 0; i < Math.min(level, scaledSize); i++) {
+                        int dot = left + i * step;
+                        graphics.fill(dot, scaledY + 2, dot + Math.max(1, step - 1), scaledY + 3, iconColor);
+                    }
+                }
                 graphics.pose().popPose();
                 int edge = 界面外观.槽边(size);
                 绘制冷却遮罩(graphics, font, player, skillId, x + edge, y + edge, size - 2 * edge, scale, alpha);

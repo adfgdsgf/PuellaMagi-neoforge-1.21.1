@@ -166,4 +166,14 @@ public class 技能预设 {
         }
         return new 技能预设(名称, slotsCopy, 布局.复制());
     }
+
+    /** 按顺序填充空位，保留已有布局和已装备的技能。 */
+    public void 补齐空位(List<ResourceLocation> skills) {
+        var empty = 槽位列表.stream().filter(技能槽位数据::是否为空).iterator();
+        for (var id : skills) {
+            if (槽位列表.stream().anyMatch(slot -> id.equals(slot.获取技能ID()))) continue;
+            if (!empty.hasNext()) break;
+            empty.next().设置技能ID(id);
+        }
+    }
 }

@@ -19,6 +19,9 @@ public final class ModNetwork {
         registrar.playToServer(技能按下请求包.TYPE,
                 StreamCodec.ofMember(技能按下请求包::encode, 技能按下请求包::decode), 技能按下请求包::handle);
 
+        registrar.playToServer(面板技能请求包.TYPE,
+                StreamCodec.ofMember(面板技能请求包::encode, 面板技能请求包::decode), 面板技能请求包::handle);
+
         registrar.playToServer(技能松开请求包.TYPE,
                 StreamCodec.ofMember(技能松开请求包::encode, 技能松开请求包::decode), 技能松开请求包::handle);
 
@@ -75,6 +78,9 @@ public final class ModNetwork {
 
 
         // ==================== S2C 包 ====================
+        registrar.playToClient(魔力弹事件包.TYPE,
+                StreamCodec.ofMember(魔力弹事件包::encode, 魔力弹事件包::decode), 魔力弹事件包::handle);
+
         registrar.playToClient(变身同步包.TYPE,
                 StreamCodec.ofMember(变身同步包::encode, 变身同步包::decode), 变身同步包::handle);
 
@@ -262,4 +268,3 @@ public final class ModNetwork {
     }
 
 }
-

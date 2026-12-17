@@ -10,6 +10,7 @@ import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.skill.impl.预知技能;
 import com.v2t.puellamagi.system.soulgem.污浊度管理器;
+import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.soulgem.effect.假死环境保护管理器;
 import com.v2t.puellamagi.system.team.队伍同步工具;
 import com.v2t.puellamagi.system.team.队伍邀请管理器;
@@ -46,13 +47,9 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
-            污浊度管理器.同步污浊度(serverPlayer);
 
             // 死亡抑制结论：客户端刚建立视野，必须拿到当前结论（否则会按原版把 0 血的人画成尸体）
             com.v2t.puellamagi.system.death.死亡抑制管理器.强制同步(serverPlayer);
-
-            // 通用资源同步（魔力值等）：客户端 HUD 需要知道自己的余额与被冻结的上限
-            com.v2t.puellamagi.system.resource.资源管理器.同步(serverPlayer);
 
             // 玩家个人设置同步（与队伍解耦，人人都有）
             com.v2t.puellamagi.system.settings.玩家设置管理器.同步给玩家(serverPlayer);
@@ -65,6 +62,7 @@ public class 玩家生命周期事件 {
 
             // 系列专属处理（分发到对应系列）
             系列注册表.onPlayerLogin(serverPlayer);
+            资源管理器.同步(serverPlayer);
             能力管理器.恢复已变身能力(serverPlayer);
 
             PuellaMagi.LOGGER.debug("玩家 {} 登录，已同步数据", serverPlayer.getName().getString());
@@ -74,6 +72,7 @@ public class 玩家生命周期事件 {
     @SubscribeEvent
     public static void 玩家登出(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            com.v2t.puellamagi.system.resource.出力管理器.清理(serverPlayer);
             com.v2t.puellamagi.system.skill.技能管理器.玩家下线(serverPlayer);
 
             // 通用清理：时停状态
@@ -121,10 +120,6 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
-            污浊度管理器.同步污浊度(serverPlayer);
-
-            // 通用资源同步（重生后余额/上限已由克隆逻辑重置，需推给客户端）
-            com.v2t.puellamagi.system.resource.资源管理器.同步(serverPlayer);
 
             // 玩家个人设置同步
             com.v2t.puellamagi.system.settings.玩家设置管理器.同步给玩家(serverPlayer);
@@ -134,6 +129,7 @@ public class 玩家生命周期事件 {
 
             // 系列专属处理（分发到对应系列）
             系列注册表.onPlayerRespawn(serverPlayer);
+            资源管理器.同步(serverPlayer);
 
             PuellaMagi.LOGGER.debug("玩家 {} 重生，已同步数据", serverPlayer.getName().getString());
         }
@@ -160,7 +156,6 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
-            污浊度管理器.同步污浊度(serverPlayer);
 
             // 玩家个人设置同步
             com.v2t.puellamagi.system.settings.玩家设置管理器.同步给玩家(serverPlayer);
@@ -170,6 +165,7 @@ public class 玩家生命周期事件 {
 
             // 系列专属处理（分发到对应系列）
             系列注册表.onDimensionChange(serverPlayer);
+            资源管理器.同步(serverPlayer);
 
             PuellaMagi.LOGGER.debug("玩家 {} 切换维度，已同步数据", serverPlayer.getName().getString());
         }

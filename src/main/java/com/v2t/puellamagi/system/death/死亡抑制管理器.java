@@ -88,6 +88,7 @@ public final class 死亡抑制管理器 {
      * "当前有哪些理由能让人不死"。新增成因时只在这里加一行。</p>
      */
     public static void 初始化() {
+        死亡抑制注册表.注册(com.v2t.puellamagi.system.heartseed.魔力身.INSTANCE);
         死亡抑制注册表.注册(com.v2t.puellamagi.system.soulgem.effect.空血假死死亡抑制源.INSTANCE);
         死亡抑制注册表.注册(com.v2t.puellamagi.system.ability.time.epitaph.命运回滚死亡抑制源.INSTANCE);
         死亡抑制注册表.注册(com.v2t.puellamagi.system.adaptation.临界保护死亡抑制源.INSTANCE);

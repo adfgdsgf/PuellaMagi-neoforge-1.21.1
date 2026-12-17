@@ -227,8 +227,10 @@ public final class 蓄力状态管理 {
             return false;
         }
 
-        I技能 skill = skillInfo.get();
+        return 技能是否开启(player, skillInfo.get());
+    }
 
+    public static boolean 技能是否开启(Player player, I技能 skill) {
         // 只有支持开关状态的技能才有"开启"概念
         if (!skill.支持开关状态()) {
             return false;
@@ -255,7 +257,7 @@ public final class 蓄力状态管理 {
 
     // ==================== 内部工具方法 ====================
 
-    private static Optional<I技能> 获取槽位技能信息(Player player, int slotIndex) {
+    public static Optional<I技能> 获取槽位技能信息(Player player, int slotIndex) {
         return 能力工具.获取技能能力(player).flatMap(cap -> {
             var preset = cap.获取当前预设();
             if (slotIndex < preset.获取槽位数量()) {

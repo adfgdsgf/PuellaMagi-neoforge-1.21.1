@@ -68,6 +68,7 @@ public class 客户端渲染事件 {
         // 在半透明方块之后渲染拖影（这样拖影不会被方块遮挡）
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             斩击拖影渲染器.renderInWorld(event);
+            com.v2t.puellamagi.client.heartseed.魔力光绘.绘制(event);
             // 肢体破坏诊断：把刀面/覆盖盒/身体中轴画进世界（默认关闭，零开销）
             com.v2t.puellamagi.client.destruction.破坏诊断渲染器.渲染(event);
             // 身体地图：每个区域的盒子按角色上色（蓝=支撑 白=主体 橙=末端 紫=中间）

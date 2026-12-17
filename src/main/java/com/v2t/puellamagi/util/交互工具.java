@@ -5,7 +5,10 @@ package com.v2t.puellamagi.util;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
@@ -73,50 +76,36 @@ public final class 交互工具 {
 
     // ==================== 准星射线 ====================
 
-    /**
-     * 获取玩家准星指向的生物（射线检测）
-     *
-     * 从玩家视点沿视线方向投射，命中第一个满足条件的生物。
-     * 通用方法，供瞄准类技能复用（如灾厄标记、未来的指向型技能）。
-     *
-     * @param player   发起射线的玩家
-     * @param 最大距离 射线最大长度（方块）
-     * @param 过滤条件 命中候选过滤（如排除自己、排除队友）；传 null 表示不过滤
-     * @return 命中的生物，未命中返回 null
-     */
+    public static final double 准星距离 = 32;
+
     @Nullable
-    public static LivingEntity 获取准星指向生物(Player player, double 最大距离, @Nullable Predicate<LivingEntity> 过滤条件) {
-        if (player == null) return null;
+    public static LivingEntity 获取准星指向生物(Entity 视点, double 最大距离, @Nullable Predicate<LivingEntity> 过滤条件) {
+        if (视点 == null) return null;
+        Vec3 起点 = 视点.getEyePosition();
+        HitResult 命中 = 截取弹道(视点, 起点, 起点.add(视点.getViewVector(1).scale(最大距离)), 过滤条件);
+        return 命中 instanceof EntityHitResult hit ? (LivingEntity) hit.getEntity() : null;
+    }
 
-        Vec3 起点 = player.getEyePosition();
-        Vec3 朝向 = player.getViewVector(1.0f);
-        Vec3 终点 = 起点.add(朝向.scale(最大距离));
-
-        // 在射线包围盒内收集候选实体（含多部位实体的部件）
-        AABB 搜索框 = player.getBoundingBox().expandTowards(朝向.scale(最大距离)).inflate(1.0);
-
-        LivingEntity 命中目标 = null;
-        double 最近距离平方 = 最大距离 * 最大距离;
-
-        for (Entity 候选 : player.level().getEntities(player, 搜索框, e -> true)) {
+    /** 先以实体可碰撞的方块表面截断线段，再在可见段内按部件碰撞盒选最近生物。 */
+    public static HitResult 截取弹道(Entity 来源, Vec3 起点, Vec3 终点, @Nullable Predicate<LivingEntity> 过滤条件) {
+        HitResult 最近 = 来源.level().clip(new ClipContext(起点, 终点, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 来源));
+        Vec3 边界 = 最近.getLocation();
+        AABB 搜索框 = new AABB(起点, 边界).inflate(1);
+        double 最近距离平方 = 起点.distanceToSqr(边界);
+        for (Entity 候选 : 来源.level().getEntities(来源, 搜索框, e -> e.isPickable() && !e.isSpectator())) {
             LivingEntity 生物 = 解析为生物(候选);
-            if (生物 == null) continue;
-            if (生物 == player) continue;
+            if (生物 == null || 生物 == 来源 || !生物.isAlive()) continue;
             if (过滤条件 != null && !过滤条件.test(生物)) continue;
-
-            // 用候选自身的碰撞盒做精确射线相交
             AABB 盒 = 候选.getBoundingBox().inflate(候选.getPickRadius());
-            var 相交 = 盒.clip(起点, 终点);
-            if (相交.isEmpty()) continue;
-
-            double 距离平方 = 起点.distanceToSqr(相交.get());
+            Vec3 交点 = 盒.contains(起点) ? 起点 : 盒.clip(起点, 边界).orElse(null);
+            if (交点 == null) continue;
+            double 距离平方 = 起点.distanceToSqr(交点);
             if (距离平方 < 最近距离平方) {
                 最近距离平方 = 距离平方;
-                命中目标 = 生物;
+                最近 = new EntityHitResult(生物, 交点);
             }
         }
-
-        return 命中目标;
+        return 最近;
     }
 
     /**

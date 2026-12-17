@@ -3,6 +3,10 @@ package com.v2t.puellamagi.client.transformation;
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.client.transformation.model.原版骨架;
+import com.v2t.puellamagi.client.transformation.model.方块模型;
+import com.v2t.puellamagi.client.transformation.model.玩家姿态;
+import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.system.transformation.变身演出;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -11,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
+
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -24,7 +29,7 @@ public final class 外观目录 {
     private static final Map<ResourceLocation,Optional<外观>> cache = new HashMap<>();
     private static final Map<Boolean,角色骨架> originals = new HashMap<>();
     private static final Set<ResourceLocation> dynamic = new HashSet<>();
-    private static 时轮 scene;
+    private static final Map<String,演出场景> scenes = new HashMap<>();
     private static boolean loaded;
     private record 条目(Component label, Component shortName, 来源 source) {
         条目(Component label, 来源 source) { this(label,label,source); }
@@ -45,31 +50,11 @@ public final class 外观目录 {
         return Component.translatable("gui.puellamagi.style."+name,values);
     }
 
-    private static Path file(Player p) { return base.resolve("appearance/"+p.getUUID()+".properties"); }
-    public static 变身演出 读取(Player p) {
-        if (!Files.isRegularFile(file(p))) return 变身演出.默认;
-        try (var in=Files.newInputStream(file(p))) {
-            var data=new Properties();
-            data.load(in);
-            return new 变身演出(ResourceLocation.parse(data.getProperty("model")),变身演出.动画.valueOf(data.getProperty("motion")));
-        } catch (Exception e) {
-            PuellaMagi.LOGGER.warn("读取变身偏好失败",e);
-            return 变身演出.无;
-        }
-    }
-    public static boolean 保存(Player p,变身演出 style) {
-        var data=new Properties();
-        data.setProperty("model",style.model().toString());
-        data.setProperty("motion",style.motion().name());
-        try {
-            Files.createDirectories(file(p).getParent());
-            try (var out=Files.newOutputStream(file(p))) { data.store(out,null); }
-            return true;
-        } catch (IOException e) {
-            PuellaMagi.LOGGER.warn("保存变身偏好失败",e);
-            return false;
-        }
-    }
+    private static final 外观偏好 preferences = new 外观偏好(base.resolve("appearance"));
+
+    public static 变身演出 读取(Player player) { return preferences.read(player.getUUID()); }
+    public static boolean 保存(Player player, 变身演出 style) { return preferences.save(player.getUUID(), style); }
+
     public static 变身演出 当前(Player player) {
         var style=读取(player);
         if (!可用(style.model())) return 变身演出.无;
@@ -81,10 +66,19 @@ public final class 外观目录 {
         ensure();
         return entries.containsKey(id) ? entries.get(id).label : Component.literal(id.getPath());
     }
-    public static boolean 可用(ResourceLocation id) { return 获取(id)!=null && scene!=null; }
-    static 时轮 场景() { ensure(); return scene; }
-    static 角色骨架 原版(boolean slim) { return originals.computeIfAbsent(slim,k->原版骨架.bake(k,null)); }
-    static 角色骨架 获取(ResourceLocation id) {
+    public static boolean 可用(ResourceLocation id) { return 获取(id)!=null && 场景(id)!=null; }
+    private static String 剧目(ResourceLocation model) {
+        return 变身演出.外观.查找(model).orElse(变身演出.外观.portrait).scene;
+    }
+    public static Component 动画名称(变身演出 style) {
+        return label(剧目(style.model())+"."+style.motion().name());
+    }
+    public static 演出场景 场景(ResourceLocation model) {
+        ensure();
+        return scenes.get(剧目(model));
+    }
+    public static 角色骨架 原版(boolean slim) { return originals.computeIfAbsent(slim,k->原版骨架.bake(k,null)); }
+    public static 角色骨架 获取(ResourceLocation id) {
         var model=加载(id);
         return model==null ? null : model.main();
     }
@@ -103,7 +97,7 @@ public final class 外观目录 {
     }
 
     /** 仅为缩略图打开的模型，绘制完成后即可释放原尺寸贴图。 */
-    static boolean 临时预览(ResourceLocation id,java.util.function.BooleanSupplier draw) {
+    public static boolean 临时预览(ResourceLocation id,java.util.function.BooleanSupplier draw) {
         boolean temporary=!cache.containsKey(id);
         try { return draw.getAsBoolean(); }
         finally {
@@ -117,22 +111,27 @@ public final class 外观目录 {
     public static void 刷新() {
         dynamic.forEach(Minecraft.getInstance().getTextureManager()::release);
         dynamic.clear(); entries.clear(); originals.clear(); cache.clear();
-        loaded=false; scene=null;
+        loaded=false; scenes.clear();
     }
     private static void ensure() {
         if (loaded) return;
         loaded=true;
-        try { scene=new 时轮(); }
-        catch (Exception e) { PuellaMagi.LOGGER.error("时轮资源缺失",e); }
-        entries.put(变身演出.内置,new 条目(label("portrait"), id->{
-            var manager=Minecraft.getInstance().getResourceManager();
-            var texture=变身演出.id("textures/transformation/portrait.png");
-            manager.getResourceOrThrow(texture);
-            try (var reader=manager.openAsReader(变身演出.id("geo/portrait.geo.json"))) {
-                var main=方块模型.bake(JsonParser.parseReader(reader).getAsJsonObject(),texture,玩家姿态.步态::load);
-                return 配对(main,name->manager.open(变身演出.id(name)),"geo/portrait_arm.geo.json");
+        for (var entry : 变身演出.外观.values()) {
+            if (!scenes.containsKey(entry.scene)) {
+                try { scenes.put(entry.scene,new 演出场景(entry)); }
+                catch (Exception e) { PuellaMagi.LOGGER.error("演出资源加载失败 {}",entry.scene,e); }
             }
-        }));
+            entries.put(entry.model,new 条目(label(entry.name()), id->{
+                var manager=Minecraft.getInstance().getResourceManager();
+                var texture=变身演出.id("textures/"+entry.resource(entry.name()+".png"));
+                manager.getResourceOrThrow(texture);
+                String path="geo/"+entry.name();
+                try (var reader=manager.openAsReader(变身演出.id(path+".geo.json"))) {
+                    var main=方块模型.bake(JsonParser.parseReader(reader).getAsJsonObject(),texture,玩家姿态.步态::load);
+                    return 配对(main,name->manager.open(变身演出.id(name)),entry.separateArms?path+"_arm.geo.json":null);
+                }
+            }));
+        }
         scan(base.resolve("skins"),"skin",".png");
         scan(base.resolve("geo"),"geo",".geo.json");
         if (ModList.get().isLoaded("yes_steve_model"))

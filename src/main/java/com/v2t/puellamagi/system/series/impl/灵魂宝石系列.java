@@ -131,7 +131,6 @@ public class 灵魂宝石系列 implements I系列 {
     public void 玩家登录时(ServerPlayer player) {
         // 旧存档可能尚无通用资源条目；只初始化缺失项，不重置已有余额。
         污浊度管理器.确保就绪(player);
-        污浊度管理器.同步污浊度(player);
         // 同步假死状态
         假死状态处理器.onPlayerLogin(player);
 
@@ -157,7 +156,6 @@ public class 灵魂宝石系列 implements I系列 {
     @Override
     public void 玩家重生时(ServerPlayer player) {
         污浊度管理器.确保就绪(player);
-        污浊度管理器.同步污浊度(player);
         // 同步假死状态
         假死状态处理器.onPlayerLogin(player);
     }

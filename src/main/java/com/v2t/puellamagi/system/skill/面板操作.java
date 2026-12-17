@@ -1,0 +1,16 @@
+package com.v2t.puellamagi.system.skill;
+
+import com.v2t.puellamagi.api.I技能;
+
+/** 明确请求目标状态，双击或同步延迟时不反向切换。面板不产生按住/松开事件。 */
+public enum 面板操作 {
+    开启, 关闭, 修饰;
+
+    public boolean 允许(I技能 skill, boolean active) {
+        if (!skill.响应按键按下() || skill.需要按键追踪()) return false;
+        return switch (this) {
+            case 开启, 关闭 -> skill.支持面板开关() && skill.支持开关状态() && active == (this == 关闭);
+            case 修饰 -> skill.支持面板修饰() && skill.支持修饰键();
+        };
+    }
+}

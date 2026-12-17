@@ -31,6 +31,7 @@ public class 通用资源配置 {
 
     // ==================== 魔力值 ====================
 
+    public static final ModConfigSpec.DoubleValue 出力上限;
     public static final ModConfigSpec.DoubleValue 魔力值上限;
     public static final ModConfigSpec.DoubleValue 魔力值初始比例;
     public static final ModConfigSpec.DoubleValue 魔力值每秒恢复;
@@ -46,6 +47,9 @@ public class 通用资源配置 {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         builder.push("resource");
+        出力上限 = builder.translation("config.puellamagi.resource.outputLimit")
+                .comment("【魔力出力上限】可被同时占用的出力总量，与可消耗的魔力储备独立。")
+                .defineInRange("outputLimit", 100.0, 1.0, 100000.0);
 
         // -------- 魔力值 --------
         builder.push("mana");

@@ -33,9 +33,19 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.firstdark.dev/snapshots' } }
+        filter { includeGroupByRegex 'com[.]lowdragmc[.].*' }
+    }
     mavenCentral()
 }
 dependencies {
+    def photon = "com.lowdragmc.photon:photon-neoforge-${minecraft_version}:${photon_version}:all"
+    compileOnly(photon) { transitive = false }
+    if (dev_photon.toBoolean()) {
+        runtimeOnly(photon) { transitive = false }
+        runtimeOnly("com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all") { transitive = false }
+    }
     testImplementation 'junit:junit:4.13.2'
     runtimeOnly "maven.modrinth:geckolib:${geckolib_version}"
     if (dev_ysm_enabled.toBoolean()) {
@@ -47,7 +57,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 tasks.named('processResources', ProcessResources) {
     filteringCharset = 'UTF-8'
-    def props = ['mod_id','mod_version','mod_authors','mod_description','mod_name','mod_license','minecraft_version','neo_version'].collectEntries { [(it): project.property(it)] }
+    def props = ['mod_id','mod_version','mod_authors','mod_description','mod_name','mod_license','minecraft_version','neo_version','photon_version'].collectEntries { [(it): project.property(it)] }
     inputs.properties props
     filesMatching(['META-INF/neoforge.mods.toml','pack.mcmeta']) { expand props }
 }

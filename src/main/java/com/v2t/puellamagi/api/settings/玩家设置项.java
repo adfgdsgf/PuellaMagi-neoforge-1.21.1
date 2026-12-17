@@ -58,8 +58,8 @@ public enum 玩家设置项 {
 
     // ==================== 通用视觉反馈（人人可见）====================
 
-    /** 准星指向目标时是否高亮其轮廓（选定目标类技能的"选中反馈"，纯客户端表现） */
     变身运镜("cinematicTransformation", true, null),
+    变身背景("transformationBackdrop", true, null),
     跳过变身动画("skipTransformation", false, null),
     准星发光("crosshairGlow", true, null),
 

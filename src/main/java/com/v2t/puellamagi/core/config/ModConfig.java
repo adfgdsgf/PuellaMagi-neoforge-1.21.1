@@ -22,6 +22,7 @@ public class ModConfig {
 
         // 使用 COMMON 类型，配置文件在 config/puellamagi/ 目录
         context.registerConfig(Type.COMMON, 时停配置.SPEC, "puellamagi/时停配置.toml");
+        context.registerConfig(Type.COMMON, 心之种配置.SPEC, "puellamagi/心之种配置.toml");
         context.registerConfig(Type.COMMON, 契约配置.SPEC, "puellamagi/契约配置.toml");
         context.registerConfig(Type.COMMON, 灵魂宝石配置.SPEC, "puellamagi/灵魂宝石配置.toml");
         context.registerConfig(Type.COMMON, 假死环境保护配置.SPEC, "puellamagi/假死环境保护配置.toml");

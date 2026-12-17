@@ -10,7 +10,35 @@ import net.minecraft.world.entity.player.Player;
 public record 变身演出(ResourceLocation model, 动画 motion) {
     private static final java.util.regex.Pattern EXTERNAL = java.util.regex.Pattern.compile("(ysm|skin|geo)/[a-z0-9_-]{1,64}");
     public static final ResourceLocation 原貌 = id("original");
-    public static final ResourceLocation 内置 = id("portrait");
+    /** 服务端校验与客户端资源目录共用同一份内置外观定义。 */
+    public enum 外观 {
+        portrait("hourglass", true), cuique("weave", false);
+
+        public final ResourceLocation model;
+        public final String scene;
+        public final boolean separateArms;
+
+        外观(String scene, boolean separateArms) {
+            this.model = ResourceLocation.fromNamespaceAndPath(常量.MOD_ID, name());
+            this.scene = scene;
+            this.separateArms = separateArms;
+        }
+
+        public String resource(String file) {
+            return "transformation/"+name()+"/"+file;
+        }
+
+        public static String gait(String key) {
+            return java.util.Arrays.stream(values()).filter(item->item.name().equals(key))
+                    .findFirst().map(item->item.resource(key+".animation.json"))
+                    .orElse("transformation/"+key+".animation.json");
+        }
+
+        public static java.util.Optional<外观> 查找(ResourceLocation model) {
+            return java.util.Arrays.stream(values()).filter(entry -> entry.model.equals(model)).findFirst();
+        }
+    }
+    public static final ResourceLocation 内置 = 外观.portrait.model;
     public static final 变身演出 默认 = new 变身演出(内置, 动画.normal);
     public static final 变身演出 无 = new 变身演出(原貌, 动画.normal);
 
@@ -26,7 +54,7 @@ public record 变身演出(ResourceLocation model, 动画 motion) {
 
     public boolean 可用() {
         String path = model.getPath();
-        return model.getNamespace().equals(常量.MOD_ID) && (model.equals(内置)
+        return model.getNamespace().equals(常量.MOD_ID) && (外观.查找(model).isPresent()
                 || EXTERNAL.matcher(path).matches());
     }
 

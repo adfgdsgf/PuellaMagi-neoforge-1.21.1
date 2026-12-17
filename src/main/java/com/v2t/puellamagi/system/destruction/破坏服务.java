@@ -116,10 +116,15 @@ public final class 破坏服务 {
      */
     public static void 清除破坏(LivingEntity 目标) {
         if (目标 == null || 目标.level().isClientSide()) return;
-        var 能力 = 目标.getData(ModCapabilities.残缺能力);
-        能力.获取残缺数据().清空();
-        网络工具.发送给追踪者(目标, new 残缺数据同步包(目标.getId(), 能力.获取残缺数据()));
+        恢复快照(目标, new net.minecraft.nbt.CompoundTag());
         PuellaMagi.LOGGER.debug("[破坏服务·清除] 目标={}", 目标.getName().getString());
+    }
+
+    public static void 恢复快照(LivingEntity 目标, net.minecraft.nbt.CompoundTag snapshot) {
+        if (目标.level().isClientSide()) return;
+        var data = 目标.getData(ModCapabilities.残缺能力).获取残缺数据();
+        data.从NBT读取(snapshot);
+        网络工具.发送给追踪者和自己(目标, new 残缺数据同步包(目标.getId(), data));
     }
 
     /**

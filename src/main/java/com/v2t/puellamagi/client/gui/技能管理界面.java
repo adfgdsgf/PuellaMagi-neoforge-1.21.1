@@ -3,6 +3,7 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.client.gui.component.GUI按钮;
+import com.v2t.puellamagi.client.gui.component.技能面板操作栏;
 import com.v2t.puellamagi.client.gui.component.GUI槽位;
 import com.v2t.puellamagi.client.gui.component.GUI滚动条;
 import com.v2t.puellamagi.client.gui.component.文本输入对话框;
@@ -70,6 +71,7 @@ public class 技能管理界面 extends Screen {
     private static final int DETAIL_Y = GRID_Y;
     private static final int DETAIL_WIDTH = GUI_WIDTH - DETAIL_X - GRID_X;
     private static final int DETAIL_HEIGHT = 95;
+    private static final int DETAIL_INSET = 6;
 
     // 技能槽位区域（底部）
     private static final int SLOTS_X = GRID_X;
@@ -125,7 +127,8 @@ public class 技能管理界面 extends Screen {
 
     // 悬停详情显示
     @Nullable
-    private 技能槽位内容 悬停的技能, 锁定技能;
+    private 技能槽位内容 悬停的技能, 锁定技能, 最近查看;
+    private 技能面板操作栏 操作栏;
 
     // 双击检测
     private long 上次点击时间 = 0;
@@ -149,6 +152,8 @@ public class 技能管理界面 extends Screen {
         this.guiLeft = Math.max(0, Math.min((width - GUI_WIDTH) / 2,
                 width - GUI_WIDTH - SIDE_BTN_OFFSET_X - SIDE_BTN_WIDTH));
         this.guiTop = (this.height - GUI_HEIGHT) / 2;
+        操作栏 = new 技能面板操作栏(guiLeft + DETAIL_X + DETAIL_WIDTH - DETAIL_INSET,
+                guiTop + DETAIL_Y + DETAIL_INSET - 2);
         刷新技能列表();
         初始化滚动条();
         初始化网格槽位();
@@ -157,7 +162,7 @@ public class 技能管理界面 extends Screen {
     }
 
     private void 刷新技能列表() {
-        锁定技能 = null;
+        锁定技能 = 最近查看 = null;
         可用技能列表.clear();
 
         var player = Minecraft.getInstance().player;
@@ -322,7 +327,7 @@ public class 技能管理界面 extends Screen {
         绘制预设标签(graphics, mouseX, mouseY);
         绘制技能网格(graphics, mouseX, mouseY);
         绘制装备槽位(graphics);
-        绘制技能详情(graphics);
+        绘制技能详情(graphics, mouseX, mouseY);
         绘制右侧按钮栏(graphics, mouseX, mouseY);
 
         if (拖拽.是否正在拖拽() && 当前拖拽内容 != null) {
@@ -412,14 +417,15 @@ public class 技能管理界面 extends Screen {
         滚动条.绘制(graphics, mouseX, mouseY);
     }
 
-    private void 绘制技能详情(GuiGraphics graphics) {
+    private void 绘制技能详情(GuiGraphics graphics, int mx, int my) {
         int x = guiLeft + DETAIL_X, y = guiTop + DETAIL_Y;
         界面外观.详情(graphics, x, y, DETAIL_WIDTH, DETAIL_HEIGHT);
-        var skill = 悬停的技能 != null ? 悬停的技能 : 锁定技能;
+        var skill = 悬停的技能 != null ? 悬停的技能 : 详情目标();
         if (skill == null) return;
 
-        int inset = 6, w = DETAIL_WIDTH - 2 * inset;
+        int inset = DETAIL_INSET, w = DETAIL_WIDTH - 2 * inset;
         int cursor = y + inset, bottom = y + DETAIL_HEIGHT - inset;
+        int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
         boolean title = true;
         for (Component line : skill.获取详情()) {
             if (line.getString().isBlank()) {
@@ -427,7 +433,7 @@ public class 技能管理界面 extends Screen {
                 cursor += 6;
                 continue;
             }
-            for (var part : font.split(line, w)) {
+            for (var part : font.split(line, title ? titleWidth : w)) {
                 if (cursor + font.lineHeight > bottom) return;
                 graphics.drawString(font, part, x + inset, cursor, title ? 0xFFE1A6 : 0xE4D9ED);
                 cursor += font.lineHeight + 2;
@@ -481,10 +487,15 @@ public class 技能管理界面 extends Screen {
         }
     }
 
+    private 技能槽位内容 详情目标() {
+        return 锁定技能 != null ? 锁定技能 : 最近查看;
+    }
+
     private void 更新悬停状态(int mouseX, int mouseY) {
         悬停的技能 = null;
         更新槽位状态(网格槽位列表, mouseX, mouseY);
         更新槽位状态(装备槽位列表, mouseX, mouseY);
+        if (悬停的技能 != null) 最近查看 = 悬停的技能;
 
         // 检查删除确认超时
         if (待删除的预设索引 >= 0) {
@@ -509,6 +520,19 @@ public class 技能管理界面 extends Screen {
         // 预设标签区域交互
         if (处理预设标签点击(mx, my, button)) {
             return true;
+        }
+
+        if (!拖拽.是否鼠标按下中()) {
+            if (button == 0 && 详情目标() != null && 操作栏.点击(详情目标(), mx, my)) return true;
+            if (button == 1) {
+                for (var slot : 网格槽位列表) {
+                    if (slot.包含坐标(mouseX, mouseY) && slot.获取内容() instanceof 技能槽位内容 content) {
+                        锁定技能 = content;
+                        操作栏.快捷操作(content);
+                        return true;
+                    }
+                }
+            }
         }
 
         // 右键清除装备槽位
@@ -555,7 +579,7 @@ public class 技能管理界面 extends Screen {
                     return true;
                 }
             }
-            锁定技能 = null;
+            锁定技能 = 最近查看 = null;
         }
 
         return super.mouseClicked(mouseX, mouseY, button);

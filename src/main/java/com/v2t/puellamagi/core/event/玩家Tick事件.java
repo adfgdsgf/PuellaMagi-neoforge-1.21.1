@@ -100,6 +100,7 @@ public class 玩家Tick事件 {
         能力管理器.tickAll(serverPlayer);
         能力工具.获取技能能力(serverPlayer).ifPresent(技能能力::tick);
         技能管理器.tickAll(serverPlayer);
+        com.v2t.puellamagi.system.resource.出力管理器.更新(serverPlayer);
 
         // ==================== 力场护盾：散热 / 单元自修复 / 冷却递减 ====================
         // 状态在缓慢连续变化（过热度回落、破口复原），故不每 tick 发包，而是按固定间隔补发：
