@@ -52,6 +52,21 @@ public class SwingTest {
         assertFalse(longLine.有信号());
     }
 
+    @Test public void 响应只克服操作轴的惯性且不额外加速同向移动() {
+        var current = RIGHT.scale(-1).add(0,.7,0);
+        var force = RIGHT.scale(.2);
+        for (double ratio : new double[]{0,.5,1}) {
+            var drive = 绳摆.随手施力(force,.1,4,current,1,ratio);
+            assertEquals(.2 + ratio,drive.dot(RIGHT),EPS);
+            assertEquals(0,drive.y,EPS);
+            assertEquals(0,绳摆.随手施力(force,.1,4,RIGHT,1,ratio).length(),EPS);
+        }
+        var line = new 沿线传递<Vec3>();
+        line.送入(force);
+        line.推进(0,.84,.04);
+        assertEquals(force,line.取出());
+    }
+
     @Test public void 伸缩积累在途进度换线清空() {
         var line = new 沿线传递<Vec3>();
         line.送入(RIGHT);

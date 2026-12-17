@@ -7,6 +7,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -130,6 +131,17 @@ public class 分身实体 extends RemotePlayer {
             }
         }
         return 缓存玩家信息;
+    }
+
+    /** 客户端本地解析外观。镜像保留独立的世界身份、装备和回放姿势。 */
+    public AbstractClientPlayer 外观来源() {
+        var owner = level().getPlayerByUUID(皮肤来源UUID);
+        return owner instanceof AbstractClientPlayer source ? source : this;
+    }
+
+    @Override public PlayerSkin getSkin() {
+        var owner = 外观来源();
+        return owner == this ? super.getSkin() : owner.getSkin();
     }
 
     // ==================== 虚影模式 ====================

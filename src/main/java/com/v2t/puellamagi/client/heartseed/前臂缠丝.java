@@ -52,6 +52,9 @@ public final class 前臂缠丝 {
         double time = p.tickCount + camera.getPartialTickTime();
         int sign = left ? -1 : 1;
         boolean local = camera.getEntity() == p && !camera.isDetached();
+        var wrist = new 掌部接触(rx, rz);
+        double exit = local ? 丝线挂点.记录前臂(p, left, transform, wrist) : Double.NaN;
+        boolean held = Double.isFinite(exit);
         double progress = 丝线过渡.手臂显现(p, time, sign, local);
         if (progress <= 0) return;
         var stack = new PoseStack();
@@ -64,13 +67,14 @@ public final class 前臂缠丝 {
             Vector3f prev = null;
             for (int i = 0; i <= 96; i++) {
                 double t = i / 96.0;
-                double power = 丝线过渡.帧.缠绕量(progress, t) * min(1, min(t, 1 - t) * 10);
+                double power = 丝线过渡.帧.缠绕量(progress, t) * min(1, (held ? 1 - t : min(t, 1 - t)) * 10);
                 double phase = time * .051 + strand * 2.0;
-                double a = (t * 2.35 * PI * 2 + phase) * sign;
-                double c = cos(a), s = sin(a);
-                double r = (1.13 + .035 * sin(3 * a + time * .09)) / pow(pow(abs(c), 3) + pow(abs(s), 3), 1.0 / 3);
+                // 受力时两股从同一接触点绕出，离开腕口后恢复各自的间距和波动。
+                double spread = held ? min(1, t * 5) : 1;
+                double a = (t * 2.35 * PI * 2 + (held ? strand * 2.0 * spread : phase)) * sign + (held ? exit : 0);
                 double y = -1.05 - 6.1 * t + .34 * sin(t * 8 - phase) + strand * .46 * cos(t * 9);
-                var next = new Vector3f((float) ((rx + .52) * r * c), (float) y, (float) ((rz + .52) * r * s));
+                var next = wrist.截面(a, wrist.腕位() + (y - wrist.腕位()) * spread,
+                        spread * .035 * sin(3 * a + time * .09)).toVector3f();
                 if (prev != null && power > 0) {
                     float width = 牵引丝线.宽度(strand, 1) * diameter * (local ? 16 : 24);
                     牵引丝线.线段(out, stack.last(), prev, next, normal, width, (float) t, (float) time / 20, color, (float) power);

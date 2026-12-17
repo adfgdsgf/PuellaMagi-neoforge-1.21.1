@@ -147,7 +147,7 @@ public final class 丝线光绘 {
         } else {
             for (int side = -1; side <= 1; side += 2) {
                 if (frame.手臂(side) <= 0) continue;
-                var wrist = mount.手掌(side);
+                var wrist = mount.出线点(side, event.getProjectionMatrix(), pivots.isEmpty() ? end : pivots.getFirst());
                 连线(p, stack, buffers, view, cast, pivots, state.线径倍率(), wrist, end, seconds, color, taut, (float) frame.手臂(side));
             }
         }

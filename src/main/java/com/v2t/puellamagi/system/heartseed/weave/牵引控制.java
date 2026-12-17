@@ -126,7 +126,10 @@ final class 牵引控制 {
         double supply = Math.min(路长,当前.上限());
         boolean self = 当前.手持() && 轨迹.收紧中(now) && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
         double density = 心之种配置.单股线密度.get() * material.股数();
-        if (传力.有信号()) 传力.推进(Math.max(路长,当前.目标长度()), spring.弹性模量() * material.股数(), density);
+        if (传力.有信号() && 当前.方式() instanceof 连线.甩动 swing) {
+            double distance = Math.max(路长,当前.目标长度()) * (1 - swing.手势().响应());
+            传力.推进(distance, spring.弹性模量() * material.股数(), density);
+        }
         var target = b.实体().orElse(null);
         if (target instanceof 游离方块 block) block.维持();
         if (a.实体().orElse(null) instanceof 游离方块 block) block.维持();
@@ -195,7 +198,7 @@ final class 牵引控制 {
             var input = signal.力度();
             var motion = 绳摆.环向输入(path,input.x*甩动朝向,input.y,right);
             var force = 绳摆.切向驱动(path,motion.scale(impulse),心之种配置.绕线摩擦.get());
-            total = total.add(绳摆.随手施力(force,signal.转角(),radius,velocity.add(total.scale(response)),response));
+            total = total.add(绳摆.随手施力(force,signal.转角(),radius,velocity.add(total.scale(response)),response,signal.响应()));
         }
         return total;
     }

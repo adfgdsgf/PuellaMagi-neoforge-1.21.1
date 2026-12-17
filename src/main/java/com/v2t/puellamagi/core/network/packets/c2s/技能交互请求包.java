@@ -27,6 +27,7 @@ public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作
         if (操作 == 技能交互.拖动) {
             buf.writeVec3(速度.力度());
             buf.writeDouble(速度.转角());
+            buf.writeFloat((float)速度.响应());
         }
     }
 
@@ -34,7 +35,7 @@ public record 技能交互请求包(ResourceLocation 技能, 技能交互 操作
         var skill = buf.readResourceLocation();
         var input = buf.readEnum(技能交互.class);
         int target = input == 技能交互.拖动 || input.槽位组合() ? buf.readVarInt() : 0;
-        return new 技能交互请求包(skill,input,target,input == 技能交互.拖动 ? new 拖动输入(buf.readVec3(),buf.readDouble()) : 拖动输入.空);
+        return new 技能交互请求包(skill,input,target,input == 技能交互.拖动 ? new 拖动输入(buf.readVec3(),buf.readDouble(),buf.readFloat()) : 拖动输入.空);
     }
 
     public static void handle(技能交互请求包 packet, IPayloadContext ctx) {

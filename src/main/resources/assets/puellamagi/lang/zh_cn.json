@@ -1,4 +1,8 @@
 {
+  "config.puellamagi.gesture.swingResponse": "操线响应",
+  "gui.puellamagi.settings.option.NATURAL": "自然",
+  "gui.puellamagi.settings.option.RESPONSIVE": "灵敏",
+  "gui.puellamagi.settings.option.IMMEDIATE": "即时",
   "config.puellamagi.weave.linearDensity": "丝线·单股线密度",
   "gui.puellamagi.skill.camera": "镜头",
   "gui.puellamagi.settings.basic_hint": "仅重置当前范围的常用项，保留高级参数。",

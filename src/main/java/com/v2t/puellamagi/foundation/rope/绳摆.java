@@ -35,11 +35,19 @@ public record 绳摆(Vec3 切向增速, double 切向力, double 径向修正, d
 
     /** 用手势的角行程推导末跨的切向速度。只能沿施力方向补足差额，不吸收已有的同向惯性。 */
     public static Vec3 随手施力(Vec3 force, double angle, double radius, Vec3 velocity, double inverseMass) {
-        if (angle == 0 || inverseMass <= 0 || force.lengthSqr() == 0) return force;
+        return 随手施力(force,angle,radius,velocity,inverseMass,0);
+    }
+
+    /** 响应只抵消沿操作轴阻碍运动的动量。新增动能仍由输入提供，制动冲量计入丝线负荷。 */
+    public static Vec3 随手施力(Vec3 force, double angle, double radius, Vec3 velocity,
+                              double inverseMass, double response) {
+        if (inverseMass <= 0 || force.lengthSqr() == 0) return force;
         var direction = force.normalize();
+        double along = velocity.dot(direction);
+        double budget = force.length() - Math.min(0,along) * response / inverseMass;
+        if (angle == 0) return direction.scale(budget);
         double desired = radius * Math.sin(Math.min(angle, Math.PI / 2));
-        double deficit = desired - velocity.dot(direction);
-        return direction.scale(Math.clamp(deficit / inverseMass, 0, force.length()));
+        return direction.scale(Math.clamp((desired - along) / inverseMass, 0, budget));
     }
 
     public static 绳摆 求解(受载路径 path, double rest, Vec3 velocity, double inverseMass,

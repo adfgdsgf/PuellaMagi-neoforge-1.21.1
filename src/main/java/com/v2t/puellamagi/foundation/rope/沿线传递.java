@@ -13,7 +13,7 @@ public final class 沿线传递<T> {
     /** 用均匀弹性线的轴向波速 sqrt(EA/μ) 近似操纵信号速度，按格/刻计。 */
     public void 推进(double length, double axialRigidity, double linearMass) {
         if (在途.isEmpty()) return;
-        里程 += Math.sqrt(axialRigidity / linearMass) / Math.max(length, Math.ulp(1.0));
+        里程 += length <= 0 ? 1 : Math.min(1, Math.sqrt(axialRigidity / linearMass) / length);
     }
 
     public T 取出() {

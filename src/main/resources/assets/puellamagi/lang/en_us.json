@@ -1,4 +1,8 @@
 {
+  "config.puellamagi.gesture.swingResponse": "Thread response",
+  "gui.puellamagi.settings.option.NATURAL": "Natural",
+  "gui.puellamagi.settings.option.RESPONSIVE": "Responsive",
+  "gui.puellamagi.settings.option.IMMEDIATE": "Immediate",
   "config.puellamagi.weave.linearDensity": "Thread · Linear density",
   "gui.puellamagi.skill.camera": "View",
   "gui.puellamagi.settings.basic_hint": "Reset basic options in this section. Keep advanced values.",

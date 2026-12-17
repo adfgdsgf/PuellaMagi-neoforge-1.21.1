@@ -39,6 +39,14 @@ public class GestureTest {
         assertEquals(immediate.取甩速(.05),held.取甩速(.05));
     }
 
+    @Test public void 操线响应限制在合法区间() {
+        var impulse = new Vec3(.5,0,0);
+        for (double response : new double[]{-1,1.01,Double.NaN,Double.POSITIVE_INFINITY})
+            assertFalse(new 拖动输入(impulse,.1,response).有效());
+        for (double response : new double[]{0,.5,1})
+            assertTrue(new 拖动输入(impulse,.1,response).有效());
+    }
+
     @Test public void 环向补力与起手朝向和后续转动无关() {
         for (int yaw : new int[]{0,90,180,-90}) {
             var axis = new 拖动轴(0,180);
@@ -119,7 +127,7 @@ public class GestureTest {
         try {
             var id = ResourceLocation.withDefaultNamespace("test");
             var stroke = new 划动请求包(id, new 划动(1, 2, 3, 4));
-            var drag = 技能交互请求包.拖动(id, 246, new 拖动输入(new Vec3(-.7, .2, .45),.4));
+            var drag = 技能交互请求包.拖动(id, 246, new 拖动输入(new Vec3(-.7, .2, .45),.4,.5));
             var click = new 技能交互请求包(id, 技能交互.使用);
             var scroll = new 技能交互请求包(id, 技能交互.下滚);
             var edit = new 技能交互请求包(id, 技能交互.槽位取消,4,拖动输入.空);
