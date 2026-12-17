@@ -44,10 +44,25 @@ final class 画板图元 {
     }
 
     enum 图标 {
-        方案,撤销,清空,取消,保存;
+        方案,撤销,删除,清空,取消,保存,三视,摊开,归正;
 
         void 绘制(GuiGraphics g,int x,int y,int index,int c) {
             switch (this) {
+                case 三视 -> {
+                    弧(g,x-5,y,2,5,0,Math.TAU,c);
+                    弧(g,x+3,y,4,4,0,Math.TAU,c);
+                    菱形(g,x+3,y+3,1,c);
+                }
+                case 摊开 -> {
+                    for (int i=-1;i<=1;i++) 线(g,x+6*i,y-4,x+6*i,y+4,c);
+                    for (int i=-1;i<=1;i++) 线(g,x-6,y+4*i,x+6,y+4*i,c);
+                }
+                case 归正 -> {
+                    弧(g,x,y,5,5,-2.9,2.3,c);
+                    线(g,x-6,y-1,x-3,y-1,c);
+                    线(g,x-6,y-1,x-6,y-4,c);
+                    菱形(g,x,y,1,c);
+                }
                 case 方案 -> {
                     com.v2t.puellamagi.foundation.client.ui.界面外观.方案标记(g,x,y,index,c);
                 }
@@ -58,6 +73,10 @@ final class 画板图元 {
                     线(g,x-5,y-3,x-2,y,c);
                 }
                 case 清空 -> {
+                    for (int j=-1;j<=1;j++) 线(g,x-6,y+j*3,x+6,y+j*3,c);
+                    线(g,x-5,y+5,x+5,y-5,c);
+                }
+                case 删除 -> {
                     g.fill(x-5,y-4,x+6,y-3,c);
                     g.fill(x-2,y-6,x+3,y-5,c);
                     线(g,x-4,y-2,x-3,y+5,c);

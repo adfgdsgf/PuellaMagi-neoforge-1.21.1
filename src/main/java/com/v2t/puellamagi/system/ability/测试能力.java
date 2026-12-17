@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -27,9 +26,6 @@ public class 测试能力 implements I能力 {
 
     private boolean 已激活 = false;
     private int tick计数 = 0;
-
-    // 派生技能缓存（所有技能）
-    private List<I技能> 派生技能缓存 = null;
 
     //==================== 基础信息 ====================
 
@@ -85,21 +81,11 @@ public class 测试能力 implements I能力 {
     // ==================== 派生技能（解锁所有）====================
 
     @Override
+    public List<ResourceLocation> 获取派生技能ID() { return 技能注册表.获取所有技能ID(); }
+
+    @Override
     public List<I技能> 获取派生技能() {
-        if (派生技能缓存 == null) {
-            派生技能缓存 = new ArrayList<>();
-
-            // 获取所有已注册的技能ID，创建实例加入列表
-            for (ResourceLocation skillId : 技能注册表.获取所有技能ID()) {
-                技能注册表.创建实例(skillId).ifPresent(skill -> {
-                    派生技能缓存.add(skill);
-                    PuellaMagi.LOGGER.debug("测试能力解锁技能: {}", skillId);
-                });
-            }
-
-            PuellaMagi.LOGGER.info("测试能力已解锁 {} 个技能", 派生技能缓存.size());
-        }
-        return 派生技能缓存;
+        return 获取派生技能ID().stream().flatMap(id -> 技能注册表.创建实例(id).stream()).toList();
     }
 
     // ==================== 数据持久化 ====================

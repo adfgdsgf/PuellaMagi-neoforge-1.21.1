@@ -38,7 +38,7 @@ public class 灵魂宝石系列 implements I系列 {
     public static final 灵魂宝石系列 INSTANCE = new 灵魂宝石系列();
 
     public static boolean 是否属于(Player player) {
-        return 契约管理器.获取契约(player).map(contract -> ID.equals(contract.获取系列ID())).orElse(false);
+        return 契约管理器.属于系列(player,ID);
     }
 
     //该系列可用的魔法少女类型

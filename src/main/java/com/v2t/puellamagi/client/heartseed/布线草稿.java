@@ -13,6 +13,8 @@ final class 布线草稿 {
     private final List<ArrayDeque<环绕图>> 历史 = new ArrayList<>();
     private final List<环绕图.定位> 当前笔 = new ArrayList<>();
     private int 选中;
+    private int 选线 = -1;
+    private double 上个周向;
 
     布线草稿(环绕方案 saved) {
         图稿 = new ArrayList<>(saved.图稿());
@@ -23,10 +25,50 @@ final class 布线草稿 {
     int 编号() { return 选中; }
     环绕图 当前() { return 图稿.get(选中); }
     环绕方案 方案() { return new 环绕方案(选中,图稿); }
-    void 切换(int slot) { 当前笔.clear(); 选中 = slot; }
-    void 取消() { 当前笔.clear(); }
+    void 切换(int slot) { 取消(); 选中 = slot; }
+    void 取消() { 当前笔.clear(); 选线 = -1; }
+    int 选线() { return 选线; }
 
-    void 落笔(环绕图.定位 next) {
+    void 点选(List<Integer> hits) {
+        当前笔.clear();
+        选线 = hits.isEmpty() ? -1 : hits.get((hits.indexOf(选线) + 1) % hits.size());
+    }
+
+    void 删除选线() {
+        if (选线 < 0) return;
+        var strokes = new ArrayList<>(当前().各笔());
+        strokes.remove(选线);
+        提交(new 环绕图(strokes));
+    }
+
+    /** 先按未折回的周向补齐大幅移动，再投到圆周上，避免快速横划从背面抄近路。 */
+    void 绕一圈(double start,double height) {
+        取消();
+        采样(start,height);
+        采样(start+1,height);
+        提交(预览());
+    }
+
+    void 沿圆采样(double u,double height) {
+        采样(当前笔.isEmpty() ? u : 上个周向+环绕图.短弧(u-上个周向),height);
+    }
+
+    void 采样(double u, double height) {
+        选线 = -1;
+        if (!当前笔.isEmpty()) {
+            double arc = u - 上个周向;
+            double h = 当前笔.getLast().h();
+            int steps = (int)Math.ceil(Math.abs(arc)*4);
+            for (int i=1;i<steps;i++) {
+                double t=(double)i/steps;
+                落笔(环绕图.定位.取(上个周向+arc*t,h+(height-h)*t));
+            }
+        }
+        落笔(环绕图.定位.取(u,height));
+        上个周向 = u;
+    }
+
+    private void 落笔(环绕图.定位 next) {
         if (!当前笔.isEmpty()) {
             var prev = 当前笔.getLast();
             if (Math.hypot(prev.到(next),prev.h()-next.h()) < .004) return;
@@ -47,7 +89,7 @@ final class 布线草稿 {
         return new 环绕图(strokes);
     }
     void 提交(环绕图 next) {
-        当前笔.clear();
+        取消();
         if (next.equals(当前())) return;
         var stack = 历史.get(选中);
         if (stack.size() >= 64) stack.removeFirst();
@@ -55,7 +97,7 @@ final class 布线草稿 {
         图稿.set(选中,next);
     }
     void 撤销() {
-        当前笔.clear();
+        取消();
         var stack = 历史.get(选中);
         if (!stack.isEmpty()) 图稿.set(选中,stack.removeLast());
         else if (!当前().各笔().isEmpty()) 图稿.set(选中,new 环绕图(当前().各笔().subList(0,当前().各笔().size()-1)));

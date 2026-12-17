@@ -18,7 +18,8 @@ import com.v2t.puellamagi.foundation.world.撞击场;
 import com.v2t.puellamagi.system.heartseed.weave.线组快照;
 import com.v2t.puellamagi.foundation.rope.拦截场;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
-import com.v2t.puellamagi.system.heartseed.weave.环绕图;
+import com.v2t.puellamagi.system.heartseed.weave.环绕线组;
+import com.v2t.puellamagi.system.heartseed.weave.悬丝;
 import com.v2t.puellamagi.system.development.runtime.运用会话表;
 
 /** 附件按需创建，死亡和跨维度的差异化复制统一交给核心事件。 */
@@ -36,13 +37,19 @@ public final class ModCapabilities {
             TYPES.register("destruction", () -> AttachmentType.serializable(残缺能力::new).build());
     public static final Supplier<AttachmentType<玩家设置能力>> 玩家设置能力 =
             TYPES.register("player_settings", () -> AttachmentType.serializable(玩家设置能力::new).build());
-    // 运行中的效果随玩家实体退出而释放，不把失效的连接写进存档。
+    // 激活能力声明的消费策略，客户端画板读取同一份同步结果。
+    public static final Supplier<AttachmentType<Boolean>> 能力免耗 =
+            TYPES.register("cast_exemption", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final Supplier<AttachmentType<运用会话表>> 技能运用 =
             TYPES.register("skill_operations", () -> AttachmentType.builder(运用会话表::new).build());
     public static final Supplier<AttachmentType<拦截场<实线>>> 在场丝线 =
             TYPES.register("thread_field", () -> AttachmentType.builder(() -> new 拦截场<实线>()).build());
-    public static final Supplier<AttachmentType<环绕图>> 环绕显现 =
-            TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕图.空).sync(环绕图.CODEC).build());
+    public static final Supplier<AttachmentType<悬丝.集合>> 环绕悬丝 =
+            TYPES.register("coil_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
+    public static final Supplier<AttachmentType<悬丝.集合>> 连线悬丝 =
+            TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
+    public static final Supplier<AttachmentType<环绕线组>> 环绕显现 =
+            TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕线组.空).sync(环绕线组.CODEC).build());
     public static final Supplier<AttachmentType<线组快照>> 丝线显现 =
             TYPES.register("thread_visual", () -> AttachmentType.builder(() -> 线组快照.准备)
                     .sync(线组快照.CODEC).build());

@@ -56,7 +56,7 @@ public class ThreadInterceptionTest {
         assertTrue(result.穿透());
         assertEquals(List.of("front"),broken);
         assertTrue(result.速度().z>0);
-        assertEquals(2-front.剩余功(.84),result.速度().lengthSqr()/2,1e-8);
+        assertEquals(2-front.剩余功(front.截取(new Vec3(0,0,-.125),.1),.84),result.速度().lengthSqr()/2,1e-8);
     }
 
     @Test public void 同一速度时轻重目标的结局取决于线材和叠放() {
@@ -129,8 +129,8 @@ public class ThreadInterceptionTest {
     @Test public void 细分和闭合接缝不会放大承力() {
         var p = new Vec3(0,0,-.125);
         var many=line(List.of(A,new Vec3(-.01,0,0),Vec3.ZERO,new Vec3(.01,0,0),B),0);
-        assertEquals(1,many.接触股数(p,.1));
-        assertEquals(1,line(List.of(Vec3.ZERO,A,new Vec3(0,1,0),B,Vec3.ZERO),0).接触股数(p,.1));
+        assertEquals(1,接触跨度.测量(many.路径(),p,.125).股数());
+        assertEquals(1,接触跨度.测量(List.of(Vec3.ZERO,A,new Vec3(0,1,0),B,Vec3.ZERO),p,.125).股数());
     }
 
     @Test public void 分开架设时按行进顺序独立断裂() {
@@ -140,5 +140,31 @@ public class ThreadInterceptionTest {
         assertEquals(List.of("near"),broken);
         assertEquals(1,shoot(5),1e-8);
         assertEquals(List.of("near","far"),broken);
+    }
+
+    @Test public void 等长的线折回撞击点才分担() {
+        var local=line(List.of(A,B,A),0);
+        var remote=line(List.of(A,B,B.add(0,2,0)),0);
+        var v=new Vec3(0,0,1.5);
+        field.设置("one",local);
+        assertFalse(fire(v,1).穿透());
+        field.设置("one",remote);
+        assertTrue(fire(v,1).穿透());
+    }
+
+    @Test public void 绕同一圆周多次接缝和任意角度都按层数累计() {
+        for (int n : List.of(1,2,5)) {
+            var points=new ArrayList<Vec3>();
+            for (int i=0;i<=64*n;i++) {
+                double t=Math.TAU*i/64;
+                points.add(new Vec3(Math.cos(t),0,Math.sin(t)));
+            }
+            for (int i : List.of(0,7,16,41)) {
+                var at=points.get(i).scale(1.125);
+                var load=接触跨度.测量(points,at,.125);
+                assertEquals(n,load.股数());
+                assertEquals(n*2,load.合计(),.01*n);
+            }
+        }
     }
 }

@@ -8,6 +8,7 @@ import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.system.heartseed.weave.环绕图;
+import com.v2t.puellamagi.system.heartseed.weave.环绕线组;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -19,6 +20,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.HashSet;
+import com.v2t.puellamagi.client.transformation.effect.辉光;
+import com.v2t.puellamagi.system.heartseed.weave.悬丝;
 
 /** 只解析挂点、折线和松紧。每段交给拾取和悬物使用的同一绘制器。 */
 public final class 丝线光绘 {
@@ -52,9 +56,10 @@ public final class 丝线光绘 {
         for (var player : mc.level.players()) {
             boolean active = 可见(player);
             if (!玩家可见(player)) continue;
-            var wrap = player.getExistingData(ModCapabilities.环绕显现).orElse(环绕图.空);
+            var wrap = player.getExistingData(ModCapabilities.环绕显现).orElse(环绕线组.空);
             if (!active && wrap.各笔().isEmpty() && !断丝回弹.存在(player)) continue;
-            if (!wrap.各笔().isEmpty()) 贴身(buffer,player,event,wrap);
+            var tails = player.getExistingData(ModCapabilities.环绕悬丝).orElse(悬丝.集合.空);
+            if (!wrap.各笔().isEmpty() || !tails.各段().isEmpty()) 贴身(buffer,player,event,wrap,tails);
             if (active) {
                 var group = player.getData(ModCapabilities.丝线显现);
                 丝线贴合.保留(player,group);
@@ -69,15 +74,33 @@ public final class 丝线光绘 {
         }
     }
 
-    private static void 贴身(MultiBufferSource buffers, Player p, RenderLevelStageEvent event, 环绕图 wrap) {
+    private static void 贴身(MultiBufferSource buffers, Player p, RenderLevelStageEvent event, 环绕线组 wrap, 悬丝.集合 tails) {
         var camera = event.getCamera();
         float t = camera.getPartialTickTime();
         double yaw = Math.toRadians(net.minecraft.util.Mth.rotLerp(t,p.yBodyRotO,p.yBodyRot));
         boolean local = camera.getEntity() == p && !camera.isDetached();
+        var knots = new HashSet<悬丝.挂点>();
+        var base = p.getPosition(t);
+        double radius = 环绕图.半径(p);
+        int color = 色彩(p);
+        float seconds = (p.tickCount+t)/20;
         for (var stroke : wrap.各笔()) {
-            var path = stroke.展开(p.getPosition(t),环绕图.半径(p),p.getBbHeight(),yaw);
+            knots.add(stroke.挂点());
+            var path = stroke.展开(base,radius,p.getBbHeight(),yaw);
             牵引丝线.沿路径(event.getPoseStack(),buffers,camera.getPosition(),path.subList(1,path.size()-1),
-                    path.getFirst(),path.getLast(),(p.tickCount+t)/20, 色彩(p),local ? .34f : 1,1);
+                    path.getFirst(),path.getLast(),seconds,color,local ? .34f : 1,1);
+        }
+        // 原端的标记在断前、断后保持相同。位置重合的端点只画一个结。
+        for (var line : tails.各段()) knots.add(line.固定());
+        var out = buffers.getBuffer(RenderType.lightning());
+        var halo = new 辉光(event.getPoseStack(),out,seconds,color);
+        var core = new 辉光(event.getPoseStack(),out,seconds,0xe4fbff);
+        float power = local ? .26f : .86f;
+        for (var knot : knots) {
+            var v = knot.贴身位置(base,radius,p.getBbHeight(),yaw).subtract(camera.getPosition()).toVector3f();
+            halo.diamond(v.x,v.y,v.z,.047f,power*.18f);
+            halo.diamond(v.x,v.y,v.z,.025f,power*.52f);
+            core.diamond(v.x,v.y,v.z,.014f,power);
         }
     }
 
@@ -93,7 +116,6 @@ public final class 丝线光绘 {
         var end = target == null ? state.固定点().orElse(null)
                 : target.getPosition(partial).add(0, target.getBbHeight() * .5, 0);
         if (end == null) {
-            丝线贴合.清除(p);
             if (frame.悬浮() <= 0) return;
         }
         var eye = p.getEyePosition(partial);

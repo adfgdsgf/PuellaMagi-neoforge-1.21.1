@@ -132,9 +132,7 @@ public final class 系列注册表 {
      * 获取玩家所属系列
      */
     private static Optional<I系列> 获取玩家系列(ServerPlayer player) {
-        return 契约管理器.获取契约(player).filter(contract -> contract.是否已契约())
-                .map(contract -> contract.获取系列ID())
-                .flatMap(系列注册表::获取);
+        return 契约管理器.获取所属系列(player);
     }
 
     // ==================== 测试支持 ====================

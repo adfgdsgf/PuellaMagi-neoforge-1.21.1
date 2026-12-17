@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.death.I死亡抑制源;
 import com.v2t.puellamagi.core.config.心之种配置;
@@ -29,7 +30,7 @@ public enum 魔力身 implements I死亡抑制源 {
     }
 
     public static boolean 生效中(ServerPlayer p) {
-        return 玩家能力.是否已变身(p) && 心之种系列.ID.equals(p.getData(ModCapabilities.契约能力).获取系列ID());
+        return 玩家能力.是否已变身(p) && 契约管理器.属于系列(p,心之种系列.ID);
     }
 
     public static boolean 本相已破碎(ServerPlayer p) {

@@ -8,7 +8,11 @@ import net.minecraft.world.entity.player.Player;
 /** 分配表拥有来源与生命周期。资源池中的数值只用来向客户端同步合计。 */
 public final class 出力管理器 {
     private 出力管理器() {}
-    public static 出力分配 分配(Player p) { return p.getData(ModCapabilities.出力分配表); }
+    public static 出力分配 分配(Player p) {
+        var pool = p.getData(ModCapabilities.出力分配表);
+        pool.设置免耗(资源管理器.是否豁免资源消耗(p,出力占用.ID));
+        return pool;
+    }
     public static float 上限(Player p) {
         return 资源管理器.获取有效上限(p, 出力占用.ID);
     }

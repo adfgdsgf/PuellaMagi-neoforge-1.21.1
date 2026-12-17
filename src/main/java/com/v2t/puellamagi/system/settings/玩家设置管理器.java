@@ -7,8 +7,7 @@ import com.v2t.puellamagi.api.settings.I玩家设置;
 import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.core.network.packets.s2c.玩家设置同步包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.system.ability.能力注册表;
-import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
+import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -148,24 +147,8 @@ public final class 玩家设置管理器 {
             return 功能集;
         }
 
-        契约管理器.获取契约(player).ifPresent(契约 -> {
-            if (!契约.是否已契约()) return;
-
-            ResourceLocation 类型ID = 契约.获取类型ID();
-            if (类型ID == null) return;
-
-            魔法少女类型注册表.获取(类型ID).ifPresent(类型 -> {
-                ResourceLocation 能力ID = 类型.获取固有能力ID();
-                if (能力ID == null) return;
-
-                功能集.add(能力ID);
-                能力注册表.创建实例(能力ID).ifPresent(能力 -> {
-                    for (var 技能 : 能力.获取派生技能()) {
-                        功能集.add(技能.获取ID());
-                    }
-                });
-            });
-        });
+        契约管理器.固有能力ID(player).ifPresent(功能集::add);
+        功能集.addAll(技能管理器.获取可用技能(player));
 
         return 功能集;
     }

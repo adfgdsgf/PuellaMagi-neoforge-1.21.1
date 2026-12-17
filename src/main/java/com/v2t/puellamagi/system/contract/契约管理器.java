@@ -56,14 +56,22 @@ public final class 契约管理器 {
                 .orElse(false);
     }
 
+    public static boolean 属于系列(Player player, ResourceLocation id) {
+        return 获取契约(player).filter(I契约::是否已契约).map(I契约::获取系列ID).filter(id::equals).isPresent();
+    }
+
     public static Optional<I系列> 获取所属系列(Player player) {
-        return 获取契约(player)
+        return 获取契约(player).filter(I契约::是否已契约)
                 .map(I契约::获取系列ID)
                 .flatMap(系列注册表::获取);
     }
 
+    public static Optional<ResourceLocation> 固有能力ID(Player player) {
+        return 获取类型(player).map(魔法少女类型::获取固有能力ID);
+    }
+
     public static Optional<魔法少女类型> 获取类型(Player player) {
-        return 获取契约(player)
+        return 获取契约(player).filter(I契约::是否已契约)
                 .map(I契约::获取类型ID)
                 .flatMap(魔法少女类型注册表::获取);
     }

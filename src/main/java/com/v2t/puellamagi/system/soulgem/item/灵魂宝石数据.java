@@ -2,10 +2,8 @@ package com.v2t.puellamagi.system.soulgem.item;
 
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.foundation.item.绑定物品数据;
-import com.v2t.puellamagi.api.contract.I契约;
 import com.v2t.puellamagi.api.类型定义.魔法少女类型;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
-import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
@@ -89,11 +87,8 @@ public final class 灵魂宝石数据 {
 
     /** 固有能力来自契约类型，未变身时也可解析，借来的技能不改变宝石。 */
     public static Optional<ResourceLocation> 契约造型(Player player) {
-        return 契约管理器.获取契约(player)
-                .filter(I契约::是否已契约)
-                .filter(c -> 灵魂宝石系列.ID.equals(c.获取系列ID()))
-                .map(I契约::获取类型ID)
-                .flatMap(魔法少女类型注册表::获取)
+        if (!灵魂宝石系列.是否属于(player)) return Optional.empty();
+        return 契约管理器.获取类型(player)
                 .filter(t -> 灵魂宝石系列.ID.equals(t.获取所属系列()))
                 .map(魔法少女类型::获取固有能力ID);
     }

@@ -4,7 +4,6 @@ import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
-import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.资源管理器;
@@ -81,17 +80,13 @@ public enum 基础技能 implements 投入选择 {
         return p.hasData(ModCapabilities.出力分配表) && 出力管理器.分配(p).已占用(id);
     }
 
-    private float 可用上限(Player p) {
-        return 能力管理器.是否豁免施法资源(p) ? Float.MAX_VALUE : 出力管理器.上限(p);
-    }
-
     private boolean 出力足够(Player p, int level) {
-        return 出力管理器.分配(p).可容纳(id, 出力(level), 可用上限(p), p.level().getGameTime());
+        return 出力管理器.分配(p).可容纳(id, 出力(level), 出力管理器.上限(p), p.level().getGameTime());
     }
 
     @Override public boolean 可以使用(Player p) {
         return p.level().isClientSide() || 是否开启(p) || (出力足够(p, 档位(p))
-                && (能力管理器.是否豁免施法资源(p) || 资源管理器.是否足够(p, 魔力值.ID, 获取激活消耗(p))));
+                && 资源管理器.是否足够(p, 魔力值.ID, 获取激活消耗(p)));
     }
 
     @Override public Component 获取不可用提示(Player p) {
@@ -103,8 +98,7 @@ public enum 基础技能 implements 投入选择 {
         if (是否开启(p)) {
             if (!出力足够(p, next)) return Optional.of(Component.translatable("heart.output_low"));
             float extra = 魔耗(next) - 魔耗(current);
-            if (extra > 0 && !能力管理器.是否豁免施法资源(p)
-                    && !资源管理器.尝试消耗(p, 魔力值.ID, extra)) {
+            if (extra > 0 && !资源管理器.尝试消耗(p, 魔力值.ID, extra)) {
                 return Optional.of(Component.translatable("heart.mana_low"));
             }
             维持(p, next);
@@ -115,7 +109,7 @@ public enum 基础技能 implements 投入选择 {
     }
 
     private void 维持(ServerPlayer p, int level) {
-        if (出力管理器.分配(p).调整(id, 出力(level), 可用上限(p), p.level().getGameTime(), () -> 结束(p))) {
+        if (出力管理器.分配(p).调整(id, 出力(level), 出力管理器.上限(p), p.level().getGameTime(), () -> 结束(p))) {
             生效(p, level);
             出力管理器.更新(p);
         }
@@ -135,7 +129,7 @@ public enum 基础技能 implements 投入选择 {
     @Override public void 执行(Player player, Level world) {
         if (!(player instanceof ServerPlayer p) || 支持开关状态()) return;
         int level = 档位(p);
-        if (出力管理器.分配(p).瞬发(出力(level), 可用上限(p), world.getGameTime())) {
+        if (出力管理器.分配(p).瞬发(出力(level), 出力管理器.上限(p), world.getGameTime())) {
             生效(p, level);
             出力管理器.更新(p);
         }

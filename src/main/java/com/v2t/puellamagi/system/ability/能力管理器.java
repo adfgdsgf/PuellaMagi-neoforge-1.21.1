@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.system.ability;
 
 import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.system.development.运用入口;
 import net.minecraft.resources.ResourceLocation;
@@ -59,6 +60,7 @@ public final class 能力管理器 {
         try {
             ability.激活时(player);
             激活能力表.put(uuid, ability);
+            同步免耗(player,ability);
             PuellaMagi.LOGGER.debug("玩家 {} 激活能力: {}",
                     player.getName().getString(), abilityId);
             return true;
@@ -77,6 +79,7 @@ public final class 能力管理器 {
 
         UUID uuid = player.getUUID();
         I能力 ability = 激活能力表.remove(uuid);
+        player.removeData(ModCapabilities.能力免耗);
 
         if (ability != null) {
             try {
@@ -101,19 +104,23 @@ public final class 能力管理器 {
         return Optional.ofNullable(激活能力表.get(player.getUUID()));
     }
 
+    private static void 同步免耗(Player player, I能力 ability) {
+        if (ability.是否激活() && ability.豁免施法资源()) player.setData(ModCapabilities.能力免耗,true);
+        else player.removeData(ModCapabilities.能力免耗);
+    }
+
     /** 登录时从已保存的变身类型恢复运行实例，不重新执行变身或修改资源余额。 */
     public static void 恢复已变身能力(ServerPlayer player) {
-        if (是否有激活能力(player)) return;
+        var active = 激活能力表.get(player.getUUID());
+        if (active != null) {
+            同步免耗(player,active);
+            return;
+        }
         玩家能力.获取变身能力(player).filter(c -> c.是否已变身())
                 .map(c -> c.获取少女类型())
                 .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
                 .map(t -> t.获取固有能力ID())
                 .ifPresent(id -> 激活能力(player, id));
-    }
-
-    public static boolean 是否豁免施法资源(Player player) {
-        return 获取激活能力(player).filter(I能力::是否激活)
-                .map(I能力::豁免施法资源).orElse(false);
     }
 
     public static boolean 是否有激活能力(Player player) {

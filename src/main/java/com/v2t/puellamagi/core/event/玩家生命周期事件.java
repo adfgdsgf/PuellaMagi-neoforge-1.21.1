@@ -116,6 +116,7 @@ public class 玩家生命周期事件 {
     @SubscribeEvent
     public static void 玩家重生(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            能力管理器.恢复已变身能力(serverPlayer);
             // 通用同步
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);

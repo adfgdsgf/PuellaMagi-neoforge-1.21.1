@@ -18,12 +18,6 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * </ul>
  * 这是两种完全不同的资源观，不该由代码替玩法作者决定，故做成配置项而非常量。
  *
- * <h2>关于创造模式后门</h2>
- * 项目已有统一入口 {@code 玩家能力.应该跳过限制}（判 isCreative）。这里额外给一个
- * <b>独立开关</b>，是因为"创造模式无限资源"与"创造模式跳过技能CD/蓄力"是两件可分开的事：
- * 调试资源曲线时往往希望创造模式下<b>照常消耗</b>（否则看不出数值是否合理），
- * 但仍想跳过蓄力。故这里可单独关掉资源后门，不影响其他后门。
- *
  * 翻译键格式: config.puellamagi.resource.xxx
  */
 public class 通用资源配置 {
@@ -37,10 +31,6 @@ public class 通用资源配置 {
     public static final ModConfigSpec.DoubleValue 魔力值初始比例;
     public static final ModConfigSpec.DoubleValue 魔力值每秒恢复;
     public static final ModConfigSpec.IntValue 魔力值恢复延迟;
-
-    // ==================== 后门 ====================
-
-    public static final ModConfigSpec.BooleanValue 创造模式无限资源;
 
     // ==================== 构建配置 ====================
 
@@ -97,24 +87,6 @@ public class 通用资源配置 {
 
         builder.pop();
 
-        // -------- 后门 --------
-        builder.push("cheats");
-
-        创造模式无限资源 = builder
-                .translation("config.puellamagi.resource.cheats.creativeInfinite")
-                .comment(
-                        "【创造模式无限资源】创造模式下资源消耗是否一律视为成功且不实际扣减。",
-                        "",
-                        "  true （默认）= 创造模式随意释放，不受资源限制，适合搭建与演示。",
-                        "  false        = 创造模式下资源照常消耗。调试资源曲线时建议关掉，",
-                        "                 否则看不出数值配得合不合理。",
-                        "",
-                        "注意：本项只管'资源'这一项后门，与技能CD/蓄力的创造模式后门相互独立。"
-                )
-                .define("creativeInfinite", true);
-
-        builder.pop();
-
         builder.pop();
 
         SPEC = builder.build();
@@ -140,10 +112,5 @@ public class 通用资源配置 {
     /** 魔力值恢复延迟（tick）。 */
     public static int 获取魔力值恢复延迟() {
         return 魔力值恢复延迟.get();
-    }
-
-    /** 创造模式是否无限资源。 */
-    public static boolean 是否创造模式无限资源() {
-        return 创造模式无限资源.get();
     }
 }

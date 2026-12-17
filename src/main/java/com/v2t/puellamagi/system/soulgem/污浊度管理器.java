@@ -4,7 +4,6 @@ package com.v2t.puellamagi.system.soulgem;
 
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.core.config.灵魂宝石配置;
-import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
@@ -64,9 +63,7 @@ public final class 污浊度管理器 {
      * 不必每次操作都再查一遍系列。</p>
      */
     public static boolean 是否灵魂宝石系玩家(Player player) {
-        return 契约管理器.获取契约(player)
-                .map(contract -> 灵魂宝石系列.ID.equals(contract.获取系列ID()))
-                .orElse(false);
+        return 灵魂宝石系列.是否属于(player);
     }
 
     /**

@@ -9,7 +9,13 @@ import java.util.Optional;
 /** 球沿直线扫过折线。每段由圆柱和端球组成，返回最早的接触和沿折线的距离。 */
 public final class 路径扫掠 {
     private 路径扫掠() {}
-    public record 命中(double 时刻, double 里程, Vec3 位置, Vec3 压入方向) {}
+    public record 命中(double 时刻, double 里程, Vec3 位置, Vec3 压入方向, Vec3 截面中心) {}
+
+    /** 前缘首次接触决定碰撞时刻，沿扫掠方向投影到材料所在截面，且不超过本次行程。 */
+    private static 命中 接触(double t,double distance,Vec3 pos,Vec3 normal,double depth,Vec3 velocity) {
+        double dt = Math.clamp(normal.dot(velocity)*depth/velocity.lengthSqr(),0,1-t);
+        return new 命中(t,distance,pos,normal,pos.add(velocity.scale(dt)));
+    }
 
     public static Optional<命中> 首次(Vec3 from, Vec3 to, double radius, List<Vec3> points) {
         Vec3 v = to.subtract(from);
@@ -27,7 +33,7 @@ public final class 路径扫掠 {
                 double s = base.dot(axis), speed = v.dot(axis);
                 var nearest = base.subtract(axis.scale(Math.clamp(s,0,length)));
                 if (nearest.lengthSqr() <= radius * radius) {
-                    if (nearest.dot(v) < 0) return Optional.of(new 命中(0, walked + Math.clamp(s,0,length), from, nearest.reverse().normalize()));
+                    if (nearest.dot(v) < 0) return Optional.of(接触(0,walked+Math.clamp(s,0,length),from,nearest.reverse().normalize(),nearest.length(),v));
                     walked += length;
                     continue;
                 }
@@ -53,6 +59,6 @@ public final class 路径扫掠 {
             }
             walked += length;
         }
-        return Double.isFinite(first) ? Optional.of(new 命中(first, distance, from.lerp(to,first),normal)) : Optional.empty();
+        return Double.isFinite(first) ? Optional.of(接触(first,distance,from.lerp(to,first),normal,radius,v)) : Optional.empty();
     }
 }

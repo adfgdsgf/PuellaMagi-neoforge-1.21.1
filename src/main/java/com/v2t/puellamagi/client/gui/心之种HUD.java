@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.client.gui.component.心之种仪表;
 import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
 import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
@@ -27,8 +28,7 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
     @Override public boolean 当前是否显示(Player p) {
         if (p == null) return false;
         if (预览 != null) return true;
-        var contract = p.getData(ModCapabilities.契约能力);
-        return contract.是否已契约() && 心之种系列.ID.equals(contract.获取系列ID());
+        return 契约管理器.属于系列(p,心之种系列.ID);
     }
 
     @Override public void render(GuiGraphics g, DeltaTracker time) {

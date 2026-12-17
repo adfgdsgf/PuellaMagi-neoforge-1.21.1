@@ -238,8 +238,7 @@ public final class 时停管理器 {
         if (player == null) return false;
 
         // 从契约获取类型 → 获取固有能力ID → 判断是否是时间操控能力
-        return 契约管理器.获取类型(player)
-                .map(type -> type.获取固有能力ID())
+        return 契约管理器.固有能力ID(player)
                 .map(id -> id.equals(资源工具.本mod("time_control")))
                 .orElse(false);
     }

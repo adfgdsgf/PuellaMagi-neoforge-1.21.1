@@ -59,6 +59,11 @@ public interface I能力 {
      */
     List<I技能> 获取派生技能();
 
+    /** 权限和设置只需要 ID。动态派生的能力可以直接提供注册表中的 ID 集合。 */
+    default List<ResourceLocation> 获取派生技能ID() {
+        return 获取派生技能().stream().map(I技能::获取ID).toList();
+    }
+
     /**
      * 保存能力专属数据到NBT
      * 用于持久化能力状态（如时停剩余时间、丝线位置等）

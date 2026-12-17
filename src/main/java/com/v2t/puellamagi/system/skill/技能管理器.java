@@ -45,19 +45,16 @@ public final class 技能管理器 {
 
     /** 菜单候选与服务端授权复用同一份派生技能定义，不信任客户端传来的ID。 */
     public static java.util.List<ResourceLocation> 获取可用技能(Player 玩家) {
-        return 契约管理器.获取契约(玩家).filter(c -> c.是否已契约())
-                .map(c -> c.获取类型ID())
-                .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
-                .map(t -> t.获取固有能力ID())
+        return 契约管理器.固有能力ID(玩家)
                 .flatMap(com.v2t.puellamagi.system.ability.能力注册表::创建实例)
-                .map(a -> a.获取派生技能().stream().map(I技能::获取ID)
+                .map(a -> a.获取派生技能ID().stream()
                         .filter(技能注册表::是否已注册).distinct().toList())
                 .orElse(java.util.List.of());
     }
 
     private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量) {
         if (!Float.isFinite(数量) || 数量 < 0) return false;
-        if (数量 == 0 || com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(玩家)) return true;
+        if (数量 == 0) return true;
         var 资源 = 技能.获取施法资源(玩家);
         if (资源.isEmpty()) {
             PuellaMagi.LOGGER.warn("技能支付失败：skill={} 未声明资源，cost={}", 技能.获取ID(), 数量);
@@ -465,7 +462,6 @@ public final class 技能管理器 {
         if (skill.获取当前充能层数(player) > 0) {
             float 费用 = 激活费用(player, skill);
             if (!Float.isFinite(费用) || 费用 < 0) return;
-            if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)) 费用 = 0;
             var 资源 = skill.获取施法资源(player);
             if (费用 > 0 && 资源.isEmpty()) return;
             if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(
@@ -757,8 +753,7 @@ public final class 技能管理器 {
      */
     public static boolean 是否有持续消耗中(Player player, ResourceLocation 资源ID) {
         if (player == null || 资源ID == null) return false;
-        if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)
-                || com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, 资源ID)) return false;
+        if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, 资源ID)) return false;
         Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
         if (timers == null) return false;
         for (ResourceLocation 技能ID : timers.keySet()) {

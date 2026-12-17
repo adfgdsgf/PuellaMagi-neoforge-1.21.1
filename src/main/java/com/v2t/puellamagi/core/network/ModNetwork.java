@@ -83,8 +83,6 @@ public final class ModNetwork {
 
 
         // ==================== S2C 包 ====================
-        registrar.playToClient(线体断裂包.TYPE,
-                StreamCodec.ofMember(线体断裂包::encode, 线体断裂包::decode), 线体断裂包::handle);
         registrar.playToClient(丝线断裂包.TYPE,
                 StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,

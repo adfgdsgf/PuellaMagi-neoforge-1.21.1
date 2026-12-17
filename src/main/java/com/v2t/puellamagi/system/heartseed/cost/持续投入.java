@@ -1,7 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.cost;
 
 import com.v2t.puellamagi.core.registry.ModCapabilities;
-import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.资源管理器;
@@ -21,7 +20,6 @@ public final class 持续投入 {
     public 持续投入(ResourceLocation id) { 来源 = id; }
 
     public Optional<Component> 调整(ServerPlayer p, int output, float rate, Runnable revoke) {
-        if (能力管理器.是否豁免施法资源(p)) return Optional.empty();
         var table = 出力管理器.分配(p);
         long now = p.level().getGameTime();
         float limit = 出力管理器.上限(p);
@@ -31,6 +29,7 @@ public final class 持续投入 {
         float extra = renew ? rate : Math.max(0, rate - 已付);
         if (!资源管理器.尝试消耗(p, 魔力值.ID, extra, () -> table.调整(来源, output, limit, now, revoke)))
             return Optional.of(Component.translatable("heart.mana_low"));
+        if (资源管理器.是否豁免资源消耗(p,魔力值.ID)) return Optional.empty();
         if (renew) 到期 = now + 结算周期;
         已付 = renew ? rate : Math.max(已付, rate);
         return Optional.empty();
@@ -38,7 +37,7 @@ public final class 持续投入 {
 
     public boolean 维持(ServerPlayer p, float rate) {
         long now = p.level().getGameTime();
-        if (now < 到期 || 能力管理器.是否豁免施法资源(p)) return true;
+        if (now < 到期 || 资源管理器.是否豁免资源消耗(p,魔力值.ID)) return true;
         if (!资源管理器.尝试消耗(p, 魔力值.ID, rate)) return false;
         到期 = now + 结算周期;
         已付 = rate;

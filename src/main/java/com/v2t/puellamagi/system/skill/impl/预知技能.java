@@ -107,7 +107,7 @@ public class 预知技能 implements I技能 {
     }
 
     private boolean 污浊度足够(Player player) {
-        if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)) return true;
+        if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, com.v2t.puellamagi.system.resource.impl.污浊度资源.ID)) return true;
         float current = com.v2t.puellamagi.system.resource.资源管理器
                 .获取百分比(player, com.v2t.puellamagi.system.resource.impl.污浊度资源.ID);
         return current < 0.95f;

@@ -15,6 +15,19 @@ public final class 绕线路径 {
     public interface 障碍 {
         Optional<AABB> 首个(Vec3 a, Vec3 b);
         boolean 空闲(Vec3 point);
+
+        /** 将局部碰撞箱并入已有场景，取这一段最先到达的表面。 */
+        default 障碍 包含(AABB bounds) {
+            var scene = this;
+            return new 障碍() {
+                @Override public boolean 空闲(Vec3 p) { return !bounds.contains(p) && scene.空闲(p); }
+                @Override public Optional<AABB> 首个(Vec3 from,Vec3 to) {
+                    var hit = bounds.clip(from,to).orElse(null);
+                    if (hit == null) return scene.首个(from,to);
+                    return scene.首个(from,hit).or(() -> Optional.of(bounds));
+                }
+            };
+        }
     }
 
     private 绕线路径() {}

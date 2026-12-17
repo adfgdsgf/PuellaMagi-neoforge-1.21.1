@@ -18,7 +18,7 @@ public final class 承力线 {
     public 承力线(List<Vec3> path, 受拉材料.截面 section, double radius, double tension) {
         路径 = List.copyOf(path);
         截面 = section;
-        半径 = radius * Math.sqrt(section.面积());
+        半径 = section.半径(radius);
         张力 = Math.max(0, tension);
         var bounds = new AABB(path.getFirst(), path.getLast());
         double length = 0;
@@ -38,37 +38,29 @@ public final class 承力线 {
         return 路径扫掠.首次(from,to,radius + 半径,路径);
     }
 
-    /** 相邻采样属于同一次接触。离开接触区再绕回来才多分担一次，闭合线的首尾在同一区内合并。 */
-    public int 接触股数(Vec3 center, double radius) {
-        double limit = radius + 半径 + 1e-7;
-        double squared = limit * limit;
-        boolean inside = 路径.getFirst().distanceToSqr(center) <= squared;
-        boolean start = inside;
-        int count = inside ? 1 : 0;
-        for (int i = 1; i < 路径.size(); i++) {
-            Vec3 a = 路径.get(i-1), b = 路径.get(i);
-            if (!inside) {
-                var v = b.subtract(a);
-                double t = Math.clamp(center.subtract(a).dot(v) / Math.max(1e-12,v.lengthSqr()),0,1);
-                if (center.distanceToSqr(a.lerp(b,t)) <= squared) count++;
-            }
-            inside = b.distanceToSqr(center) <= squared;
-        }
-        if (inside && start && count > 1 && 路径.getFirst().distanceToSqr(路径.getLast()) < 1e-12) count--;
-        return Math.max(1,count);
-    }
-
-    /** 一条线整段储能只算一次。重叠绕回增加的长度已计入，不能再乘一遍圈数。 */
-    public double 剩余功(double modulus) {
-        return 线长 > 0 ? 截面.剩余弹性功(modulus,线长,张力) : 0;
-    }
-
-    public record 承载(double 面积, double 余力) {
+    /** 接触几何同时决定分担的截面和参与冲击的线长，和笔画编号无关。 */
+    public record 承载(double 面积, double 余力, double 有效跨度) {
         double 临界压强() { return 余力 / 面积; }
     }
 
     public 承载 截取(Vec3 center, double radius) {
-        int passes = 接触股数(center,radius);
-        return new 承载(截面.面积() * passes, Math.max(0,截面.极限拉力() - 张力) * passes);
+        var hit = 接触跨度.测量(路径,center,radius + 半径);
+        return new 承载(截面.面积() * hit.股数(), Math.max(0,截面.极限拉力() - 张力) * hit.股数(),
+                Math.min(线长,hit.合计()));
+    }
+
+    public List<线体分割.残段> 断开(路径扫掠.命中 hit,double radius) {
+        var cuts = 接触跨度.测量(路径,hit.截面中心(),radius+半径).接触里程();
+        if (cuts.isEmpty()) cuts=List.of(Math.clamp(hit.里程(),0,线长));
+        return 线体分割.断开(路径,cuts);
+    }
+
+    public 断裂运动 断裂响应(路径扫掠.命中 hit,double radius,double modulus,double maxSpeed) {
+        return 断裂运动.释放(截面,张力,modulus,maxSpeed,hit.压入方向(),2*(radius+半径));
+    }
+
+    public double 剩余功(承载 contact,double modulus) {
+        double length = contact.有效跨度();
+        return length > 0 ? 截面.剩余弹性功(modulus,length,张力) : 0;
     }
 }

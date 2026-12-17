@@ -10,17 +10,27 @@ public final class 出力分配 {
     private final LinkedHashMap<ResourceLocation, 占用> 持续 = new LinkedHashMap<>();
     private long 脉冲时刻 = Long.MIN_VALUE;
     private int 脉冲;
+    private boolean 免耗;
+
+    /** 持续来源和所需额度保留，免耗时不记实际占用。切回收费时按原需求重新收缩。 */
+    void 设置免耗(boolean free) {
+        if (免耗 == free) return;
+        免耗 = free;
+        脉冲 = 0;
+    }
 
     public int 用量(long now) {
-        int sum = now == 脉冲时刻 ? 脉冲 : 0;
+        if (免耗) return 0;
+        long sum = now == 脉冲时刻 ? 脉冲 : 0;
         for (var value : 持续.values()) sum += value.额度();
-        return sum;
+        return (int)Math.min(sum,Integer.MAX_VALUE);
     }
 
     public boolean 已占用(ResourceLocation source) { return 持续.containsKey(source); }
 
     /** 调档时只检查新增部分。瞬发预留只在发射的同一游戏刻参与竞争。 */
     public boolean 可容纳(ResourceLocation source, int amount, float limit, long now) {
+        if (免耗) return amount > 0;
         var old = 持续.get(source);
         return amount > 0 && Float.isFinite(limit)
                 && (long) 用量(now) - (old == null ? 0 : old.额度()) + amount <= limit;
@@ -34,6 +44,7 @@ public final class 出力分配 {
 
     public boolean 瞬发(int amount, float limit, long now) {
         if (!可容纳(null, amount, limit, now)) return false;
+        if (免耗) return true;
         脉冲 = (now == 脉冲时刻 ? 脉冲 : 0) + amount;
         脉冲时刻 = now;
         return true;

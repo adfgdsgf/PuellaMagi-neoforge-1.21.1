@@ -25,5 +25,4 @@ public enum 出力占用 implements I资源类型 {
     @Override public float 获取初始比例() { return 获取极性().获取健康端比例(); }
     @Override public float 获取每秒恢复量(Player player) { return 0; }
     @Override public int 获取恢复延迟tick(Player player) { return 0; }
-    @Override public boolean 受创造后门影响() { return false; }
 }

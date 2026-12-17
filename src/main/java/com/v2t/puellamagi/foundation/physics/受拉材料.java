@@ -24,6 +24,7 @@ public record 受拉材料(double 单位强度, double 韧性) {
             return Math.max(0, (limit*limit - tension*tension) / (2*刚度(modulus,length)));
         }
 
+        public double 半径(double unitRadius) { return unitRadius * Math.sqrt(面积); }
         public double 标称拉力() { return 材料.单位强度 * 面积; }
         public double 极限拉力() { return 标称拉力() * 材料.韧性; }
         public double 相对负荷(double tension) { return Math.max(0, tension) / 标称拉力(); }

@@ -39,7 +39,7 @@ import net.minecraft.world.entity.player.Player;
  * {@code 污浊度管理器.自然恢复Tick}，由它在判完全部系列条件后显式调资源 API 扣减。
  * 这条界线是整合能"变干净"而非"把业务塞进底座"的关键。</p>
  *
- * 创造模式遵循通用资源配置的无限资源开关，逆向资源不另设例外。
+ * 污浊度与其他消费资源共用同一套免耗判定。
  */
 public class 污浊度资源 implements I资源类型 {
 
@@ -125,15 +125,5 @@ public class 污浊度资源 implements I资源类型 {
     @Override
     public int 获取恢复延迟tick(Player player) {
         return 0;
-    }
-
-    // ==================== 后门 ====================
-
-    /**
-     * 与其他资源统一遵守创造模式无限资源设置。
-     */
-    @Override
-    public boolean 受创造后门影响() {
-        return true;
     }
 }

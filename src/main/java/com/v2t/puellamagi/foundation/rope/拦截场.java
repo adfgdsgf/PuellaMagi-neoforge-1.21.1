@@ -30,15 +30,15 @@ public final class 拦截场<K> {
     private List<接触<K>> 沿途(Vec3 from, Vec3 to, double radius) {
         var hits = new ArrayList<接触<K>>();
         有效.forEach((key, line) -> line.相交(from,to,radius).ifPresent(hit ->
-                hits.add(new 接触<>(key,line,hit,line.截取(hit.位置(),radius)))));
+                hits.add(new 接触<>(key,line,hit,line.截取(hit.截面中心(),radius)))));
         hits.sort(Comparator.comparingDouble(c -> c.hit.时刻()));
         return hits;
     }
 
     private int 同处终点(List<接触<K>> hits, int i) {
         int j = i + 1;
-        var at = hits.get(i).hit.位置();
-        while (j < hits.size() && at.distanceToSqr(hits.get(j).hit.位置()) < 1e-12) j++;
+        var at = hits.get(i).hit.截面中心();
+        while (j < hits.size() && at.distanceToSqr(hits.get(j).hit.截面中心()) < 1e-12) j++;
         return j;
     }
 
@@ -69,7 +69,7 @@ public final class 拦截场<K> {
             for (var contact : group) {
                 var direction = contact.hit.压入方向();
                 normal = normal.add(direction.scale(contact.support.面积()*Math.max(0,velocity.dot(direction))));
-                capacity += contact.line.剩余功(modulus);
+                capacity += contact.line.剩余功(contact.support,modulus);
             }
             i = j;
             if (normal.lengthSqr() < 1e-8) continue;

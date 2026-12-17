@@ -61,6 +61,18 @@ public final class 牵引丝线 {
     /** 绷紧后由物理路径确定轮廓。双股合拢为同一截面，流光按总里程推进，过切点时不重启。 */
     public static void 沿路径(PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots,
                             Vec3 start, Vec3 end, float time, int color, float opacity, float diameter) {
+        路径(stack,buffers,view,pivots,start,end,time,color,opacity,diameter,false,false);
+    }
+
+    public static void 垂线(PoseStack stack,MultiBufferSource buffers,Vec3 view,List<Vec3> path,
+                          float time,int color,float opacity,float diameter,boolean detached) {
+        路径(stack,buffers,view,path.subList(1,path.size()-1),path.getFirst(),path.getLast(),
+                time,color,opacity,diameter,detached,true);
+    }
+
+    private static void 路径(PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots,
+                           Vec3 start, Vec3 end, float time, int color, float opacity, float diameter,
+                           boolean looseStart,boolean looseEnd) {
         float length = (float) 绕线路径.长度(start, end, pivots);
         if (length < .01f || !Float.isFinite(length)) return;
         var out = buffers.getBuffer(SILK);
@@ -74,18 +86,27 @@ public final class 牵引丝线 {
             float span = (float) start.distanceTo(next);
             if (span < 1e-6f) continue;
             var axis = next.subtract(start).normalize().toVector3f();
-            var side = new Vector3f(axis.z, 0, -axis.x);
-            if (side.lengthSquared() < .0001f) side.set(1, 0, 0);
-            side.normalize();
-            var up = axis.cross(side, new Vector3f());
+            // 截面朝向观察者，让不同走向的光丝保持一致的可见线径。
+            var side = axis.cross(a,new Vector3f());
+            if (side.lengthSquared()<1e-8f) side.set(1,0,0);
+            else side.normalize();
             int steps = Math.clamp((int) Math.ceil(span * 12), 1, 64);
             var origin = start.subtract(view).toVector3f();
             for (int j = 1; j <= steps; j++) {
                 float offset = span * j / steps;
                 b.set(origin).fma(offset, axis);
                 float t = (traveled + offset) / length;
-                线段(out, pose, a, b, side, width, t, time, color, opacity);
-                线段(out, pose, a, b, up, width, t, time, color, opacity);
+                // 自由端沿材料逐渐变细、变暗，固定端始终保持完整线径。
+                float fade = 1;
+                if (looseEnd) {
+                    float mid = traveled + offset - span/(2*steps);
+                    float distance = looseStart ? Math.min(mid,length-mid) : length-mid;
+                    fade = Mth.clamp(distance / Math.min(.28f,length*.45f),0,1);
+                }
+                float w = width*(.35f+.65f*fade);
+                float gain = opacity*(.18f+.82f*fade);
+                线段(out,pose,a,b,side,w*1.35f,t,time,color,gain*.22f);
+                线段(out,pose,a,b,side,w*.55f,t,time,color,gain);
                 a.set(b);
             }
             traveled += span;

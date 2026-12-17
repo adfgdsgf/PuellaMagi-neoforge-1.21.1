@@ -46,7 +46,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     }
 
     @Override public 丝线 拖动(ServerPlayer p, 丝线 state, float speed) {
-        return state.当前().map(line -> state.更新(
+        return state.当前().filter(line -> !line.已断()).map(line -> state.更新(
                 line.拖动(牵引.实际长度(p,line), speed, 心之种配置.牵引限速.get(), 丝线.最长()))).orElse(state);
     }
 

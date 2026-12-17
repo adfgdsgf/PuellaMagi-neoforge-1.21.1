@@ -243,8 +243,7 @@ public final class 时停豁免系统 {
      * 检查玩家是否拥有时停能力
      */
     private static boolean 拥有时停能力(Player player) {
-        return 契约管理器.获取类型(player)
-                .map(type -> type.获取固有能力ID())
+        return 契约管理器.固有能力ID(player)
                 .map(id -> id.equals(时停能力ID))
                 .orElse(false);
     }

@@ -1,17 +1,23 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.network.packets.s2c.线体断裂包;
+import com.v2t.puellamagi.core.network.packets.s2c.丝线断裂包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.network.网络工具;
+import com.v2t.puellamagi.foundation.rope.弧长路径;
+import com.v2t.puellamagi.foundation.rope.线体分割;
 import com.v2t.puellamagi.foundation.rope.承力线;
 import com.v2t.puellamagi.foundation.rope.拦截场;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
 /** 一条已展开的线在世界中的登记。任何布线方式只提供路径、线材和既有的拉力。 */
 public final class 实线 {
@@ -19,13 +25,21 @@ public final class 实线 {
     private ServerLevel 世界;
     private 承力线 线;
     private int 股数;
-    private boolean 断裂;
+    private final Runnable 变更;
+    private final Supplier<悬丝.约束> 约束;
+    private List<悬丝> 断后;
 
-    boolean 已断() { return 断裂; }
+    实线(Supplier<悬丝.约束> anchors,Runnable changed) {
+        约束 = anchors;
+        变更 = changed;
+    }
+
+    List<悬丝> 挂住() { return 断后; }
+    boolean 已断() { return 断后 != null; }
     List<Vec3> 路径() { return 线 == null ? List.of() : 线.路径(); }
 
     void 布设(ServerPlayer owner, List<Vec3> path, 线材 material, double tension) {
-        if (断裂) return;
+        if (已断()) return;
         if (世界 != owner.serverLevel()) 释放();
         世界 = owner.serverLevel();
         主人 = owner;
@@ -34,9 +48,39 @@ public final class 实线 {
         世界.getData(ModCapabilities.在场丝线).设置(this, 线);
     }
 
-    private void 击断(路径扫掠.命中 hit) {
-        断裂 = true;
-        网络工具.发送给追踪者和自己(主人, new 线体断裂包(主人.getId(), 线.路径(), hit.里程(), 股数));
+    private void 击断(路径扫掠.命中 hit,double radius) {
+        var velocity = 线.断裂响应(hit,radius,心之种配置.线弹性模量.get(),心之种配置.牵引限速.get());
+        断裂(主人,股数,线.断开(hit,radius),velocity);
+    }
+
+    void 拉断(ServerPlayer owner, int strands, List<Vec3> path,double cut,断裂运动 velocity) {
+        var arc = new 弧长路径(path);
+        double distance = cut<0 ? arc.长度()*.5 : Math.clamp(cut,0,arc.长度());
+        断裂(owner,strands,线体分割.断开(arc,List.of(distance)),velocity);
+    }
+
+    private void 断裂(ServerPlayer owner, int strands, List<线体分割.残段> pieces, 断裂运动 velocity) {
+        var result = 约束.get().分配(pieces,strands,owner.level().getGameTime(),velocity);
+        断后 = result.挂住();
+        if (!result.脱落().isEmpty())
+            网络工具.发送给追踪者和自己(owner,new 丝线断裂包(owner.getId(),result.脱落(),strands,velocity));
+    }
+
+    /** 同一击可能打断多个重叠截面。等场内所有命中结算完再换线，避免中途重建使后续命中失效。 */
+    private static final class 断裂批次 implements BiConsumer<实线,路径扫掠.命中> {
+        private final double 接触半径;
+        private final LinkedHashSet<Runnable> 通知 = new LinkedHashSet<>();
+
+        断裂批次(double radius) { 接触半径=radius; }
+        @Override public void accept(实线 line,路径扫掠.命中 hit) {
+            line.击断(hit,接触半径);
+            通知.add(line.变更);
+        }
+
+        void 完成(ServerLevel world, 拦截场<实线> field) {
+            清空检查(world,field);
+            通知.forEach(Runnable::run);
+        }
     }
 
     void 释放() {
@@ -46,6 +90,7 @@ public final class 实线 {
                 清空检查(世界,field);
             });
         }
+        断后 = null;
         主人 = null;
         世界 = null;
         线 = null;
@@ -64,18 +109,21 @@ public final class 实线 {
 
     public static java.util.Optional<拦截场.飞行结果> 碰撞(ServerLevel world, Vec3 start, Vec3 until,
                                                        Vec3 v, double radius, double mass) {
-        var field = world.getData(ModCapabilities.在场丝线);
+        var field = world.getExistingData(ModCapabilities.在场丝线).orElse(null);
+        if (field == null) return java.util.Optional.empty();
+        var batch = new 断裂批次(radius);
         var result = field.碰撞(start,until,v,radius,mass,心之种配置.线弹性模量.get(),
-                new com.v2t.puellamagi.foundation.physics.弹性碰撞(心之种配置.轻载恢复系数.get()),实线::击断);
-        清空检查(world,field);
+                new com.v2t.puellamagi.foundation.physics.弹性碰撞(心之种配置.轻载恢复系数.get()),batch);
+        batch.完成(world,field);
         return result;
     }
 
     public static 拦截场.结果 扫过(ServerLevel world, Vec3 start, Vec3 end, double radius, double damage) {
         var field = world.getExistingData(ModCapabilities.在场丝线).orElse(null);
         if (field == null || damage <= 0) return new 拦截场.结果(damage,end);
-        var result = field.扫过(start,end,radius,damage,心之种配置.承伤换算.get(),实线::击断);
-        清空检查(world,field);
+        var batch = new 断裂批次(radius);
+        var result = field.扫过(start,end,radius,damage,心之种配置.承伤换算.get(),batch);
+        batch.完成(world,field);
         return result;
     }
 }

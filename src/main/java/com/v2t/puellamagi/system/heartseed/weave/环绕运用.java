@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.operation.技巧;
+import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.foundation.operation.运用规则;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -21,14 +22,14 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     private 身位 上次;
     private final List<实线> 线组 = new ArrayList<>();
     private static final String 展开 = "wrap";
-    record 状态(环绕图 图, 线材 材料, int 段数) {
-        static 状态 创建(ServerPlayer p, 环绕图 draft, 线材 material) {
-            int segments = 环绕方案.段数(p,draft);
-            return new 状态(draft,material,segments);
+    record 状态(环绕线组 图, 悬丝.集合 垂线, 线材 材料, int 段数) {
+        static 状态 创建(环绕线组 draft, 悬丝.集合 tails, 线材 material) {
+            int segments = 环绕方案.段数(draft,tails);
+            return new 状态(draft,tails,material,segments);
         }
     }
 
-    @Override public 状态 初态() { return new 状态(环绕图.空,new 线材(1,1),0); }
+    @Override public 状态 初态() { return new 状态(环绕线组.空,悬丝.集合.空,new 线材(1,1),0); }
     @Override public 技巧 默认操作(状态 state) { return 技巧.组合(展开); }
     @Override public Map<String, 操作<ServerPlayer,状态>> 操作表() {
         var actions = new java.util.LinkedHashMap<String,操作<ServerPlayer,状态>>();
@@ -42,11 +43,13 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     static String 方案名(int index) { return "wrap_" + (index + 1); }
     private Optional<状态> 试布(ServerPlayer p, 环绕图 draft) {
         if (draft.各笔().isEmpty()) return Optional.empty();
-        return Optional.of(状态.创建(p,draft,new 线材(1,环绕技能.INSTANCE.获取投入档位(p))));
+        var material = new 线材(1,环绕技能.INSTANCE.获取投入档位(p));
+        var layout = 环绕方案.排布(p,draft);
+        return Optional.of(状态.创建(layout,悬丝.集合.空,material));
     }
     @Override public Component 操作失败(String action, 状态 state) { return Component.translatable("heart.coil_empty"); }
     @Override public 状态 调整投入(ServerPlayer p, 状态 state, int level) {
-        return new 状态(state.图,new 线材(1,level),state.段数);
+        return new 状态(state.图,state.垂线,new 线材(1,level),state.段数);
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p, 状态 before, 状态 state, Runnable revoke) {
@@ -55,9 +58,12 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
 
     @Override public void 生效(ServerPlayer p, 状态 state) {
         释放();
-        for (var ignored : state.图.各笔()) 线组.add(new 实线());
+        Runnable changed = () -> 运用入口.会话(p,环绕技能.INSTANCE).tick(p);
+        for (var stroke : state.图.各笔()) 线组.add(new 实线(() -> 悬丝.约束.环绕(stroke),changed));
         布设(p,state);
         p.setData(ModCapabilities.环绕显现,state.图);
+        if (state.垂线.各段().isEmpty()) p.removeData(ModCapabilities.环绕悬丝);
+        else p.setData(ModCapabilities.环绕悬丝,state.垂线);
     }
 
     private void 布设(ServerPlayer p, 状态 state) {
@@ -72,9 +78,14 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
 
     @Override public 状态 推进(ServerPlayer p, 状态 state) {
         if (线组.stream().anyMatch(实线::已断)) {
-            var keep = new ArrayList<环绕图.笔画>();
-            for (int i = 0; i < 线组.size(); i++) if (!线组.get(i).已断()) keep.add(state.图.各笔().get(i));
-            return keep.isEmpty() ? 初态() : 状态.创建(p,new 环绕图(keep),state.材料);
+            var tails = new ArrayList<>(state.垂线.各段());
+            var keep = new ArrayList<环绕线组.线>();
+            for (int i = 0; i < 线组.size(); i++) {
+                var line = 线组.get(i);
+                if (line.已断()) tails.addAll(line.挂住());
+                else keep.add(state.图.各笔().get(i));
+            }
+            return keep.isEmpty() && tails.isEmpty() ? 初态() : 状态.创建(new 环绕线组(keep),new 悬丝.集合(tails),state.材料);
         }
         if (!费用.维持(p,state.材料.魔耗(state.段数))) return 初态();
         布设(p,state);
@@ -91,5 +102,6 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         释放();
         费用.释放(p);
         p.removeData(ModCapabilities.环绕显现);
+        p.removeData(ModCapabilities.环绕悬丝);
     }
 }

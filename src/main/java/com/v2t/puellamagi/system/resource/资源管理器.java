@@ -11,7 +11,6 @@ import java.util.List;
 import com.v2t.puellamagi.api.resource.I资源池;
 import com.v2t.puellamagi.api.resource.资源极性;
 import com.v2t.puellamagi.api.resource.I资源类型;
-import com.v2t.puellamagi.core.config.通用资源配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,7 +23,7 @@ import java.util.Optional;
  *
  * <h2>与资源池能力的分工</h2>
  * {@link 资源池能力} 只负责"存"（无条件读写 + 持久化），本类负责"怎么变"：
- * 消耗的合法性、恢复的节流、预留的建立与释放、创造模式后门。任何业务代码
+ * 消耗的合法性、恢复的节流、预留的建立与释放、消费豁免。任何业务代码
  * （技能、能力、护盾）都<b>只调本类</b>，绝不直接碰能力对象——否则那些
  * 精心设计的不变式就形同虚设。
  *
@@ -94,19 +93,11 @@ public final class 资源管理器 {
 
     /** 取玩家的资源池能力。 */
     public static Optional<I资源池> 获取资源池(Player player) {
-        if (player == null) {
-            return Optional.empty();
-        }
-        return Optional.of(player.getData(ModCapabilities.资源池能力));
+        return 获取资源池完整(player).map(pool -> pool);
     }
 
-    /** 取资源池的完整实现类型（需要 复制自/重生重置 等额外方法时用）。 */
     public static Optional<资源池能力> 获取资源池完整(Player player) {
-        Optional<I资源池> opt = 获取资源池(player);
-        if (opt.isPresent() && opt.get() instanceof 资源池能力 完整) {
-            return Optional.of(完整);
-        }
-        return Optional.empty();
+        return com.v2t.puellamagi.system.ability.玩家能力.获取资源池(player);
     }
 
     // ==================== 就绪 ====================
@@ -202,7 +193,7 @@ public final class 资源管理器 {
      *         逆向资源的"没钱了"是<b>攒到顶</b>而不是见底，判据必须整个反过来。</li>
      * </ul>
      *
-     * <p>创造模式后门在此生效：受后门影响的资源在创造模式下永远"足够"，
+     * <p>消费资源按创造模式和当前能力的豁免声明统一判定，
      * 故调用方无需自己判 isCreative。</p>
      */
     public static boolean 是否足够(Player player, ResourceLocation 资源ID, float 需求量) {
@@ -266,7 +257,7 @@ public final class 资源管理器 {
         if (player == null || 资源ID == null || !Float.isFinite(量) || 量 < 0f) return false;
         if (量 == 0f) return true;
         if (资源类型注册表.获取(资源ID).isEmpty()) return false;
-        // 创造后门：视为成功，且不实际扣减（也不记消耗时刻，否则会白白压住恢复）
+        // 消费豁免：视为成功，且不实际扣减（也不记消耗时刻，否则会白白压住恢复）
         if (是否豁免资源消耗(player, 资源ID)) {
             return true;
         }
@@ -495,23 +486,14 @@ public final class 资源管理器 {
         网络工具.发送给玩家(player, new 资源同步包(列表));
     }
 
-    // ==================== 创造后门 ====================
+    /** 消费方向由资源极性决定。付费前、付费时与界面预览共用同一个豁免判据。 */
+    public static boolean 是否豁免资源消耗(Player player, ResourceLocation id) {
+        if (player == null || id == null) return false;
+        return 资源类型注册表.获取(id).map(type -> 免耗(type,player.isCreative(),
+                player.getExistingData(ModCapabilities.能力免耗).orElse(false))).orElse(false);
+    }
 
-    /**
-     * 本次操作是否走创造模式后门。
-     *
-     * <p>两个条件同时满足才生效：玩家在创造模式、且该资源类型声明受后门影响、
-     * 且配置未关闭资源后门。三者独立，故调试时可以只关资源后门而保留其他后门。</p>
-     */
-    public static boolean 是否豁免资源消耗(Player player, ResourceLocation 资源ID) {
-        if (player == null || !player.isCreative()) {
-            return false;
-        }
-        if (!通用资源配置.是否创造模式无限资源()) {
-            return false;
-        }
-        return 资源类型注册表.获取(资源ID)
-                .map(I资源类型::受创造后门影响)
-                .orElse(false);
+    static boolean 免耗(I资源类型 type, boolean creative, boolean abilityExempt) {
+        return type.是否消费资源() && (creative || abilityExempt);
     }
 }

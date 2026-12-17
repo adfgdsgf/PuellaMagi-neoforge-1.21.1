@@ -35,6 +35,8 @@ public record 环绕图(List<笔画> 各笔) {
 
     public static double 短弧(double distance) { return distance - Math.floor(distance + .5); }
 
+    public static int 弧段数(double arc) { return Math.max(1,(int)Math.ceil(Math.abs(arc)*64)); }
+
     public record 笔画(List<定位> 点) {
         public 笔画 {
             点 = List.copyOf(点);
@@ -50,22 +52,11 @@ public record 环绕图(List<笔画> 各笔) {
             }
             return sum;
         }
+    }
 
-        public List<Vec3> 展开(Vec3 base, double radius, double height, double yaw) {
-            var path = new ArrayList<Vec3>();
-            for (int i = 1; i < 点.size(); i++) {
-                var a = 点.get(i-1);
-                var b = 点.get(i);
-                double arc = a.到(b);
-                int steps = Math.max(1, (int)Math.ceil(Math.abs(arc) * 64));
-                for (int j = i == 1 ? 0 : 1; j <= steps; j++) {
-                    double t = (double)j/steps;
-                    double angle = Math.TAU * (a.u()+arc*t) - yaw;
-                    path.add(base.add(Math.sin(angle)*radius, (a.h()+(b.h()-a.h())*t)*height, Math.cos(angle)*radius));
-                }
-            }
-            return List.copyOf(path);
-        }
+    public static Vec3 位置(Vec3 base,double radius,double height,double yaw,double u,double h) {
+        double angle = Math.TAU*u-yaw;
+        return base.add(Math.sin(angle)*radius,h*height,Math.cos(angle)*radius);
     }
 
     static double 半径(double width) { return width * .85; }

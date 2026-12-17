@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.network.packets.s2c.丝线断裂包;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.受载路径;
@@ -9,7 +9,6 @@ import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.system.heartseed.weave.physics.丝线承载;
 import com.v2t.puellamagi.foundation.world.实体动力;
-import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -25,15 +24,20 @@ final class 牵引控制 {
 
     double 实际长度(ServerPlayer p) { return 轨迹.长度(p.level().getGameTime()); }
 
-    private final 实线 线 = new 实线();
+    private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹),() -> {});
     丝线快照 快照() { return 轨迹; }
     List<Vec3> 路径() { return 线.路径(); }
     void 更新(ServerPlayer p, 连线 next, 线材 material) {
         if (next.equals(当前) && material.股数() == 轨迹.股数()) return;
         var previous = 当前;
         当前 = next;
-        if (!next.同一条(previous)) 上刻线形 = null;
+        if (next.已断()) {
+            上刻线形 = null;
+            线.释放();
+            return;
+        }
         boolean same = next.同一条(previous);
+        if (!same) 上刻线形 = null;
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
         if (same) {
@@ -56,7 +60,18 @@ final class 牵引控制 {
 
     void 结束() { 线.释放(); }
 
-    boolean 推进(ServerPlayer p, 线材 material) {
+    Optional<连线> 推进(ServerPlayer p, 线材 material) {
+        if (当前.已断()) {
+            double range = 丝线.最长();
+            return 当前.保留(当前.垂线().stream().filter(tail -> 当前.解析(p,tail.原端())
+                    .filter(end -> end.位置().distanceToSqr(p.getEyePosition()) <= range * range).isPresent()).toList());
+        }
+        if (牵引(p,material)) return Optional.of(当前);
+        if (!线.已断()) return Optional.empty();
+        return 当前.保留(线.挂住());
+    }
+
+    private boolean 牵引(ServerPlayer p, 线材 material) {
         if (线.已断()) return false;
         var pair = 当前.解析(p).orElse(null);
         if (pair == null) return false;
@@ -79,18 +94,19 @@ final class 牵引控制 {
         上刻线形 = load.接触().isEmpty() ? null : load.路径();
         var change = spring.求解(受力端(a), 受力端(b), load.路径().支点(), length, load.侧压(), length - 轨迹.长度(now + 1));
         var contact = load.接触();
+        var points = new java.util.ArrayList<Vec3>();
+        points.add(a.位置());
+        points.addAll(load.路径().支点());
+        points.add(b.位置());
         if (change.断裂()) {
-            网络工具.发送给追踪者和自己(p, new 丝线断裂包(p.getId(), 轨迹.绕过(bends, contact), load.路径().主要受力体()));
+            var velocity = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,length);
+            线.拉断(p,material.股数(),points,load.路径().受力里程(load.路径().主要受力体()),velocity);
             return false;
         }
 
         if (!bends.equals(轨迹.支点()) || !contact.equals(轨迹.接触())) {
             轨迹 = 轨迹.绕过(bends, contact);
         }
-        var points = new java.util.ArrayList<Vec3>();
-        points.add(a.位置());
-        points.addAll(load.路径().支点());
-        points.add(b.位置());
         线.布设(p,points,material,change.拉力());
         a.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.起点增速(), 心之种配置.牵引破坏方块));
         b.实体().ifPresent(e -> 实体动力.施加增速(p, e, change.终点增速(), 心之种配置.牵引破坏方块));

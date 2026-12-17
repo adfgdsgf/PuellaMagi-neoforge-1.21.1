@@ -20,10 +20,10 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
     static double 最长() { return (double) 心之种配置.每段长度.get() * 心之种配置.最多段数.get(); }
     boolean 在场() { return 备线 > 0; }
     Optional<连线> 当前() { return 连接.isEmpty() ? Optional.empty() : Optional.of(连接.getLast()); }
-    boolean 手持() { return !连接.isEmpty() && 连接.getLast().线根().isEmpty(); }
+    boolean 手持() { return !连接.isEmpty() && !连接.getLast().已断() && 连接.getLast().线根().isEmpty(); }
 
     int 段数() {
-        return Math.max(备线, 连接.stream().mapToInt(line -> 线材.段数(line.目标长度())).sum());
+        return Math.max(备线, 连接.stream().mapToInt(line -> 线材.段数(line.维持长度())).sum());
     }
 
     int 占用() { return 材料.占用(段数()); }
@@ -54,6 +54,7 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
             return Optional.of(new 丝线(next, 材料, 连接));
         }
         var line = 连接.getLast();
+        if (line.已断()) return Optional.empty();
         var length = Math.clamp(line.目标长度() + delta * 心之种配置.收放步长.get(), 最短, 最长());
         return Optional.of(更新(new 连线(line.编号(),line.线根(),line.线头(),length)));
     }
@@ -61,6 +62,7 @@ record 丝线(int 备线, 线材 材料, List<连线> 连接) {
     private 线端 复用锚点(线端 hit) {
         if (!(hit instanceof 方块锚点 block)) return hit;
         for (var line : 连接) {
+            if (line.已断()) continue;
             if (line.线根().isPresent() && line.线根().get().邻近(block)) return line.线根().get();
             if (line.线头() instanceof 方块锚点 head && head.邻近(block)) return head;
         }

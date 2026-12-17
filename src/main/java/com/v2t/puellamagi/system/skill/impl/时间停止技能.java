@@ -138,7 +138,7 @@ public class 时间停止技能 implements I技能 {
     }
 
     private boolean 污浊度足够(Player player) {
-        if (com.v2t.puellamagi.system.ability.能力管理器.是否豁免施法资源(player)) return true;
+        if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, com.v2t.puellamagi.system.resource.impl.污浊度资源.ID)) return true;
         // 污浊度是逆向资源：百分比越高越糟，故判据是"还没到阈值"
         float current = 资源管理器.获取百分比(player, 污浊度资源.ID);
         return current < 0.9f;

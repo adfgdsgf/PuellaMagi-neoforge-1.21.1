@@ -21,7 +21,7 @@ final class 丝线贴合 {
             return 快照.线根().equals(state.线根()) && 快照.固定点().equals(state.固定点()) && 快照.支点().equals(state.支点());
         }
     }
-    static final int 插值上限 = 10;
+    private static final int 插值上限 = 10;
     private static final WeakHashMap<Player, Map<Integer,贴合>> 上次 = new WeakHashMap<>();
 
     private 丝线贴合() {}
@@ -30,10 +30,6 @@ final class 丝线贴合 {
     private static AABB 碰撞箱(Player p, int id, float partial) {
         var e = p.level().getEntity(id);
         return e == null ? null : e.getBoundingBox().move(e.getPosition(partial).subtract(e.position()));
-    }
-
-    static 受载路径 末帧(Player p, 丝线快照 state, Vec3 root, Vec3 end, float partial) {
-        return 重建(p, state, root, end, partial, state.接触());
     }
 
     private static 受载路径 重建(Player p, 丝线快照 state, Vec3 root, Vec3 end, float partial, List<横向接触> contacts) {
