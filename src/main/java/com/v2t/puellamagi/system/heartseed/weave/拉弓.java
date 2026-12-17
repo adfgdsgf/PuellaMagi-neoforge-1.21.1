@@ -1,0 +1,159 @@
+package com.v2t.puellamagi.system.heartseed.weave;
+
+import com.v2t.puellamagi.core.config.心之种配置;
+import com.v2t.puellamagi.foundation.physics.可用功;
+import com.v2t.puellamagi.foundation.rope.弹射行程;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** 玩家和实体共享行程。每次放手只释放当时握紧的支线，后加的连接不参加这次弹射。 */
+final class 拉弓 {
+    enum 动作 { 放线, 握紧, 回弹, 脱离 }
+    private Vec3 上次手位;
+    private final Map<Optional<线端>, 支线组> 各组 = new HashMap<>();
+
+    private static final class 支线组 {
+        Set<Integer> 编号 = Set.of();
+        弹射行程 行程;
+        可用功 储能;
+    }
+
+    private static boolean 有支撑(List<连线> lines) {
+        return lines.stream().map(line -> line.线根().orElse(line.线头()))
+                .filter(方块锚点.class::isInstance).map(方块锚点.class::cast)
+                .map(方块锚点::方块).distinct().limit(2).count() == 2;
+    }
+
+    /** 拓扑变化时重建。相机、手势和服务端拖动使用同一份判定。 */
+    static Set<线端> 多支点(List<连线> lines) {
+        var groups = new HashMap<线端,List<连线>>();
+        for (var line : lines) {
+            if (line.已断() || line.线头() instanceof 方块锚点 || !(line.线根().orElse(null) instanceof 方块锚点)) continue;
+            groups.computeIfAbsent(line.线头(),k -> new ArrayList<>()).add(line);
+        }
+        groups.values().removeIf(group -> !有支撑(group));
+        return Set.copyOf(groups.keySet());
+    }
+
+    /** 水平拉力定方向，最靠近断裂的支线决定还能继续拉多快。 */
+    static Vec3 阻力(Vec3 point, List<连线> lines, Map<Integer,牵引控制> controls, 线材 material) {
+        var sum = Vec3.ZERO;
+        double peak = 0;
+        for (var line : lines) {
+            var control = controls.get(line.编号());
+            double load = control.负荷(material);
+            sum = sum.add(control.近支点().subtract(point).normalize().scale(load));
+            peak = Math.max(peak,load);
+        }
+        return new Vec3(sum.x,0,sum.z).normalize().scale(peak);
+    }
+
+    Vec3 施加控制(ServerPlayer p, 线材 material, List<连线> active, Map<Integer,动作> draw,
+                 Map<Integer,牵引控制> controls, 实体动力.合力 forces) {
+        var hands = new ArrayList<连线>();
+        for (var it = active.listIterator(); it.hasNext();) {
+            var line = it.next();
+            if (line.手持() && draw.get(line.编号()) == 动作.握紧) hands.add(line);
+            if (!(line.方式() instanceof 连线.牵拉)) continue;
+            var supports = active.stream().filter(l -> !l.已断() && l.线头().equals(line.线头())
+                    && draw.get(l.编号()) == 动作.握紧).toList();
+            var body = line.线头().解析(p).flatMap(线端.落点::实体).orElse(null);
+            if (body == null || !有支撑(supports)) {
+                it.set(line.操作(连线.收放方式.静置));
+                continue;
+            }
+            var resistance = 阻力(body.getBoundingBox().getCenter(),supports,controls,material);
+            controls.get(line.编号()).牵拉(p,material,body,forces,resistance);
+        }
+        return hands.isEmpty() ? Vec3.ZERO : 阻力(p.getEyePosition(),hands,controls,material);
+    }
+
+    void 清空() { 各组.clear(); 上次手位 = null; }
+
+    Map<Integer,动作> 采样(ServerPlayer p, 丝线 state, Map<Integer,牵引控制> controls, Map<Entity,可用功> sources) {
+        if (!state.在场() || state.连接().size() < 2) {
+            清空();
+            return Map.of();
+        }
+        var hand = p.getEyePosition();
+        var movement = 上次手位 == null ? Vec3.ZERO : hand.subtract(上次手位);
+        上次手位 = hand;
+        var held = new HashSet<Optional<线端>>();
+
+        for (var line : state.连接()) {
+            if (line.方式() instanceof 连线.牵拉 pull && (!pull.松手() || controls.get(line.编号()).传递中()))
+                held.add(Optional.of(line.线头()));
+        }
+        var self = Optional.<线端>empty();
+        var previous = 各组.get(self);
+        boolean returning = previous != null && previous.行程 != null;
+        double before = 0, now = 0;
+        var groups = new HashMap<Optional<线端>,List<连线>>();
+        for (var line : state.连接()) {
+            if (line.已断() || line.编号() == state.待接编号()) continue;
+            if (line.方式() != 连线.收放方式.静置 && !(line.方式() instanceof 连线.牵拉)) continue;
+            var key = line.手持() ? Optional.<线端>empty() : Optional.of(line.线头());
+            var prior = 各组.get(key);
+            if (line.手持() && !returning) {
+                if (!(line.线头() instanceof 方块锚点)) continue;
+                var control = controls.get(line.编号());
+                double energy = control.手持储能(hand,state.材料());
+                if (energy <= 0) continue;
+                now += energy;
+                before += control.储能(state.材料());
+            } else if (!held.contains(key) && (prior == null || !prior.编号.contains(line.编号()))) continue;
+            if (!(line.线根().orElse(line.线头()) instanceof 方块锚点 block) || block.解析(p).isEmpty()) continue;
+            groups.computeIfAbsent(key,k -> new ArrayList<>()).add(line);
+        }
+        // 线仍在吸收外界做功时蓄能。无论输入来自行走、击退还是另一根线，卸载都走同一条路径。
+        if (now > before && groups.containsKey(self)) {
+            var guides = groups.get(self).stream().map(l -> controls.get(l.编号()).近支点()).distinct().toList();
+            if (previous != null || 弹射行程.两侧支撑(hand,movement,guides)) held.add(self);
+        }
+        各组.keySet().retainAll(groups.keySet());
+        var actions = new HashMap<Integer,动作>();
+        groups.forEach((key,lines) -> {
+            var center = key.isEmpty() ? 线端.落点.手持(p) : key.get().解析(p).orElse(null);
+            if (center == null || !有支撑(lines)) {
+                各组.remove(key);
+                return;
+            }
+            if (!held.contains(key) && !各组.containsKey(key)) return;
+            var point = center.位置();
+            var group = 各组.computeIfAbsent(key,k -> new 支线组());
+            boolean taut = lines.stream().anyMatch(line -> controls.get(line.编号()).已绷紧());
+            if (held.contains(key)) {
+                group.编号 = lines.stream().map(连线::编号).collect(Collectors.toSet());
+                group.行程 = null;
+                for (var line : lines) actions.put(line.编号(),动作.握紧);
+                return;
+            }
+            if (group.行程 == null) {
+                if (!taut) {
+                    各组.remove(key);
+                    return;
+                }
+                group.行程 = new 弹射行程(point);
+                group.储能 = new 可用功(lines.stream().mapToDouble(line -> controls.get(line.编号()).储能(state.材料())).sum());
+            }
+            var guides = lines.stream().map(line -> controls.get(line.编号()).近支点()).toList();
+            boolean done = group.行程.脱离(point,guides,!taut,心之种配置.停摆速度.get());
+            for (var line : lines) actions.put(line.编号(),done ? 动作.脱离 : 动作.回弹);
+            if (done) 各组.remove(key);
+            else sources.put(center.实体().orElseThrow(),group.储能);
+        });
+        return actions;
+    }
+}

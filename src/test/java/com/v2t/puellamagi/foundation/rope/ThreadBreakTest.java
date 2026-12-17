@@ -38,6 +38,68 @@ public class ThreadBreakTest {
         assertTrue(line.插值(1).getLast().distanceTo(moved)<=1.00001);
     }
 
+    @Test public void 恰在表面断开也能被地面托住() {
+        var line = new 松弛线(List.of(a,b),1,松弛线.首端.断口,断裂运动.静止);
+        for (int i=0;i<20;i++) line.推进(null,地面);
+        assertTrue(line.已触地());
+        for (var v : line.插值(1)) assertEquals(0,v.y,.01);
+    }
+
+    @Test public void 长残段触地后随挂点拖行并铺在地表() {
+        var start = new Vec3(0,1.4,0);
+        var line = new 松弛线(List.of(start,start.add(4,0,0)),4,松弛线.首端.挂点,断裂运动.静止);
+        for (int i=0;i<100;i++) {
+            var root = start.add(-Math.max(0,i-30)*.08,0,0);
+            line.推进(root,地面);
+            for (double t:new double[]{.3,1}) {
+                var points = line.插值(t,root);
+                assertTrue(points.stream().allMatch(v -> v.y>=0));
+                assertTrue(new 弧长路径(points).长度()<=4+1e-7);
+            }
+        }
+        var path = line.插值(1);
+        assertTrue(path.getLast().x-path.getFirst().x>2);
+        assertTrue(path.getLast().y<.05);
+    }
+
+    @Test public void 从眼位交到手上时侧面的障碍不能吞掉整条线() {
+        for (var root : List.of(new Vec3(-.36,.78,0),new Vec3(-.194,.665,.022))) 验证绕身落地(root);
+    }
+
+    private void 验证绕身落地(Vec3 root) {
+        var body = new AABB(-.3,0,-.3,.3,1.8,.3);
+        var world = 地面.包含(body);
+        var arc = List.of(new Vec3(0,1.55,0),new Vec3(3.53,1.2,0),new Vec3(4.53,0,0),new Vec3(4.93,0,0));
+        var line = new 松弛线(arc,5.4,松弛线.首端.挂点,断裂运动.静止,.05);
+        for (int i=0;i<70;i++) {
+            line.推进(root,world);
+            var shape = line.插值(1);
+            assertTrue(shape.getLast().x > 2);
+            assertTrue(new 弧长路径(shape).长度() <= 5.4 + 1e-7);
+        }
+        var points = line.插值(1);
+        assertTrue(points.getLast().distanceTo(root)>2);
+        assertTrue(new 弧长路径(points).长度()>4.5);
+        assertTrue(points.stream().allMatch(v -> v.y>=.05));
+        boolean outside = false;
+        for (var v:points) {
+            if (!body.contains(v)) outside = true;
+            else assertFalse("离开挂点后不得再次穿入身体",outside);
+        }
+    }
+
+    @Test public void 半砖和完整方块按同一截面托住断口() {
+        for (double height : new double[]{0,.5,1}) {
+            var surface = 碰撞场景.空.包含(new AABB(-1,-1,-1,0,height,1)).包含(new AABB(0,-1,-1,1,height,1));
+            var line = new 松弛线(List.of(new Vec3(-.5,height,0),new Vec3(.5,height,0)),1,
+                    松弛线.首端.断口,断裂运动.静止,.05);
+            line.定位(null,surface);
+            for (var point:line.插值(0)) assertEquals(height+.05,point.y,.001);
+            for (int i=0;i<30;i++) line.推进(null,surface);
+            for (var point:line.插值(1)) assertEquals(height+.05,point.y,.001);
+        }
+    }
+
     @Test public void 自由段两端一起落下且不会穿过地面() {
         var line = new 松弛线(List.of(new Vec3(0,1,0),new Vec3(1,1,0)),1,松弛线.首端.断口,断裂运动.静止);
         for (int i=0;i<20;i++) line.推进(null,地面);

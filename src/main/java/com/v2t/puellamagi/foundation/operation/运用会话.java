@@ -92,13 +92,19 @@ public final class 运用会话<C, S> {
 
     public void tick(C context) {
         if (!使用中()) return;
-        boolean keep = false;
+        long revision = 版本;
         try {
-            if (规则.限制(context).isPresent()) return;
-            var next = 规则.推进(context, 当前);
-            keep = 使用中() && 提交(context, next).isEmpty();
-        } finally {
-            if (!keep) 结束(context);
+            if (规则.限制(context).isPresent()) {
+                结束(context);
+                return;
+            }
+            var step = new 运用规则.本刻<S>(() -> revision == 版本 && 使用中(), next -> {
+                if (revision == 版本 && 使用中() && 提交(context,next).isPresent()) 结束(context);
+            });
+            规则.调度(context,当前,step);
+        } catch (RuntimeException ex) {
+            结束(context);
+            throw ex;
         }
     }
 

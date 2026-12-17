@@ -28,14 +28,16 @@ import java.util.function.BooleanSupplier;
 @EventBusSubscriber(modid = 常量.MOD_ID)
 public final class 撞击场 {
     private record 来源(UUID 玩家, BooleanSupplier 允许破坏) {}
-    private record 推动(来源 来源, 外力余速 余速, long 到期, Runnable 取消) {}
+    private record 推动(来源 来源, 外力余速 余速, long 到期, Runnable 取消, 运动体冲撞.许可 许可) {}
+    private record 扫掠(推动 推动, Entity 物体, Vec3 起点, Vec3 位移, Vec3 余速) {}
     private record 撞击(来源 来源, Entity 物体, 撞击面 接触, BlockState 状态) {}
 
     private final Map<Entity, 推动> 在途 = new HashMap<>();
     private final ArrayDeque<撞击> 待处理 = new ArrayDeque<>();
+    private final ArrayDeque<扫掠> 移动 = new ArrayDeque<>();
     private final 方块损伤表 损伤 = new 方块损伤表();
 
-    static void 记录(ServerPlayer owner, Entity target, Vec3 delta, BooleanSupplier permission) {
+    static void 记录(ServerPlayer owner, Entity target, Vec3 delta, BooleanSupplier permission, 运动体冲撞.许可 contact) {
         if (target instanceof Player || target.isPassenger() || target.isVehicle() || target.level() != owner.level()) return;
         var level = owner.serverLevel();
         var field = level.getData(ModCapabilities.外力撞击);
@@ -49,7 +51,7 @@ public final class 撞击场 {
         }
         var cancel = last != null ? last.取消 : ((I受力移动) target).puellamagi$监听移动(
                 (wanted, actual) -> field.采样(level, target, wanted, actual));
-        field.在途.put(target, new 推动(source, updated, level.getGameTime() + 通用配置.惯性保留刻数.get(), cancel));
+        field.在途.put(target, new 推动(source, updated, level.getGameTime() + 通用配置.惯性保留刻数.get(), cancel, contact));
     }
 
     private void 移除(Entity e, 推动 tag) {
@@ -64,7 +66,12 @@ public final class 撞击场 {
         var carried = speed.跟随(new Vec3(wanted.x == actual.x ? actual.x : 0,
                 wanted.y == actual.y ? actual.y : 0, wanted.z == actual.z ? actual.z : 0));
         if (carried.速度().lengthSqr() < 1e-8) 移除(e, tag);
-        else 在途.put(e, new 推动(tag.来源, carried, tag.到期, tag.取消));
+        else 在途.put(e, new 推动(tag.来源, carried, tag.到期, tag.取消, tag.许可));
+        // move 的裁剪回调发生在位置更新前。每次实际位移只登记一次，脱线后也能沿用同一份余速。
+        double safe = 通用配置.安全碰撞速度.get();
+        var moving = speed.跟随(actual).速度();
+        if (tag.许可 != 运动体冲撞.许可.无 && moving.lengthSqr() > safe*safe && !e.isPassenger() && !e.isVehicle())
+            移动.add(new 扫掠(tag,e,e.getBoundingBox().getCenter(),actual,moving));
         if (wanted.equals(actual) || e.isPassenger() || e.isVehicle()) return;
         var hit = 撞击面.寻找(level, e, speed.速度(), wanted, actual, 通用配置.安全碰撞速度.get());
         if (hit != null) 待处理.add(new 撞击(tag.来源, e, hit, level.getBlockState(hit.方块())));
@@ -82,8 +89,15 @@ public final class 撞击场 {
             return true;
         });
         field.损伤.清理(level);
+        for (int count = field.移动.size(); count > 0; count--) {
+            var move = field.移动.removeFirst();
+            var body = move.物体;
+            var tag = move.推动;
+            if (body.level() == level && body.isAlive() && level.getPlayerByUUID(tag.来源.玩家) instanceof ServerPlayer owner)
+                运动体冲撞.扫过(owner,body,move.起点,move.位移,move.余速,tag.许可,tag.来源.允许破坏);
+        }
         for (int count = field.待处理.size(); count > 0; count--) field.处理(level, field.待处理.removeFirst());
-        if (field.在途.isEmpty() && field.待处理.isEmpty() && field.损伤.为空()) level.removeData(ModCapabilities.外力撞击);
+        if (field.在途.isEmpty() && field.移动.isEmpty() && field.待处理.isEmpty() && field.损伤.为空()) level.removeData(ModCapabilities.外力撞击);
     }
 
     private void 处理(ServerLevel level, 撞击 hit) {

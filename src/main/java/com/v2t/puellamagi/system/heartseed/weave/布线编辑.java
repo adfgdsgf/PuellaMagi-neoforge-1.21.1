@@ -1,15 +1,13 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.foundation.geometry.路径扫掠;
-import com.v2t.puellamagi.foundation.rope.弧长路径;
+import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端选取;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ClipContext;
-
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
@@ -23,34 +21,13 @@ final class 布线编辑 {
     private record 选段(连线 线, 线端 近端, 线端 远端) {}
 
     private Optional<选段> 选取(ServerPlayer p, 丝线 state) {
-        var eye = p.getEyePosition();
-        var end = eye.add(p.getLookAngle().scale(丝线.最长()));
-        var stop = p.level().clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
-        double nearest = Double.POSITIVE_INFINITY;
-        选段 selected = null;
-        for (var line : state.连接()) {
-            if (line.已断() || line.手持()) continue;
-            var points = 现场.路径(line);
-            if (points.size() < 2) continue;
-            var hit = 路径扫掠.首次(eye,stop,牵引选取.选线半径,points).orElse(null);
-            if (hit == null || hit.时刻() >= nearest) continue;
-            nearest = hit.时刻();
+        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备);
+        var ray = 交互工具.准星(p,丝线.最长(),e -> true);
+        var pick = 牵引选取.选取(p,group,frame -> !frame.手持(),ray);
+        return state.连接().stream().filter(line -> line.编号() == pick.编号()).findFirst().map(line -> {
             var root = line.线根().orElseThrow();
-            var head = line.线头();
-            selected = hit.里程() <= new 弧长路径(points).长度() * .5
-                    ? new 选段(line,root,head) : new 选段(line,head,root);
-        }
-        if (selected != null) return Optional.of(selected);
-        // 方块表面的结很小，也允许直接点中已经连接的实体。
-        var hit = 线端选取.瞄准(p,丝线.最长(),null).map(state::复用锚点).orElse(null);
-        if (hit == null) return Optional.empty();
-        for (var line : state.连接().reversed()) {
-            if (line.已断() || line.手持()) continue;
-            var root = line.线根().orElseThrow();
-            if (hit.equals(root)) return Optional.of(new 选段(line,root,line.线头()));
-            if (hit.equals(line.线头())) return Optional.of(new 选段(line,line.线头(),root));
-        }
-        return Optional.empty();
+            return pick.靠根() ? new 选段(line,root,line.线头()) : new 选段(line,line.线头(),root);
+        });
     }
 
     private Optional<连线> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap) {
@@ -70,10 +47,10 @@ final class 布线编辑 {
         return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap));
     }
 
-    /** 两种右键共用起线、收尾规则。槽位键还允许从瞄准的已有线段就近续接。 */
+    /** 修饰键始终新增手持线。槽位键只配对自己的两次落点，不会拿走其他手持端。 */
     Optional<丝线> 连线(ServerPlayer p, 丝线 state, boolean snapToLine) {
         if (!state.在场()) return Optional.empty();
-        var held = state.当前().filter(连线::手持);
+        var held = snapToLine ? state.待接() : Optional.<连线>empty();
         if (held.isPresent()) {
             var line = held.get();
             return 线端选取.瞄准(p,line.上限(),line.线头()).map(state::复用锚点)
@@ -84,11 +61,11 @@ final class 布线编辑 {
         var start = snapToLine ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
         return start.or(() -> 线端选取.瞄准(p,丝线.最长(),null).map(state::复用锚点))
                 .flatMap(hit -> 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty()))
-                .map(state::更新);
+                .map(line -> snapToLine ? state.起笔(line) : state.更新(line));
     }
 
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {
-        if (!state.在场() || state.手持()) return Optional.empty();
+        if (!state.在场()) return Optional.empty();
         return 选取(p,state).flatMap(pick -> {
             var line = pick.线();
             // 剪接保留准星所在半段。普通牵回优先解除方块端，保留拴住的生物。
@@ -98,15 +75,39 @@ final class 布线编辑 {
         });
     }
 
+    private Optional<连线> 操作对象(ServerPlayer p, 丝线 state, boolean heldOnly) {
+        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备);
+        var pick = 牵引选取.选择(p,group,frame -> !heldOnly || frame.手持());
+        return state.连接().stream().filter(line -> line.编号() == pick.编号()).findFirst();
+    }
+
+    Optional<丝线> 改长(ServerPlayer p, 丝线 state, int delta, 连线.收放方式 mode) {
+        if (!state.在场()) return Optional.empty();
+        boolean self = mode == 连线.收放方式.牵身;
+        if (!self && state.连接().isEmpty()) return state.改备线(delta);
+        return 操作对象(p,state,self).map(line -> {
+            double base = line.随行() || line.方式() != mode ? 现场.实际长度(p,line) : line.目标长度();
+            return state.更新(line.收放(base + delta * 心之种配置.收放步长.get(),mode));
+        });
+    }
+
     Optional<丝线> 松开(ServerPlayer p, 丝线 state) {
         if (!state.在场()) return Optional.empty();
-        var line = state.手持() ? state.当前() : 选取(p,state).map(选段::线).or(state::当前);
-        return Optional.of(line.map(l -> state.松开(Set.of(l.编号()))).orElse(state));
+        var chosen = 操作对象(p,state,false).or(state::待接);
+        if (chosen.isEmpty() && state.连接().stream().noneMatch(l -> !l.已断())) chosen = state.当前();
+        return chosen.map(line -> state.松开(Set.of(line.编号())));
     }
 
     Optional<丝线> 限长(ServerPlayer p, 丝线 state, int delta) {
         if (!state.在场()) return Optional.empty();
-        var line = state.手持() ? state.当前() : 选取(p,state).map(选段::线);
-        return line.map(l -> state.更新(l.改限长(l.上限() + delta * 心之种配置.收放步长.get())));
+        return 操作对象(p,state,false).map(line -> {
+            // 首次限长可直接卡在当前放出量，后续滚动按原步长微调。
+            double cap = line.上限() + delta * 心之种配置.收放步长.get();
+            if (delta < 0 && line.限长().isEmpty() && line.随行()) {
+                double span = 现场.实际长度(p,line);
+                if (span < line.上限()) cap = span;
+            }
+            return state.更新(line.改限长(cap));
+        });
     }
 }

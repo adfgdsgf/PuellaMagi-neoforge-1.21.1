@@ -18,6 +18,11 @@ public record 受拉材料(double 单位强度, double 韧性) {
             return modulus * 面积 / length;
         }
 
+        public double 弹性势能(double modulus, double length, double span) {
+            double extension = Math.max(0,span-length);
+            return .5 * 刚度(modulus,length) * extension * extension;
+        }
+
         /** 按弹性势能 F²/(2k) 求从现有拉力到断裂还可吸收的功。 */
         public double 剩余弹性功(double modulus, double length, double tension) {
             double limit = 极限拉力();

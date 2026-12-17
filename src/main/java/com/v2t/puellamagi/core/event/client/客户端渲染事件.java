@@ -1,23 +1,28 @@
 package com.v2t.puellamagi.core.event.client;
 
-import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.input.gesture.划动拖影;
 import com.v2t.puellamagi.client.input.gesture.甩动镜头;
 import com.v2t.puellamagi.client.timestop.时停灰度效果;
 import com.v2t.puellamagi.client.选中目标追踪器;
-import com.v2t.puellamagi.kekkai.client.离屏渲染上下文;
-import com.v2t.puellamagi.kekkai.client.传送面渲染器;
-import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
+import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.client.render.投影工具;
+import com.v2t.puellamagi.foundation.rope.弹射行程;
+import com.v2t.puellamagi.kekkai.client.传送面渲染器;
+import com.v2t.puellamagi.kekkai.client.离屏渲染上下文;
+import com.v2t.puellamagi.system.heartseed.weave.牵引选取;
+import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
+import com.v2t.puellamagi.常量;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
 
 /**
@@ -25,6 +30,22 @@ import org.joml.Matrix4f;
  */
 @EventBusSubscriber(modid = 常量.MOD_ID, value = Dist.CLIENT)
 public class 客户端渲染事件 {
+
+    @SubscribeEvent
+    public static void 移动输入(MovementInputUpdateEvent event) {
+        var p = event.getEntity();
+        var input = event.getInput();
+        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(null);
+        if (group == null || group.拉弓阻力().lengthSqr() == 0) return;
+        var front = Vec3.directionFromRotation(0,p.getYRot());
+        var left = new Vec3(front.z,0,-front.x);
+        var axis = group.拉弓阻力();
+        var motion = 弹射行程.限制(
+                new Vec3(input.leftImpulse,input.forwardImpulse,0),
+                new Vec3(left.dot(axis),front.dot(axis),0));
+        input.leftImpulse = (float)motion.x;
+        input.forwardImpulse = (float)motion.y;
+    }
 
     @SubscribeEvent
     public static void 渲染帧开始(RenderFrameEvent.Pre event) {
@@ -36,7 +57,8 @@ public class 客户端渲染事件 {
 
         时停灰度效果.onRenderTick();
         // 准星选中追踪：每渲染帧更新准星指向目标（供发光描边读取）
-        选中目标追踪器.更新();
+        var player = Minecraft.getInstance().player;
+        选中目标追踪器.更新(player == null ? 0 : 牵引选取.距离(player));
         // 分身回放（§19）：每渲染帧按视角刷新相机绑定（响应 F5：第一人称回本体、第三人称锁分身）
         com.v2t.puellamagi.client.clone.分身驱动器.刷新相机();
         甩动镜头.更新(event.getPartialTick().getGameTimeDeltaPartialTick(false));

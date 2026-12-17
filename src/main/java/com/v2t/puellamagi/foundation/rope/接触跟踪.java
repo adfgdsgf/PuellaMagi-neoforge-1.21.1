@@ -10,7 +10,7 @@ import java.util.Map;
 
 /** 一次求解的输入。沿旧线选取来向，已有接触跨过原始轴线时仍保持原侧。只存几何与编号。 */
 public final class 接触跟踪 {
-    private record 候选(横向接触 关系, double 间距, double 前缘) {}
+    private record 候选(横向接触 关系, double 间距, double 前缘, double 时刻) {}
     private static final Comparator<候选> 顺序 = Comparator.comparingDouble(候选::间距)
             .thenComparingInt(c -> c.关系.实体()).thenComparingInt(c -> c.关系.线段());
 
@@ -61,9 +61,16 @@ public final class 接触跟踪 {
                 if (now.反向() == reverse && now.间距() >= side.间距()) return;
             }
             double gap = retained ? Double.NEGATIVE_INFINITY : Math.max(0, side.间距() - movement.subtract(sweep).horizontalDistance());
-            var hit = new 候选(new 横向接触(编号, id, reverse), gap, shape.偏移() + shape.半径());
+            // 以旧形到物体边界的间距和相对法向位移估计本刻首次受压时间。
+            double closing = movement.subtract(sweep).dot(shape.方向());
+            double arrival = retained || side.间距() <= 0 || closing <= 0 ? 0 : Math.min(1,side.间距()/closing);
+            var hit = new 候选(new 横向接触(编号, id, reverse), gap, shape.偏移() + shape.半径(),arrival);
             最近.merge(id, hit, (a, b) -> 顺序.compare(a,b) <= 0 ? a : b);
         }
+    }
+
+    public double 首触(List<横向接触> active) {
+        return active.stream().mapToDouble(hit -> 最近.get(hit.实体()).时刻()).min().orElse(0);
     }
 
     public 跨 跨段(int index, 横向接触.跨段 span) { return new 跨(index, span); }

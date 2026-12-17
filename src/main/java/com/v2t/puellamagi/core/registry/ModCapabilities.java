@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.core.registry;
 
 import com.v2t.puellamagi.常量;
+import com.v2t.puellamagi.system.heartseed.weave.布线结算;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -42,6 +43,8 @@ public final class ModCapabilities {
             TYPES.register("cast_exemption", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
     public static final Supplier<AttachmentType<运用会话表>> 技能运用 =
             TYPES.register("skill_operations", () -> AttachmentType.builder(运用会话表::new).build());
+    public static final Supplier<AttachmentType<布线结算>> 待算布线 =
+            TYPES.register("thread_constraints", () -> AttachmentType.builder(布线结算::new).build());
     public static final Supplier<AttachmentType<拦截场<实线>>> 在场丝线 =
             TYPES.register("thread_field", () -> AttachmentType.builder(() -> new 拦截场<实线>()).build());
     public static final Supplier<AttachmentType<悬丝.集合>> 环绕悬丝 =

@@ -6,6 +6,19 @@ import net.minecraft.world.phys.Vec3;
 public record 绳摆(Vec3 切向增速, double 切向力, double 径向修正, double 向心负荷) {
     public static final 绳摆 静止 = new 绳摆(Vec3.ZERO,0,0,0);
 
+    /** 多支点之间不能绕单一支点旋转。把手势映射到水平面，以有限冲量追随手速。
+     * 停手时抵住支线的合力，超出可用推力就会滑脱。松手时调用方撤去驱动。 */
+    public static Vec3 平面牵拉(Vec3 input, Vec3 forward, Vec3 predicted, double response,
+                                double impulse, double limit) {
+        if (response <= 0) return Vec3.ZERO;
+        var front = new Vec3(forward.x,0,forward.z).normalize();
+        var right = new Vec3(-front.z,0,front.x);
+        var desired = right.scale(input.x).add(front.scale(input.y)).scale(limit);
+        var error = desired.subtract(predicted);
+        double available = impulse * response;
+        return error.lengthSqr() <= available*available ? error : error.normalize().scale(available);
+    }
+
     /** 起摆时从玩家视角确定正向。外置支点可能在目标后方，正向必须整次保持。 */
     public static double 起摆朝向(受载路径 path, Vec3 right) {
         return 环向输入(path,1,0,right).dot(right) < 0 ? -1 : 1;

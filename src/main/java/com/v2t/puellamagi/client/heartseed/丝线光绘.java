@@ -1,16 +1,24 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.v2t.puellamagi.foundation.client.render.牵引丝线;
-import com.v2t.puellamagi.foundation.client.render.出线轨迹;
-import com.v2t.puellamagi.foundation.rope.弧长路径;
-import com.v2t.puellamagi.client.transformation.外观目录;
+import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
+import com.v2t.puellamagi.client.transformation.effect.辉光;
+import com.v2t.puellamagi.client.transformation.外观目录;
+import com.v2t.puellamagi.client.选中目标追踪器;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.foundation.client.render.出线轨迹;
+import com.v2t.puellamagi.foundation.client.render.牵引丝线;
+import com.v2t.puellamagi.foundation.rope.弧长路径;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
-import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
+import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
+import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
+import com.v2t.puellamagi.system.heartseed.weave.悬丝;
+import com.v2t.puellamagi.system.heartseed.weave.牵引选取;
 import com.v2t.puellamagi.system.heartseed.weave.环绕图;
 import com.v2t.puellamagi.system.heartseed.weave.环绕线组;
+import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -20,11 +28,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Vector3f;
-
-import java.util.List;
 import java.util.HashSet;
-import com.v2t.puellamagi.client.transformation.effect.辉光;
-import com.v2t.puellamagi.system.heartseed.weave.悬丝;
+import java.util.List;
 
 /** 只解析挂点、折线和松紧。每段交给拾取和悬物使用的同一绘制器。 */
 public final class 丝线光绘 {
@@ -65,7 +70,16 @@ public final class 丝线光绘 {
             if (active) {
                 var group = player.getData(ModCapabilities.丝线显现);
                 丝线贴合.保留(player,group);
-                for (var entry : group.各线()) 绘制(buffer, player, event,entry.编号(),entry.轨迹());
+                int selected = 0;
+                if (player == mc.player && mc.getCameraEntity() == player && mc.screen == null && group.操纵中()) {
+                    selected = 选中目标追踪器.视线()
+                            .map(ray -> 牵引选取.高亮(player,group,ray)).orElse(0);
+                    int drag = 指向输入.正在拖动(
+                            丝线技能.INSTANCE.获取ID());
+                    if (selected == 0) selected = drag;
+                }
+                for (var entry : group.各线())
+                    绘制(buffer, player, event,entry.编号(),entry.轨迹(),selected != 0 && selected == entry.编号());
             }
             断丝回弹.绘制(buffer, player, event);
             used = true;
@@ -107,7 +121,7 @@ public final class 丝线光绘 {
     }
 
     private static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event, int id,
-                           com.v2t.puellamagi.system.heartseed.weave.丝线快照 state) {
+                           丝线快照 state, boolean selected) {
         var camera = event.getCamera();
         float partial = camera.getPartialTickTime();
         boolean local = camera.getEntity() == p && !camera.isDetached();
@@ -130,25 +144,24 @@ public final class 丝线光绘 {
         var view = camera.getPosition();
         var mount = 丝线挂点.取景(p, camera, partial);
         var stack = event.getPoseStack();
-        boolean selected = p == Minecraft.getInstance().player && com.v2t.puellamagi.client.input.指向输入.选中(
-                com.v2t.puellamagi.system.heartseed.weave.丝线技能.INSTANCE.获取ID(), id);
+        float diameter = state.线径倍率() * (selected ? 1.9f : 1);
         int color = selected ? 0xd4faff : 色彩(p);
         float seconds = (float) time / 20;
         if (frame.悬浮() > 0 && p.getData(ModCapabilities.丝线显现).操纵中()) {
             int side = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
             var bundle = mount.悬浮();
-            var tip = bundle.绘制(stack, buffers, view, frame.悬浮(), side, color, state.线径倍率());
+            var tip = bundle.绘制(stack, buffers, view, frame.悬浮(), side, color, diameter);
             if (end != null && state.手持())
-                连线(p, stack, buffers, view, cast, pivots, state.线径倍率(), tip, end, seconds, color, taut, (float) frame.悬浮());
+                连线(p, stack, buffers, view, cast, pivots, diameter, tip, end, seconds, color, taut, (float) frame.悬浮());
         }
         if (end == null) return;
         if (!state.手持()) {
-            牵引丝线.沿路径(stack, buffers, view, pivots, root, end, seconds, color, 1, state.线径倍率());
+            牵引丝线.沿路径(stack, buffers, view, pivots, root, end, seconds, color, 1, diameter);
         } else {
             for (int side = -1; side <= 1; side += 2) {
                 if (frame.手臂(side) <= 0) continue;
                 var wrist = mount.出线点(side, event.getProjectionMatrix(), pivots.isEmpty() ? end : pivots.getFirst());
-                连线(p, stack, buffers, view, cast, pivots, state.线径倍率(), wrist, end, seconds, color, taut, (float) frame.手臂(side));
+                连线(p, stack, buffers, view, cast, pivots, diameter, wrist, end, seconds, color, taut, (float) frame.手臂(side));
             }
         }
         if (cast.进度() < 1) return;
@@ -165,7 +178,7 @@ public final class 丝线光绘 {
                            Vec3 start, Vec3 end, float time, int color, float tension, float gain) {
         // 骨骼手位与服务端眼位有偏差。只补手到首个支点的一跨，保留后续绕障和受力弧。
         var first = pivots.isEmpty() ? end : pivots.getFirst();
-        var world = new com.v2t.puellamagi.foundation.world.方块碰撞(p);
+        var world = new 方块碰撞(p);
         if (world.首个(start, first).isPresent()) {
             var prefix = 绕线路径.求解(start, first, List.of(), world).orElse(null);
             if (prefix == null) return;

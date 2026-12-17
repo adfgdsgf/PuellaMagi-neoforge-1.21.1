@@ -40,6 +40,10 @@ public interface 运用规则<C, S> {
     default void 生效(C context, S state) {}
     /** 世界变化可以触发状态转换。原状态表示继续，初态表示结束，其余转换与输入共用结算。 */
     default S 推进(C context, S state) { return state; }
+
+    /** 需要共享世界快照的规则可在同刻稍后提交。会话换代后旧任务失效。 */
+    record 本刻<S>(java.util.function.BooleanSupplier 有效, java.util.function.Consumer<S> 提交) {}
+    default void 调度(C context, S state, 本刻<S> step) { step.提交().accept(推进(context,state)); }
     default Component 操作失败(String action, S state) { return Component.translatable("develop.invalid", action); }
     default void 结束(C context, S previous) {}
 }

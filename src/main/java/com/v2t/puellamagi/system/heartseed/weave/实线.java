@@ -34,9 +34,9 @@ public final class 实线 {
         变更 = changed;
     }
 
+    double 拉力() { return 线 == null ? 0 : 线.拉力(); }
     List<悬丝> 挂住() { return 断后; }
     boolean 已断() { return 断后 != null; }
-    List<Vec3> 路径() { return 线 == null ? List.of() : 线.路径(); }
 
     void 布设(ServerPlayer owner, List<Vec3> path, 线材 material, double tension) {
         if (已断()) return;

@@ -55,6 +55,15 @@ public final class 拖动轴 {
         return new Vec3(x, -y, 0).normalize().scale(speed);
     }
 
+    /** 把观察者的平移投到右/前两轴，与鼠标合并后只限制一次总行程。 */
+    public static Vec3 合并平移(Vec3 gesture, Vec3 travel, float yaw, double span) {
+        if (span <= 0 || travel.horizontalDistanceSqr() == 0) return gesture;
+        var front = Vec3.directionFromRotation(0,yaw);
+        var right = new Vec3(-front.z,0,front.x);
+        var sum = gesture.add(travel.dot(right)/span,travel.dot(front)/span,0);
+        return sum.lengthSqr() > 1 ? sum.normalize() : sum;
+    }
+
     /** 世界空间控制按起手视角映射。 */
     public Vec3 取甩速(double interval) {
         var input = 取平面甩速(interval);

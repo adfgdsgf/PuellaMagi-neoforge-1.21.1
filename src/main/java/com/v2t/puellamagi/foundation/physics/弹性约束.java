@@ -11,6 +11,17 @@ public record 弹性约束(double 刚度, double 阻尼, double 限速) {
         return inverseMass <= 0 ? 0 : Math.min(force, 限速) / Math.max(1, inverseMass);
     }
 
+    /** 回弹沿当前自由度积分至本刻末或首次松弛。v² + ω²x² 为无耗散时的能量上界。
+     * 采用本刻扣除阻尼后的有效刚度 F/x，阻尼不能凭空增加回弹能量。 */
+    public double 释能冲量(double extension, double rate, double force, double inverseMass) {
+        if (extension <= 0 || force <= 0 || inverseMass <= 0) return 0;
+        double omega = Math.sqrt(Math.min(刚度,force/extension) * inverseMass);
+        double speed = Math.max(0,-rate);
+        double reserve = omega * extension;
+        double phase = Math.min(omega,Math.atan2(reserve,speed));
+        return Math.max(0,reserve*Math.sin(phase)-speed*(1-Math.cos(phase)))/inverseMass;
+    }
+
     public double 增速(double impulse, double response, double speed) {
         return Math.min(impulse * response, Math.max(0, 限速 - speed));
     }

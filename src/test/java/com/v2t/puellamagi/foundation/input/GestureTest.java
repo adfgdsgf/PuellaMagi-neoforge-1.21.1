@@ -11,6 +11,15 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class GestureTest {
+    @Test public void 行走与手势只合成一次且方向相反时能抵消() {
+        var step = new Vec3(0,0,-.25);
+        var drag = 拖动轴.合并平移(Vec3.ZERO,step,0,2);
+        assertEquals(-.125,drag.y,1e-6);
+        assertEquals(0,拖动轴.合并平移(drag.reverse(),step,0,2).length(),1e-6);
+        assertEquals(1,拖动轴.合并平移(new Vec3(.8,-.6,0),step,0,2).length(),1e-6);
+        assertEquals(drag.y,拖动轴.合并平移(Vec3.ZERO,new Vec3(.25,0,0),90,2).y,1e-6);
+    }
+
     @Test public void 甩动按合速度识别且慢瞄不会跨刻累积() {
         for (int fps : new int[]{20,60,120,240}) {
             var axis = new 拖动轴(1.5,180);

@@ -18,7 +18,7 @@ public class OperationSessionTest {
         Runnable 撤销;
     }
 
-    private static final class 透镜 implements 运用规则<环境, Integer> {
+    private static class 透镜 implements 运用规则<环境, Integer> {
         @Override public Integer 初态() { return 0; }
         @Override public Map<String, 操作<环境, Integer>> 操作表() {
             return Map.of("focus", (c, n) -> Optional.of(n + 1),
@@ -45,6 +45,26 @@ public class OperationSessionTest {
     private final 环境 ctx = new 环境();
     private final 运用会话<环境, Integer> session = new 运用会话<>(new 透镜());
     private final 技巧 combo = 技巧.组合("focus", "split", "focus");
+
+    @Test public void 延后提交不能覆盖同刻新指令或恢复已经关闭的会话() {
+        class 延迟透镜 extends 透镜 {
+            本刻<Integer> pending;
+            @Override public void 调度(环境 c, Integer state, 本刻<Integer> step) { pending=step; }
+        }
+        var rules=new 延迟透镜();
+        var deferred=new 运用会话<>(rules);
+        deferred.执行(ctx,combo);
+        deferred.tick(ctx);
+        assertTrue(rules.pending.有效().getAsBoolean());
+        deferred.执行(ctx,技巧.组合("focus"));
+        assertFalse(rules.pending.有效().getAsBoolean());
+        rules.pending.提交().accept(2);
+        assertEquals(4,deferred.状态().intValue());
+        deferred.tick(ctx);
+        deferred.结束(ctx);
+        rules.pending.提交().accept(1);
+        assertFalse(deferred.使用中());
+    }
 
     @Test public void 顺序组合只提交一次() {
         assertTrue(session.执行(ctx, combo).isEmpty());

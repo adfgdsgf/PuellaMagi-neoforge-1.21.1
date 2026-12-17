@@ -1,0 +1,125 @@
+package com.v2t.puellamagi.foundation.geometry;
+
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+
+/** 扫掠带半径的点。接触时消除压入表面的分量，保留面内位移。相邻查询共用局部碰撞形状。 */
+public final class 滑移碰撞 {
+    private static final double 容差 = 1e-5;
+    private final 碰撞场景 世界;
+    private final double 半径;
+    private final ArrayList<AABB> 形状 = new ArrayList<>();
+    private AABB 邻域;
+    private boolean 触地;
+
+    public 滑移碰撞(碰撞场景 world, double radius) {
+        世界 = world;
+        半径 = radius + 容差;
+    }
+
+    public boolean 已触地() { return 触地; }
+
+    private void 查询(Vec3 a, Vec3 b) {
+        if (邻域 != null && 邻域.contains(a) && 邻域.contains(b)) return;
+        邻域 = new AABB(a,b).inflate(1);
+        形状.clear();
+        世界.收集(邻域.inflate(半径), box -> 形状.add(box.inflate(半径)));
+    }
+
+    private record 接触(Vec3 点, Vec3 法向) {}
+    private static final Direction[] 各面 = Direction.values();
+
+    /** 朝箱内为正，朝箱外为负。 */
+    private static double 深度(AABB box, Vec3 point, Direction face) {
+        var axis = face.getAxis();
+        return face.getAxisDirection() == Direction.AxisDirection.POSITIVE
+                ? box.max(axis) - point.get(axis) : point.get(axis) - box.min(axis);
+    }
+
+    /** 起点可能恰在表面，或在上一刻之后被新方块包住。找最短的可行脱离方向。 */
+    private 接触 脱离(Vec3 point) {
+        接触 best = null;
+        double min = Double.POSITIVE_INFINITY;
+        for (var box : 形状) {
+            if (!box.contains(point)) continue;
+            for (var face : 各面) {
+                double depth = 深度(box,point,face);
+                if (depth >= min) continue;
+                var axis = Vec3.atLowerCornerOf(face.getNormal());
+                var exit = point.add(axis.scale(depth + 容差));
+                if (形状.stream().anyMatch(other -> other.contains(exit))) continue;
+                min = depth;
+                best = new 接触(exit,axis);
+            }
+        }
+        return best;
+    }
+
+    /** 固定点可位于碰撞体内部，离开它之后的线段才受该碰撞体约束。 */
+    public Vec3 出口(Vec3 anchor) {
+        查询(anchor,anchor);
+        var exit = 脱离(anchor);
+        return exit == null ? anchor : exit.点;
+    }
+
+    private 接触 首碰(Vec3 a, Vec3 b) {
+        查询(a,b);
+        接触 best = null;
+        double min = Double.POSITIVE_INFINITY;
+        for (var box : 形状) {
+            var hit = box.clip(a,b).orElse(null);
+            if (hit == null || a.distanceToSqr(hit) >= min) continue;
+            for (var face : 各面) {
+                if (深度(box,a,face) > 0 || Math.abs(深度(box,hit,face)) > 容差) continue;
+                var normal = Vec3.atLowerCornerOf(face.getNormal());
+                best = new 接触(hit.add(normal.scale(容差)),normal);
+                min = a.distanceToSqr(hit);
+                break;
+            }
+        }
+        return best;
+    }
+
+    public Vec3 滑动(Vec3 from, Vec3 to) {
+        查询(from,to);
+        var inside = 脱离(from);
+        if (inside != null) {
+            from = inside.点;
+            to = 沿面(inside,to);
+        }
+        // 三个独立法向足以约束三维位移。
+        for (int i=0;i<3;i++) {
+            var hit = 首碰(from,to);
+            if (hit == null) return to;
+            from = hit.点;
+            to = 沿面(hit,to);
+        }
+        return from;
+    }
+
+    private Vec3 沿面(接触 hit, Vec3 to) {
+        double inward = to.subtract(hit.点).dot(hit.法向);
+        if (inward >= 0) return to;
+        if (hit.法向.y > 0) 触地 = true;
+        return to.subtract(hit.法向.scale(inward));
+    }
+
+    /** 贴面连接相邻节点。压入的位移在同一面上消解，不能把整段缩成一个接触点。 */
+    public Vec3 接续(Vec3 parent, Vec3 target, double span) {
+        for (int i=0; i<3; i++) {
+            Vec3 next = 限长(parent,target,span);
+            var hit = 首碰(parent,next);
+            if (hit == null) return next;
+            target = 沿面(hit,target);
+        }
+        return 限长(parent,target,span);
+    }
+
+    public static Vec3 限长(Vec3 parent, Vec3 point, double span) {
+        if (parent.distanceToSqr(point) <= span * span) return point;
+        return parent.add(point.subtract(parent).normalize().scale(span));
+    }
+}

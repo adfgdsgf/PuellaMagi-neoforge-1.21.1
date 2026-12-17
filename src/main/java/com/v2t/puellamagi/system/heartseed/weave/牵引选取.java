@@ -1,62 +1,115 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
+import com.v2t.puellamagi.foundation.rope.弧长路径;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.Vec3;
-
+import net.minecraft.world.phys.AABB;
 import java.util.OptionalInt;
+import java.util.function.Predicate;
 
-/** 选择的是一条连接，共用方块的多根线不会因此成为一组。 */
-final class 牵引选取 {
-    static final double 选线半径 = .15;
+/** 先拾取准星下的生物，再处理方块结与沿途线段。鼠标预览和服务端编辑共用同一套排序。 */
+public final class 牵引选取 {
+    private static final double 选线半径 = .15;
 
     private 牵引选取() {}
 
+    public static double 距离(Player p) {
+        return p.getExistingData(ModCapabilities.丝线显现).filter(线组快照::操纵中).isPresent() ? 丝线.最长() : 0;
+    }
+
+    public static int 高亮(Player p, 线组快照 group, 交互工具.视线 ray) {
+        if (!group.操纵中()) return 0;
+        return 选取(p,group,frame -> true,ray.限制(丝线.最长())).编号();
+    }
+
     static OptionalInt 瞄准(Player p, 线组快照 group) {
-        var candidates = group.各线().stream().filter(entry -> {
-            var frame = entry.轨迹();
+        return 选择(p,group,frame -> {
             if (frame.目标实体() == 0) return frame.手持() && frame.固定点().isPresent();
             var e = p.level().getEntity(frame.目标实体());
             return 线端.可甩动(e) && e != p && e.isAlive() && !e.isSpectator();
-        }).toList();
-        if (candidates.isEmpty()) return OptionalInt.empty();
-        if (candidates.size() == 1 && group.各线().size() == 1) return OptionalInt.of(candidates.getFirst().编号());
-        var eye = p.getEyePosition();
-        var stop = p.level().clip(new ClipContext(eye,eye.add(p.getLookAngle().scale(丝线.最长())),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE,p)).getLocation();
+        }).线号();
+    }
+
+    record 命中(int 编号, boolean 靠根) {
+        static final 命中 无 = new 命中(0,false);
+        OptionalInt 线号() { return 编号 == 0 ? OptionalInt.empty() : OptionalInt.of(编号); }
+    }
+
+    static 命中 选择(Player p, 线组快照 group, Predicate<丝线快照> eligible) {
+        var ray = 交互工具.准星(p,丝线.最长(),e -> true);
+        var hit = 选取(p,group,eligible,ray);
+        if (hit.编号() != 0 || ray.生物() != 0 || group.各线().size() != 1) return hit;
+        var only = group.各线().getFirst();
+        return eligible.test(only.轨迹()) ? new 命中(only.编号(),false) : 命中.无;
+    }
+
+    static 命中 选取(Player p, 线组快照 group, Predicate<丝线快照> eligible, 交互工具.视线 ray) {
+        var eye = ray.起点();
+        var stop = ray.终点();
+        var anchor = new 最近();
         var body = new 最近();
-        var wire = new 最近();
-        for (var entry : candidates) {
+        var block = ray.方块() == null ? null : new AABB(ray.方块()).inflate(选线半径);
+        // 共用生物时优先手中的线，同类取最近接上的一根。准星挪到线段上可直接指定其他线。
+        for (var entry : group.各线().reversed()) {
             var frame = entry.轨迹();
-            var e = frame.目标实体() == 0 ? null : p.level().getEntity(frame.目标实体());
-            if (e != null) e.getBoundingBox().inflate(e.getPickRadius()).clip(eye,stop)
-                    .ifPresent(hit -> body.命中(entry.编号(),eye.distanceToSqr(hit)));
+            int id = entry.编号();
+            if (id == 0 || !eligible.test(frame)) continue;
+            if (ray.生物() != 0) {
+                if (frame.目标实体() == ray.生物() || frame.根实体() == ray.生物()) {
+                    var hit = new 命中(id,frame.根实体() == ray.生物());
+                    if (frame.手持()) return hit;
+                    body.记录(hit,0);
+                }
+                continue;
+            }
+            if (frame.目标实体() != 0) {
+                var e = p.level().getEntity(frame.目标实体());
+                if (e != null && !(e instanceof LivingEntity))
+                    e.getBoundingBox().inflate(e.getPickRadius()).clip(eye,stop)
+                            .ifPresent(point -> body.记录(new 命中(id,false),eye.distanceToSqr(point)));
+            }
+            if (block != null) {
+                frame.固定点().filter(block::contains).ifPresent(point -> anchor.记录(new 命中(id,false),point.distanceToSqr(stop)));
+                frame.线根().filter(block::contains).ifPresent(point -> anchor.记录(new 命中(id,true),point.distanceToSqr(stop)));
+            }
+        }
+        if (ray.生物() != 0 || body.选中.编号() != 0) return body.选中;
+        if (anchor.选中.编号() != 0) return anchor.选中;
+
+        var wire = new 最近();
+        var world = new 方块碰撞(p);
+        for (var entry : group.各线().reversed()) {
+            var frame = entry.轨迹();
+            if (entry.编号() == 0 || !eligible.test(frame)) continue;
             var a = frame.起点(p,1).orElse(null);
-            if (a == null) continue;
+            var e = frame.目标实体() == 0 ? null : p.level().getEntity(frame.目标实体());
             var b = e == null ? frame.固定点().orElse(null) : e.getBoundingBox().getCenter();
-            if (b == null) continue;
+            if (a == null || b == null) continue;
             var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
-            },new 方块碰撞(p));
-            路径扫掠.首次(eye,stop,选线半径,path.点列()).ifPresent(hit -> wire.命中(entry.编号(),hit.时刻()));
+            },world);
+            var points = path.点列();
+            路径扫掠.首次(eye,stop,选线半径,points).ifPresent(hit -> wire.记录(
+                    new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5),hit.时刻()));
         }
-        return body.选中.isPresent() ? body.选中 : wire.选中;
+        return wire.选中;
     }
 
-    /** 交点重合时不猜测玩家想拉哪根。 */
     private static final class 最近 {
         private double 距离 = Double.POSITIVE_INFINITY;
-        private OptionalInt 选中 = OptionalInt.empty();
+        private 命中 选中 = 命中.无;
 
-        void 命中(int id, double distance) {
+        void 记录(命中 hit, double distance) {
             if (distance < 距离) {
                 距离 = distance;
-                选中 = OptionalInt.of(id);
-            } else if (distance == 距离) 选中 = OptionalInt.empty();
+                选中 = hit;
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.input;
 
 import com.v2t.puellamagi.foundation.input.拖动输入;
+import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.foundation.input.划动识别;
@@ -36,6 +37,15 @@ public final class 指向输入 {
     private static 笔 划线;
     private static 轴 拖动;
     private static 轴 已甩动;
+    private static 轴 持续;
+
+    /** 一次连续拖动只发送一次结束事件。没有移动的帧仍属于按住期间。 */
+    private static void 松手() {
+        var active = 持续;
+        持续 = null;
+        if (active != null && Minecraft.getInstance().getConnection() != null)
+            网络工具.发送到服务端(new 技能交互请求包(active.技能(), 技能交互.松手));
+    }
 
     private static double 手动横移, 手动纵移;
 
@@ -62,6 +72,7 @@ public final class 指向输入 {
 
     public static void 按下(int slot, 划动技能 skill) {
         if (!可输入() || 划线 != null) return;
+        松手();
         拖动 = null;
         放弃跟拍();
         划动拖影.清除全部();
@@ -78,6 +89,7 @@ public final class 指向输入 {
         方案选择.取消();
         槽位组合输入.取消();
         划线 = null;
+        松手();
         拖动 = null;
         放弃跟拍();
         划动拖影.清除全部();
@@ -106,7 +118,7 @@ public final class 指向输入 {
         if (拖动 == null) 拖动 = 瞄准(p);
         if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 手动瞄准(sample);
         拖动.识别.采样(sample,p.getYRot(),p.getXRot());
-        return 跟手() ? 1 : 客户端配置.手势镜头跟随.get();
+        return 跟手() && 拖动.定义.平移行程(p,拖动.目标) == 0 ? 1 : 客户端配置.手势镜头跟随.get();
     }
 
     private static boolean 跟手() {
@@ -117,12 +129,16 @@ public final class 指向输入 {
         return 拖动 != null && 拖动.技能().equals(skill) && 拖动.目标 == id;
     }
 
+    public static int 正在拖动(ResourceLocation skill) {
+        return 持续 != null && 持续.技能().equals(skill) ? 持续.目标 : 0;
+    }
+
     public static boolean 划动中() { return 划线 != null; }
     private static boolean 允许拖动() {
         return 划线 == null && 可输入() && 客户端配置.启用拖动.get();
     }
 
-    /** 将任意帧率的输入合并到每刻至多一个速度请求。停止时没有持续命令需要撤销。 */
+    /** 将任意帧率的输入合并到每刻至多一个速度请求，最后一个样本先于松手送达。 */
     static void tick() {
         if (划线 != null) {
             if (!可输入()) 清除全部();
@@ -131,6 +147,7 @@ public final class 指向输入 {
         boolean held = 按键绑定.技能修饰键.isDown();
         if (!held && 拖动 == null) return;
         if (!允许拖动()) {
+            松手();
             拖动 = null;
             return;
         }
@@ -138,14 +155,25 @@ public final class 指向输入 {
         // 松键只停止采样，仍提交松开前的最后一段。失焦、冻结或退出技能则直接丢弃。
         if (拖动 != null) {
             double angle = 跟手() ? 拖动.识别.每刻转角(采样周期) : 0;
-            var speed = new 拖动输入(拖动.定义.读取拖动(拖动.识别, 采样周期), angle, 客户端配置.操线响应.get().比例);
+            var motion = 拖动.定义.读取拖动(拖动.识别,采样周期);
+            double span = 拖动.定义.平移行程(p,拖动.目标);
+            if (held && span > 0 && (p.input.forwardImpulse != 0 || p.input.leftImpulse != 0))
+                motion = 拖动轴.合并平移(motion,p.position().subtract(p.getPosition(0)),p.getYRot(),span);
+            var speed = new 拖动输入(motion,angle,客户端配置.操线响应.get().比例);
             if (speed.有效() && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(拖动.技能())) {
+                if (持续 != null && 持续 != 拖动) 松手();
+                if (span > 0 && 拖动.定义.交互表().containsKey(技能交互.松手)) 持续 = 拖动;
                 网络工具.发送到服务端(技能交互请求包.拖动(拖动.技能(), 拖动.目标, speed));
                 已甩动 = 拖动;
                 手动横移 = 手动纵移 = 0;
-                if (!held) 拖动 = null;
+                if (!held) { 松手(); 拖动 = null; }
                 return;
             }
+        }
+        if (!held) 松手();
+        if (持续 != null) {
+            if (持续.定义.平移行程(p,持续.目标) > 0 && 客户端技能开启缓存.获取开启集合(p.getUUID()).contains(持续.技能())) return;
+            松手();
         }
         // 补力仍作用于起手目标，主动瞄准才重新选线。
         拖动 = !held ? null : 跟拍目标(p) != null ? 已甩动 : 瞄准(p);

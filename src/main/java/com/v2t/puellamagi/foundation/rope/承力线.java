@@ -32,6 +32,7 @@ public final class 承力线 {
     }
 
     public boolean 可能接触(AABB bounds) { return 范围.intersects(bounds); }
+    public double 拉力() { return 张力; }
     public List<Vec3> 路径() { return 路径; }
     public Optional<路径扫掠.命中> 相交(Vec3 from, Vec3 to, double radius) {
         if (!范围.intersects(new AABB(from,to).inflate(radius))) return Optional.empty();

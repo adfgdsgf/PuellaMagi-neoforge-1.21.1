@@ -19,28 +19,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.BooleanSupplier;
 
 /** 织命按实际碰撞选取承载对象。几何、法向力与张力交给通用绳索模块。 */
-public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<Integer, Entity> 实体) {
+public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<Integer, Entity> 实体, double 首触) {
     private static 丝线承载 空载(Vec3 a, Vec3 b, List<Vec3> terrain) {
-        return new 丝线承载(受载路径.空载(a,b,terrain),List.of(),Map.of());
+        return new 丝线承载(受载路径.空载(a,b,terrain),List.of(),Map.of(),0);
     }
 
     public List<张力.侧压> 侧压() {
         if (路径.受力().isEmpty()) return List.of();
         return 路径.受力().stream().map(point -> {
             var e = 实体.get(point.接触().实体());
-            // 同刻前一根线的 push 已改变速度，却还没有移动实体。检测和受力均使用已发生的位移。
+            // 用同一刻已经发生的位移构建快照。段内速度变化由联算统一累计。
             return point.侧压(位移(e), 实体动力.逆质量(e));
         }).toList();
     }
 
-    public void 施力(ServerPlayer caster, List<线体接触> contacts, BooleanSupplier permission) {
-        for (var contact : contacts) {
-            var e = 实体.get(contact.点().接触().实体());
-            实体动力.施加增速(caster,e,contact.增速(),permission);
-        }
+    public void 汇入(实体动力.合力 forces, List<线体接触> contacts) {
+        for (var contact : contacts) forces.加入(实体.get(contact.点().接触().实体()),contact.增速());
     }
 
     private static boolean 可承载(Entity e) {
@@ -69,7 +65,7 @@ public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<I
         return 受载路径.求解(a, b, pivots, candidates, id -> bodies.get(id).getBoundingBox(), world).map(path -> {
             if (path.受力().isEmpty()) return 空载(a,b,pivots);
             var active = path.受力().stream().map(受载路径.受力点::接触).toList();
-            return new 丝线承载(path, active, bodies);
+            return new 丝线承载(path,active,bodies,scan.首触(active));
         });
     }
 }

@@ -17,7 +17,7 @@ public class ThreadSnapshotTest {
             List.of(new Vec3(2, 0, 1)), 7, 3, .25, 20);
 
     @Test public void 多线甩动状态按编号同步且不改变其他轨迹() {
-        var group = new 线组快照(List.of(new 线组快照.条目(7,活线,true), new 线组快照.条目(0,丝线快照.准备)));
+        var group = new 线组快照(List.of(new 线组快照.条目(7,活线,true,true), new 线组快照.条目(0,丝线快照.准备)),true,new Vec3(0,0,.8));
         var buf = new FriendlyByteBuf(Unpooled.buffer());
         try {
             线组快照.CODEC.encode(buf,group);

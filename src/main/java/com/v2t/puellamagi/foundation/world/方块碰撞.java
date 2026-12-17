@@ -33,6 +33,11 @@ public record 方块碰撞(Player 玩家) implements 碰撞场景 {
         return Optional.of(new AABB(pos));
     }
 
+    @Override public void 收集(AABB area, java.util.function.Consumer<AABB> sink) {
+        for (var shape : 玩家.level().getBlockCollisions(玩家,area))
+            shape.forAllBoxes((x,y,z,u,v,w) -> sink.accept(new AABB(x,y,z,u,v,w)));
+    }
+
     @Override public boolean 遮挡(三角面 sweep) {
         var level = 玩家.level();
         var area = sweep.包围盒().inflate(查询容差);

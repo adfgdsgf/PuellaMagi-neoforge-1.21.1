@@ -1,26 +1,35 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.input.拖动输入;
+import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.rope.线体分割;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
-import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
-
+import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.List;
 
 /** 未固定的这一端由玩家持有，线头可以附在方块或移动目标上。 */
 record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线, OptionalDouble 限长) {
     连线 { 垂线 = List.copyOf(垂线); }
     连线(int id, Optional<线端> root, 线端 head, double length) { this(id, root, head, length, 收放方式.静置, List.of(), OptionalDouble.empty()); }
 
-    sealed interface 操纵 permits 收放方式, 甩动 {}
+    sealed interface 操纵 permits 收放方式, 手势操作 {}
+    sealed interface 手势操作 extends 操纵 permits 甩动, 牵拉 {
+        拖动输入 手势();
+        default boolean 松手() { return false; }
+    }
     enum 收放方式 implements 操纵 { 静置, 滚轮, 牵身 }
-    record 甩动(拖动输入 手势, long 时刻) implements 操纵 {}
+    record 甩动(拖动输入 手势, long 时刻) implements 手势操作 {}
+
+    record 牵拉(拖动输入 手势, long 时刻, boolean 松手) implements 手势操作 {}
+
+    连线 操作(操纵 mode) {
+        return new 连线(编号,线根,线头,目标长度,mode,垂线,限长);
+    }
 
     连线 换头(线端 end, double span) {
         return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长);

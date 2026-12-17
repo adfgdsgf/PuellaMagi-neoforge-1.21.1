@@ -1,22 +1,43 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.foundation.input.拖动输入;
+import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.foundation.input.拖动输入;
+import com.v2t.puellamagi.foundation.physics.可用功;
+import com.v2t.puellamagi.foundation.rope.联合张力;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
-/** 让每条线保有自己的接触历史与收放时钟。只在集合或轨迹变化时同步。 */
+/** 让每条线保有自己的接触历史与收放时钟。只在可见轨迹或操纵反馈变化时同步。 */
 final class 布线控制 {
+    private Set<线端> 多支点 = Set.of();
+
+    private boolean 平移(连线 line) {
+        return line.线根().orElse(null) instanceof 方块锚点
+                && 多支点.contains(line.线头());
+    }
+
+    private Vec3 阻力 = Vec3.ZERO;
+    private final 拉弓 弹射 = new 拉弓();
     private final Map<Integer, 牵引控制> 在场 = new LinkedHashMap<>();
 
     void 更新(ServerPlayer p, 丝线 state) {
-        var ids = state.连接().stream().map(连线::编号).collect(java.util.stream.Collectors.toSet());
+        多支点 = 拉弓.多支点(state.连接());
+        var ids = state.连接().stream().map(连线::编号).collect(Collectors.toSet());
         在场.entrySet().removeIf(entry -> {
             if (ids.contains(entry.getKey())) return false;
             entry.getValue().结束();
@@ -25,8 +46,8 @@ final class 布线控制 {
         for (var line : state.连接()) {
             var control = 在场.computeIfAbsent(line.编号(),key -> new 牵引控制());
             if (line.限长().isPresent() && (control.快照().限长() != line.上限() || !control.已限长()))
-                p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                        String.format(java.util.Locale.ROOT,"↔ %.1f",line.上限())),true);
+                p.displayClientMessage(Component.literal(
+                        String.format(Locale.ROOT,"↔ %.1f",line.上限())),true);
             control.更新(p,line,state.材料());
         }
         发布(p,state);
@@ -39,11 +60,11 @@ final class 布线控制 {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
             if (!line.已断()) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
-                    line.方式() instanceof 连线.甩动));
+                    line.方式() instanceof 连线.手势操作,平移(line)));
         }
         if (state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.材料().股数())));
-        var image = new 线组快照(frames,state.在场());
+        var image = new 线组快照(frames,state.在场(),阻力);
         if (!image.equals(p.getExistingData(ModCapabilities.丝线显现).orElse(null))) p.setData(ModCapabilities.丝线显现,image);
     }
 
@@ -55,13 +76,10 @@ final class 布线控制 {
     丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, 拖动输入 drive) {
         var control = 在场.get(line.编号());
         if (control == null) return state;
+        if (平移(line))
+            return state.松手().更新(line.操作(new 连线.牵拉(drive,p.level().getGameTime(),false)));
         // 起摆只锁住当前线长。连续甩动按刻提交，停手后的惯性来自实体自身。
-        return state.更新(line.收放(control.实际长度(p),new 连线.甩动(drive,p.level().getGameTime())));
-    }
-
-    List<Vec3> 路径(连线 line) {
-        var control = 在场.get(line.编号());
-        return control == null ? List.of() : control.路径();
+        return state.松手().更新(line.收放(control.实际长度(p),new 连线.甩动(drive,p.level().getGameTime())));
     }
 
     List<Vec3> 继承支点(int id, 线端 head) {
@@ -70,17 +88,40 @@ final class 布线控制 {
     }
 
     丝线 推进(ServerPlayer p, 丝线 state) {
-        if (在场.isEmpty()) return state;
-        var active = new ArrayList<连线>();
-        for (var line : state.连接()) 在场.get(line.编号()).推进(p,state.材料()).ifPresent(active::add);
-        if (!active.equals(state.连接())) return new 丝线(state.备线(),state.材料(),active);
-        发布(p,state);
-        return state;
+        var batch = new 联合张力();
+        var finish = 采样(p,state,batch);
+        batch.求解();
+        return finish.get();
+    }
+
+    Supplier<丝线> 采样(ServerPlayer p, 丝线 state, 联合张力 batch) {
+        var forces = new 实体动力.合力();
+        var sources = new IdentityHashMap<Entity,可用功>();
+        var draw = 弹射.采样(p,state,在场,sources);
+        var release = sources.isEmpty() ? forces : new 实体动力.合力();
+        var pending = state.连接().stream().map(line -> {
+            var action = draw.getOrDefault(line.编号(),拉弓.动作.放线);
+            var sink = action == 拉弓.动作.回弹 ? release : forces;
+            return 在场.get(line.编号()).采样(p,state.材料(),batch,sink,action);
+        }).toList();
+        return () -> {
+            var active = new ArrayList<连线>();
+            for (var line : pending) line.get().ifPresent(active::add);
+            if (release != forces) release.汇入(forces,sources);
+            阻力 = 弹射.施加控制(p,state.材料(),active,draw,在场,forces);
+            forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
+            if (!active.equals(state.连接())) return state.换线(active);
+            发布(p,state);
+            return state;
+        };
     }
 
     void 结束(ServerPlayer p) {
         在场.values().forEach(牵引控制::结束);
         在场.clear();
+        弹射.清空();
+        多支点 = Set.of();
+        阻力 = Vec3.ZERO;
         p.removeData(ModCapabilities.丝线显现);
         p.removeData(ModCapabilities.连线悬丝);
     }

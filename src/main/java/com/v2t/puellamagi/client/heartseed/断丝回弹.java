@@ -55,7 +55,7 @@ public final class 断丝回弹 {
             播放中.remove(p);
             return;
         }
-        var world = new 方块碰撞(p).包含(p.getBoundingBox().inflate(com.v2t.puellamagi.core.config.心之种配置.丝线半径.get()));
+        var world = new 方块碰撞(p).包含(p.getBoundingBox());
         for (var line : cache.挂住) line.绘制(buffers,p,event,world);
         for (var line : cache.脱落) line.绘制(buffers,p,event,world);
     }
@@ -91,9 +91,10 @@ public final class 断丝回弹 {
         运动(List<Vec3> points,double length,悬丝.挂点 anchor,松弛线.首端 start,int strands,long now,断裂运动 velocity) {
             固定 = anchor;
             首端 = start;
-            线 = new 松弛线(points,length,start,velocity);
-            消散开始 = now + 最长下落;
             线径 = (float)Math.sqrt(strands);
+            double radius = com.v2t.puellamagi.core.config.心之种配置.丝线半径.get() * 线径;
+            线 = new 松弛线(points,length,start,velocity,radius);
+            消散开始 = now + 最长下落;
             开始 = 上刻 = now;
         }
 
@@ -121,6 +122,7 @@ public final class 断丝回弹 {
             long now = p.level().getGameTime();
             var anchor = 固定 == null ? null : 位置(p,camera,1);
             if (固定 != null && anchor == null) return;
+            线.定位(anchor,world);
             上刻 = Math.max(上刻,now-补算上限);
             while (上刻<now) {
                 线.推进(anchor,world);

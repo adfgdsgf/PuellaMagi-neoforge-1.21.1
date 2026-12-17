@@ -1,16 +1,17 @@
 package com.v2t.puellamagi.foundation.world;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
-
 import java.util.function.Predicate;
 
 /**
@@ -76,11 +77,27 @@ public final class 交互工具 {
 
     public static final double 准星距离 = 32;
 
+    /** 准星可见段只保存坐标和实体号，多个反馈与操作可以共享同一次拾取。 */
+    public record 视线(Vec3 起点, Vec3 终点, int 生物, @Nullable BlockPos 方块) {
+        public 视线 限制(double range) {
+            if (起点.distanceToSqr(终点) <= range * range) return this;
+            return new 视线(起点,起点.add(终点.subtract(起点).normalize().scale(range)),0,null);
+        }
+    }
+
+    public static 视线 准星(Entity view, double range, Predicate<LivingEntity> filter) {
+        var a = view.getEyePosition();
+        var hit = 截取弹道(view,a,a.add(view.getLookAngle().scale(range)),filter);
+        return new 视线(a,hit.getLocation(),hit instanceof EntityHitResult e ? e.getEntity().getId() : 0,
+                hit instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK
+                        ? b.getBlockPos() : null);
+    }
+
     @Nullable
     public static LivingEntity 获取准星指向生物(Entity 视点, double 最大距离, @Nullable Predicate<LivingEntity> 过滤条件) {
         if (视点 == null) return null;
         Vec3 起点 = 视点.getEyePosition();
-        HitResult 命中 = 截取弹道(视点, 起点, 起点.add(视点.getViewVector(1).scale(最大距离)), 过滤条件);
+        HitResult 命中 = 截取弹道(视点, 起点, 起点.add(视点.getLookAngle().scale(最大距离)), 过滤条件);
         return 命中 instanceof EntityHitResult hit ? (LivingEntity) hit.getEntity() : null;
     }
 
