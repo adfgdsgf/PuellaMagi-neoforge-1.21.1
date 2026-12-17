@@ -3,17 +3,14 @@ package com.v2t.puellamagi.system.heartseed.weave;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.input.拖动输入;
-import com.v2t.puellamagi.foundation.physics.可用功;
 import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -96,18 +93,18 @@ final class 布线控制 {
 
     Supplier<丝线> 采样(ServerPlayer p, 丝线 state, 联合张力 batch) {
         var forces = new 实体动力.合力();
-        var sources = new IdentityHashMap<Entity,可用功>();
-        var draw = 弹射.采样(p,state,在场,sources);
-        var release = sources.isEmpty() ? forces : new 实体动力.合力();
+        var draw = 弹射.采样(p,state,在场);
+        // 同一只手在整组里只有一种运动状态。主动起飞时，已绷紧的牵引线也能把负载传回手上。
+        boolean mobile = state.连接().stream().anyMatch(line -> line.手持()
+                && draw.containsKey(line.编号()) && draw.get(line.编号()).可动());
         var pending = state.连接().stream().map(line -> {
-            var action = draw.getOrDefault(line.编号(),拉弓.动作.放线);
-            var sink = action == 拉弓.动作.回弹 ? release : forces;
-            return 在场.get(line.编号()).采样(p,state.材料(),batch,sink,action);
+            var action = draw.get(line.编号());
+            return 在场.get(line.编号()).采样(p,state.材料(),batch,forces,
+                    action == null ? null : action.释放源(),mobile);
         }).toList();
         return () -> {
             var active = new ArrayList<连线>();
             for (var line : pending) line.get().ifPresent(active::add);
-            if (release != forces) release.汇入(forces,sources);
             阻力 = 弹射.施加控制(p,state.材料(),active,draw,在场,forces);
             forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
             if (!active.equals(state.连接())) return state.换线(active);

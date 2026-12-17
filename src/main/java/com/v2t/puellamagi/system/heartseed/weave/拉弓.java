@@ -2,12 +2,12 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.physics.可用功;
+import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,16 +18,19 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** 玩家和实体共享行程。每次放手只释放当时握紧的支线，后加的连接不参加这次弹射。 */
+/** 玩家和实体共享储能规则。只有原有的支线参与放能，其他连接仍可传递冲量。 */
 final class 拉弓 {
-    enum 动作 { 放线, 握紧, 回弹, 脱离 }
+    /** 有释放源的支线输出储能，握持中的支线只提供操纵反馈。 */
+    record 动作(boolean 可动, 联合张力.释放源 释放源) {
+        static final 动作 握紧 = new 动作(false,null);
+    }
     private Vec3 上次手位;
     private final Map<Optional<线端>, 支线组> 各组 = new HashMap<>();
 
     private static final class 支线组 {
         Set<Integer> 编号 = Set.of();
-        弹射行程 行程;
         可用功 储能;
+        boolean 随动;
     }
 
     private static boolean 有支撑(List<连线> lines) {
@@ -82,7 +85,7 @@ final class 拉弓 {
 
     void 清空() { 各组.clear(); 上次手位 = null; }
 
-    Map<Integer,动作> 采样(ServerPlayer p, 丝线 state, Map<Integer,牵引控制> controls, Map<Entity,可用功> sources) {
+    Map<Integer,动作> 采样(ServerPlayer p, 丝线 state, Map<Integer,牵引控制> controls) {
         if (!state.在场() || state.连接().size() < 2) {
             清空();
             return Map.of();
@@ -98,7 +101,7 @@ final class 拉弓 {
         }
         var self = Optional.<线端>empty();
         var previous = 各组.get(self);
-        boolean returning = previous != null && previous.行程 != null;
+        boolean returning = previous != null && (previous.储能 != null || previous.随动);
         double before = 0, now = 0;
         var groups = new HashMap<Optional<线端>,List<连线>>();
         for (var line : state.连接()) {
@@ -131,28 +134,30 @@ final class 拉弓 {
                 return;
             }
             if (!held.contains(key) && !各组.containsKey(key)) return;
-            var point = center.位置();
             var group = 各组.computeIfAbsent(key,k -> new 支线组());
             boolean taut = lines.stream().anyMatch(line -> controls.get(line.编号()).已绷紧());
             if (held.contains(key)) {
                 group.编号 = lines.stream().map(连线::编号).collect(Collectors.toSet());
-                group.行程 = null;
+                group.储能 = null;
+                group.随动 = false;
                 for (var line : lines) actions.put(line.编号(),动作.握紧);
                 return;
             }
-            if (group.行程 == null) {
-                if (!taut) {
+            // 储能只限制这一次能做多少功。松弛后仍保留原连接，下次绷紧照常计算张力。
+            if (!taut) {
+                // 实体端一直由物理控制。手持端在惯性耗尽后才交还玩家，飞行中再绷紧仍会真实减速。
+                if (key.isPresent() || movement.lengthSqr() <= Math.pow(心之种配置.停摆速度.get(),2)) {
                     各组.remove(key);
                     return;
                 }
-                group.行程 = new 弹射行程(point);
-                group.储能 = new 可用功(lines.stream().mapToDouble(line -> controls.get(line.编号()).储能(state.材料())).sum());
+                if (!group.随动) group.储能 = 可用功.回摆(心之种配置.轻载恢复系数.get());
+                group.随动 = true;
             }
-            var guides = lines.stream().map(line -> controls.get(line.编号()).近支点()).toList();
-            boolean done = group.行程.脱离(point,guides,!taut,心之种配置.停摆速度.get());
-            for (var line : lines) actions.put(line.编号(),done ? 动作.脱离 : 动作.回弹);
-            if (done) 各组.remove(key);
-            else sources.put(center.实体().orElseThrow(),group.储能);
+            if (group.储能 == null)
+                group.储能 = new 可用功(lines.stream().mapToDouble(line -> controls.get(line.编号()).储能(state.材料())).sum());
+            var body = center.实体().orElseThrow();
+            var release = new 动作(true,new 联合张力.释放源(body.getId(),body.getDeltaMovement(),实体动力.逆质量(body),group.储能,!group.随动));
+            for (var line : lines) actions.put(line.编号(),release);
         });
         return actions;
     }

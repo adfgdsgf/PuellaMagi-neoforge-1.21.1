@@ -2,17 +2,33 @@ package com.v2t.puellamagi.foundation.physics;
 
 import net.minecraft.world.phys.Vec3;
 
-/** 借力只抵消本次外力的水平增速。原版继续处理行走、惯性、滑动和起跳。 */
+/** 只处理接触面的水平冲量。方块的 friction 越接近 1，表面越滑。 */
 public final class 地面支撑 {
     private 地面支撑() {}
 
+    private static double 摩擦预算(double gravity, double slip) {
+        return Math.max(0,gravity) * (1 - Math.clamp(slip,0,1));
+    }
+
+    private static Vec3 抵消(Vec3 velocity,double budget) {
+        double horizontal = velocity.horizontalDistance();
+        if (horizontal == 0 || budget <= 0) return velocity;
+        double kept = Math.max(0,1 - budget/horizontal);
+        return velocity.multiply(kept,1,kept);
+    }
+
+    /** 上提减轻脚下压力，离地时不再借力。 */
     public static Vec3 分担(Vec3 delta, double gravity, double slip, double grip) {
-        double horizontal = delta.horizontalDistance();
-        if (horizontal == 0) return delta;
-        // MC 方块的 friction 越接近 1 越滑。上提减轻脚下压力，离地时完全失去支撑。
-        double pressure = Math.max(0, gravity - delta.y);
-        double budget = pressure * (1 - Math.clamp(slip, 0, 1)) * grip;
-        double share = Math.min(1, budget / horizontal);
-        return delta.multiply(1 - share, 1, 1 - share);
+        return 抵消(delta,摩擦预算(gravity-delta.y,slip)*grip);
+    }
+
+    /** 每刻最多扣除摩擦能抵消的速度，低速时精确停在零，不反向也不无限滑行。 */
+    public static Vec3 滑动(Vec3 velocity, double gravity, double slip) {
+        return 抵消(velocity,摩擦预算(gravity,slip));
+    }
+
+    public static Vec3 起滑(Vec3 delta,double gravity,double slip) {
+        if (delta.horizontalDistance() > 摩擦预算(gravity-delta.y,slip)) return delta;
+        return new Vec3(0,delta.y,0);
     }
 }

@@ -48,7 +48,12 @@ public final class 接触跟踪 {
         }
 
         public void 采集(int id, AABB box, Vec3 movement) {
-            if (!连续() || movement.lengthSqr() > 扫掠距离 * 扫掠距离) return;
+            if (movement.lengthSqr() <= 扫掠距离 * 扫掠距离) 采集行程(id,box,movement);
+        }
+
+        /** 已由移动求解确认的行程，不再根据两帧间的距离猜测是否发生传送。 */
+        public void 采集行程(int id, AABB box, Vec3 movement) {
+            if (!连续()) return;
             var prior = 已有.get(id);
             boolean retained = prior != null && prior.线段() == 编号;
             var side = 上刻.方位(box.move(movement.reverse()));

@@ -42,6 +42,10 @@ public record 线体接触(受载路径.受力点 点, Vec3 位置, 接触运动
             return 速度[left].lerp(速度[right],t);
         }
 
+        double 法向速度(张力.侧压 load) {
+            return load.速度().subtract(扫速(load.点())).dot(load.点().方向());
+        }
+
         /** 从起端收放，按均匀应变分摊总伸长。支点改变走向，沿线材料仍可穿过。 */
         接触运动 运动(张力.侧压 load, double prefixRate, double geometryRate, double reelSpeed) {
             var point = load.点();

@@ -22,7 +22,11 @@ public record 弹性约束(double 刚度, double 阻尼, double 限速) {
         return Math.max(0,reserve*Math.sin(phase)-speed*(1-Math.cos(phase)))/inverseMass;
     }
 
+    public double 冲量余量(double response,double speed) {
+        return response <= 0 ? Double.POSITIVE_INFINITY : Math.max(0,限速-speed)/response;
+    }
+
     public double 增速(double impulse, double response, double speed) {
-        return Math.min(impulse * response, Math.max(0, 限速 - speed));
+        return Math.min(impulse,冲量余量(response,speed))*response;
     }
 }

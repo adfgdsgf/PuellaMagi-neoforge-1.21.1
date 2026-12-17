@@ -2,6 +2,7 @@ package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.physics.受拉材料;
 import com.v2t.puellamagi.foundation.physics.弹性约束;
+import com.v2t.puellamagi.foundation.physics.联动约束;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -57,22 +58,34 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
     }
 
     public 约束 采样(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed, 绳摆 swing) {
-        return new 约束(a,b,pivots,length,loads,reelSpeed,swing);
+        return 采样(a,b,pivots,length,loads,reelSpeed,swing,0);
     }
 
-    record 载荷(弹性约束 弹性, double 份额, double 径向, double 拉力) {}
+    /** 自动放线的余量独立于受压路径，避免把随行端误认作固定长度的支撑。 */
+    public 约束 采样(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed,
+                  绳摆 swing, double reserve) {
+        return new 约束(a,b,pivots,length,loads,reelSpeed,swing,reserve);
+    }
+
+    /** 材料判断使用未经限幅的拉力。整根线及各受力点共享同一份轴向冲量。 */
+    record 载荷(double 径向, double 拉力, double 冲量, double 额度) {
+        载荷 限制(double scale) {
+            return scale >= 1 ? this : new 载荷(径向,拉力,冲量*scale,额度*scale);
+        }
+    }
 
     /** 保留接触时的几何与速度快照，断裂重算时不再次扫描世界或消费手势。 */
     public final class 约束 {
         private final 端 a, b;
         private final List<Vec3> pivots;
         private final List<侧压> loads;
-        private final double 自然长, reelSpeed, stretch, geometryRate, inverseMass, stiffness;
+        private final double 自然长, 余量, reelSpeed, stretch, geometryRate, inverseMass, stiffness;
         private final Vec3 da, db;
         private final 绳摆 swing;
         private final 载荷 独立;
 
-        private 约束(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed, 绳摆 swing) {
+        private 约束(端 a, 端 b, List<Vec3> pivots, double length, List<侧压> loads, double reelSpeed, 绳摆 swing, double reserve) {
+            余量 = reserve;
             this.a = a;
             this.b = b;
             this.pivots = pivots;
@@ -117,26 +130,47 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             if (delta.isEmpty()) return this;
             var next = loads.stream().map(c -> new 侧压(c.点,
                     c.速度.add(delta.getOrDefault(c.点.接触().实体(),Vec3.ZERO)),c.逆质量)).toList();
-            return new 约束(更新端(a,delta),更新端(b,delta),pivots,自然长,next,reelSpeed,swing);
+            return new 约束(更新端(a,delta),更新端(b,delta),pivots,自然长,next,reelSpeed,swing,余量);
         }
 
-        void 记录(结果 result, Map<Integer,Vec3> delta) {
-            if (a.实体号 != 0) delta.merge(a.实体号,result.起点增速,Vec3::add);
-            if (b.实体号 != 0) delta.merge(b.实体号,result.终点增速,Vec3::add);
-            for (var c : result.接触) delta.merge(c.点().接触().实体(),c.增速(),Vec3::add);
+        void 记录(结果 result, BiConsumer<Integer,Vec3> sink) {
+            if (a.实体号 != 0) sink.accept(a.实体号,result.起点增速);
+            if (b.实体号 != 0) sink.accept(b.实体号,result.终点增速);
+            for (var c : result.接触) sink.accept(c.点().接触().实体(),c.增速());
+        }
+
+        /** 方向统一取正张力对物体的拉向。侧压点的长度梯度与拉向相反。 */
+        private void 遍历(分量 sink) {
+            sink.接收(a.实体号,da,a.逆质量);
+            sink.接收(b.实体号,db,b.逆质量);
+            for (var side : loads) {
+                var point = side.点;
+                sink.接收(point.接触().实体(),point.方向().scale(-point.伸长率()),side.逆质量);
+            }
+        }
+
+        @FunctionalInterface
+        private interface 分量 { void 接收(int id, Vec3 axis, double inverseMass); }
+
+        private boolean 绷紧() { return stretch >= 余量; }
+
+        void 关联(BiConsumer<Integer,Vec3> sink) {
+            if (绷紧() || 独立.径向 > 0) 方向(sink);
+            if (b.实体号 != 0 && swing.切向增速().lengthSqr() > 0)
+                sink.accept(b.实体号,swing.切向增速());
+        }
+
+        private void 方向(BiConsumer<Integer,Vec3> sink) {
+            遍历((id,axis,mass) -> {
+                if (id != 0 && mass > 0) sink.accept(id,axis);
+            });
         }
 
         void 支撑(BiConsumer<Integer,Vec3> sink) {
             // 仍有伸长的支线必须先参与并联。卸载时单根的阻尼可能已盖过弹力，
             // 合成截面后的阻尼按总刚度开方，不能事先据单线净力将它剔除。
             if (stretch <= 0 && 独立.径向 <= 0) return;
-            if (a.逆质量 > 0 && a.实体号 != 0) sink.accept(a.实体号, da);
-            if (b.逆质量 > 0 && b.实体号 != 0) sink.accept(b.实体号, db);
-            for (var side : loads) {
-                var point = side.点;
-                if (side.逆质量 > 0 && point.伸长率() > 0)
-                    sink.accept(point.接触().实体(),point.方向().scale(point.伸长率()));
-            }
+            方向(sink);
         }
 
         载荷 载荷(double share) { return share == 1 ? 独立 : 计算载荷(share); }
@@ -148,34 +182,74 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             // 主动收线受卷收速度约束，自由卸载的上界来自储能。
             var spring = new 弹性约束(stiffness/share,damping,卸载恢复 > 0 ? Double.POSITIVE_INFINITY : 限速);
             double radial = Math.max(share * spring.拉力(stretch,rate),swing.径向修正());
-            double tension = Math.hypot(Math.max(radial,swing.向心负荷()),swing.切向力());
-            return new 载荷(spring,share,radial,tension);
+            double impulse = 卸载恢复 > 0
+                    ? spring.释能冲量(stretch,rate,radial/share,inverseMass)
+                    : spring.冲量(radial/share,inverseMass);
+            double limit = spring.冲量(限速,inverseMass);
+            if (卸载恢复 <= 0) {
+                limit = Math.min(limit,spring.冲量余量(a.逆质量,a.速度.dot(da)));
+                limit = Math.min(limit,spring.冲量余量(b.逆质量,b.速度.dot(db)));
+                if (!loads.isEmpty()) {
+                    var contact = new 线体接触.采样(a,b,pivots,loads);
+                    for (var side : loads)
+                        limit = Math.min(limit,spring.冲量余量(side.响应(),-contact.法向速度(side)));
+                }
+                impulse = Math.min(impulse,limit);
+            }
+            return new 载荷(radial,总拉力(radial),share*impulse,share*limit);
+        }
+
+        private double 总拉力(double radial) {
+            return Math.hypot(Math.max(radial,swing.向心负荷()),swing.切向力());
+        }
+
+        联动约束.约束 连接(联动约束 network, 载荷 base, double duration) {
+            if (!绷紧() || inverseMass <= 0 || duration <= 0) return null;
+            double capacity = Math.max(0,base.额度-base.冲量);
+            var row = network.登记(stiffness,Math.max(0,-geometryRate-reelSpeed),capacity,duration);
+            遍历(row::连接);
+            return row;
+        }
+
+        载荷 联算(载荷 base, 联动约束.约束 row) {
+            if (row == null) return base;
+            double radial = base.径向 + row.拉力();
+            return new 载荷(radial,总拉力(radial),base.冲量+row.冲量(),base.额度);
+        }
+
+        /** 只按拉向投影，迭代期间不再次扫描接触弧或消费手势。 */
+        void 输入(载荷 state, BiConsumer<Integer,Vec3> sink) {
+            if (state.冲量 > 0) 遍历((id,axis,inverse) -> {
+                if (id != 0 && inverse > 0) sink.accept(id,axis.scale(state.冲量*inverse));
+            });
+            if (b.实体号 != 0 && swing.切向增速().lengthSqr() > 0) sink.accept(b.实体号,swing.切向增速());
+        }
+
+        Vec3 端点增速(int id, 载荷 state) {
+            if (a.实体号 == id) return da.scale(state.冲量*a.逆质量);
+            if (b.实体号 == id) return db.scale(state.冲量*b.逆质量);
+            return Vec3.ZERO;
         }
 
         结果 响应(载荷 loadState) {
-            var spring = loadState.弹性;
-            double share = loadState.份额, radial = loadState.径向;
-            double va = a.速度.dot(da), vb = b.速度.dot(db);
-            double impulse = 卸载恢复 > 0
-                    ? spring.释能冲量(stretch,geometryRate+reelSpeed,radial/share,inverseMass)
-                    : spring.冲量(radial/share,inverseMass);
+            double impulse = loadState.冲量;
             List<线体接触> contacts = List.of();
             if (!loads.isEmpty()) {
                 var sample = new 线体接触.采样(a,b,pivots,loads);
                 var results = new java.util.ArrayList<线体接触>(loads.size());
-                double prefixRate = -va;
+                double prefixRate = -a.速度.dot(da);
                 for (var load : loads) {
                     var point = load.点();
                     var motion = sample.运动(load,prefixRate,geometryRate,reelSpeed);
-                    double speed = share * spring.增速(impulse,load.响应(),-motion.法向速度());
+                    double speed = impulse * load.响应();
                     results.add(new 线体接触(point,sample.位置(point),motion,
-                            radial*point.伸长率(),point.方向().scale(-speed)));
+                            loadState.径向*point.伸长率(),point.方向().scale(-speed)));
                     prefixRate += load.长度变化率();
                 }
                 contacts = List.copyOf(results);
             }
-            return new 结果(da.scale(share * spring.增速(impulse, a.逆质量, va)),
-                    db.scale(share * spring.增速(impulse, b.逆质量, vb)).add(swing.切向增速()), contacts, loadState.拉力, false);
+            return new 结果(da.scale(impulse*a.逆质量),db.scale(impulse*b.逆质量).add(swing.切向增速()),
+                    contacts,loadState.拉力,false);
         }
     }
 }

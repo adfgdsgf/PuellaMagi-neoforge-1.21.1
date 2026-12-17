@@ -59,7 +59,7 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 强化增幅 = builder.comment("每追加一档魔力投入增加的单位强度比例").defineInRange("reinforcement", .5, 0.0, 5.0);
     public static final ModConfigSpec.IntValue 并股上限 = builder.comment("允许并行分担负荷的股数，每股独立占用出力和魔力").defineInRange("maxStrands", 4, 1, 16);
     public static final ModConfigSpec.DoubleValue 牵引限速 = builder.comment("线方向上的最大牵引速度（格/刻）").defineInRange("pullSpeed", .72, .1, 2.0);
-    public static final ModConfigSpec.DoubleValue 接触扫掠距离 = builder.comment("每刻检测侧向接触的最大移动距离，跳过更远的传送（格）").defineInRange("contactSweep", 4.0, .5, 8.0);
+    public static final ModConfigSpec.DoubleValue 接触扫掠距离 = builder.comment("侧向接触的局部搜索距离（格）。超过时只检测经移动碰撞确认的行程，跳过传送").defineInRange("contactSweep", 4.0, .5, 8.0);
     public static final ModConfigSpec.BooleanValue 允许拔起 = builder.comment("是否允许主动甩动拔起普通实心方块，服从全局地形开关和方块保护").define("liftBlocks", true);
     public static final ModConfigSpec.BooleanValue 牵引破坏方块 = builder.comment("丝线牵引导致的撞击能否击碎方块，另受全局总闸和破坏权限限制。关闭时仅显示裂纹").define("impactBreakBlocks", false);
     static { builder.pop(); }

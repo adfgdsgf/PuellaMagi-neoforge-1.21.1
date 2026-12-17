@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
+import com.v2t.puellamagi.foundation.geometry.位移扫掠;
 import com.v2t.puellamagi.foundation.physics.弹性碰撞;
 import com.v2t.puellamagi.foundation.physics.接触运动;
 import net.minecraft.world.phys.Vec3;
@@ -15,6 +16,9 @@ import java.util.function.BiConsumer;
 
 /** 仅由存在线体的世界持有。按飞行次序结算，穿断时将余量交给下一根。 */
 public final class 拦截场<K> {
+    private final 位移扫掠 扫掠 = new 位移扫掠();
+    public 位移扫掠 扫掠() { return 扫掠; }
+
     private final Map<K, 承力线> 有效 = new LinkedHashMap<>();
     public void 设置(K key, 承力线 line) { 有效.put(key, line); }
     public void 移除(K key) { 有效.remove(key); }

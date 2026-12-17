@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.world;
 
 import com.v2t.puellamagi.foundation.physics.外力余速;
+import com.v2t.puellamagi.foundation.physics.地面支撑;
 import com.v2t.puellamagi.foundation.physics.撞击结算;
 import com.v2t.puellamagi.core.config.通用配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -52,6 +53,22 @@ public final class 撞击场 {
         var cancel = last != null ? last.取消 : ((I受力移动) target).puellamagi$监听移动(
                 (wanted, actual) -> field.采样(level, target, wanted, actual));
         field.在途.put(target, new 推动(source, updated, level.getGameTime() + 通用配置.惯性保留刻数.get(), cancel, contact));
+    }
+
+    /** 只替换能力造成的水平滑动。自身行走仍乘原版地面系数，两者都保留原版空气阻力。 */
+    public static Vec3 地面移动(LivingEntity body, Vec3 moved, float slip) {
+        if (slip <= 0 || moved.horizontalDistanceSqr() == 0 || !(body.level() instanceof ServerLevel level)
+                || !level.hasData(ModCapabilities.外力撞击)) return moved;
+        var field = level.getData(ModCapabilities.外力撞击);
+        var tag = field.在途.get(body);
+        if (tag == null || body.shouldDiscardFriction()) return moved;
+        var external = tag.余速.跟随(moved).速度();
+        if (external.horizontalDistanceSqr() == 0) return moved;
+        var slide = 地面支撑.滑动(external,body.getGravity(),slip);
+        var next = new 外力余速(new Vec3(slide.x,tag.余速.速度().y,slide.z));
+        field.在途.put(body,new 推动(tag.来源,next,tag.到期,tag.取消,tag.许可));
+        // travel 稍后统一乘 slip × 空气系数，外力分量先抵消其中的 slip。
+        return moved.add(slide.x/slip-external.x,0,slide.z/slip-external.z);
     }
 
     private void 移除(Entity e, 推动 tag) {

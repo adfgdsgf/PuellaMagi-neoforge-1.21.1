@@ -18,6 +18,7 @@
     "access.FallingBlockEntityAccessor",
 
     "physics.ImpactMovementMixin",
+    "physics.GroundMotionMixin",
     "projectile.ControlledProjectileMixin",
     "projectile.ControlledAbstractArrowMixin",
     "projectile.ControlledHurtingProjectileMixin",

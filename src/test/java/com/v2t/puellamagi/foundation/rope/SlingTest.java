@@ -41,40 +41,56 @@ public class SlingTest {
         assertEquals(2,v.z,1e-8);
     }
 
+    @Test public void 被动回摆只归还制动吸收的功且同刻反向也要折损() {
+        var impulse = new Vec3(0,0,5);
+        var start = new Vec3(1,0,-2);
+        var direct = 可用功.回摆(.75);
+        var v = start.add(direct.取用(start,impulse,1));
+        assertEquals(1.5,v.z,1e-8);
+        assertEquals(1,v.x,1e-8);
+        assertEquals(0,direct.取用(v,impulse,1).length(),1e-8);
+        var slow = 可用功.回摆(.75);
+        var stopped = start.add(slow.取用(start,new Vec3(0,0,2),1));
+        var back = stopped.add(slow.取用(stopped,impulse,1));
+        assertEquals(0,v.distanceTo(back),1e-8);
+    }
+
     private record 轨迹(double 峰速,double 越界) {}
 
     private static 轨迹 释放(int perSide,int strands,double draw) {
         var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2,1),strands)).释放(.75);
         var pos = new Vec3(0,0,-draw);
         var v = Vec3.ZERO;
-        var shot = new 弹射行程(pos);
         var guides = List.of(new Vec3(-3,1.6,0),new Vec3(3,1.6,0));
         double energy = 2*perSide*spring.截面().弹性势能(spring.弹性模量(),guides.getFirst().length(),pos.distanceTo(guides.getFirst()));
         var source = new 可用功(energy);
-        boolean held = true;
+        var normal = new 张力(spring.弹性模量(),spring.限速(),spring.截面());
+        boolean returning = true;
+        double farthest = pos.z;
         double peak = 0;
         for (int t=0;t<60;t++) {
-            if (held) {
-                var batch = new 联合张力();
-                var tickets = new java.util.ArrayList<联合张力.受载>();
-                for (var guide : guides) for (int i=0;i<perSide;i++)
-                    tickets.add(batch.登记(spring.采样(new 张力.端(guide,Vec3.ZERO,0),
-                            new 张力.端(pos,v,1/1.134,1),List.of(),guide.length(),List.of(),0,绳摆.静止),0));
-                batch.求解();
-                var sum = Vec3.ZERO;
-                for (var ticket : tickets) {
-                    assertFalse(ticket.结果().断裂());
-                    sum = sum.add(ticket.结果().终点增速());
-                }
-                v = v.add(source.取用(v,sum,1/1.134));
+            if (pos.distanceTo(guides.getFirst()) <= guides.getFirst().length()) returning = false;
+            var material = returning ? spring : normal;
+            var batch = new 联合张力();
+            var origin = returning ? new 联合张力.释放源(1,v,1/1.134,source) : null;
+            var tickets = new java.util.ArrayList<联合张力.受载>();
+            for (var guide : guides) for (int i=0;i<perSide;i++)
+                tickets.add(batch.登记(material.采样(new 张力.端(guide,Vec3.ZERO,0),
+                        new 张力.端(pos,v,1/1.134,1),List.of(),guide.length(),List.of(),0,绳摆.静止),0,0,origin));
+            batch.求解();
+            var sum = Vec3.ZERO;
+            for (var ticket : tickets) {
+                assertFalse(ticket.结果().断裂());
+                sum = sum.add(ticket.结果().终点增速());
             }
+            v = v.add(sum);
             peak = Math.max(peak,v.length());
             pos = pos.add(v);
             if (pos.y < 0) pos = new Vec3(0,0,pos.z);
-            if (held && shot.脱离(pos,guides,false,.12)) held=false;
+            farthest = Math.max(farthest,pos.z);
             v = new Vec3(0,pos.y==0?0:(v.y-.08)*.98,v.z*(pos.y==0?.546:.91));
         }
-        return new 轨迹(peak,pos.z);
+        return new 轨迹(peak,farthest);
     }
 
     @Test public void 并联储能独立于布线笔数() {
@@ -97,24 +113,18 @@ public class SlingTest {
         assertFalse(弹射行程.两侧支撑(后方,后方,List.of(new Vec3(1,0,0),new Vec3(3,0,0))));
     }
 
-    @Test public void 正中过线才脱离() {
-        var shot = new 弹射行程(后方);
-        assertFalse(shot.脱离(后方,支点,false,.1));
-        assertFalse(shot.脱离(后方.scale(.3),支点,true,.1));
-        assertTrue(shot.脱离(Vec3.ZERO,支点,true,.1));
-    }
-
-    @Test public void 一步跨过斜向支点不会错失脱离() {
-        var start = new Vec3(1,1,-1);
-        var guides = List.of(new Vec3(-2,0,-2),new Vec3(2,2,2));
-        assertTrue(new 弹射行程(start).脱离(start.add(-3,0,3),guides,true,.1));
-    }
-
-    @Test public void 松手时仍向外移动不会提早脱线() {
-        var shot = new 弹射行程(后方);
-        assertFalse(shot.脱离(后方.scale(1.2),支点,false,.1));
-        assertFalse(shot.脱离(后方,支点,false,.1));
-        assertTrue(shot.脱离(后方.scale(-.1),支点,false,.1));
+    @Test public void 越过支点的松线重绷后能再次牵回() {
+        var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(.8,1),1));
+        var guide = new 张力.端(支点.getFirst(),Vec3.ZERO,0);
+        var slow = new Vec3(0,0,.1);
+        var center = spring.求解(guide,new 张力.端(Vec3.ZERO,slow,1),List.of(),3.5);
+        assertFalse(center.断裂());
+        assertEquals(0,center.拉力(),0);
+        var beyond = spring.求解(guide,new 张力.端(后方.reverse(),slow,1),List.of(),3.5);
+        assertFalse(beyond.断裂());
+        assertTrue(beyond.终点增速().z < 0);
+        var fast = spring.求解(guide,new 张力.端(后方.reverse(),slow.scale(40),1),List.of(),3.5);
+        assertTrue(fast.断裂());
     }
 
     @Test public void 回走和横移自由且后退随负荷连续衰减() {
@@ -132,5 +142,53 @@ public class SlingTest {
         assertEquals(0,绳摆.平面牵拉(Vec3.ZERO,axis,v,1,1,2).add(v).length(),1e-8);
         assertEquals(.25,绳摆.平面牵拉(Vec3.ZERO,axis,v,.5,.5,2).length(),1e-8);
         assertTrue(绳摆.平面牵拉(new Vec3(0,-1,0),axis,v,1,1,2).z < 0);
+    }
+
+    @Test public void 悬空无外力连续回摆的速度与振幅逐次衰减() {
+        for (int count : List.of(1,2,4)) {
+            double half = 3.475;
+            double inverse = 1/1.134;
+            var line = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2,1),1));
+            var pos = new Vec3(0,0,-2.8);
+            var velocity = Vec3.ZERO;
+            var budget = new 可用功(2*count*line.截面().弹性势能(.84,half,Math.hypot(half,pos.z)));
+            boolean returning = false;
+            double[] prior = new double[count*2];
+            double lastPeak = Double.POSITIVE_INFINITY, lastAmplitude = -pos.z, peak = 0;
+            int turns = 0;
+            for (int tick=0;tick<200 && turns<6;tick++) {
+                var batch = new 联合张力();
+                var moving = new 张力.端(pos,velocity,inverse,1);
+                var spring = returning ? line : line.释放(.75);
+                var source = returning ? null : new 联合张力.释放源(1,velocity,inverse,budget);
+                var tickets = new java.util.ArrayList<联合张力.受载>();
+                for (int i=0;i<prior.length;i++) {
+                    var anchor = new 张力.端(new Vec3(i%2==0?-half:half,0,0),Vec3.ZERO,0);
+                    var sample = spring.采样(anchor,moving,List.of(),half,List.of(),0,绳摆.静止);
+                    tickets.add(batch.登记(sample,prior[i],0,source));
+                }
+                batch.求解();
+                var next = velocity;
+                for (int i=0;i<tickets.size();i++) {
+                    var step = tickets.get(i).结果();
+                    assertFalse(step.断裂());
+                    prior[i] = step.拉力();
+                    next = next.add(step.终点增速());
+                }
+                if (prior[0] == 0) returning = true;
+                if (velocity.z*next.z < 0) {
+                    assertTrue(peak > 0 && peak < lastPeak);
+                    assertTrue(Math.abs(pos.z) < lastAmplitude);
+                    lastPeak = peak;
+                    lastAmplitude = Math.abs(pos.z);
+                    peak = 0;
+                    turns++;
+                }
+                velocity = next;
+                peak = Math.max(peak,Math.abs(velocity.z));
+                pos = pos.add(velocity);
+            }
+            assertEquals(6,turns);
+        }
     }
 }

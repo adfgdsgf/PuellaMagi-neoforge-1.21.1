@@ -125,15 +125,15 @@ final class 牵引控制 {
     Optional<连线> 推进(ServerPlayer p, 线材 material) {
         var batch = new 联合张力();
         var forces = new 实体动力.合力();
-        var finish = 采样(p,material,batch,forces,拉弓.动作.放线);
+        var finish = 采样(p,material,batch,forces,null,false);
         batch.求解();
         var next = finish.get();
         forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
         return next;
     }
 
-    Supplier<Optional<连线>> 采样(ServerPlayer p, 线材 material, 联合张力 batch, 实体动力.合力 forces, 拉弓.动作 draw) {
-        if (draw == 拉弓.动作.脱离) return Optional::empty;
+    Supplier<Optional<连线>> 采样(ServerPlayer p, 线材 material, 联合张力 batch, 实体动力.合力 forces,
+                              联合张力.释放源 source, boolean mobile) {
         if (当前.已断()) {
             double range = 丝线.最长();
             return () -> 当前.保留(当前.垂线().stream().filter(tail -> 当前.解析(p,tail.原端())
@@ -151,11 +151,11 @@ final class 牵引控制 {
         var bends = 绕线路径.求解(a.位置(), b.位置(), 轨迹.支点(), world).orElse(null);
         if (bends == null) return Optional::empty;
         var tension = new 张力(心之种配置.线弹性模量.get(), 心之种配置.牵引限速.get(), material.截面());
-        var spring = draw == 拉弓.动作.回弹 ? tension.释放(心之种配置.轻载恢复系数.get()) : tension;
+        var spring = source != null && source.主动() ? tension.释放(心之种配置.轻载恢复系数.get()) : tension;
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
         double supply = Math.clamp(路长,丝线.最短,当前.上限());
-        boolean returning = 当前.手持() && draw == 拉弓.动作.回弹;
+        boolean returning = 当前.手持() && source != null;
         boolean self = returning || 当前.手持() && 轨迹.收紧中(now)
                 && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
         double density = 心之种配置.单股线密度.get() * material.股数();
@@ -184,16 +184,17 @@ final class 牵引控制 {
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
         var load = 丝线承载.检测(p,轨迹.根实体(),轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
         if (load == null) return Optional::empty;
-        var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self);
+        var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
         上刻线形 = load.路径();
         var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量(),density) : Vec3.ZERO;
         var swing = swinging
                 ? 绳摆.求解(load.路径(),自然长度,velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
                 : 绳摆.静止;
-        var sample = spring.采样(start,end,load.路径().支点(),自然长度,load.侧压(),reel,swing);
+        double reserve = next.随行() && !returning ? Math.max(0,next.上限()-自然长度) : 0;
+        var sample = spring.采样(start,end,load.路径().支点(),自然长度,load.侧压(),reel,swing,reserve);
         double arrival = 线.拉力() > 0 || swinging || reel != 0 ? 0 : load.首触();
-        var ticket = batch.登记(sample,线.拉力(),arrival);
+        var ticket = batch.登记(sample,线.拉力(),arrival,source);
         var result = next;
         return () -> 落实(p,material,result,a,b,bends,spring,load,drive,ticket.结果(),forces);
     }

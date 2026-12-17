@@ -32,6 +32,29 @@ public class ImpactTest {
         assertEquals(4, speed.撞停能量(1, 0) / 接触运动.计算(normal.scale(.35), Vec3.ZERO, normal).撞停能量(1, 0), 1e-6);
     }
 
+    @Test public void 接触摩擦精确停稳且只作用于水平面() {
+        var slide = new Vec3(.3,-.2,.4);
+        var ice = 地面支撑.滑动(slide,.08,.98);
+        var stone = 地面支撑.滑动(slide,.08,.6);
+        assertTrue(ice.horizontalDistance() > stone.horizontalDistance());
+        assertEquals(.75,stone.x/stone.z,1e-8);
+        for (int i=0;i<30;i++) {
+            var after = 地面支撑.滑动(stone,.08,.6);
+            assertEquals(-.2,after.y,0);
+            assertTrue(after.x>=0 && after.z>=0 && after.horizontalDistance() <= stone.horizontalDistance());
+            stone = after;
+        }
+        assertEquals(0,stone.horizontalDistance(),0);
+    }
+
+    @Test public void 弱拉力不能拖走静止物体且上提会减轻接触() {
+        var nudge = normal.scale(.01);
+        assertEquals(0,地面支撑.起滑(nudge,.04,.6).horizontalDistance(),0);
+        assertEquals(nudge,地面支撑.起滑(nudge,.04,.98));
+        var lift = nudge.add(0,.04,0);
+        assertEquals(lift,地面支撑.起滑(lift,.04,.6));
+    }
+
     @Test public void 自主移动不记作外力摩擦和反向会耗尽余速() {
         var impulse = 外力余速.静止.叠加(new Vec3(2, 0, .5), normal.scale(.3));
         assertEquals(.3, impulse.速度().z, 1e-6);

@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.world;
 
 import com.v2t.puellamagi.core.registry.ModEntities;
+import com.v2t.puellamagi.foundation.physics.地面支撑;
 import com.v2t.puellamagi.mixin.access.FallingBlockEntityAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,11 +44,17 @@ public final class 游离方块 extends FallingBlockEntity {
 
     @Override public void tick() {
         // 兼容实体先于施法者更新。存档重载后未重新接续的块会自然落地。
-        if (!level().isClientSide() && 最后控制刻 >= level().getGameTime()-1) {
+        if (level().isClientSide() || 最后控制刻 >= level().getGameTime()-1) {
             baseTick();
             applyGravity();
             move(MoverType.SELF,getDeltaMovement());
-            setDeltaMovement(getDeltaMovement().scale(.98));
+            var v = getDeltaMovement();
+            if (onGround() && v.horizontalDistanceSqr() > 0) {
+                var pos = getBlockPosBelowThatAffectsMyMovement();
+                double slip = level().getBlockState(pos).getFriction(level(),pos,this);
+                v = 地面支撑.滑动(v,getGravity(),slip);
+            }
+            setDeltaMovement(v.scale(.98));
         } else super.tick();
     }
 }

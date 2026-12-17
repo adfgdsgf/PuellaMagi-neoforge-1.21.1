@@ -28,11 +28,18 @@ public final class 牵引选取 {
     }
 
     static OptionalInt 瞄准(Player p, 线组快照 group) {
+        var ray = 交互工具.准星(p,丝线.最长(),e -> true);
+        // 手势抓的是准星下的物体。多个支点共同控制它时，新增的下游连接不能抢走这个操作。
+        if (ray.生物() != 0 && 线端.可甩动(p.level().getEntity(ray.生物()))) {
+            for (var entry : group.各线().reversed()) {
+                if (entry.多支点() && entry.轨迹().目标实体() == ray.生物()) return OptionalInt.of(entry.编号());
+            }
+        }
         return 选择(p,group,frame -> {
             if (frame.目标实体() == 0) return frame.手持() && frame.固定点().isPresent();
             var e = p.level().getEntity(frame.目标实体());
             return 线端.可甩动(e) && e != p && e.isAlive() && !e.isSpectator();
-        }).线号();
+        },ray).线号();
     }
 
     record 命中(int 编号, boolean 靠根) {
@@ -41,7 +48,10 @@ public final class 牵引选取 {
     }
 
     static 命中 选择(Player p, 线组快照 group, Predicate<丝线快照> eligible) {
-        var ray = 交互工具.准星(p,丝线.最长(),e -> true);
+        return 选择(p,group,eligible,交互工具.准星(p,丝线.最长(),e -> true));
+    }
+
+    private static 命中 选择(Player p, 线组快照 group, Predicate<丝线快照> eligible, 交互工具.视线 ray) {
         var hit = 选取(p,group,eligible,ray);
         if (hit.编号() != 0 || ray.生物() != 0 || group.各线().size() != 1) return hit;
         var only = group.各线().getFirst();

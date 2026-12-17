@@ -27,6 +27,33 @@ public class SharedLoadTest {
         return spring(strands,strength).采样(A,B,path.支点(),6,loads,0,绳摆.静止);
     }
 
+    @Test public void 同一物体越快冲断线相对损速越小且仍扣除真实冲量() {
+        double previous = 1;
+        for (double speed : new double[]{2,3,4,5,8,20}) {
+            var batch = new 联合张力();
+            var load = batch.登记(contact(1,speed-.5,speed,1,.8),0);
+            batch.求解();
+            var result = load.结果();
+            assertTrue(result.断裂());
+            double fraction = -result.侧向增速().getFirst().z / speed;
+            assertTrue(fraction > 0 && fraction < previous);
+            previous = fraction;
+        }
+        assertTrue(previous < .001);
+    }
+
+    @Test public void 擦过线的切向速度不计入断裂负荷() {
+        var box = AABB.ofSize(new Vec3(0,1,0),1,2,1);
+        var path = 受载路径.求解(A.位置(),B.位置(),List.of(),List.of(new 横向接触(0,1,false)),i->box,碰撞场景.空).orElseThrow();
+        for (double sideways : new double[]{0,20}) {
+            var velocity = new Vec3(sideways,0,.5);
+            var loads = path.受力().stream().map(pt -> pt.侧压(velocity,1)).toList();
+            var result = spring(1,.8).求解(A,B,path.支点(),6,loads,0,绳摆.静止);
+            assertFalse(result.断裂());
+            assertEquals(contact(1,0,.5,1,.8).单独求解().拉力(),result.拉力(),EPS);
+        }
+    }
+
     private record Trial(double 弯曲, double 峰值, double 速度) {}
 
     private static Trial hit(double speed, int count, int strands) {

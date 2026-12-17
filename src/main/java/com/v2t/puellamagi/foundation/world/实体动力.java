@@ -2,7 +2,6 @@ package com.v2t.puellamagi.foundation.world;
 
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.core.config.通用配置;
-import com.v2t.puellamagi.foundation.physics.可用功;
 import com.v2t.puellamagi.foundation.physics.地面支撑;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -33,15 +32,21 @@ public final class 实体动力 {
     }
 
     private static Vec3 地面分担(Entity target, Vec3 delta) {
-        if (!(target instanceof Player player) || !player.isShiftKeyDown() || !player.onGround()
-                || player.isPassenger() || player.getAbilities().flying || player.isInWaterOrBubble()
-                || player.isInLava() || player.isFallFlying() || player.noPhysics) return delta;
-        var pos = player.getBlockPosBelowThatAffectsMyMovement();
-        var level = player.level();
+        if (!target.onGround() || target.isPassenger() || target.isInWaterOrBubble()
+                || target.isInLava() || target.noPhysics) return delta;
+        if (target instanceof Player player) {
+            if (!player.isShiftKeyDown() || player.getAbilities().flying || player.isFallFlying()) return delta;
+        } else if (!(target instanceof LivingEntity || target instanceof 游离方块)
+                || target.getDeltaMovement().horizontalDistanceSqr() > 0) return delta;
+        var pos = target.getBlockPosBelowThatAffectsMyMovement();
+        var level = target.level();
         if (!level.hasChunkAt(pos)) return delta;
         var floor = level.getBlockState(pos);
         if (floor.isAir()) return delta;
-        return 地面支撑.分担(delta, player.getGravity(), floor.getFriction(level, pos, player), 通用配置.潜行抓地倍率.get());
+        double slip = floor.getFriction(level,pos,target);
+        return target instanceof Player
+                ? 地面支撑.分担(delta,target.getGravity(),slip,通用配置.潜行抓地倍率.get())
+                : 地面支撑.起滑(delta,target.getGravity(),slip);
     }
 
     /** 同源外力先合成，避免分股后小冲量被逐次过滤，或各自重复触发抓地与撞击跟踪。 */
@@ -57,16 +62,6 @@ public final class 实体动力 {
 
         public void 加入(Entity e, Vec3 delta) {
             if (delta.lengthSqr() > 0) 增速.merge(e,delta,Vec3::add);
-        }
-
-        public void 汇入(合力 total, Map<Entity,可用功> sources) {
-            增速.forEach((e,v) -> {
-                var source = sources.get(e);
-                total.加入(e,source == null ? v : source.取用(total.预计速度(e),v,逆质量(e)));
-            });
-            相连.forEach((e,ids) -> total.相连.computeIfAbsent(e,key -> new HashSet<>()).addAll(ids));
-            增速.clear();
-            相连.clear();
         }
 
         public Vec3 预计速度(Entity e) {
