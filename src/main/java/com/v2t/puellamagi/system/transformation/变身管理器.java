@@ -123,16 +123,14 @@ public final class 变身管理器 {
             }
 
             // 激活对应的能力
-            ResourceLocation abilityId = type.获取固有能力ID();
-            激活能力(serverPlayer, abilityId);
+            能力管理器.恢复已变身能力(serverPlayer);
             契约管理器.获取所属系列(player).ifPresent(series -> series.变身时(player));
 
             // 同步给客户端
             com.v2t.puellamagi.system.adaptation.适应管理器.变身状态变化(serverPlayer);
             同步变身数据(serverPlayer);
 
-            魔法少女模组.LOGGER.debug("玩家 {} 变身为 {}，能力:{}",
-                    serverPlayer.getName().getString(), girlTypeId, abilityId);
+            魔法少女模组.LOGGER.debug("玩家 {} 变身为 {}",serverPlayer.getName().getString(),girlTypeId);
 
             return true;
         }).orElse(false);
@@ -205,16 +203,6 @@ public final class 变身管理器 {
      */
     public static void 强制解除变身(Player player) {
         解除变身(player);
-    }
-
-    /**
-     * 激活玩家的能力
-     */
-    private static void 激活能力(ServerPlayer player, ResourceLocation abilityId) {
-        boolean success = 能力管理器.激活能力(player, abilityId);
-        if (!success) {
-            魔法少女模组.LOGGER.warn("玩家 {} 激活能力失败: {}", player.getName().getString(), abilityId);
-        }
     }
 
     /**

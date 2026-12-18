@@ -52,8 +52,10 @@ public record 环绕方案(int 选中, List<环绕图> 图稿) {
         var material = 注入(p);
         int current = p.getExistingData(模组附件.环绕显现).map(环绕线组::净占用).orElse(0);
         var pool = p.getData(模组附件.资源池能力);
+        var 计量 = 魔力掌控.计量(p,魔力掌控.织命);
+        double 比例 = 丝线掌控.需求比例(魔力掌控.修习(p),丝线参数.默认,1);
         return 布线余量.计算(pool.获取有效上限(id),pool.获取当前值(id),current,material.占用(1),
-                心之种配置.每段长度.get(),魔力掌控.效率(p,魔力掌控.织命));
+                心之种配置.每段长度.get(),计量.塑形(比例));
     }
 
     public void 保存(ServerPlayer p) {

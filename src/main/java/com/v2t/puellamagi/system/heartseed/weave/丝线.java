@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.growth.修习记录;
+import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
@@ -36,18 +38,22 @@ record 丝线(int 备线, 线材.注入 出线, List<连线> 连接, int 待接�
     }
 
     /** 备线只预留基础用量，增强魔力在出线时才计入。改选下一根线或撤线都不会额外扣费。 */
-    private double 合计(int segmentSize, double base, java.util.function.ToDoubleFunction<线材> perSegment) {
-        double total = 0;
-        for (var line : 连接)
-            total += 线材.段数(line.维持长度(),segmentSize) * perSegment.applyAsDouble(line.材料());
-        return Math.max(total,备线 * base);
+    能量预算 需求(修习记录 记录) {
+        return 合计(记录, 心之种配置.每段长度.get(), 心之种配置.每段出力.get(), 心之种配置.每段魔耗.get());
     }
 
-    double 用量(int segmentSize) { return 合计(segmentSize,1,线材::用量); }
-    double 用量() { return 用量(心之种配置.每段长度.get()); }
-    int 占用(int segmentSize,int base) { return (int)合计(segmentSize,base,line -> line.单段出力(base)); }
-    int 占用() { return 占用(心之种配置.每段长度.get(),心之种配置.每段出力.get()); }
-    float 魔耗() { return 线材.魔耗(用量()); }
+    /** 按每根线成形时的参数计算，手里的备线只补足未使用的基本额度。 */
+    能量预算 合计(修习记录 记录, int 段长, int 基准出力, double 基准耗魔) {
+        double 魔耗 = 0, 出力 = 0;
+        for (var 连接线 : 连接) {
+            var 每段 = 连接线.材料().需求(记录, 基准出力, 基准耗魔);
+            int 段数 = 线材.段数(连接线.维持长度(), 段长);
+            魔耗 += 每段.总量() * 段数;
+            出力 += 每段.出力() * 段数;
+        }
+        double 预留 = 备线 * 丝线掌控.需求比例(记录, 丝线参数.默认, 1);
+        return new 能量预算(Math.max(魔耗, 基准耗魔 * 预留), Math.max(出力, 基准出力 * 预留));
+    }
 
     丝线 松开(Set<Integer> ids) {
         return ids.isEmpty() ? this : 换线(连接.stream().filter(l -> !ids.contains(l.编号())).toList());

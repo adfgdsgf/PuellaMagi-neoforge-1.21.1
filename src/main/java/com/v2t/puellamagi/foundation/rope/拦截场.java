@@ -17,6 +17,16 @@ import java.util.function.BiConsumer;
 
 /** 仅由存在线体的世界持有。按飞行次序结算，穿断时将余量交给下一根。 */
 public final class 拦截场<K> {
+    /** 已分摊到单个承载者的载荷。冲击是法向动能，承伤是抵消的伤害，两者不能相加。 */
+    public enum 载荷 { 承伤, 冲击 }
+    @FunctionalInterface public interface 反馈<K> {
+        void 接收(K key, 载荷 kind, double amount);
+    }
+
+    private final 反馈<K> feedback;
+    public 拦截场() { this((key, kind, amount) -> {}); }
+    public 拦截场(反馈<K> feedback) { this.feedback = feedback; }
+
     private final 位移扫掠 扫掠 = new 位移扫掠();
     public 位移扫掠 扫掠() { return 扫掠; }
 
@@ -61,10 +71,13 @@ public final class 拦截场<K> {
         for (int i = 0; i < hits.size();) {
             int j = 同处终点(hits,i);
             var result = 并联承载.分配(hits.subList(i,j),damage,接触::刚度权重,
-                    c -> c.support.余力() * scale,c -> 击断(c,onBreak));
+                    c -> c.support.余力() * scale,c -> 击断(c,onBreak,载荷.承伤,c.support.余力()*scale));
             double weight = result.留存().stream().mapToDouble(接触::刚度权重).sum();
-            for (var c : result.留存())
-                c.line.承力(c.support,result.余量()/scale*c.刚度权重()/weight);
+            for (var c : result.留存()) {
+                double share = result.余量()*c.刚度权重()/weight;
+                c.line.承力(c.support,share/scale);
+                feedback.接收(c.key,载荷.承伤,share);
+            }
             damage = result.留存().isEmpty() ? result.余量() : 0;
             if (damage <= 0) return new 结果(0,hits.get(i).hit.位置());
             i = j;
@@ -91,13 +104,15 @@ public final class 拦截场<K> {
             normal = normal.normalize();
             var motion = 接触运动.计算(velocity,Vec3.ZERO,normal);
             double energy = motion.撞停能量(mass,0);
-            var result = 并联承载.分配(group,energy,接触::刚度,接触::余功,c -> 击断(c,onBreak));
+            var result = 并联承载.分配(group,energy,接触::刚度,接触::余功,c -> 击断(c,onBreak,载荷.冲击,c.余功()));
             var blend = new 弹性碰撞.合成();
             double capacity = 0;
             double weight = result.留存().stream().mapToDouble(接触::刚度).sum();
             for (var c : result.留存()) {
                 capacity += c.余功();
-                double available = c.line.受冲(c.support,result.余量()*c.刚度()/weight);
+                double share = result.余量()*c.刚度()/weight;
+                double available = c.line.受冲(c.support,share);
+                feedback.接收(c.key,载荷.冲击,share);
                 blend.加入(c.line.材料().碰撞(),c.刚度(),available);
             }
             var response = blend.结果().结算(motion,normal,mass,result.余量(),capacity);
@@ -106,7 +121,9 @@ public final class 拦截场<K> {
         return Optional.empty();
     }
 
-    private void 击断(接触<K> c, BiConsumer<K, 路径扫掠.命中> onBreak) {
-        if (有效.remove(c.key,c.line)) onBreak.accept(c.key,c.hit);
+    private void 击断(接触<K> c, BiConsumer<K, 路径扫掠.命中> onBreak, 载荷 kind, double amount) {
+        if (!有效.remove(c.key,c.line)) return;
+        feedback.接收(c.key,kind,amount);
+        onBreak.accept(c.key,c.hit);
     }
 }

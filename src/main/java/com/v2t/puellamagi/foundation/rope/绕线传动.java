@@ -15,7 +15,11 @@ public final class 绕线传动 {
     public static double 有效行程(受载路径 path, Vec3 drive, double friction) {
         double stroke = drive.length();
         if (stroke == 0 || friction <= 0 || path.地形索引().isEmpty()) return stroke;
-        var direction = drive.scale(1 / stroke);
+        return stroke * Math.exp(-friction * 接触转角(path,drive.scale(1 / stroke)));
+    }
+
+    /** 无主动驱动时取纯几何转角。 */
+    public static double 接触转角(受载路径 path, Vec3 direction) {
         double load = 0;
         for (int index : path.地形索引()) {
             var pivot = path.点(index);
@@ -26,6 +30,6 @@ public final class 绕线传动 {
             double lift = direction.dot(in.subtract(out));
             load += Math.max(0, angle - lift);
         }
-        return stroke * Math.exp(-friction * load);
+        return load;
     }
 }

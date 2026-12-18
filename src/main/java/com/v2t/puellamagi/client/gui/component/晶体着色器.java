@@ -19,7 +19,7 @@ import java.io.IOException;
 
 /** 程序随资源包重载。图像只提供原色与轮廓，损伤和出力直接取 HUD 当帧读数。 */
 enum 晶体着色器 {
-    断面("heart_crystal"), 填充("heart_fill");
+    断面("heart_crystal"), 填充("heart_fill"), 灵思("heart_meditation");
 
     private final ResourceLocation id;
     private ShaderInstance program;
@@ -38,6 +38,16 @@ enum 晶体着色器 {
         }
     }
 
+    boolean 已加载() { return program != null; }
+
+    static void 绘制灵思(GuiGraphics 画布, 晶体徽记 徽记, float 时间, float 渐入, float 手侧, float 同调) {
+        if (!灵思.已加载() || 徽记 == null) return;
+        int 宽 = 画布.guiWidth(), 高 = 画布.guiHeight();
+        灵思.program.safeGetUniform("Flow").set(时间, 渐入, 手侧, 同调);
+        灵思.program.safeGetUniform("Aspect").set((float) 宽 / 高);
+        灵思.绘制(画布, 徽记.图像(), 轮廓.矩形(0, 0, 宽, 高));
+    }
+
     static void 绘制徽记(GuiGraphics g, 晶体徽记 icon, int x, int y, int size, float damage) {
         var tint = icon.色彩();
         if (断面.program == null || (damage <= 0 && !tint.启用())) {
@@ -46,7 +56,7 @@ enum 晶体着色器 {
         }
         断面.program.safeGetUniform("Damage").set(damage);
         断面.program.safeGetUniform("Vibrance").set(tint.中心X(), tint.中心Y(), tint.内层(), tint.外层());
-        断面.绘制(g, icon.图像(), new 轮廓(x, x, y, size, size, size));
+        断面.绘制(g, icon.图像(), 轮廓.矩形(x, y, size, size));
     }
 
     static void 绘制填充(GuiGraphics g, 图块 fill, 轮廓 shape) {

@@ -20,5 +20,9 @@ record 斜端进度条(图块 轨道, int 顶, int 底, int 上沿缩进, int �
         return new 轮廓(x + a, x + b, y + 顶 * sy, (底 - 顶) * sy, length - bevel, length + bevel);
     }
 
-    record 轮廓(float 上起点, float 下起点, float 顶边, float 高, float 上长, float 下长) {}
+    record 轮廓(float 上起点, float 下起点, float 顶边, float 高, float 上长, float 下长) {
+        static 轮廓 矩形(float 左, float 顶, float 宽, float 高) {
+            return new 轮廓(左, 左, 顶, 高, 宽, 宽);
+        }
+    }
 }

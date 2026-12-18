@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.魔力弹事件包;
@@ -77,7 +79,9 @@ public final class 魔力弹场 {
                 return left == 伤害 ? this : new 弹(id, 来源, 时刻, 轨迹, left);
             }
             if (left > 0 && result instanceof EntityHitResult hit) {
-                hit.getEntity().hurt(owner.damageSources().indirectMagic(owner, owner), left);
+                if (hit.getEntity().hurt(owner.damageSources().indirectMagic(owner, owner), left)) {
+                    魔力观测.记录(owner, 指标.魔力弹命中, 1);
+                }
             }
             网络工具.发送给追踪者和自己(owner, 魔力弹事件包.命中(id, 轨迹.起点().distanceTo(end)));
             world.playSound(null, end.x, end.y, end.z, SoundEvents.AMETHYST_BLOCK_BREAK,

@@ -154,14 +154,4 @@ public class 变身数据 {
     public void 复制自(变身数据 other) {
         this.从NBT读取(other.写入NBT());
     }
-
-    /**
-     * 尝试进阶到下一阶段
-     * @return 是否成功进阶
-     */
-    public boolean 尝试进阶() {
-        // 实际进阶逻辑由成长机制处理，这里只更新索引
-        this.当前阶段索引++;
-        return true;
-    }
 }

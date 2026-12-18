@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.contract;
 
+import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.contract.I契约;
@@ -67,7 +68,8 @@ public final class 契约管理器 {
     }
 
     public static Optional<ResourceLocation> 固有能力ID(Player player) {
-        return 获取类型(player).map(魔法少女类型::获取固有能力ID);
+        return 获取所属系列(player).filter(系列 -> 系列.已解放固有能力(player))
+                .flatMap(系列 -> 获取类型(player)).map(魔法少女类型::获取固有能力ID);
     }
 
     public static Optional<魔法少女类型> 获取类型(Player player) {
@@ -250,6 +252,12 @@ public final class 契约管理器 {
 
         // 解除契约数据
         contract.解除契约();
+        // 离开系列后，保留的通用资源不再享受原系列的容量倍率。
+        资源管理器.获取资源池完整(player).ifPresent(池 -> {
+            for (var 资源 : java.util.List.copyOf(池.获取全部资源ID()))
+                资源管理器.确保资源就绪(player, 资源);
+        });
+        资源管理器.同步(player);
 
         // 设置重签冷却
         if (setCooldown && 契约配置.是否启用重签冷却()) {

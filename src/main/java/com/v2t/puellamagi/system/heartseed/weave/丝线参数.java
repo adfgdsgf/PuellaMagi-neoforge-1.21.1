@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.growth.修习记录;
+import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.energy.转换效率;
 import com.mojang.serialization.Codec;
@@ -15,7 +17,11 @@ public record 丝线参数(List<Integer> 刻度) {
         并股("strands"), 强度("strength"), 延展("ductility"), 刚度("stiffness"),
         耗散("loss"), 摩擦("friction"), 线密度("density");
         public final String key;
-        项(String key) { this.key = "thread.design." + key; }
+        final String 通道;
+        项(String key) {
+            this.key = "thread.design." + key;
+            this.通道 = "weave/" + key;
+        }
         public String 单位() { return this==并股 ? "" : this==耗散 ? "%" : "×"; }
 
         double 最小值() {
@@ -39,7 +45,7 @@ public record 丝线参数(List<Integer> 刻度) {
     static final int 最小倍率刻度 = 10;
     static final double 最小倍率 = 最小倍率刻度 / 100.0;
     // 单股、单段、单位基础出力，另一项取下界时，所有合法服端配置能表达的最大规模。
-    private static final int 最大倍率刻度 = Math.toIntExact(
+    static final int 最大倍率刻度 = Math.toIntExact(
             com.v2t.puellamagi.core.config.通用资源配置.最大可配置出力 * 10000L / 最小倍率刻度);
     static final int 最大股数 = 最大倍率刻度 / 最小倍率刻度;
 
@@ -123,12 +129,13 @@ public record 丝线参数(List<Integer> 刻度) {
         var rope = new 绳材(section,心之种配置.丝线半径.get(),心之种配置.线弹性模量.get()*倍率(项.刚度),
                 心之种配置.单股线密度.get()*倍率(项.线密度),心之种配置.绕线摩擦.get()*倍率(项.摩擦),
                 new 弹性碰撞(恢复(心之种配置.轻载恢复系数.get())));
-        return new 线材(power,rope,消耗万分比());
+        return new 线材(power,rope,this);
     }
 
-    public 转换效率.运用<绳材> 预览(int level, 转换效率 efficiency) {
-        var line = 生成(new 线材.注入(1,level));
-        return efficiency.试算(line.物性(),new 能量预算(线材.魔耗(line.用量()),
-                line.单段出力(心之种配置.每段出力.get())));
+    public 转换效率.运用<绳材> 预览(int 档位, 转换效率 效率, 修习记录 成长) {
+        var 材料 = 生成(new 线材.注入(1,档位));
+        var 需求 = 材料.需求(成长);
+        return 魔力掌控.织命计量(效率, 成长)
+                .试算(材料.物性(), 需求);
     }
 }

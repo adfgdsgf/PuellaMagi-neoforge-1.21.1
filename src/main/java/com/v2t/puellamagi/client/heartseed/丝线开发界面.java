@@ -183,7 +183,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         var next = 丝线预算.读取(minecraft.player);
         if (!next.equals(预算)) 更新范围(next);
         int level = 预算.投入();
-        var sample = 参数.预览(level,预算.效率());
+        var sample = 参数.预览(level,预算.效率(),预算.成长());
         丝线试样.绘制(g,x+18,y+44,分栏-10,y+h-111,sample.性质());
         界面外观.分隔线(g,x+18,y+h-108,分栏-x-28);
         g.drawCenteredString(font,文本("segment",level),(x+分栏)/2+4,y+h-99,亮);
@@ -217,6 +217,10 @@ public final class 丝线开发界面 extends 编辑界面 {
         if (确认) {
             g.flush();
             g.pose().popPose();
+        } else if (!isDragging() && mx >= x + 18 && mx < 分栏 - 10 && my >= y+h-72 && my < y+h-56) {
+            int 初始 = 预算.初始段数(参数), 当前 = 预算.可维持段数(参数);
+            var 提示 = 当前 > 初始 ? 文本("spans_grown", 初始, 当前) : 文本("spans", 当前);
+            g.renderTooltip(font, 提示, mx, my);
         } else if (hover!=null && !isDragging()) {
             if (mx<左) {
                 var hint = Component.translatable(hover.key+".hint");

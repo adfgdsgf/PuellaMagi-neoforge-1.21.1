@@ -121,6 +121,8 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
         }
 
         public double 永久应变() { return 塑性; }
+        public double 伸长率() { return 自然长 > 0 ? 塑性 + Math.max(0,stretch) / 自然长 : 0; }
+        public double 线速() { return Math.hypot(geometryRate + reelSpeed,swing.切向增速().length()); }
         double 刚度() { return stiffness; }
 
         double 极限() { return 截面.极限拉力(); }

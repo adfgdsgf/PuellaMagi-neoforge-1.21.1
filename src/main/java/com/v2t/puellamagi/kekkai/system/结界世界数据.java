@@ -15,6 +15,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import com.v2t.puellamagi.kekkai.api.结界阶段;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,7 +43,7 @@ import java.util.UUID;
  *
  * <h2>三套索引，一份真相</h2>
  * 主表是 {@code ID → 实例}。另外两张都是<b>派生索引</b>，读档时由主表重建
- * （见 {@link #重建索引}）——存一份就可能与主表不一致：
+ * （见 {@link #纳入}）——存一份就可能与主表不一致：
  *
  * <ul>
  *   <li>{@link #成员索引}：「这个实体在谁的结界里」是每 tick 每实体都要问的问题。
@@ -54,6 +56,8 @@ public final class 结界世界数据 extends 模组世界数据 {
 
     /** 结界ID → 实例（主表，唯一真相）。 */
     private final Map<UUID, 结界实例> 结界表 = new HashMap<>();
+    // 同一批实例供阶段更新与所有移动玩家共用，成员、阶段变化仍从实例读取。
+    private Collection<结界实例> 实例快照;
 
     /**
      * 成员UUID → 所属结界ID（反向索引，派生数据）。
@@ -231,22 +235,23 @@ public final class 结界世界数据 extends 模组世界数据 {
 
     // ==================== 结界增删查 ====================
 
-    /**
-     * 登记一个新结界。
-     *
-     * @return {@code false} 表示 ID 冲突（几乎不可能，除非调用方复用了 UUID），
-     *         此时不做任何修改
-     */
+    /** 拒绝重复实例、重复空间或重复成员时，三张表均不改变。 */
     public boolean 登记(结界实例 实例) {
-        if (结界表.containsKey(实例.获取ID())) {
-            return false;
-        }
-        结界表.put(实例.获取ID(), 实例);
-        // 新结界可能已带成员（读档路径），故一并建索引
-        for (UUID 成员 : 实例.获取成员集合()) {
-            成员索引.put(成员, 实例.获取ID());
-        }
+        if (!纳入(实例)) return false;
         标记已修改();
+        return true;
+    }
+
+    private boolean 纳入(结界实例 实例) {
+        UUID id = 实例.获取ID();
+        long cell = 实例.获取格号();
+        if (结界表.containsKey(id) || 占用索引.containsKey(cell)) return false;
+        var members = 实例.获取成员集合();
+        if (members.stream().anyMatch(成员索引::containsKey)) return false;
+        结界表.put(id, 实例);
+        实例快照 = null;
+        占用索引.put(cell, id);
+        for (UUID member : members) 成员索引.put(member, id);
         return true;
     }
 
@@ -261,12 +266,9 @@ public final class 结界世界数据 extends 模组世界数据 {
     public 结界实例 注销(UUID 结界ID) {
         结界实例 实例 = 结界表.remove(结界ID);
         if (实例 != null) {
-            for (UUID 成员 : 实例.获取成员集合()) {
-                // 只在确实指向本结界时才删：防止误删某人已改属的新索引
-                if (结界ID.equals(成员索引.get(成员))) {
-                    成员索引.remove(成员);
-                }
-            }
+            实例快照 = null;
+            占用索引.remove(实例.获取格号(), 结界ID);
+            for (UUID 成员 : 实例.获取成员集合()) 成员索引.remove(成员, 结界ID);
             标记已修改();
         }
         return 实例;
@@ -277,15 +279,10 @@ public final class 结界世界数据 extends 模组世界数据 {
         return 结界表.get(结界ID);
     }
 
-    /**
-     * 全部结界的<b>快照</b>。
-     *
-     * <p>返回新建的 List 而不是视图：调用方（tick 推进）会在遍历过程中
-     * 注销已结束的结界，用视图会撞上 ConcurrentModificationException。
-     * 这是"边遍历边删"最省事且最不容易忘的解法。</p>
-     */
+    /** 结构不可变的浅快照，登记和注销后重新生成，允许遍历期间收束。 */
     public Collection<结界实例> 获取全部结界() {
-        return new ArrayList<>(结界表.values());
+        if (实例快照 == null) 实例快照 = java.util.List.copyOf(结界表.values());
+        return 实例快照;
     }
 
     public int 获取结界数() {
@@ -373,6 +370,7 @@ public final class 结界世界数据 extends 模组世界数据 {
     @Override
     protected void 从NBT加载(CompoundTag tag) {
         结界表.clear();
+        实例快照 = null;
         成员索引.clear();
         占用索引.clear();
 
@@ -385,16 +383,16 @@ public final class 结界世界数据 extends 模组世界数据 {
                 tag.getList(结界常量.NBT_驻留册, Tag.TAG_COMPOUND));
 
         ListTag 列表 = tag.getList(结界常量.NBT_结界表, Tag.TAG_COMPOUND);
+        var saved = new ArrayList<结界实例>();
         for (int i = 0; i < 列表.size(); i++) {
-            结界实例 实例 = 结界实例.从NBT读取(列表.getCompound(i));
-            // 读坏的单条直接跳过而不是中断整份加载：
-            // 宁可丢一个结界（它本来也马上要收），也不要把所有结界一起弄丢。
-            if (实例 != null) {
-                结界表.put(实例.获取ID(), 实例);
-            }
+            var instance = 结界实例.从NBT读取(列表.getCompound(i));
+            if (instance != null) saved.add(instance);
         }
-
-        重建索引();
+        // 旧档可能重复展开同一格。优先保留仍可用的首次展开，不依赖哈希表顺序。
+        saved.sort(Comparator.comparing((结界实例 item) -> !item.是否生效())
+                .thenComparing(item -> item.获取阶段() == 结界阶段.收束中)
+                .thenComparingLong(结界实例::获取创建时刻).thenComparing(结界实例::获取ID));
+        for (var instance : saved) 载入实例(instance);
         修正格号计数器();
     }
 
@@ -422,22 +420,24 @@ public final class 结界世界数据 extends 模组世界数据 {
         return tag;
     }
 
-    /**
-     * 由主表重建两张派生索引。
-     *
-     * <h3>冲突时都是「后者胜出」，而那不重要</h3>
-     * 同一个成员出现在两个结界里、或两个结界占同一块地方，都属于数据损坏
-     * （正常流程分别被 {@link #加入成员} 与 {@link #登记} 挡住）。
-     * 重要的不是谁胜出，而是<b>索引里只留一条</b>——留两条会让越界逻辑
-     * 在两套几何之间摇摆，那种症状无法归因。
-     */
-    private void 重建索引() {
-        for (结界实例 实例 : 结界表.values()) {
-            for (UUID 成员 : 实例.获取成员集合()) {
-                成员索引.put(成员, 实例.获取ID());
+    /** 同格只保留一个实例，重复成员保留先登记的归还位置。 */
+    private void 载入实例(结界实例 incoming) {
+        if (纳入(incoming)) return;
+        com.v2t.puellamagi.魔法少女模组.LOGGER.warn("[结界] 合并存档冲突，格号={} 实例={}",
+                incoming.获取格号(), incoming.获取ID());
+        var existing = 查询占用(incoming.获取格号());
+        if (existing == null) existing = 获取结界(incoming.获取ID());
+        if (existing != null) {
+            for (UUID member : incoming.获取成员集合()) {
+                加入成员(existing.获取ID(), member, incoming.获取归还位置(member));
             }
-            占用索引.put(实例.获取格号(), 实例.获取ID());
+        } else {
+            for (UUID member : incoming.获取成员集合()) {
+                if (成员索引.containsKey(member)) incoming.移除成员(member);
+            }
+            纳入(incoming);
         }
+        标记已修改();
     }
 
     /**

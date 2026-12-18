@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.rope.承力线;
@@ -58,6 +60,8 @@ final class 随动承载 {
                 done.add(() -> {
                     if (live.已断()) return;
                     var result=ticket.结果();
+                    魔力观测.记录(owner, 指标.张力, result.拉力());
+                    丝线掌控.反馈(owner,rope,sample,result.拉力(),null);
                     for (var c : result.接触()) {
                         forces.加入(body,c.增速());
                         丝线切入.结算(owner,body,c,rope);

@@ -105,6 +105,7 @@ final class 布线控制 {
         return () -> {
             var active = new ArrayList<连线>();
             for (var line : pending) line.get().ifPresent(active::add);
+            丝线掌控.展开(p,state);
             阻力 = 弹射.施加控制(p,active,draw,在场,forces);
             forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
             if (!active.equals(state.连接())) return state.换线(active);

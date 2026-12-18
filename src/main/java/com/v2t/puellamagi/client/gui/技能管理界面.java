@@ -115,6 +115,7 @@ public class 技能管理界面 extends Screen {
     private final List<GUI槽位> 装备槽位列表 = new ArrayList<>();
 
     // 可用技能列表
+    private int 已显示阶段;
     private final List<ResourceLocation> 可用技能列表 = new ArrayList<>();
 
     // 滚动条
@@ -189,8 +190,9 @@ public class 技能管理界面 extends Screen {
                 }
             }
         });
-        if (book == 已显示) return;
-        if (!book.名册().equals(已显示.名册())) {
+        boolean 阶段变化 = 已显示阶段 != p.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
+        if (book == 已显示 && !阶段变化) return;
+        if (阶段变化 || !book.名册().equals(已显示.名册())) {
             var selected = book.名册().keySet().stream().filter(id -> !已显示.名册().containsKey(id)).findFirst();
             刷新技能列表();
             初始化滚动条();
@@ -209,6 +211,7 @@ public class 技能管理界面 extends Screen {
         var player = Minecraft.getInstance().player;
         if (player == null) return;
 
+        已显示阶段 = player.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
         已显示 = 丝线开发.读取(player);
         可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能条目.可装备(player));
     }

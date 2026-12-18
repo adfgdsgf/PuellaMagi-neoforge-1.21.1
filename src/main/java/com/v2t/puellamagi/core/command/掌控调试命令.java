@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.core.command;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.v2t.puellamagi.core.registry.模组附件;
@@ -26,6 +28,9 @@ final class 掌控调试命令 {
     static LiteralArgumentBuilder<CommandSourceStack> 子命令() {
         var root = Commands.literal("heartcontrol")
                 .executes(ctx -> 显示(ctx.getSource().getPlayerOrException()))
+                .then(Commands.literal("observe").then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .executes(ctx -> 观测(ctx.getSource().getPlayerOrException(),
+                                IntegerArgumentType.getInteger(ctx, "seconds")))))
                 .then(Commands.literal("reset").executes(ctx -> {
                     var p = ctx.getSource().getPlayerOrException();
                     魔力掌控.还原(p);
@@ -57,6 +62,25 @@ final class 掌控调试命令 {
         return root;
     }
 
+    private static int 观测(ServerPlayer player, int seconds) {
+        boolean started = 魔力观测.开始(player, new 魔力观测(), seconds * net.minecraft.SharedConstants.TICKS_PER_SECOND, sample -> {
+            var output = sample.读取(指标.占用);
+            var tension = sample.读取(指标.张力);
+            player.sendSystemMessage(Component.literal(String.format(Locale.ROOT,
+                    "观测 %d 刻 · 耗魔 %.2f · 回流 %.2f · 出力均值 %.2f / 峰值 %.2f · 占用 %d 刻",
+                    output.刻数(), sample.支付().合计(), sample.回流().合计(), output.平均(), output.峰值(), output.有效刻())));
+            player.sendSystemMessage(Component.literal(String.format(Locale.ROOT,
+                    "张力均值 %.3f / 峰值 %.3f · 累计变化 %.3f · 承载 %d 刻 / 最长连续 %d 刻",
+                    tension.平均(), tension.峰值(), tension.变化量(), tension.有效刻(), tension.连续最长())));
+            player.sendSystemMessage(Component.literal(String.format(Locale.ROOT,
+                    "承伤 %.2f · 迎击能量 %.2f · 断裂 %.0f · 魔力弹有效命中 %.0f",
+                    sample.读取(指标.承伤).合计(), sample.读取(指标.迎击能量).合计(),
+                    sample.读取(指标.断裂).合计(), sample.读取(指标.魔力弹命中).合计())));
+        });
+        player.sendSystemMessage(Component.literal(started ? "开始观测 · " + seconds + " 秒" : "当前已有观测在进行"));
+        return started ? 1 : 0;
+    }
+
     private static IntegerArgumentType 百分比() {
         return IntegerArgumentType.integer(能量掌控.最低,能量掌控.无损);
     }
@@ -81,7 +105,7 @@ final class 掌控调试命令 {
     private static void 对比(ServerPlayer p,String label,能量掌控 profile) {
         var efficiency = profile.效率(魔力掌控.织命);
         int level = 丝线技能.INSTANCE.获取投入档位(p);
-        var sample = 丝线开发.读取(p).当前参数().预览(level,efficiency);
+        var sample = 丝线开发.读取(p).当前参数().预览(level,efficiency,魔力掌控.修习(p));
         var capacity = new 能量预算(资源管理器.获取有效上限(p,魔力值.ID),资源管理器.获取有效上限(p,出力占用.ID));
         var net = efficiency.可用(capacity);
         var line = String.format(Locale.ROOT,
@@ -90,7 +114,7 @@ final class 掌控调试命令 {
                 level,sample.占用(),sample.消耗(),sample.损耗().总量());
         var message = Component.literal(line);
         for (var skill : 基础技能.values()) {
-            var quote = skill.试算(profile,Math.max(1,skill.获取投入档位(p)));
+            var quote = skill.试算(profile,魔力掌控.修习(p),Math.max(1,skill.获取投入档位(p)));
             message.append("\n").append(skill.获取名称()).append(String.format(Locale.ROOT,
                     " · 占用 %d · %s %.3f",quote.占用(),skill.支持开关状态() ? "每秒" : "每次",quote.消耗()));
         }

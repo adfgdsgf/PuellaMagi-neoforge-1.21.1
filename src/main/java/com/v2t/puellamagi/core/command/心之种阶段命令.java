@@ -4,7 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.开华阶段;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
-import com.v2t.puellamagi.system.transformation.变身管理器;
+import com.v2t.puellamagi.system.heartseed.开华管理器;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -22,8 +22,7 @@ final class 心之种阶段命令 {
                     ctx.getSource().sendFailure(Component.translatable("heart.stage_required"));
                     return 0;
                 }
-                data.设置当前阶段索引(stage.ordinal());
-                变身管理器.同步变身数据(p);
+                开华管理器.切换(p,stage);
                 ctx.getSource().sendSuccess(stage::名称, true);
                 return 1;
             }));

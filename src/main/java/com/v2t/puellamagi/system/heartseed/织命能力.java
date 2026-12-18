@@ -15,8 +15,7 @@ import java.util.List;
 /** 织命类型的契约入口。系列仪表不依赖任何具体技能。 */
 public final class 织命能力 implements I能力 {
     public static final ResourceLocation ID = 资源工具.本mod("weave");
-    private static final List<I技能> 派生技能 = java.util.stream.Stream.concat(
-            基础技能.全部.stream(), java.util.stream.Stream.of(丝线技能.INSTANCE, 环绕技能.INSTANCE)).toList();
+    private static final List<I技能> 派生技能 = List.of(丝线技能.INSTANCE, 环绕技能.INSTANCE);
     private boolean 激活;
 
     @Override public ResourceLocation 获取ID() { return ID; }

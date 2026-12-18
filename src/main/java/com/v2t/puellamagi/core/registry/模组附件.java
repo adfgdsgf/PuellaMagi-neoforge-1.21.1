@@ -1,6 +1,10 @@
 package com.v2t.puellamagi.core.registry;
 
+import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
+import com.v2t.puellamagi.foundation.growth.修习记录;
+import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
 import com.v2t.puellamagi.foundation.energy.能量掌控;
+import com.v2t.puellamagi.system.resource.资源观测;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.heartseed.weave.布线结算;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -48,13 +52,22 @@ public final class 模组附件 {
     public static final Supplier<AttachmentType<布线结算>> 待算布线 =
             TYPES.register("thread_constraints", () -> AttachmentType.builder(布线结算::new).build());
     public static final Supplier<AttachmentType<拦截场<实线>>> 在场丝线 =
-            TYPES.register("thread_field", () -> AttachmentType.builder(() -> new 拦截场<实线>()).build());
+            TYPES.register("thread_field", () -> AttachmentType.builder(实线::建场).build());
     public static final Supplier<AttachmentType<悬丝.集合>> 环绕悬丝 =
             TYPES.register("coil_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
     public static final Supplier<AttachmentType<悬丝.集合>> 连线悬丝 =
             TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
     public static final Supplier<AttachmentType<环绕线组>> 环绕显现 =
             TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕线组.空).sync(环绕线组.CODEC).build());
+    // 保留已发布的存档键，旧角色无需转换数据。
+    public static final Supplier<AttachmentType<修习记录>> 心之种修习 =
+            TYPES.register("heart_adaptation", () -> AttachmentType.builder(() -> 修习记录.空)
+                    .serialize(修习记录.编码).copyOnDeath()
+                    .sync((主体,接收人) -> 主体 == 接收人,ByteBufCodecs.fromCodec(修习记录.编码)).build());
+    public static final Supplier<AttachmentType<灵思状态>> 灵思 =
+            TYPES.register("meditation", () -> AttachmentType.builder(主体 -> new 灵思状态((net.minecraft.server.level.ServerPlayer) 主体)).build());
+    public static final Supplier<AttachmentType<心之种成长>> 成长结算 =
+            TYPES.register("heart_adaptation_pending", () -> AttachmentType.builder(心之种成长::new).build());
     public static final Supplier<AttachmentType<能量掌控>> 心之种掌控 =
             TYPES.register("heart_control", () -> AttachmentType.builder(() -> 能量掌控.默认)
                     .serialize(能量掌控.CODEC).copyOnDeath()
@@ -76,6 +89,8 @@ public final class 模组附件 {
             TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
     public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
             TYPES.register("mana_bolts", () -> AttachmentType.builder(魔力弹场::new).build());
+    public static final Supplier<AttachmentType<资源观测.会话表>> 观测窗口 =
+            TYPES.register("resource_observation", () -> AttachmentType.builder(资源观测.会话表::new).build());
     public static final Supplier<AttachmentType<出力分配>> 出力分配表 =
             TYPES.register("output_allocations", () -> AttachmentType.builder(出力分配::new).build());
     public static final Supplier<AttachmentType<资源池能力>> 资源池能力 =

@@ -131,19 +131,7 @@ public final class 结界空间回收器 {
         }
 
         结界世界数据 数据 = 结界世界数据.获取(server);
-        List<结界空间> 可回收 = new ArrayList<>();
-
-        for (结界空间 空间 : 结界空间册.获取全部空间()) {
-            // 有主的不动——那是某人的口袋空间，删了等于静默删档
-            if (结界空间册.是否被驻留(空间.获取格号())) {
-                continue;
-            }
-            // 正开着的不动——里面可能还有人
-            if (数据.查询占用(空间.获取格号()) != null) {
-                continue;
-            }
-            可回收.add(空间);
-        }
+        var 可回收 = 回收候选(数据);
 
         for (结界空间 空间 : 可回收) {
             Path 维度目录 = 求维度目录(server, 空间.获取结界维度());
@@ -156,11 +144,11 @@ public final class 结界空间回收器 {
             结界空间册.移除(空间.获取格号());
         }
 
-        if (!可回收.isEmpty()) {
+        if (!待删清单.isEmpty()) {
             数据.标记已修改();
-            魔法少女模组.LOGGER.info("[结界] 标记 {} 块无主空间待回收（关服后删除）", 可回收.size());
+            魔法少女模组.LOGGER.info("[结界] 标记 {} 块无主空间待回收（关服后删除）", 待删清单.size());
         }
-        return 可回收.size();
+        return 待删清单.size();
     }
 
     // ==================== 第二步：完全停止后删除 ====================
@@ -288,18 +276,15 @@ public final class 结界空间回收器 {
      * 而那会让人不敢信任这个功能。</p>
      */
     public static int 统计可回收(MinecraftServer server) {
-        结界世界数据 数据 = 结界世界数据.获取(server);
-        int 计数 = 0;
-        for (结界空间 空间 : 结界空间册.获取全部空间()) {
-            if (结界空间册.是否被驻留(空间.获取格号())) {
-                continue;
-            }
-            if (数据.查询占用(空间.获取格号()) != null) {
-                continue;
-            }
-            计数++;
-        }
-        return 计数;
+        return 回收候选(结界世界数据.获取(server)).size();
+    }
+
+    /** 快照仅在统计或停服时建立。驻留或仍在展开的任一条件都足以保留空间。 */
+    private static List<结界空间> 回收候选(结界世界数据 data) {
+        var reserved = java.util.Set.copyOf(结界空间册.获取驻留索引视图().values());
+        return 结界空间册.获取全部空间().stream()
+                .filter(space -> !reserved.contains(space.获取格号()) && data.查询占用(space.获取格号()) == null)
+                .toList();
     }
 
     /** 本轮是否能按文件回收（供命令告知用户为什么没清理）。 */

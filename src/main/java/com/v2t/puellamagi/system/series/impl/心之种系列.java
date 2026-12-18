@@ -1,9 +1,13 @@
 package com.v2t.puellamagi.system.series.impl;
 
+import com.v2t.puellamagi.system.heartseed.meditation.本相构建;
+import com.v2t.puellamagi.system.heartseed.基础技能;
+import com.v2t.puellamagi.system.heartseed.meditation.灵思;
+import com.v2t.puellamagi.system.heartseed.开华管理器;
+import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
 import com.v2t.puellamagi.api.series.I系列;
 import com.v2t.puellamagi.system.heartseed.开华阶段;
 import com.v2t.puellamagi.system.heartseed.心之种物品;
-import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.system.heartseed.魔力身;
 import com.v2t.puellamagi.api.series.变身供能;
 import com.v2t.puellamagi.system.resource.impl.本相;
@@ -35,12 +39,35 @@ public final class 心之种系列 implements I系列 {
         return 魔法少女类型注册表.获取系列下所有类型(ID).stream().map(t -> t.获取ID()).toList();
     }
 
+    @Override public List<ResourceLocation> 系列技能(Player 玩家) {
+        return java.util.stream.Stream.concat(基础技能.全部.stream().map(技能 -> 技能.获取ID()),
+                java.util.stream.Stream.of(灵思.INSTANCE.获取ID())).toList();
+    }
+
+    @Override public boolean 已解放固有能力(Player 玩家) { return 开华阶段.当前(玩家).已构建本相(); }
+
+    @Override public boolean 可以进阶(Player 玩家, int 阶段) {
+        return 阶段 == 开华阶段.种.ordinal() && 本相构建.读取(心之种成长.读取(玩家)).可构建();
+    }
     @Override public int 获取成长阶段数() { return 开华阶段.数量(); }
     @Override public Component 获取阶段名称(int index) { return 开华阶段.读取(index).名称(); }
 
+    @Override public double 回流倍率(ServerPlayer 玩家, ResourceLocation 资源) {
+        return 资源.equals(魔力值.ID) ? 灵思.回流倍率(玩家) : 1;
+    }
+
+    @Override public double 容量倍率(Player 玩家, ResourceLocation 资源) {
+        if (资源.equals(魔力值.ID)) {
+            double 基础 = 1 + 心之种成长.读取(玩家).程度(心之种成长.储量);
+            return 基础 * 开华阶段.当前(玩家).魔力倍率();
+        }
+        if (资源.equals(出力占用.ID)) return 1 + 心之种成长.读取(玩家).程度(心之种成长.出力);
+        return 1;
+    }
+
     private void 准备资源(ServerPlayer p) {
         资源管理器.确保资源就绪(p, 魔力值.ID);
-        资源管理器.确保资源就绪(p, 本相.ID);
+        开华管理器.同步本相资源(p);
         资源管理器.确保资源就绪(p, 出力占用.ID);
         资源管理器.强制设置(p, 出力占用.ID, 0);
     }
@@ -49,8 +76,6 @@ public final class 心之种系列 implements I系列 {
         if (player instanceof ServerPlayer p) {
             准备资源(p);
             心之种物品.首次发放(p);
-            p.getData(模组附件.技能能力).获取当前预设()
-                    .补齐空位(技能管理器.获取可用技能(p));
             资源管理器.同步(p);
         }
     }
@@ -67,19 +92,25 @@ public final class 心之种系列 implements I系列 {
     private void 恢复(ServerPlayer p) {
         准备资源(p);
         魔力身.恢复状态(p);
+        开华管理器.移除失效绑定(p);
     }
 
     @Override public void 玩家登录时(ServerPlayer p) {
         恢复(p);
         心之种物品.首次发放(p);
     }
+    @Override public void 玩家登出时(ServerPlayer 玩家) { 灵思.结束(玩家); }
     @Override public void 玩家重生时(ServerPlayer p) { 恢复(p); }
     @Override public 变身供能 供能状态(ServerPlayer p) { return 魔力身.供能状态(p); }
     @Override public void 变身时(Player player) {
         if (player instanceof ServerPlayer p) 魔力身.变身(p);
     }
     @Override public void 解除变身时(Player player) {
-        if (player instanceof ServerPlayer p) 魔力身.解除(p);
+        if (player instanceof ServerPlayer p) {
+            灵思.结束(p);
+            心之种成长.结清(p);
+            魔力身.解除(p);
+        }
     }
     @Override public void tick(Player player) {
         if (player instanceof ServerPlayer p) 魔力身.tick(p);

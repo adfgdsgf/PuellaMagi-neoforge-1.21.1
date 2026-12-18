@@ -1,5 +1,8 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.foundation.growth.修习记录;
+import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
+import com.v2t.puellamagi.system.heartseed.cost.施法计量;
 import com.v2t.puellamagi.foundation.energy.能量掌控;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.energy.转换效率;
@@ -27,10 +30,19 @@ public enum 基础技能 implements 投入选择 {
     飞行("flight", 心之种配置.飞行, 按键类型.切换, false) {
         @Override void 生效(ServerPlayer p, int level) { 身体能力.飞行(p, true); }
         @Override void 结束(ServerPlayer p) { 身体能力.飞行(p, false); }
+        @Override public boolean 需要开启tick() { return true; }
+        @Override public void 开启tick(Player 玩家, Level 世界) {
+            if (玩家 instanceof ServerPlayer 主体 && 主体.getAbilities().flying) 反馈(主体,1);
+        }
     },
     身体强化("enhancement", 心之种配置.强化, 按键类型.切换, true) {
         @Override void 生效(ServerPlayer p, int level) { 身体能力.强化(p, level); }
         @Override void 结束(ServerPlayer p) { 身体能力.强化(p, 0); }
+        @Override public boolean 需要开启tick() { return true; }
+        @Override public void 开启tick(Player 玩家, Level 世界) {
+            if (玩家 instanceof ServerPlayer 主体 && 主体.walkDist > 主体.walkDistO)
+                反馈(主体, 获取投入档位(主体));
+        }
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
         @Override void 生效(ServerPlayer p, int level) { 魔力弹场.放出(p, level); }
@@ -78,12 +90,23 @@ public enum 基础技能 implements 投入选择 {
     }
 
     private 转换效率.运用<基础技能> 试算(Player p, int level) {
-        return 试算(魔力掌控.读取(p),level);
+        return 试算(魔力掌控.读取(p),魔力掌控.修习(p),level);
     }
 
-    public 转换效率.运用<基础技能> 试算(能量掌控 profile,int level) {
-        var net = new 能量预算(费用.魔力().get() * level, 费用.出力().get() * level);
-        return profile.效率(id.getPath()).试算(this,net);
+    private 能量预算 标称(int 档位) {
+        return new 能量预算(费用.魔力().get() * 档位, 费用.出力().get() * 档位);
+    }
+
+    public 转换效率.运用<基础技能> 试算(能量掌控 基准, 修习记录 成长, int 档位) {
+        String 专项 = id.getPath();
+        return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(档位));
+    }
+
+    void 反馈(ServerPlayer 玩家, int 档位) {
+        var 过程 = 心之种成长.受载(玩家);
+        if (过程 == null) return;
+        var 需求 = 标称(档位);
+        心之种成长.负荷.计算(需求.总量(), 需求.出力()).提交(过程,id.getPath(),id.getPath());
     }
 
     @Override public boolean 是否开启(Player p) {
@@ -141,6 +164,8 @@ public enum 基础技能 implements 投入选择 {
         int level = 档位(p);
         if (出力管理器.分配(p).瞬发(试算(p,level).占用(), 出力管理器.上限(p), world.getGameTime())) {
             生效(p, level);
+            // 瞬发只在出力实际成立的这一刻参与调动，弹道命中多少目标不改变这次付出。
+            反馈(p, level);
             出力管理器.更新(p);
         }
     }

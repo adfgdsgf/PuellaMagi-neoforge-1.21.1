@@ -22,6 +22,7 @@ final class 魔力运用 {
         var targets = world.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
                 e -> e != p && e.isAlive() && !e.isSpectator() && e.distanceToSqr(p) <= radius * radius
                         && (e instanceof Enemy || (e instanceof Player other && 玩家能力.是否已变身(other))));
+        if (!targets.isEmpty()) 基础技能.魔力感知.反馈(p, 1);
         var eye = p.getEyePosition();
         double nearest = Double.POSITIVE_INFINITY;
         for (var e : targets) {

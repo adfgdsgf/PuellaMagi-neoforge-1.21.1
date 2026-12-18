@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.resource.impl;
 
+import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.api.resource.I资源类型;
 import com.v2t.puellamagi.core.config.通用资源配置;
 import com.v2t.puellamagi.foundation.data.本地化工具;
@@ -75,8 +76,13 @@ public class 魔力值 implements I资源类型 {
     // ==================== 恢复 ====================
 
     @Override
-    public float 获取每秒恢复量(Player player) {
-        return 通用资源配置.获取魔力值每秒恢复();
+    public float 获取每秒恢复量(Player 玩家) {
+        return 每秒回流(资源管理器.获取有效上限(玩家, ID),
+                通用资源配置.每秒固定回魔.get(), 通用资源配置.每秒回魔百分比.get());
+    }
+
+    static float 每秒回流(float 有效上限, double 固定量, double 百分比) {
+        return (float)(固定量 + 有效上限 * 百分比 / 100.0);
     }
 
     @Override

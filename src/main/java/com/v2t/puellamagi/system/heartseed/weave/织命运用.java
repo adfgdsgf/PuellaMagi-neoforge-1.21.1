@@ -27,7 +27,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
             Map.entry(技能交互.松手, 技巧.组合("release")));
     private final 布线控制 牵引 = new 布线控制();
     private final 布线编辑 编辑 = new 布线编辑(牵引);
-    private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"), 魔力掌控.织命);
+    private final 持续投入 投入 = new 持续投入(资源工具.本mod(丝线掌控.操线来源), 魔力掌控.织命);
 
     private 织命运用() {}
     public static 运用会话<ServerPlayer, ?> 创建() { return new 运用会话<>(new 织命运用()); }
@@ -89,7 +89,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
         if (after.连接().size() > before.连接().size()
                 && !丝线预算.读取(p).可塑形(丝线开发.读取(p).当前参数()))
             return Optional.of(Component.translatable("heart.thread_profile"));
-        return 投入.调整(p, after.占用(), after.魔耗(), revoke);
+        return 投入.调整(p, after::需求, revoke);
     }
 
     @Override public void 生效(ServerPlayer p, 丝线 state) {
@@ -99,7 +99,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     @Override public void 调度(ServerPlayer p, 丝线 state, 本刻<丝线> step) {
         if (state.备线() > 心之种配置.最多段数.get()
                 || state.出线().超限() || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长() || l.材料().魔力().超限())
-                || !投入.维持(p, state.魔耗())) {
+                || !投入.维持(p, state::需求)) {
             step.提交().accept(初态());
             return;
         }
@@ -109,15 +109,14 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     private 丝线 核算(ServerPlayer p, 丝线 state, 丝线 next) {
         if (!next.在场() && next.连接().isEmpty()) return 初态();
-        if (next != state && next.手持() && (next.用量() > state.用量() || next.占用() > state.占用())
-                && !投入.可调整(p, next.占用(), next.魔耗())) {
+        if (next != state && next.手持() && !投入.可调整(p, next::需求)) {
             // 只有本刻确实增加用量的手持端才可能被迫松开。
             var before = new java.util.HashMap<Integer,Integer>();
             for (var line : state.连接()) before.put(line.编号(),线材.段数(line.维持长度()));
             for (var line : next.连接().reversed()) {
                 if (!line.手持() || 线材.段数(line.维持长度()) <= before.getOrDefault(line.编号(),0)) continue;
                 next = next.松开(Set.of(line.编号()));
-                if (投入.可调整(p,next.占用(),next.魔耗())) break;
+                if (投入.可调整(p,next::需求)) break;
             }
         }
         return next;

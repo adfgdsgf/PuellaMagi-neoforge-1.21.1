@@ -45,11 +45,10 @@ public final class 技能管理器 {
 
     /** 菜单候选与服务端授权复用同一份派生技能定义，不信任客户端传来的ID。 */
     public static java.util.List<ResourceLocation> 获取可用技能(Player 玩家) {
-        return 契约管理器.固有能力ID(玩家)
-                .flatMap(com.v2t.puellamagi.system.ability.能力注册表::创建实例)
-                .map(a -> a.获取派生技能ID().stream()
-                        .filter(技能注册表::是否已注册).distinct().toList())
-                .orElse(java.util.List.of());
+        var 共用 = 契约管理器.获取所属系列(玩家).stream().flatMap(系列 -> 系列.系列技能(玩家).stream());
+        var 个人 = 契约管理器.固有能力ID(玩家).flatMap(com.v2t.puellamagi.system.ability.能力注册表::创建实例)
+                .stream().flatMap(能力 -> 能力.获取派生技能ID().stream());
+        return java.util.stream.Stream.concat(共用,个人).filter(技能注册表::是否已注册).distinct().toList();
     }
 
     private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量) {

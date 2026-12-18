@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.cost;
 
+import com.v2t.puellamagi.foundation.energy.能量预算;
+import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
@@ -23,48 +25,64 @@ public final class 持续投入 {
         专项 = key;
     }
 
-    private int 占用(ServerPlayer p, int net) { return 魔力掌控.效率(p,专项).所需出力(net); }
-    private float 消耗(ServerPlayer p, float net) { return (float)魔力掌控.效率(p,专项).所需总量(net); }
-
-    private float 应付(float rate, boolean renew) {
-        return renew ? rate : Math.max(0, rate - 已付);
+    @FunctionalInterface
+    public interface 需求 {
+        能量预算 计算(修习记录 成长);
     }
 
-    public boolean 可调整(ServerPlayer p, int output, float rate) {
-        var table = 出力管理器.分配(p);
-        long now = p.level().getGameTime();
-        return table.可容纳(来源, 占用(p,output), 出力管理器.上限(p), now)
-                && 资源管理器.是否足够(p, 魔力值.ID, 应付(消耗(p,rate), !table.已占用(来源) || now >= 到期));
+    private record 报价(int 占用, float 魔耗) {}
+
+    private 报价 试算(ServerPlayer 玩家, 需求 需求) {
+        var 成长 = 魔力掌控.修习(玩家);
+        var 计量 = 施法计量.计算(魔力掌控.效率(玩家,专项),成长,专项);
+        var 预算 = 需求.计算(成长);
+        return new 报价(计量.占用(预算.出力()),计量.消耗(预算.总量()));
     }
 
-    public Optional<Component> 调整(ServerPlayer p, int output, float rate, Runnable revoke) {
-        var table = 出力管理器.分配(p);
-        long now = p.level().getGameTime();
-        float limit = 出力管理器.上限(p);
-        if (!table.可容纳(来源, 占用(p,output), limit, now))
+    private boolean 续期(com.v2t.puellamagi.system.resource.出力分配 分配, long 时刻) {
+        return !分配.已占用(来源) || 时刻 >= 到期;
+    }
+
+    private float 应付(float 费用, boolean 续期) {
+        return 续期 ? 费用 : Math.max(0, 费用 - 已付);
+    }
+
+    public boolean 可调整(ServerPlayer 玩家, 需求 需求) {
+        var 分配 = 出力管理器.分配(玩家);
+        long 时刻 = 玩家.level().getGameTime();
+        var 费用 = 试算(玩家, 需求);
+        return 分配.可容纳(来源, 费用.占用, 出力管理器.上限(玩家), 时刻)
+                && 资源管理器.是否足够(玩家, 魔力值.ID, 应付(费用.魔耗, 续期(分配, 时刻)));
+    }
+
+    public Optional<Component> 调整(ServerPlayer 玩家, 需求 需求, Runnable 撤销) {
+        var 分配 = 出力管理器.分配(玩家);
+        long 时刻 = 玩家.level().getGameTime();
+        float 上限 = 出力管理器.上限(玩家);
+        var 费用 = 试算(玩家, 需求);
+        if (!分配.可容纳(来源, 费用.占用, 上限, 时刻))
             return Optional.of(Component.translatable("heart.output_low"));
-        boolean renew = !table.已占用(来源) || now >= 到期;
-        rate = 消耗(p,rate);
-        float extra = 应付(rate, renew);
-        if (!资源管理器.尝试消耗(p, 魔力值.ID, extra, () -> table.调整(来源, () -> 占用(p,output), limit, now, revoke)))
+        boolean 续期 = 续期(分配, 时刻);
+        if (!资源管理器.尝试消耗(玩家, 魔力值.ID, 应付(费用.魔耗, 续期),
+                () -> 分配.调整(来源, () -> 试算(玩家,需求).占用, 上限, 时刻, 撤销)))
             return Optional.of(Component.translatable("heart.mana_low"));
-        if (资源管理器.是否豁免资源消耗(p,魔力值.ID)) return Optional.empty();
-        if (renew) 到期 = now + 结算周期;
-        已付 = renew ? rate : Math.max(已付, rate);
+        if (资源管理器.是否豁免资源消耗(玩家,魔力值.ID)) return Optional.empty();
+        if (续期) 到期 = 时刻 + 结算周期;
+        已付 = 续期 ? 费用.魔耗 : Math.max(已付, 费用.魔耗);
         return Optional.empty();
     }
 
-    public boolean 维持(ServerPlayer p, float rate) {
-        long now = p.level().getGameTime();
-        if (now < 到期 || 资源管理器.是否豁免资源消耗(p,魔力值.ID)) return true;
-        rate = 消耗(p,rate);
-        if (!资源管理器.尝试消耗(p, 魔力值.ID, rate)) return false;
-        到期 = now + 结算周期;
-        已付 = rate;
+    public boolean 维持(ServerPlayer 玩家, 需求 需求) {
+        long 时刻 = 玩家.level().getGameTime();
+        if (时刻 < 到期 || 资源管理器.是否豁免资源消耗(玩家,魔力值.ID)) return true;
+        float 魔耗 = 试算(玩家,需求).魔耗;
+        if (!资源管理器.尝试消耗(玩家,魔力值.ID,魔耗)) return false;
+        到期 = 时刻 + 结算周期;
+        已付 = 魔耗;
         return true;
     }
 
-    public void 释放(ServerPlayer p) {
-        if (p.hasData(模组附件.出力分配表)) 出力管理器.分配(p).释放(来源);
+    public void 释放(ServerPlayer 玩家) {
+        if (玩家.hasData(模组附件.出力分配表)) 出力管理器.分配(玩家).释放(来源);
     }
 }

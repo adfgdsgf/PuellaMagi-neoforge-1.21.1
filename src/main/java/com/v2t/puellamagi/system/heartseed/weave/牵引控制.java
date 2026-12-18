@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.受载路径;
@@ -205,6 +207,7 @@ final class 牵引控制 {
         var result = next;
         return () -> {
             var change = ticket.结果();
+            if (!线.已断()) 丝线掌控.反馈(p,rope,sample,change.拉力(),load.路径());
             if (!change.断裂() && !线.已断()) 线.延展(sample.永久应变());
             return 落实(p,result,a,b,bends,spring,load,drive,change,forces);
         };
@@ -213,6 +216,7 @@ final class 牵引控制 {
     private Optional<连线> 落实(ServerPlayer p, 连线 next, 线端.落点 a, 线端.落点 b,
                             List<Vec3> bends, 张力 spring, 丝线承载 load, Vec3 drive, 张力.结果 change, 实体动力.合力 forces) {
         if (线.已断()) return 当前.保留(线.挂住());
+        魔力观测.记录(p, 指标.张力, change.拉力());
         var contact = load.接触();
         var points = load.路径().点列();
         a.实体().ifPresent(first -> b.实体().ifPresent(second -> forces.相连(first,second)));

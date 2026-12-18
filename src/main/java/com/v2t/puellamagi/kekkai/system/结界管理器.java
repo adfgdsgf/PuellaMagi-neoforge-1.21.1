@@ -238,7 +238,7 @@ public final class 结界管理器 {
                 宿主世界.dimension(), 中心, 此刻, 判据);
 
         if (!数据.登记(实例)) {
-            魔法少女模组.LOGGER.error("[结界] 登记失败（ID 冲突），展开中止");
+            魔法少女模组.LOGGER.error("[结界] 登记失败（ID、空间或成员冲突），展开中止");
             return null;
         }
 
@@ -556,8 +556,8 @@ public final class 结界管理器 {
     public static boolean 卷入(结界实例 结界, ServerPlayer 玩家, Vec3 落点,
                                boolean 强制, @Nullable Float 落地朝向,
                                无缝传送服务.传送方式 方式) {
-        // 已结束的结界任何情况下都不能进：它的 cell 已无归属，循环面也没了
-        if (!结界.是否生效()) {
+        // 收束开始时就已送出全员，后续不再接收强制入场。
+        if (!结界.是否生效() || 结界.获取阶段() == 结界阶段.收束中) {
             return false;
         }
         if (!强制 && !结界.获取阶段().外侧可进入()) {
@@ -773,7 +773,7 @@ public final class 结界管理器 {
         结界.设置阶段(结界阶段.收束中, 此刻);
 
         // 遍历成员快照：送出会修改成员表，直接遍历原表会 ConcurrentModification
-        for (UUID 成员 : new ArrayList<>(结界.获取成员集合())) {
+        for (UUID 成员 : 结界.获取成员集合()) {
             ServerPlayer 玩家 = server.getPlayerList().getPlayer(成员);
             if (玩家 != null) {
                 送出(玩家);
@@ -849,7 +849,7 @@ public final class 结界管理器 {
         }
 
         // 先送人，理由见方法注释。遍历快照：送出会改成员表。
-        for (UUID 成员 : new ArrayList<>(结界.获取成员集合())) {
+        for (UUID 成员 : 结界.获取成员集合()) {
             ServerPlayer 玩家 = server.getPlayerList().getPlayer(成员);
             if (玩家 != null) {
                 送出(玩家);
@@ -940,9 +940,6 @@ public final class 结界管理器 {
             魔法少女模组.LOGGER.debug("[结界] 回收 id={}", id);
         }
 
-        // 无缝传送的握手超时检查搭在同一个 tick 上：它与结界强相关，
-        // 单独再挂一个 tick 监听只会多一处要记得注册的地方。
-        无缝传送服务.服务端tick(server);
     }
 
     /**
@@ -1256,7 +1253,7 @@ public final class 结界管理器 {
         // 落点要从"眼睛落点"还原成"脚底落点"：求交用的是眼位，
         // 而 卷入 期待的是实体位置。不减这一下，人会被抬高约 1.62 格
         // ——恰好是一次不明显但持续的悬空，落地时还会触发一次坠落判定。
-        Vec3 脚底落点 = 结论.落点().subtract(0.0D, 玩家.getEyeHeight(), 0.0D);
+        Vec3 脚底落点 = 求脚底落点(玩家, 结论.落点());
 
         // 用「立即」而非「握手」：客户端此刻已经在结界世界里了，它上报的
         // 每一个移动包都是结界坐标。服务端若还在宿主世界多待几十 tick，

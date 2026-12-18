@@ -68,6 +68,14 @@ public interface I系列 {
      */
     void 变身时(Player player);
 
+    /** 系列共用的技能不依附于个人固有能力。 */
+    default List<ResourceLocation> 系列技能(Player 玩家) { return List.of(); }
+    default boolean 已解放固有能力(Player 玩家) { return true; }
+
+    /** 在原有资源规则之上提供系列自己的容量变化。 */
+    default double 容量倍率(Player 玩家, ResourceLocation 资源) { return 1; }
+    default double 回流倍率(ServerPlayer 玩家, ResourceLocation 资源) { return 1; }
+
     /** 系列自身的供能条件，和角色类型、按键入口无关。 */
     default 变身供能 供能状态(ServerPlayer player) { return 变身供能.充足; }
 

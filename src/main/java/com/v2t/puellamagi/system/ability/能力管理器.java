@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.ability;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.api.I能力;
@@ -111,16 +112,18 @@ public final class 能力管理器 {
 
     /** 登录时从已保存的变身类型恢复运行实例，不重新执行变身或修改资源余额。 */
     public static void 恢复已变身能力(ServerPlayer player) {
-        var active = 激活能力表.get(player.getUUID());
-        if (active != null) {
-            同步免耗(player,active);
+        var 当前 = 激活能力表.get(player.getUUID());
+        var 目标 = 玩家能力.是否已变身(player) ? 契约管理器.固有能力ID(player).orElse(null) : null;
+        if (当前 != null && 当前.获取ID().equals(目标)) {
+            同步免耗(player,当前);
             return;
         }
-        玩家能力.获取变身能力(player).filter(c -> c.是否已变身())
-                .map(c -> c.获取少女类型())
-                .flatMap(com.v2t.puellamagi.system.transformation.魔法少女类型注册表::获取)
-                .map(t -> t.获取固有能力ID())
-                .ifPresent(id -> 激活能力(player, id));
+        if (目标 == null) {
+            if (当前 != null) 失效能力(player);
+            else player.removeData(模组附件.能力免耗);
+        } else {
+            激活能力(player,目标);
+        }
     }
 
     public static boolean 是否有激活能力(Player player) {

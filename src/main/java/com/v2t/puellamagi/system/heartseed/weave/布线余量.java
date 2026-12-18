@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.foundation.energy.能量预算;
+import com.v2t.puellamagi.system.heartseed.cost.施法计量;
 import com.v2t.puellamagi.foundation.energy.转换效率;
 
 /** 预算和线材都以整段计费。同一份线材分成多笔时只在总长上取整一次。 */
@@ -9,14 +9,12 @@ public record 布线余量(double 可用, double 上限) {
     public boolean 有限() { return Double.isFinite(上限); }
 
     public static 布线余量 计算(double limit,double used,int reclaimed,int unit,double length,转换效率 efficiency) {
-        double free = Math.max(0,limit-Math.max(0,used-efficiency.所需出力(reclaimed)));
-        // 先取可支付的整数额度，再换算净出力。整幅图只在合计后进位一次。
-        return new 布线余量(可铺(free,unit,length,efficiency),可铺(limit,unit,length,efficiency));
+        return 计算(limit,used,reclaimed,unit,length,new 施法计量(efficiency,1));
     }
 
-    private static double 可铺(double gross,int unit,double length,转换效率 efficiency) {
-        var net = efficiency.可用(new 能量预算(0,Math.floor(Math.max(0,gross))));
-        return Math.floor(net.出力()/unit)*length;
+    static 布线余量 计算(double 上限, double 已用, int 归还, int 单位, double 段长, 施法计量 计量) {
+        double 空闲 = Math.max(0, 上限 - Math.max(0, 已用 - 计量.占用(归还)));
+        return new 布线余量((计量.可用出力(空闲) / 单位) * 段长, (计量.可用出力(上限) / 单位) * 段长);
     }
 
     public enum 状况 { 可布设, 暂占, 超限 }

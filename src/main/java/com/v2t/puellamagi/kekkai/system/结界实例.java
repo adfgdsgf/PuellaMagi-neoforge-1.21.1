@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -442,7 +441,7 @@ public final class 结界实例 implements I结界 {
      *         返回布尔而不是静默覆盖：覆盖会把他<b>真正</b>的归还位置换成
      *         "结界内的某个坐标"，收束时就再也送不回原处了。
      */
-    public boolean 加入成员(UUID 成员, 归还位置 归还) {
+    boolean 加入成员(UUID 成员, 归还位置 归还) {
         if (成员表.containsKey(成员)) {
             return false;
         }
@@ -456,7 +455,7 @@ public final class 结界实例 implements I结界 {
      * @return 归还位置；此人不在名单时返回 {@code null}
      */
     @Nullable
-    public 归还位置 移除成员(UUID 成员) {
+    归还位置 移除成员(UUID 成员) {
         return 成员表.remove(成员);
     }
 
@@ -471,7 +470,7 @@ public final class 结界实例 implements I结界 {
 
     /** 成员快照（不可修改）。遍历送人时用它，避免边遍历边删的并发修改。 */
     public Set<UUID> 获取成员集合() {
-        return Collections.unmodifiableSet(成员表.keySet());
+        return Set.copyOf(成员表.keySet());
     }
 
     public int 获取成员数() {

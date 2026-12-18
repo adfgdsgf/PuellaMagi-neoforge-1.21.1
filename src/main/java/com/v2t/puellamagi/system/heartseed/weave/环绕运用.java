@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.growth.修习记录;
+import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.operation.技巧;
@@ -18,7 +20,7 @@ import java.util.Optional;
 
 /** 把已保存的笔画映射到玩家身上。每笔只提供路径和材料。 */
 final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状态> {
-    private final 持续投入 费用 = new 持续投入(资源工具.本mod("weave/coil"), 魔力掌控.织命);
+    private final 持续投入 费用 = new 持续投入(资源工具.本mod(丝线掌控.环绕来源), 魔力掌控.织命);
     private record 身位(net.minecraft.world.phys.Vec3 脚下, double 半径, float 高度, float 朝向,
                        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> 维度) {}
     private 身位 上次;
@@ -40,6 +42,10 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
 
         int 占用() { return 线材.占用(用量); }
         float 魔耗() { return 线材.魔耗(用量); }
+        能量预算 需求(修习记录 记录) {
+            double 比例 = 丝线掌控.需求比例(记录, 丝线参数.默认, 1);
+            return new 能量预算(魔耗() * 比例, 占用() * 比例);
+        }
     }
 
     @Override public 状态 初态() { return new 状态(List.of(),List.of(),0); }
@@ -63,7 +69,7 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     }
     @Override public Component 操作失败(String action, 状态 state) { return Component.translatable("heart.coil_empty"); }
     @Override public Optional<Component> 结算(ServerPlayer p, 状态 before, 状态 state, Runnable revoke) {
-        return 费用.调整(p,state.占用(),state.魔耗(),revoke);
+        return 费用.调整(p,state::需求,revoke);
     }
 
     @Override public void 生效(ServerPlayer p, 状态 state) {
@@ -94,8 +100,9 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     }
 
     @Override public 状态 推进(ServerPlayer p, 状态 state) {
-        if (!费用.维持(p,state.魔耗())) return 初态();
+        if (!费用.维持(p,state::需求)) return 初态();
         if (!在场.isEmpty() && 在场.values().stream().noneMatch(实线::已断)) {
+            丝线掌控.环绕(p,state);
             var 线组 = state.各笔.stream().map(在场::get).toList();
             var before = 线组.stream().map(实线::线体).toList();
             var prior = 上次;

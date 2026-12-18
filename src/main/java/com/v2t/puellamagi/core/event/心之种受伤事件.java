@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.core.event;
 
+import com.v2t.puellamagi.system.heartseed.meditation.灵思;
 import com.v2t.puellamagi.system.heartseed.魔力身;
 import com.v2t.puellamagi.常量;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +21,7 @@ public final class 心之种受伤事件 {
 
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void 结算(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !魔力身.生效中(p)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || !魔力身.本相生效(p)) return;
         float incoming=event.getNewDamage()-p.getAbsorptionAmount();
         if (incoming>0 && 魔力身.受创后(p,incoming,event.getSource())<=0)
             event.setNewDamage(Math.max(event.getNewDamage(),p.getHealth()+p.getAbsorptionAmount()));
@@ -29,7 +30,9 @@ public final class 心之种受伤事件 {
     /** 吸收、护甲、事件取消均已结算，且此时原版尚未决定死亡。 */
     @SubscribeEvent
     public static void 本体实伤(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer p && event.getNewDamage()>0 && 魔力身.生效中(p))
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getNewDamage() <= 0) return;
+        灵思.结束(p);
+        if (魔力身.本相生效(p))
             魔力身.本体受击(p,event.getNewDamage(),event.getSource());
     }
 
@@ -40,6 +43,6 @@ public final class 心之种受伤事件 {
 
     @SubscribeEvent
     public static void 阻止普通回血(LivingHealEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && 魔力身.生效中(p)) event.setCanceled(true);
+        if (event.getEntity() instanceof ServerPlayer p && 魔力身.本相生效(p)) event.setCanceled(true);
     }
 }

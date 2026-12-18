@@ -23,6 +23,7 @@ public final class 出力管理器 {
         long now = p.level().getGameTime();
         table.收缩(上限(p), now);
         int used = table.用量(now);
+        资源观测.已分配(p, used);
         if (资源管理器.获取当前值(p, 出力占用.ID) != used) {
             资源管理器.强制设置(p, 出力占用.ID, used);
             资源管理器.同步(p);

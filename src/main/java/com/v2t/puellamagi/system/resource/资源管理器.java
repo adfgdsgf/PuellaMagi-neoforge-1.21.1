@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.resource;
 
+import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.core.network.packets.s2c.资源同步包;
 import com.v2t.puellamagi.foundation.network.网络工具;
 
@@ -127,12 +128,15 @@ public final class 资源管理器 {
             if (数据 == null) {
                 return false;
             }
+            double 倍率 = 契约管理器.获取所属系列(player)
+                    .map(系列 -> 系列.容量倍率(player, 资源ID)).orElse(1d);
+            float 上限 = (float)(类型.求上限(player) * 倍率);
             if (新建) {
                 // 首次建立：按类型的上限与初始比例填充
-                数据.重置(类型.求上限(player), 类型.获取初始比例());
+                数据.重置(上限, 类型.获取初始比例());
             } else {
                 // 已存在：只刷新上限（上限可能随等级/装备变化），当前值由数据内部夹紧
-                更新数值(player, 资源ID, 数据, 类型.获取极性(), data -> data.设置基础上限(类型.求上限(player)));
+                更新数值(player, 资源ID, 数据, 类型.获取极性(), data -> data.设置基础上限(上限));
             }
             return true;
         }).orElse(false);
@@ -261,6 +265,7 @@ public final class 资源管理器 {
                     if (!committed) data.从NBT读取(previous);
                 }
             }
+            资源观测.已支付(player, id, amount);
             结算耗尽(player,id,data,polarity);
             return true;
         }).orElse(false);
@@ -306,8 +311,10 @@ public final class 资源管理器 {
     public static float 补充(ServerPlayer player, ResourceLocation 资源ID, float 量) {
         if (player == null || 资源ID == null || !Float.isFinite(量) || 量 <= 0f) return 0f;
         if (资源类型注册表.获取(资源ID).isEmpty()) return 0f;
-        return 获取资源池完整(player)
+        float actual = 获取资源池完整(player)
                 .map(池 -> 恢复(池.取数据(资源ID), 取极性(资源ID), 量)).orElse(0f);
+        if (actual > 0) 资源观测.已回流(player, 资源ID, actual);
+        return actual;
     }
 
     // ==================== 预留（出力档位）====================
@@ -434,11 +441,6 @@ public final class 资源管理器 {
                 continue;
             }
 
-            float 每秒 = 类型.获取每秒恢复量(player);
-            if (每秒 <= 0f) {
-                continue; // 该资源不自然恢复
-            }
-
             // 恢复延迟：距上次消耗够久了才开始回
             int 延迟 = Math.max(0, 类型.获取恢复延迟tick(player));
             if (延迟 > 0 && 数据.获取上次消耗时刻() != Long.MIN_VALUE
@@ -446,8 +448,12 @@ public final class 资源管理器 {
                 continue;
             }
 
-            float 实际增加 = 恢复(数据, 类型.获取极性(), 每秒 / 20f);
+            float 每秒 = 类型.获取每秒恢复量(player);
+            if (每秒 <= 0f) continue;
+            double 回流倍率 = 契约管理器.获取所属系列(player).map(系列 -> 系列.回流倍率(player, 资源ID)).orElse(1d);
+            float 实际增加 = 恢复(数据, 类型.获取极性(), (float)(每秒 * 回流倍率 / net.minecraft.SharedConstants.TICKS_PER_SECOND));
             if (实际增加 > 0f) {
+                资源观测.已回流(player, 资源ID, 实际增加);
                 有变化 = true;
                 到达上限 |= 类型.获取极性().是逆向() ? 数据.是否为空() : 数据.是否已满();
             }

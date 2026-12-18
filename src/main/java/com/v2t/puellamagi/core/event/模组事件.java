@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
+import com.v2t.puellamagi.system.heartseed.meditation.灵思;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.interaction.impl.队友搜身来源;
 import com.v2t.puellamagi.常量;
@@ -235,6 +236,7 @@ public class 模组事件 {
     private static void 注册所有技能() {
         魔法少女模组.LOGGER.debug("开始注册技能...");
 
+        技能注册表.注册(灵思.INSTANCE.获取ID(), () -> 灵思.INSTANCE);
         基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
         技能注册表.注册(丝线技能.INSTANCE.获取ID(), () -> 丝线技能.INSTANCE);
         技能注册表.注册(环绕技能.INSTANCE.获取ID(), () -> 环绕技能.INSTANCE);

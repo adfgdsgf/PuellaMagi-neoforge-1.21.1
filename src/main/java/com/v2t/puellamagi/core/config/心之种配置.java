@@ -22,6 +22,10 @@ public final class 心之种配置 {
         return builder.comment(help).defineInRange(key, value, 0.0, 10000.0);
     }
 
+    public static final ModConfigSpec.DoubleValue 修习速度 = builder
+            .translation("config.puellamagi.heartSeed.practiceSpeed")
+            .comment("实际运用能力时的修习速度。1 为正常，2 为两倍，0 暂停修习并保留已有成果。")
+            .defineInRange("practiceSpeed", 1.0, 0.0, 12000.0);
     public static final 费用 飞行 = 技能("flight", "飞行", 20, 1, 4);
     public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12, 1, 6);
     public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 18, 3, 10);

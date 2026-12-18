@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
+import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.foundation.rope.随动接触;
 import com.v2t.puellamagi.foundation.physics.拉伸曲线;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
@@ -23,6 +25,16 @@ import java.util.function.Supplier;
 
 /** 一条已展开的线在世界中的登记。任何布线方式只提供路径、线材和既有的拉力。 */
 public final class 实线 {
+    public static 拦截场<实线> 建场() {
+        return new 拦截场<>((实线, 类别, 分担) -> {
+            魔力观测.记录(实线.主人, switch (类别) {
+                case 承伤 -> 指标.承伤;
+                case 冲击 -> 指标.迎击能量;
+            }, 分担);
+            丝线掌控.拦截(实线.主人, 实线.线.材料(), 类别, 分担);
+        });
+    }
+
     private ServerPlayer 主人;
     private ServerLevel 世界;
     private 承力线 线;
@@ -75,6 +87,7 @@ public final class 实线 {
     }
 
     private void 断裂(ServerPlayer owner, int strands, List<线体分割.残段> pieces, 断裂运动 velocity) {
+        魔力观测.记录(owner, 指标.断裂, 1);
         var result = 约束.get().分配(pieces,strands,owner.level().getGameTime(),velocity);
         断后 = result.挂住();
         if (!result.脱落().isEmpty())
