@@ -73,7 +73,8 @@ public final class 运用入口 {
     public static void 交互(ServerPlayer p, ResourceLocation id, 技能交互 input, int target, 拖动输入 speed) {
         if (!技能注册表.是否已注册(id) || !(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)
                 || !使用中(p, skill) || !可操作(p, skill) || !技能管理器.获取可用技能(p).contains(id)) return;
-        if (input.槽位组合() && 技能管理器.槽位技能(p,target).filter(id::equals).isEmpty()) return;
+        if (input.槽位组合() && 技能管理器.槽位技能(p,target)
+                .filter(entry -> com.v2t.puellamagi.system.skill.技能条目.匹配(p,skill,entry)).isEmpty()) return;
         if (input == 技能交互.拖动) {
             会话(p, skill).拖动(p, target, speed, p.level().getGameTime())
                     .ifPresent(msg -> p.displayClientMessage(msg, true));

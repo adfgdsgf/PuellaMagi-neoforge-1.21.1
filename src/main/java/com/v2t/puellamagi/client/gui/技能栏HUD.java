@@ -372,8 +372,8 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         if (alpha > 0.1f && occupied) {
             ResourceLocation skillId = slot.获取技能ID();
             if (skillId != null) {
-                var skill = com.v2t.puellamagi.system.skill.技能注册表.获取实例(skillId);
-                String initial = skill.map(s -> s.获取简记()).orElse("?");
+                var skill = 蓄力状态管理.获取槽位技能信息(player,index);
+                String initial = skill.map(s -> com.v2t.puellamagi.system.skill.技能条目.简记(player,s,skillId)).orElse("?");
                 int iconColor = 渲染工具.调整透明度(enabled ? 0xFF86E5FF : 渲染工具.颜色_白色, alpha);
 
                 graphics.pose().pushPose();

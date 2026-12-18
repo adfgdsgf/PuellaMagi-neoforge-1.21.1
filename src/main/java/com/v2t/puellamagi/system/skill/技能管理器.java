@@ -146,7 +146,7 @@ public final class 技能管理器 {
         处理输入(player, id, action == 面板操作.修饰, java.util.Objects.requireNonNull(action), target);
     }
 
-    private static void 处理输入(ServerPlayer player, ResourceLocation skillId, boolean 修饰键,
+    private static void 处理输入(ServerPlayer player, ResourceLocation entryId, boolean 修饰键,
                                   @org.jetbrains.annotations.Nullable 面板操作 action, int target) {
         if (!player.isAlive() || player.isSpectator()) return;
         // ===== 行动限制检查 =====
@@ -161,6 +161,8 @@ public final class 技能管理器 {
             return;
         }
 
+        var skillId = 技能条目.基础(player,entryId).orElse(null);
+        if (skillId == null) return;
         Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
         if (optSkill.isEmpty()) {
             PuellaMagi.LOGGER.warn("技能不存在: {}", skillId);
@@ -188,10 +190,19 @@ public final class 技能管理器 {
 
         // 修饰键也是技能输入，不能绕过归属校验；已开启技能仍允许结束。
         boolean active = skill.支持开关状态() && skill.是否开启(player);
-        if (action != null && !action.允许(skill, active, target)) return;
+        boolean current = 技能条目.当前(player,skill,entryId);
+        if (action != null && !action.允许(skill, active && current, target)) return;
         boolean modified = 修饰键 && skill.支持修饰键();
         boolean selecting = action == 面板操作.选择投入;
-        if ((!active || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
+        if ((!active || !current || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
+
+        // 变体切换沿用现有会话，不再次开关、扣费或收回在场的线。
+        if (!current && !modified && (action == null || action == 面板操作.开启)
+                && skill instanceof com.v2t.puellamagi.api.可定制技能 variants) {
+            if (!skill.可以使用(player)) return;
+            variants.选用(player,entryId);
+            if (active) return;
+        }
 
         if (action == 面板操作.选择方案 && skill instanceof com.v2t.puellamagi.api.可选方案 plans) {
             if (获取可用技能(player).contains(skillId) && skill.可以使用(player) && plans.可用方案(player).contains(target))

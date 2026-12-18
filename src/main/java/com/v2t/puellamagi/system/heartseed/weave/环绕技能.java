@@ -26,7 +26,8 @@ public enum 环绕技能 implements 可开发技能, 投入选择, com.v2t.puell
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 支持修饰键() { return true; }
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {
-        return 是否开启(p) ? 运用入口.会话(p, this).调整投入(p, next) : Optional.empty();
+        // 只改变下一次展开的魔力。已展开的笔画和断丝保留各自的投入。
+        return Optional.empty();
     }
     @Override public void 操作反馈(ServerPlayer p,Component message) {
         p.playNotifySound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_HIT,net.minecraft.sounds.SoundSource.PLAYERS,.7f,.6f);

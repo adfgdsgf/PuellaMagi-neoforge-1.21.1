@@ -33,23 +33,23 @@ public record 环绕方案(int 选中, List<环绕图> 图稿) {
     public static double 标准高度(Player player) { return player.getDimensions(net.minecraft.world.entity.Pose.STANDING).height(); }
     public static double 标准半径(Player player) { return 环绕图.半径(player.getDimensions(net.minecraft.world.entity.Pose.STANDING).width()); }
 
-    public static double 线径() { return new 线材(1,1).直径(); }
+    static 线材.注入 注入(Player player) { return new 线材.注入(1,环绕技能.INSTANCE.获取投入档位(player)); }
+    public static double 线径() { return new 线材.注入(1,1).凝成().直径(); }
 
     public static 环绕线组 排布(Player player,环绕图 draft) {
-        return 环绕线组.布置(draft,标准半径(player),标准高度(player),线径());
+        return 排布(player,draft,线径());
     }
 
-    static int 段数(环绕线组 draft, 悬丝.集合 tails) {
-        return 线材.段数(draft.总长()+tails.总长());
+    static 环绕线组 排布(Player player,环绕图 draft,double diameter) {
+        return 环绕线组.布置(draft,标准半径(player),标准高度(player),diameter);
     }
 
     /** 切换整幅图稿时可复用当前环绕占用。上限取资源池同步值，含本相受损带来的变化。 */
     public static 布线余量 余量(Player p) {
         var id = com.v2t.puellamagi.system.resource.impl.出力占用.ID;
         if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(p,id)) return 布线余量.无限;
-        var material = new 线材(1,环绕技能.INSTANCE.获取投入档位(p));
-        var tails = p.getExistingData(ModCapabilities.环绕悬丝).orElse(悬丝.集合.空);
-        int current = p.getExistingData(ModCapabilities.环绕显现).map(d -> material.占用(段数(d,tails))).orElse(0);
+        var material = 注入(p);
+        int current = p.getExistingData(ModCapabilities.环绕显现).map(环绕线组::实际占用).orElse(0);
         var pool = p.getData(ModCapabilities.资源池能力);
         return 布线余量.计算(pool.获取有效上限(id),pool.获取当前值(id),current,material.占用(1),心之种配置.每段长度.get());
     }

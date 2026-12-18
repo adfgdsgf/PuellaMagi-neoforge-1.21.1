@@ -25,7 +25,8 @@ public final class 槽位组合输入 {
 
         boolean 发送(Player p, int slot, 技能交互 action) {
             if (!技能.接收交互(p,action) || !蓄力状态管理.技能是否开启(p,技能)
-                    || 蓄力状态管理.获取槽位技能ID(p,slot).filter(技能.获取ID()::equals).isEmpty()) return false;
+                    || 蓄力状态管理.获取槽位技能ID(p,slot)
+                    .filter(id -> com.v2t.puellamagi.system.skill.技能条目.匹配(p,技能,id)).isEmpty()) return false;
             网络工具.发送到服务端(new 技能交互请求包(技能.获取ID(),action,slot,拖动输入.空));
             已使用 = true;
             return true;
@@ -35,7 +36,7 @@ public final class 槽位组合输入 {
     public static boolean 按下(Player p, int slot) {
         if (当前.containsKey(slot)) return true;
         if (!(蓄力状态管理.获取槽位技能信息(p,slot).orElse(null) instanceof 可开发技能 skill)
-                || skill.槽位可关闭() || !蓄力状态管理.技能是否开启(p,skill)) return false;
+                || skill.槽位可关闭() || !蓄力状态管理.槽位技能是否开启(p,slot)) return false;
         当前.put(slot,new 按住(skill));
         return true;
     }

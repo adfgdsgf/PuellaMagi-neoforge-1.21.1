@@ -13,9 +13,11 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /** 未固定的这一端由玩家持有，线头可以附在方块或移动目标上。 */
-record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线, OptionalDouble 限长) {
-    连线 { 垂线 = List.copyOf(垂线); }
-    连线(int id, Optional<线端> root, 线端 head, double length) { this(id, root, head, length, 收放方式.静置, List.of(), OptionalDouble.empty()); }
+record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线, OptionalDouble 限长, 线材 材料) {
+    连线 { java.util.Objects.requireNonNull(材料); 垂线 = List.copyOf(垂线); }
+    连线(int id, Optional<线端> root, 线端 head, double length, 线材 material) {
+        this(id,root,head,length,收放方式.静置,List.of(),OptionalDouble.empty(),material);
+    }
 
     sealed interface 操纵 permits 收放方式, 手势操作 {}
     sealed interface 手势操作 extends 操纵 permits 甩动, 牵拉 {
@@ -28,11 +30,11 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
     record 牵拉(拖动输入 手势, long 时刻, boolean 松手) implements 手势操作 {}
 
     连线 操作(操纵 mode) {
-        return new 连线(编号,线根,线头,目标长度,mode,垂线,限长);
+        return new 连线(编号,线根,线头,目标长度,mode,垂线,限长,材料);
     }
 
     连线 换头(线端 end, double span) {
-        return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长);
+        return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长,材料);
     }
 
     boolean 同一收放(连线 before) {
@@ -49,17 +51,17 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
         double bound = Math.clamp(cap,丝线.最短,丝线.最长());
         // 调高上限只增加可用余量，不会提前放出或收费。调低到现有长度以内才需要收线。
         var mode = bound >= 目标长度 ? 方式 : (手持() ? 收放方式.静置 : 收放方式.滚轮);
-        return new 连线(编号,线根,线头,Math.min(目标长度,bound),mode,List.of(),OptionalDouble.of(bound));
+        return new 连线(编号,线根,线头,Math.min(目标长度,bound),mode,List.of(),OptionalDouble.of(bound),材料);
     }
 
     连线 收放(double length, 操纵 mode) {
-        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 上限()), mode, List.of(), 限长);
+        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 上限()), mode, List.of(), 限长,材料);
     }
 
     /** 随行时只有跨过计费段界才需要更新会话。每刻的精确路长由牵引控制采样。 */
     连线 随行(double span) {
         if (随行() && 线材.段数(span) == 线材.段数(目标长度)) return this;
-        return new 连线(编号,线根,线头,span,收放方式.静置,List.of(),限长);
+        return new 连线(编号,线根,线头,span,收放方式.静置,List.of(),限长,材料);
     }
 
     boolean 已断() { return !垂线.isEmpty(); }
@@ -70,7 +72,7 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
 
     Optional<连线> 保留(List<悬丝> pieces) {
         if (pieces.isEmpty()) return Optional.empty();
-        return Optional.of(垂线.equals(pieces) ? this : new 连线(编号,线根,线头,目标长度,收放方式.静置,pieces,限长));
+        return Optional.of(垂线.equals(pieces) ? this : new 连线(编号,线根,线头,目标长度,收放方式.静置,pieces,限长,材料));
     }
 
     Optional<线端.落点> 解析(ServerPlayer p, 线体分割.原端 end) {

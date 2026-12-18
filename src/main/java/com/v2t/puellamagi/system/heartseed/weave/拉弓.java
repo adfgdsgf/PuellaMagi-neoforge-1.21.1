@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.physics.可用功;
+import com.v2t.puellamagi.foundation.physics.弹性碰撞;
 import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
 import com.v2t.puellamagi.foundation.world.实体动力;
@@ -51,19 +52,19 @@ final class 拉弓 {
     }
 
     /** 水平拉力定方向，最靠近断裂的支线决定还能继续拉多快。 */
-    static Vec3 阻力(Vec3 point, List<连线> lines, Map<Integer,牵引控制> controls, 线材 material) {
+    static Vec3 阻力(Vec3 point, List<连线> lines, Map<Integer,牵引控制> controls) {
         var sum = Vec3.ZERO;
         double peak = 0;
         for (var line : lines) {
             var control = controls.get(line.编号());
-            double load = control.负荷(material);
+            double load = control.负荷();
             sum = sum.add(control.近支点().subtract(point).normalize().scale(load));
             peak = Math.max(peak,load);
         }
         return new Vec3(sum.x,0,sum.z).normalize().scale(peak);
     }
 
-    Vec3 施加控制(ServerPlayer p, 线材 material, List<连线> active, Map<Integer,动作> draw,
+    Vec3 施加控制(ServerPlayer p, List<连线> active, Map<Integer,动作> draw,
                  Map<Integer,牵引控制> controls, 实体动力.合力 forces) {
         var hands = new ArrayList<连线>();
         for (var it = active.listIterator(); it.hasNext();) {
@@ -77,10 +78,10 @@ final class 拉弓 {
                 it.set(line.操作(连线.收放方式.静置));
                 continue;
             }
-            var resistance = 阻力(body.getBoundingBox().getCenter(),supports,controls,material);
-            controls.get(line.编号()).牵拉(p,material,body,forces,resistance);
+            var resistance = 阻力(body.getBoundingBox().getCenter(),supports,controls);
+            controls.get(line.编号()).牵拉(p,body,forces,resistance);
         }
-        return hands.isEmpty() ? Vec3.ZERO : 阻力(p.getEyePosition(),hands,controls,material);
+        return hands.isEmpty() ? Vec3.ZERO : 阻力(p.getEyePosition(),hands,controls);
     }
 
     void 清空() { 各组.clear(); 上次手位 = null; }
@@ -112,10 +113,10 @@ final class 拉弓 {
             if (line.手持() && !returning) {
                 if (!(line.线头() instanceof 方块锚点)) continue;
                 var control = controls.get(line.编号());
-                double energy = control.手持储能(hand,state.材料());
+                double energy = control.手持储能(hand);
                 if (energy <= 0) continue;
                 now += energy;
-                before += control.储能(state.材料());
+                before += control.储能();
             } else if (!held.contains(key) && (prior == null || !prior.编号.contains(line.编号()))) continue;
             if (!(line.线根().orElse(line.线头()) instanceof 方块锚点 block) || block.解析(p).isEmpty()) continue;
             groups.computeIfAbsent(key,k -> new ArrayList<>()).add(line);
@@ -150,11 +151,18 @@ final class 拉弓 {
                     各组.remove(key);
                     return;
                 }
-                if (!group.随动) group.储能 = 可用功.回摆(心之种配置.轻载恢复系数.get());
+                if (!group.随动) {
+                    var blend = new 弹性碰撞.合成();
+                    for (var line : lines) {
+                        var rope = line.材料().物性();
+                        blend.加入(rope.碰撞(),controls.get(line.编号()).刚度());
+                    }
+                    group.储能 = 可用功.回摆(blend.结果().轻载恢复系数());
+                }
                 group.随动 = true;
             }
             if (group.储能 == null)
-                group.储能 = new 可用功(lines.stream().mapToDouble(line -> controls.get(line.编号()).储能(state.材料())).sum());
+                group.储能 = new 可用功(lines.stream().mapToDouble(line -> controls.get(line.编号()).储能()).sum());
             var body = center.实体().orElseThrow();
             var release = new 动作(true,new 联合张力.释放源(body.getId(),body.getDeltaMovement(),实体动力.逆质量(body),group.储能,!group.随动));
             for (var line : lines) actions.put(line.编号(),release);

@@ -1,9 +1,9 @@
 package com.v2t.puellamagi.foundation.rope;
 
-import com.v2t.puellamagi.foundation.physics.受拉材料;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
 import java.util.List;
+import static com.v2t.puellamagi.foundation.rope.RopeFixtures.rope;
 import static org.junit.Assert.*;
 
 public class ThreadSplitTest {
@@ -31,7 +31,7 @@ public class ThreadSplitTest {
     }
 
     @Test public void 一笔折返同时穿断两处留下三段() {
-        var thread = new 承力线(List.of(a,b,a),new 受拉材料.截面(new 受拉材料(1,1),1),.025,0);
+        var thread = new 承力线(List.of(a,b,a),rope(1),0);
         var hit = thread.相交(new Vec3(1,0,-1),new Vec3(1,0,1),.1).orElseThrow();
         var result=thread.断开(hit,.1);
         assertEquals(3,result.size());
@@ -41,7 +41,7 @@ public class ThreadSplitTest {
     }
 
     @Test public void 同一处细分不会增加断点() {
-        var thread=new 承力线(List.of(a,a,b.scale(.5),b),new 受拉材料.截面(new 受拉材料(1,1),1),.025,0);
+        var thread=new 承力线(List.of(a,a,b.scale(.5),b),rope(1),0);
         var hit=thread.相交(new Vec3(1,0,-1),new Vec3(1,0,1),.1).orElseThrow();
         assertEquals(2,thread.断开(hit,.1).size());
     }

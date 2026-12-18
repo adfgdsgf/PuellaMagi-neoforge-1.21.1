@@ -13,6 +13,7 @@ import org.junit.Test;
 import java.util.Collections;
 import java.util.List;
 
+import static com.v2t.puellamagi.foundation.rope.RopeFixtures.rope;
 import static org.junit.Assert.*;
 
 public class WrapPatternTest {
@@ -62,14 +63,14 @@ public class WrapPatternTest {
     @Test public void 独立连线断开一根保留其它编号和锚点() {
         var anchor=new com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点(
                 net.minecraft.core.BlockPos.ZERO,Vec3.ZERO,new Vec3(0,1,0));
-        var a=new 连线(1,java.util.Optional.of(anchor),anchor,4);
-        var b=new 连线(2,java.util.Optional.empty(),anchor,5);
+        var a=new 连线(1,java.util.Optional.of(anchor),anchor,4,ThreadFixtures.线(1,1));
+        var b=new 连线(2,java.util.Optional.empty(),anchor,5,ThreadFixtures.线(1,1));
         var state=丝线.准备(1).更新(a).更新(b);
         assertTrue(state.手持());
         assertEquals(List.of(b),state.松开(java.util.Set.of(1)).连接());
         assertEquals(List.of(a),state.松开(java.util.Set.of(2)).连接());
         assertEquals(2,state.连接().size());
-        var pulled = new 连线(1,a.线根(),anchor,3);
+        var pulled = new 连线(1,a.线根(),anchor,3,ThreadFixtures.线(1,1));
         assertEquals(List.of(pulled,b),state.更新(pulled).连接());
         assertTrue(state.更新(pulled).手持());
         var parked = state.停操();
@@ -82,9 +83,7 @@ public class WrapPatternTest {
     @Test public void 断头继承原端跨缝不改变图稿() {
         var source=new 环绕图.笔画(List.of(point(.79),point(.97),point(.12),point(.29)));
         var path=布置(source).展开(Vec3.ZERO,.51,1.8,0);
-        var line=new com.v2t.puellamagi.foundation.rope.承力线(path,
-                new com.v2t.puellamagi.foundation.physics.受拉材料.截面(
-                new com.v2t.puellamagi.foundation.physics.受拉材料(1,1),1),.025,0);
+        var line=new 承力线(path,rope(1),0);
         var hit=line.相交(new Vec3(0,.9,1),new Vec3(0,.9,0),.09).orElseThrow();
         var split = 悬丝.约束.环绕(布置(source)).分配(line.断开(hit,.09),1,10,断裂运动.静止);
         assertEquals(1,split.挂住().size());
@@ -117,7 +116,7 @@ public class WrapPatternTest {
             var stroke = new 环绕图.笔画(points);
             var path = 布置(stroke).展开(Vec3.ZERO,.51,1.8,0);
             var material = new 受拉材料.截面(new 受拉材料(1,1),1);
-            var line = new 承力线(path,material,.025,0);
+            var line = new 承力线(path,rope(material,.025),0);
             var hit = line.相交(new Vec3(0,.9,1),new Vec3(0,.9,0),.09).orElseThrow();
             assertEquals(loops,line.截取(hit.截面中心(),.09).面积(),1e-7);
             var parts = line.断开(hit,.09);
@@ -144,7 +143,7 @@ public class WrapPatternTest {
             for (int i=0;i<5;i++) {
                 var path = arranged.各笔().get(i).展开(Vec3.ZERO,.51,1.8,0);
                 for (var pos : path) assertEquals(.9+(i-2)*diameter,pos.y,1e-8);
-                field.设置(i,new 承力线(path,new 受拉材料.截面(new 受拉材料(1,1),1),diameter*.5,0));
+                field.设置(i,new 承力线(path,rope(new 受拉材料.截面(new 受拉材料(1,1),1),diameter*.5),0));
             }
             var start = new Vec3(0,.9,1);
             var end = new Vec3(0,.9,0);
@@ -160,7 +159,7 @@ public class WrapPatternTest {
         var points = java.util.stream.IntStream.rangeClosed(0,20).mapToObj(i -> point(-.5+i*.25)).toList();
         var stroke = new 环绕图.笔画(points);
         var path = 布置(stroke).展开(Vec3.ZERO,.51,1.8,0);
-        var line = new 承力线(path,new 受拉材料.截面(new 受拉材料(1,1),1),.025,0);
+        var line = new 承力线(path,rope(1),0);
         var start = new Vec3(0,.9,1);
         var end = new Vec3(0,.9,0);
         for (double r : new double[]{.005,.11}) {
@@ -202,7 +201,7 @@ public class WrapPatternTest {
         var bottom = 环绕图.定位.取(.0,.2);
         var stroke = new 环绕图.笔画(List.of(top,bottom,top,bottom,top,bottom));
         var path = 布置(stroke).展开(Vec3.ZERO,.51,1.8,0);
-        var line = new 承力线(path,new 受拉材料.截面(new 受拉材料(1,1),1),.025,0);
+        var line = new 承力线(path,rope(1),0);
         var hit = line.相交(new Vec3(0,.9,1),new Vec3(0,.9,0),.11).orElseThrow();
         assertEquals(6,line.断开(hit,.11).size());
     }

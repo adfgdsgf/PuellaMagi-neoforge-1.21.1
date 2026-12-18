@@ -2,11 +2,13 @@ package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.physics.受拉材料;
 import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.foundation.physics.弹性碰撞;
 import org.junit.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.v2t.puellamagi.foundation.rope.RopeFixtures.rope;
 import static org.junit.Assert.*;
 
 public class ThreadInterceptionTest {
@@ -16,7 +18,7 @@ public class ThreadInterceptionTest {
     private static final Vec3 from = new Vec3(0,0,-5), to = new Vec3(0,0,5);
 
     private static 承力线 line(List<Vec3> path, double tension) {
-        return new 承力线(path,new 受拉材料.截面(new 受拉材料(.8,1),1),.025,tension);
+        return new 承力线(path,rope(.8),tension);
     }
 
     private double shoot(double strength) {
@@ -24,8 +26,65 @@ public class ThreadInterceptionTest {
     }
 
     private 拦截场.飞行结果 fire(Vec3 velocity,double mass) {
-        return field.碰撞(from,to,velocity,.1,mass,.84,
-                new com.v2t.puellamagi.foundation.physics.弹性碰撞(.75),(id,hit) -> broken.add(id)).orElseThrow();
+        return field.碰撞(from,to,velocity,.1,mass,(id,hit) -> broken.add(id)).orElseThrow();
+    }
+
+    private static 承力线 材料线(double strength,double modulus,double restitution) {
+        var material = new 绳材(new 受拉材料.截面(new 受拉材料(strength,1),1),
+                .025,modulus,.04,.35,new 弹性碰撞(restitution));
+        return new 承力线(List.of(A,B),material,0);
+    }
+
+    @Test public void 弱线先断后强线只反弹剩余动能() {
+        // 单位质量以速度 1 正撞，弱线吸收 .09，强线余功 1。
+        for (boolean reverse : List.of(true,false)) {
+            field.设置("first",材料线(reverse ? 1 : .3,1,1));
+            field.设置("last",材料线(reverse ? .3 : 1,1,1));
+            var response = fire(new Vec3(0,0,1),1);
+            assertFalse(response.穿透());
+            assertEquals(List.of(reverse ? "last" : "first"),broken);
+            assertEquals(-Math.sqrt(2*.41*(1-.41)),response.速度().z,1e-9);
+            assertEquals(0,shoot(3),0);
+            field.移除("first");
+            field.移除("last");
+            broken.clear();
+        }
+    }
+
+    @Test public void 不同刚度按承担的功混合回弹且与登记顺序无关() {
+        var soft = 材料线(1,1,0);
+        var hard = 材料线(1,3,1);
+        var v = new Vec3(0,0,.5);
+        for (boolean reverse : List.of(true,false)) {
+            field.设置("a",reverse ? soft : hard);
+            field.设置("b",reverse ? hard : soft);
+            assertEquals(-.5*Math.sqrt(.75*(1-.125/(1+1.0/3))),fire(v,1).速度().z,1e-8);
+            assertTrue(broken.isEmpty());
+        }
+    }
+
+    @Test public void 同一伸长时刚度大的线先达到同一强度极限() {
+        field.设置("soft",材料线(1,1,.8));
+        field.设置("hard",材料线(1,3,.8));
+        assertEquals(0,shoot(7),0);
+        assertEquals(List.of("hard"),broken);
+    }
+
+    @Test public void 静线在最高恢复系数下也不放大正撞或斜撞速度() {
+        for (double e : List.of(.0,.75,.9375,1.0)) {
+            field.设置("line",材料线(1,1,e));
+            for (double normal : List.of(.01,.3,.8,1.4)) {
+                for (double side : List.of(0.,.25)) {
+                    var start = new Vec3(0,0,-.126);
+                    var v = new Vec3(side,0,normal);
+                    var result = field.碰撞(start,start.add(v),v,.1,1,(id,hit)->fail()).orElseThrow();
+                    assertFalse(result.穿透());
+                    assertEquals(side,result.速度().x,1e-8);
+                    assertTrue(result.速度().z <= 0 && -result.速度().z < normal);
+                    assertTrue(result.速度().lengthSqr()<v.lengthSqr());
+                }
+            }
+        }
     }
 
     @Test public void 正撞越接近极限回弹比例越低() {
@@ -40,8 +99,7 @@ public class ThreadInterceptionTest {
         field.设置("a",line(List.of(A,B),0));
         var start = new Vec3(-.8,0,-1);
         var v = new Vec3(1.6,0,2);
-        var result=field.碰撞(start,start.add(v),v,.1,.1,.84,
-                new com.v2t.puellamagi.foundation.physics.弹性碰撞(.75),(id,hit)->fail()).orElseThrow();
+        var result=field.碰撞(start,start.add(v),v,.1,.1,(id,hit)->fail()).orElseThrow();
         assertFalse(result.穿透());
         assertEquals(v.x,result.速度().x,1e-7);
         assertTrue(result.速度().z < 0);
@@ -56,7 +114,7 @@ public class ThreadInterceptionTest {
         assertTrue(result.穿透());
         assertEquals(List.of("front"),broken);
         assertTrue(result.速度().z>0);
-        assertEquals(2-front.剩余功(front.截取(new Vec3(0,0,-.125),.1),.84),result.速度().lengthSqr()/2,1e-8);
+        assertEquals(2-front.剩余功(front.截取(new Vec3(0,0,-.125),.1)),result.速度().lengthSqr()/2,1e-8);
     }
 
     @Test public void 同一速度时轻重目标的结局取决于线材和叠放() {

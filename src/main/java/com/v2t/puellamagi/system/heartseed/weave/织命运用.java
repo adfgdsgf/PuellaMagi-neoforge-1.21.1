@@ -88,8 +88,8 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     @Override public void 调度(ServerPlayer p, 丝线 state, 本刻<丝线> step) {
         if (state.备线() > 心之种配置.最多段数.get()
-                || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长()) || state.材料().股数() > 心之种配置.并股上限.get()
-                || state.材料().投入() > 心之种配置.档数.get() || !投入.维持(p, state.魔耗())) {
+                || state.出线().超限() || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长() || l.材料().魔力().超限())
+                || !投入.维持(p, state.魔耗())) {
             step.提交().accept(初态());
             return;
         }
@@ -99,7 +99,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     private 丝线 核算(ServerPlayer p, 丝线 state, 丝线 next) {
         if (!next.在场() && next.连接().isEmpty()) return 初态();
-        if (next != state && next.手持() && next.段数() > state.段数()
+        if (next != state && next.手持() && (next.用量() > state.用量() || next.占用() > state.占用())
                 && !投入.可调整(p, next.占用(), next.魔耗())) {
             // 只有本刻确实增加用量的手持端才可能被迫松开。
             var before = new java.util.HashMap<Integer,Integer>();

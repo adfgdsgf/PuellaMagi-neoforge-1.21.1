@@ -20,10 +20,18 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
-public enum 丝线技能 implements 可开发技能, 投入选择 {
+public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puellamagi.api.可定制技能 {
     INSTANCE;
 
     private final ResourceLocation id = 资源工具.本mod("weave");
+
+    @Override public Map<ResourceLocation,String> 变体(Player p) { return 丝线开发.读取(p).名册(); }
+    @Override public ResourceLocation 当前变体(Player p) { return 丝线开发.读取(p).当前(); }
+    @Override public void 选用(ServerPlayer p, ResourceLocation key) {
+        var old = 丝线开发.读取(p);
+        var next = old.选用(key);
+        if (old != next) p.setData(ModCapabilities.丝线开发记录,next);
+    }
 
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }

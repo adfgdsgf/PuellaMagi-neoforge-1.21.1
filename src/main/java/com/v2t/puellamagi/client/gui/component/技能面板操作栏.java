@@ -27,7 +27,8 @@ public record 技能面板操作栏(int 右, int 顶) {
         var skill = content.获取技能();
         if (skill == null || player == null) return List.of();
         var result = new ArrayList<按钮>(2);
-        boolean active = 蓄力状态管理.技能是否开启(player, skill);
+        boolean active = 蓄力状态管理.技能是否开启(player, skill)
+                && com.v2t.puellamagi.system.skill.技能条目.当前(player,skill,content.获取ID());
         boolean ready = 玩家能力.是否已变身(player) && !player.isSpectator() && player.isAlive();
         var toggle = active ? 面板操作.关闭 : 面板操作.开启;
         if (toggle.允许(skill, active)) {

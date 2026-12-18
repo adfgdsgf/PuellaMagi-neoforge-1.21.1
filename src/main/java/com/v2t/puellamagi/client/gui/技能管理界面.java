@@ -8,6 +8,8 @@ import com.v2t.puellamagi.client.gui.component.技能面板操作栏;
 import com.v2t.puellamagi.client.gui.component.甩动视角栏;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.client.heartseed.环绕画板;
+import com.v2t.puellamagi.client.heartseed.丝线开发界面;
+import com.v2t.puellamagi.system.heartseed.weave.丝线开发;
 import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
 import com.v2t.puellamagi.foundation.client.ui.GUI槽位;
 import com.v2t.puellamagi.foundation.client.ui.GUI滚动条;
@@ -167,14 +169,46 @@ public class 技能管理界面 extends Screen {
         初始化右侧按钮();
     }
 
+    private 丝线开发 已显示;
+
+    @Override public void tick() {
+        super.tick();
+        var p = minecraft.player;
+        if (p == null || 拖拽.是否鼠标按下中()) return;
+        var book = 丝线开发.读取(p);
+        玩家能力.获取技能能力(p).ifPresent(cap -> {
+            var preset = cap.获取当前预设();
+            for (var slot : 装备槽位列表) {
+                var data = preset.获取槽位(slot.获取索引());
+                var content = slot.获取内容();
+                if (!java.util.Objects.equals(data==null ? null : data.获取技能ID(),content==null ? null : content.获取ID())) {
+                    刷新装备槽位内容();
+                    break;
+                }
+            }
+        });
+        if (book == 已显示) return;
+        if (!book.名册().equals(已显示.名册())) {
+            var selected = book.名册().keySet().stream().filter(id -> !已显示.名册().containsKey(id)).findFirst();
+            刷新技能列表();
+            初始化滚动条();
+            初始化网格槽位();
+            刷新装备槽位内容();
+            selected.ifPresent(id -> 锁定技能 = 技能槽位内容.从ID创建(id));
+        }
+        已显示 = book;
+    }
+
     private void 刷新技能列表() {
         锁定技能 = 最近查看 = null;
         可用技能列表.clear();
+        已显示 = 丝线开发.空;
 
         var player = Minecraft.getInstance().player;
         if (player == null) return;
 
-        可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能管理器.获取可用技能(player));
+        已显示 = 丝线开发.读取(player);
+        可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能条目.可装备(player));
     }
 
     private void 初始化滚动条() {
@@ -397,14 +431,31 @@ public class 技能管理界面 extends Screen {
         }
     }
 
+    private 侧边按钮 开发按钮() {
+        var skill = 显示技能();
+        if (skill == null || skill.获取技能() != 丝线技能.INSTANCE) return null;
+        var id = skill.获取ID();
+        return new 侧边按钮(id.equals(丝线技能.INSTANCE.获取ID()) ? "thread.design.create" : "thread.design.edit",
+                () -> minecraft.setScreen(new 丝线开发界面(this,id)));
+    }
+
+    private List<侧边按钮> 可见按钮() {
+        var entry = 开发按钮();
+        if (entry == null) return 右侧按钮列表;
+        var result = new ArrayList<>(右侧按钮列表);
+        result.add(entry);
+        return result;
+    }
+
     private void 绘制右侧按钮栏(GuiGraphics graphics, int mouseX, int mouseY) {
         if (右侧按钮列表 == null) return;
 
         int baseX = 侧栏X();
         int baseY = guiTop;
 
-        for (int i = 0; i < 右侧按钮列表.size(); i++) {
-            侧边按钮 btn = 右侧按钮列表.get(i);
+        var buttons = 可见按钮();
+        for (int i = 0; i < buttons.size(); i++) {
+            侧边按钮 btn = buttons.get(i);
             int y = baseY + i * (SIDE_BTN_HEIGHT + SIDE_BTN_GAP);
 
             boolean isHover = mouseX >= baseX && mouseX < baseX + SIDE_BTN_WIDTH
@@ -442,6 +493,11 @@ public class 技能管理界面 extends Screen {
                 if (cursor + 4 <= bottom) 界面外观.分隔线(graphics, x + inset, cursor, w);
                 cursor += 6;
                 continue;
+            }
+            if (title && font.width(line)>titleWidth) {
+                if (GUI按钮.命中检测(mx,my,x+inset,cursor,titleWidth,font.lineHeight))
+                    graphics.renderTooltip(font,line,mx,my);
+                line = Component.literal(font.plainSubstrByWidth(line.getString(),titleWidth-font.width("…"))+"…");
             }
             for (var part : font.split(line, title ? titleWidth : w)) {
                 if (cursor + font.lineHeight > bottom) return;
@@ -763,12 +819,13 @@ public class 技能管理界面 extends Screen {
         int baseX = 侧栏X();
         int baseY = guiTop;
 
-        for (int i = 0; i < 右侧按钮列表.size(); i++) {
+        var buttons = 可见按钮();
+        for (int i = 0; i < buttons.size(); i++) {
             int y = baseY + i * (SIDE_BTN_HEIGHT + SIDE_BTN_GAP);
 
             if (mx >= baseX && mx < baseX + SIDE_BTN_WIDTH
                     && my >= y && my < y + SIDE_BTN_HEIGHT) {
-                右侧按钮列表.get(i).点击动作().run();
+                buttons.get(i).点击动作().run();
                 return true;
             }
         }

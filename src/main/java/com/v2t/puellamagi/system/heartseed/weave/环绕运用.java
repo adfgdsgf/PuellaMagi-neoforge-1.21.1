@@ -6,6 +6,7 @@ import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.foundation.operation.运用规则;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.config.心之种配置;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -22,14 +23,25 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     private 身位 上次;
     private final List<实线> 线组 = new ArrayList<>();
     private static final String 展开 = "wrap";
-    record 状态(环绕线组 图, 悬丝.集合 垂线, 线材 材料, int 段数) {
-        static 状态 创建(环绕线组 draft, 悬丝.集合 tails, 线材 material) {
-            int segments = 环绕方案.段数(draft,tails);
-            return new 状态(draft,tails,material,segments);
+    record 笔(环绕线组.线 轨迹, 线材 材料) {}
+    record 残丝(悬丝 轨迹, 线材 材料) {}
+    record 状态(List<笔> 各笔, List<残丝> 残段, long 用量) {
+        static 状态 创建(List<笔> strokes, List<残丝> tails, int segmentSize) {
+            // 同种线材按总长计费，分笔或断成多段都不额外取整。
+            var lengths = new java.util.HashMap<线材,Double>();
+            for (var part : strokes) lengths.merge(part.材料,part.轨迹.线长(),Double::sum);
+            for (var tail : tails) lengths.merge(tail.材料,tail.轨迹.线长(),Double::sum);
+            long units = 0;
+            for (var e : lengths.entrySet())
+                units += (long)线材.段数(e.getValue(),segmentSize) * e.getKey().魔力().用量();
+            return new 状态(List.copyOf(strokes),List.copyOf(tails),units);
         }
+
+        int 占用() { return 线材.占用(用量); }
+        float 魔耗() { return 线材.魔耗(用量); }
     }
 
-    @Override public 状态 初态() { return new 状态(环绕线组.空,悬丝.集合.空,new 线材(1,1),0); }
+    @Override public 状态 初态() { return new 状态(List.of(),List.of(),0); }
     @Override public 技巧 默认操作(状态 state) { return 技巧.组合(展开); }
     @Override public Map<String, 操作<ServerPlayer,状态>> 操作表() {
         var actions = new java.util.LinkedHashMap<String,操作<ServerPlayer,状态>>();
@@ -43,27 +55,24 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     static String 方案名(int index) { return "wrap_" + (index + 1); }
     private Optional<状态> 试布(ServerPlayer p, 环绕图 draft) {
         if (draft.各笔().isEmpty()) return Optional.empty();
-        var material = new 线材(1,环绕技能.INSTANCE.获取投入档位(p));
-        var layout = 环绕方案.排布(p,draft);
-        return Optional.of(状态.创建(layout,悬丝.集合.空,material));
+        var material = 环绕方案.注入(p).凝成();
+        var layout = 环绕方案.排布(p,draft,material.直径());
+        return Optional.of(状态.创建(layout.各笔().stream().map(line -> new 笔(line,material)).toList(),
+                List.of(),心之种配置.每段长度.get()));
     }
     @Override public Component 操作失败(String action, 状态 state) { return Component.translatable("heart.coil_empty"); }
-    @Override public 状态 调整投入(ServerPlayer p, 状态 state, int level) {
-        return new 状态(state.图,state.垂线,new 线材(1,level),state.段数);
-    }
-
     @Override public Optional<Component> 结算(ServerPlayer p, 状态 before, 状态 state, Runnable revoke) {
-        return 费用.调整(p,state.材料.占用(state.段数),state.材料.魔耗(state.段数),revoke);
+        return 费用.调整(p,state.占用(),state.魔耗(),revoke);
     }
 
     @Override public void 生效(ServerPlayer p, 状态 state) {
         释放();
         Runnable changed = () -> 运用入口.会话(p,环绕技能.INSTANCE).tick(p);
-        for (var stroke : state.图.各笔()) 线组.add(new 实线(() -> 悬丝.约束.环绕(stroke),changed));
+        for (var stroke : state.各笔) 线组.add(new 实线(() -> 悬丝.约束.环绕(stroke.轨迹),changed));
         布设(p,state);
-        p.setData(ModCapabilities.环绕显现,state.图);
-        if (state.垂线.各段().isEmpty()) p.removeData(ModCapabilities.环绕悬丝);
-        else p.setData(ModCapabilities.环绕悬丝,state.垂线);
+        p.setData(ModCapabilities.环绕显现,new 环绕线组(state.各笔.stream().map(笔::轨迹).toList(),state.占用()));
+        if (state.残段.isEmpty()) p.removeData(ModCapabilities.环绕悬丝);
+        else p.setData(ModCapabilities.环绕悬丝,new 悬丝.集合(state.残段.stream().map(残丝::轨迹).toList()));
     }
 
     private void 布设(ServerPlayer p, 状态 state) {
@@ -71,23 +80,26 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         if (pose.equals(上次)) return;
         上次 = pose;
         for (int i = 0; i < 线组.size(); i++) {
-            var path = state.图.各笔().get(i).展开(pose.脚下,pose.半径,pose.高度,Math.toRadians(pose.朝向));
-            线组.get(i).布设(p,path,state.材料,0);
+            var stroke = state.各笔.get(i);
+            var path = stroke.轨迹.展开(pose.脚下,pose.半径,pose.高度,Math.toRadians(pose.朝向));
+            线组.get(i).布设(p,path,stroke.材料,0);
         }
     }
 
     @Override public 状态 推进(ServerPlayer p, 状态 state) {
         if (线组.stream().anyMatch(实线::已断)) {
-            var tails = new ArrayList<>(state.垂线.各段());
-            var keep = new ArrayList<环绕线组.线>();
+            var tails = new ArrayList<>(state.残段);
+            var keep = new ArrayList<笔>();
             for (int i = 0; i < 线组.size(); i++) {
                 var line = 线组.get(i);
-                if (line.已断()) tails.addAll(line.挂住());
-                else keep.add(state.图.各笔().get(i));
+                var stroke = state.各笔.get(i);
+                if (line.已断()) {
+                    for (var tail : line.挂住()) tails.add(new 残丝(tail,stroke.材料));
+                } else keep.add(stroke);
             }
-            return keep.isEmpty() && tails.isEmpty() ? 初态() : 状态.创建(new 环绕线组(keep),new 悬丝.集合(tails),state.材料);
+            return 状态.创建(keep,tails,心之种配置.每段长度.get());
         }
-        if (!费用.维持(p,state.材料.魔耗(state.段数))) return 初态();
+        if (!费用.维持(p,state.魔耗())) return 初态();
         布设(p,state);
         return state;
     }

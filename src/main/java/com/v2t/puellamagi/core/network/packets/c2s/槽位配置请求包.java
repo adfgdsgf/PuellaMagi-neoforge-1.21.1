@@ -125,8 +125,8 @@ public class 槽位配置请求包 implements CustomPacketPayload {
 
             switch (packet.操作) {
                 case 设置-> {
-                    if (packet.技能ID != null && !com.v2t.puellamagi.system.skill.技能管理器
-                            .获取可用技能(player).contains(packet.技能ID)) {
+                    if (packet.技能ID != null && !com.v2t.puellamagi.system.skill.技能条目
+                            .可装备(player).contains(packet.技能ID)) {
                         核心事件.同步技能能力(player);
                         return;
                     }

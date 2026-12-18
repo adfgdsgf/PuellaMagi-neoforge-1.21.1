@@ -16,6 +16,16 @@ public class ThreadSnapshotTest {
     private static final 丝线快照 活线 = new 丝线快照(Optional.of(A), Optional.empty(), 172,
             List.of(new Vec3(2, 0, 1)), 7, 3, .25, 20);
 
+    @Test public void 环绕同步保留已展开的实际出力() {
+        var group = new 环绕线组(List.of(new 环绕线组.线(List.of(A,Vec3.ZERO),3)),12);
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            环绕线组.CODEC.encode(buf,group);
+            assertEquals(group,环绕线组.CODEC.decode(buf));
+            assertFalse(buf.isReadable());
+        } finally { buf.release(); }
+    }
+
     @Test public void 多线甩动状态按编号同步且不改变其他轨迹() {
         var group = new 线组快照(List.of(new 线组快照.条目(7,活线,true,true), new 线组快照.条目(0,丝线快照.准备)),true,new Vec3(0,0,.8));
         var buf = new FriendlyByteBuf(Unpooled.buffer());

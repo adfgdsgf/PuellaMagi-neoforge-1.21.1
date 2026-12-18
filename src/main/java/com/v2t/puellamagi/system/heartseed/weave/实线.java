@@ -44,12 +44,12 @@ public final class 实线 {
         世界 = owner.serverLevel();
         主人 = owner;
         股数 = material.股数();
-        线 = new 承力线(path, material.截面(), 心之种配置.丝线半径.get(), tension);
+        线 = new 承力线(path,material.物性(),tension);
         世界.getData(ModCapabilities.在场丝线).设置(this, 线);
     }
 
     private void 击断(路径扫掠.命中 hit,double radius) {
-        var velocity = 线.断裂响应(hit,radius,心之种配置.线弹性模量.get(),心之种配置.牵引限速.get());
+        var velocity = 线.断裂响应(hit,radius,心之种配置.牵引限速.get());
         断裂(主人,股数,线.断开(hit,radius),velocity);
     }
 
@@ -112,8 +112,7 @@ public final class 实线 {
         var field = world.getExistingData(ModCapabilities.在场丝线).orElse(null);
         if (field == null) return java.util.Optional.empty();
         var batch = new 断裂批次(radius);
-        var result = field.碰撞(start,until,v,radius,mass,心之种配置.线弹性模量.get(),
-                new com.v2t.puellamagi.foundation.physics.弹性碰撞(心之种配置.轻载恢复系数.get()),batch);
+        var result = field.碰撞(start,until,v,radius,mass,batch);
         batch.完成(world,field);
         return result;
     }

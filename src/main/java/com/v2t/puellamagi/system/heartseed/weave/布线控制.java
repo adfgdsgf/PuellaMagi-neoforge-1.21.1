@@ -45,7 +45,7 @@ final class 布线控制 {
             if (line.限长().isPresent() && (control.快照().限长() != line.上限() || !control.已限长()))
                 p.displayClientMessage(Component.literal(
                         String.format(Locale.ROOT,"↔ %.1f",line.上限())),true);
-            control.更新(p,line,state.材料());
+            control.更新(p,line);
         }
         发布(p,state);
         var tails = new 悬丝.集合(state.连接().stream().flatMap(line -> line.垂线().stream()).toList());
@@ -60,7 +60,7 @@ final class 布线控制 {
                     line.方式() instanceof 连线.手势操作,平移(line)));
         }
         if (state.当前().map(连线::已断).orElse(true))
-            frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.材料().股数())));
+            frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));
         var image = new 线组快照(frames,state.在场(),阻力);
         if (!image.equals(p.getExistingData(ModCapabilities.丝线显现).orElse(null))) p.setData(ModCapabilities.丝线显现,image);
     }
@@ -99,13 +99,13 @@ final class 布线控制 {
                 && draw.containsKey(line.编号()) && draw.get(line.编号()).可动());
         var pending = state.连接().stream().map(line -> {
             var action = draw.get(line.编号());
-            return 在场.get(line.编号()).采样(p,state.材料(),batch,forces,
+            return 在场.get(line.编号()).采样(p,batch,forces,
                     action == null ? null : action.释放源(),mobile);
         }).toList();
         return () -> {
             var active = new ArrayList<连线>();
             for (var line : pending) line.get().ifPresent(active::add);
-            阻力 = 弹射.施加控制(p,state.材料(),active,draw,在场,forces);
+            阻力 = 弹射.施加控制(p,active,draw,在场,forces);
             forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
             if (!active.equals(state.连接())) return state.换线(active);
             发布(p,state);

@@ -3,6 +3,7 @@ package com.v2t.puellamagi.foundation.rope;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.geometry.位移扫掠;
 import com.v2t.puellamagi.foundation.physics.弹性碰撞;
+import com.v2t.puellamagi.foundation.physics.并联承载;
 import com.v2t.puellamagi.foundation.physics.接触运动;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,7 +30,14 @@ public final class 拦截场<K> {
     }
     public boolean 空() { return 有效.isEmpty(); }
     public record 结果(double 剩余, Vec3 终点) {}
-    private record 接触<K>(K key, 承力线 line, 路径扫掠.命中 hit, 承力线.承载 support) {}
+    private record 接触<K>(K key, 承力线 line, 路径扫掠.命中 hit, 承力线.承载 support) {
+        double 刚度权重() { return support.面积() * line.材料().弹性模量(); }
+        double 余功() { return line.剩余功(support); }
+        double 刚度() {
+            double count = support.面积() / line.材料().截面().面积();
+            return support.有效跨度() > 0 ? 刚度权重() * count / support.有效跨度() : 刚度权重();
+        }
+    }
 
     private List<接触<K>> 沿途(Vec3 from, Vec3 to, double radius) {
         var hits = new ArrayList<接触<K>>();
@@ -52,7 +60,9 @@ public final class 拦截场<K> {
         var hits = 沿途(from,to,radius);
         for (int i = 0; i < hits.size();) {
             int j = 同处终点(hits,i);
-            damage = 分担(hits.subList(i,j),damage,scale,onBreak);
+            var result = 并联承载.分配(hits.subList(i,j),damage,接触::刚度权重,
+                    c -> c.support.余力() * scale,c -> 击断(c,onBreak));
+            damage = result.留存().isEmpty() ? result.余量() : 0;
             if (damage <= 0) return new 结果(0,hits.get(i).hit.位置());
             i = j;
         }
@@ -63,25 +73,29 @@ public final class 拦截场<K> {
 
     /** 飞行物每次碰撞都可能改变方向，不能沿旧射线预先击断后方的线。 */
     public Optional<飞行结果> 碰撞(Vec3 from, Vec3 until, Vec3 velocity, double radius, double mass,
-                                 double modulus, 弹性碰撞 collision, BiConsumer<K, 路径扫掠.命中> onBreak) {
+                                 BiConsumer<K, 路径扫掠.命中> onBreak) {
         var hits = 沿途(from,until,radius);
         for (int i = 0; i < hits.size();) {
             int j = 同处终点(hits,i);
             var group = hits.subList(i,j);
             var normal = Vec3.ZERO;
-            double capacity = 0;
             for (var contact : group) {
                 var direction = contact.hit.压入方向();
-                normal = normal.add(direction.scale(contact.support.面积()*Math.max(0,velocity.dot(direction))));
-                capacity += contact.line.剩余功(contact.support,modulus);
+                normal = normal.add(direction.scale(contact.刚度()*Math.max(0,velocity.dot(direction))));
             }
             i = j;
             if (normal.lengthSqr() < 1e-8) continue;
             normal = normal.normalize();
             var motion = 接触运动.计算(velocity,Vec3.ZERO,normal);
             double energy = motion.撞停能量(mass,0);
-            var response = collision.结算(motion,normal,mass,energy,capacity);
-            if (response.穿透()) for (var c : group) 击断(c,onBreak);
+            var result = 并联承载.分配(group,energy,接触::刚度,接触::余功,c -> 击断(c,onBreak));
+            var blend = new 弹性碰撞.合成();
+            double capacity = 0;
+            for (var c : result.留存()) {
+                capacity += c.余功();
+                blend.加入(c.line.材料().碰撞(),c.刚度());
+            }
+            var response = blend.结果().结算(motion,normal,mass,result.余量(),capacity);
             return Optional.of(new 飞行结果(group.getFirst().hit.位置(),response.速度(),response.穿透()));
         }
         return Optional.empty();
@@ -89,19 +103,5 @@ public final class 拦截场<K> {
 
     private void 击断(接触<K> c, BiConsumer<K, 路径扫掠.命中> onBreak) {
         if (有效.remove(c.key,c.line)) onBreak.accept(c.key,c.hit);
-    }
-
-    /** 同时接触的截面共同受压。依次移除已达极限的线，把未吸收部分分摊给其余截面。 */
-    private double 分担(List<接触<K>> group, double damage, double scale,
-                      BiConsumer<K, 路径扫掠.命中> onBreak) {
-        group.sort(Comparator.comparingDouble(c -> c.support.临界压强()));
-        double area = group.stream().mapToDouble(c -> c.support.面积()).sum();
-        for (var c : group) {
-            if (damage < c.support.临界压强() * area * scale) return 0;
-            damage = Math.max(0, damage - c.support.余力() * scale);
-            area -= c.support.面积();
-            击断(c,onBreak);
-        }
-        return damage;
     }
 }

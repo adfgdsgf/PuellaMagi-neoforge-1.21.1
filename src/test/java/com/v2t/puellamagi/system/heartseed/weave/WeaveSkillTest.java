@@ -29,13 +29,13 @@ public class WeaveSkillTest {
     @Test public void 同点添线后只续接最后一笔且不接走独立线() {
         var a = new 方块锚点(BlockPos.ZERO,Vec3.ZERO,new Vec3(0,1,0));
         var b = new 方块锚点(BlockPos.ZERO.above(),new Vec3(0,1,0),new Vec3(0,1,0));
-        var first = new 连线(1,Optional.empty(),a,5);
-        var second = new 连线(2,Optional.empty(),a,5);
-        var independent = new 连线(3,Optional.empty(),a,5);
+        var first = new 连线(1,Optional.empty(),a,5,ThreadFixtures.线(1,1));
+        var second = new 连线(2,Optional.empty(),a,5,ThreadFixtures.线(1,1));
+        var independent = new 连线(3,Optional.empty(),a,5,ThreadFixtures.线(1,1));
         var state = 丝线.准备(1).起笔(first).起笔(second).更新(independent);
         assertTrue(state.可续接(a).isEmpty());
         assertEquals(second,state.可续接(b).orElseThrow());
-        var joined = state.更新(new 连线(2,Optional.of(b),a,1));
+        var joined = state.更新(new 连线(2,Optional.of(b),a,1,ThreadFixtures.线(1,1)));
         assertTrue(joined.待接().isEmpty());
         assertEquals(java.util.List.of(first,independent),joined.连接().stream().filter(连线::手持).toList());
     }

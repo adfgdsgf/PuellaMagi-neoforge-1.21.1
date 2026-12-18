@@ -50,7 +50,7 @@ public final class 技能键解析器 {
             }
 
             var skill = 技能管理器.槽位技能(mc.player,i);
-            if (skill.isPresent()) return skill.flatMap(技能注册表::创建实例);
+            if (skill.isPresent()) return skill.flatMap(id -> com.v2t.puellamagi.system.skill.技能条目.基础(mc.player,id)).flatMap(技能注册表::创建实例);
         }
         return Optional.empty();
     }

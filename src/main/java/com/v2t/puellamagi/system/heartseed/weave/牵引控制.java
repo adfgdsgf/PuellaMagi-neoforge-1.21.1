@@ -41,20 +41,22 @@ final class 牵引控制 {
         return (当前.手持() ? 轨迹.固定点() : 轨迹.线根()).orElseThrow();
     }
 
-    double 储能(线材 material) {
-        return material.截面().弹性势能(心之种配置.线弹性模量.get(),自然长度,路长);
+    double 刚度() { return 当前.材料().物性().刚度(自然长度); }
+
+    double 储能() {
+        return 当前.材料().物性().储能(自然长度,路长);
     }
 
     /** 供线未到上限时材料没有被拉伸。以既有绕点计算新位置对伸长的贡献。 */
-    double 手持储能(Vec3 point, 线材 material) {
+    double 手持储能(Vec3 point) {
         var anchor = 轨迹.固定点().orElse(null);
         if (anchor == null) return 0;
         double span = 绕线路径.长度(point,anchor,轨迹.支点());
-        return material.截面().弹性势能(心之种配置.线弹性模量.get(),当前.上限(),span);
+        return 当前.材料().物性().储能(当前.上限(),span);
     }
 
-    double 负荷(线材 material) {
-        return Math.min(1,线.拉力()/material.截面().极限拉力());
+    double 负荷() {
+        return Math.min(1,线.拉力()/当前.材料().物性().截面().极限拉力());
     }
 
     private final 沿线传递<拖动输入> 传力 = new 沿线传递<>();
@@ -73,8 +75,9 @@ final class 牵引控制 {
         return 当前.线根().filter(head::equals).isPresent() ? 轨迹.支点().reversed() : List.of();
     }
 
-    void 更新(ServerPlayer p, 连线 next, 线材 material) {
-        if (next.equals(当前) && material.股数() == 轨迹.股数()) return;
+    void 更新(ServerPlayer p, 连线 next) {
+        if (next.equals(当前)) return;
+        var material = next.材料();
         var pivots = 继承支点(next.线头());
         var previous = 当前;
         double before = previous == null ? next.目标长度() : 实际长度(p);
@@ -122,17 +125,17 @@ final class 牵引控制 {
 
     void 结束() { 线.释放(); }
 
-    Optional<连线> 推进(ServerPlayer p, 线材 material) {
+    Optional<连线> 推进(ServerPlayer p) {
         var batch = new 联合张力();
         var forces = new 实体动力.合力();
-        var finish = 采样(p,material,batch,forces,null,false);
+        var finish = 采样(p,batch,forces,null,false);
         batch.求解();
         var next = finish.get();
         forces.施加(p,心之种配置.牵引破坏方块,线端::可连接);
         return next;
     }
 
-    Supplier<Optional<连线>> 采样(ServerPlayer p, 线材 material, 联合张力 batch, 实体动力.合力 forces,
+    Supplier<Optional<连线>> 采样(ServerPlayer p, 联合张力 batch, 实体动力.合力 forces,
                               联合张力.释放源 source, boolean mobile) {
         if (当前.已断()) {
             double range = 丝线.最长();
@@ -150,19 +153,21 @@ final class 牵引控制 {
         var world = new 方块碰撞(p);
         var bends = 绕线路径.求解(a.位置(), b.位置(), 轨迹.支点(), world).orElse(null);
         if (bends == null) return Optional::empty;
-        var tension = new 张力(心之种配置.线弹性模量.get(), 心之种配置.牵引限速.get(), material.截面());
-        var spring = source != null && source.主动() ? tension.释放(心之种配置.轻载恢复系数.get()) : tension;
+        var material = 当前.材料();
+        var rope = material.物性();
+        var tension = rope.约束(心之种配置.牵引限速.get());
+        var spring = source != null && source.主动() ? tension.释放(rope.碰撞().轻载恢复系数()) : tension;
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
         double supply = Math.clamp(路长,丝线.最短,当前.上限());
         boolean returning = 当前.手持() && source != null;
         boolean self = returning || 当前.手持() && 轨迹.收紧中(now)
                 && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
-        double density = 心之种配置.单股线密度.get() * material.股数();
+        double density = rope.线密度();
         if (传力.有信号() && 当前.方式() instanceof 连线.手势操作 action) {
             var gesture = action.手势();
             double distance = Math.max(路长,当前.目标长度()) * (1 - gesture.响应());
-            传力.推进(distance, spring.弹性模量() * material.股数(), density);
+            传力.推进(distance, rope.抗拉刚度(), density);
         }
         var target = b.实体().orElse(null);
         if (target instanceof 游离方块 block) block.维持();
@@ -187,7 +192,7 @@ final class 牵引控制 {
         var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
         上刻线形 = load.路径();
-        var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量(),density) : Vec3.ZERO;
+        var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量()) : Vec3.ZERO;
         var swing = swinging
                 ? 绳摆.求解(load.路径(),自然长度,velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
                 : 绳摆.静止;
@@ -196,10 +201,10 @@ final class 牵引控制 {
         double arrival = 线.拉力() > 0 || swinging || reel != 0 ? 0 : load.首触();
         var ticket = batch.登记(sample,线.拉力(),arrival,source);
         var result = next;
-        return () -> 落实(p,material,result,a,b,bends,spring,load,drive,ticket.结果(),forces);
+        return () -> 落实(p,result,a,b,bends,spring,load,drive,ticket.结果(),forces);
     }
 
-    private Optional<连线> 落实(ServerPlayer p, 线材 material, 连线 next, 线端.落点 a, 线端.落点 b,
+    private Optional<连线> 落实(ServerPlayer p, 连线 next, 线端.落点 a, 线端.落点 b,
                             List<Vec3> bends, 张力 spring, 丝线承载 load, Vec3 drive, 张力.结果 change, 实体动力.合力 forces) {
         if (线.已断()) return 当前.保留(线.挂住());
         var contact = load.接触();
@@ -210,14 +215,14 @@ final class 牵引控制 {
         load.汇入(forces,change.接触());
         if (change.断裂()) {
             var recoil = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,自然长度);
-            线.拉断(p,material.股数(),points,load.路径().受力里程(load.路径().主要受力体()),recoil);
+            线.拉断(p,next.材料().股数(),points,load.路径().受力里程(load.路径().主要受力体()),recoil);
             return 当前.保留(线.挂住());
         }
 
         if (!bends.equals(轨迹.支点()) || !contact.equals(轨迹.接触())) {
             轨迹 = 轨迹.绕过(bends, contact);
         }
-        线.布设(p,points,material,change.拉力());
+        线.布设(p,points,next.材料(),change.拉力());
         if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);
             if (loose != null) {
@@ -229,30 +234,31 @@ final class 牵引控制 {
     }
 
     /** 普通张力与侧压全部汇入后才施加一次手势，不能按支线数量重复拖动同一实体。 */
-    void 牵拉(ServerPlayer p, 线材 material, Entity body, 实体动力.合力 forces, Vec3 pullAxis) {
+    void 牵拉(ServerPlayer p, Entity body, 实体动力.合力 forces, Vec3 pullAxis) {
+        var material = 当前.材料();
         Vec3 input = Vec3.ZERO;
         for (拖动输入 signal; (signal = 传力.取出()) != null;) input = input.add(signal.力度());
         if (input.lengthSqr() > 1) input = input.normalize();
         var front = Vec3.directionFromRotation(0,p.getYRot());
         var right = new Vec3(-front.z,0,front.x);
         input = 弹射行程.限制(input,new Vec3(right.dot(pullAxis),front.dot(pullAxis),0));
-        double response = 绳摆.切向逆质量(实体动力.逆质量(body), 路长, 心之种配置.单股线密度.get()*material.股数());
+        double response = 绳摆.切向逆质量(实体动力.逆质量(body), 路长, material.物性().线密度());
         var force = 绳摆.平面牵拉(input,front,forces.预计速度(body),response,
                 心之种配置.甩动推力.get()*material.股数(),心之种配置.摆动限速.get());
         forces.加入(body,force);
     }
 
-    private Vec3 驱动(ServerPlayer p, 受载路径 path, 线材 material, Vec3 velocity, double inverseMass, double density) {
+    private Vec3 驱动(ServerPlayer p, 受载路径 path, 线材 material, Vec3 velocity, double inverseMass) {
         var right = Vec3.directionFromRotation(0,p.getYRot()+90);
         if (甩动朝向 == 0) 甩动朝向 = 绳摆.起摆朝向(path,right);
         double radius = path.终点().distanceTo(path.点(path.支点().size()));
-        double response = 绳摆.切向逆质量(inverseMass,radius,density);
+        double response = 绳摆.切向逆质量(inverseMass,radius,material.物性().线密度());
         double impulse = 心之种配置.甩动推力.get()*material.股数();
         var total = Vec3.ZERO;
         for (拖动输入 signal; (signal = 传力.取出()) != null;) {
             var input = signal.力度();
             var motion = 绳摆.环向输入(path,input.x*甩动朝向,input.y,right);
-            var force = 绳摆.切向驱动(path,motion.scale(impulse),心之种配置.绕线摩擦.get());
+            var force = 绳摆.切向驱动(path,motion.scale(impulse),material.物性().绕线摩擦());
             total = total.add(绳摆.随手施力(force,signal.转角(),radius,velocity.add(total.scale(response)),response,signal.响应()));
         }
         return total;

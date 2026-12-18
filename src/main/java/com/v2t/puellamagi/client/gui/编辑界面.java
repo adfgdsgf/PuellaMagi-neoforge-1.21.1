@@ -6,7 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-abstract class 编辑界面 extends Screen {
+public abstract class 编辑界面 extends Screen {
     protected 编辑界面(Component title) { super(title); }
 
     // 原版点击已聚焦控件也会先失焦再聚焦，不能因此开始新的编辑会话。

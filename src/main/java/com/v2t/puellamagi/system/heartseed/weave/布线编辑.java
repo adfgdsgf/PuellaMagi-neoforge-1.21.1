@@ -30,7 +30,7 @@ final class 布线编辑 {
         });
     }
 
-    private Optional<连线> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap) {
+    private Optional<连线> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap, 线材 material) {
         if (root.filter(head::equals).isPresent()) return Optional.empty();
         // 只有一端是实体时把它放在线头，保证从任一方向布线都能用甩动牵引。
         if (head instanceof 方块锚点 && root.isPresent() && !(root.get() instanceof 方块锚点)) {
@@ -39,12 +39,12 @@ final class 布线编辑 {
             root = Optional.of(swap);
         }
         var previous = 现场.继承支点(id,head);
-        var path = new 连线(id,root,head,丝线.最长()).解析(p).flatMap(pair -> pair.布设(p,previous)).orElse(null);
+        var path = new 连线(id,root,head,丝线.最长(),material).解析(p).flatMap(pair -> pair.布设(p,previous)).orElse(null);
         if (path == null) return Optional.empty();
         double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
         // 交接时不允许一瞬间把短线撑断。拒绝操作时保留原连接和费用。
         if (span < 丝线.最短 || span > Math.min(丝线.最长(),cap.orElse(Double.POSITIVE_INFINITY))) return Optional.empty();
-        return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap));
+        return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap,material));
     }
 
     /** 先取准星下的端点，再决定添线或续接。待接端同样会遮住后面的目标。 */
@@ -58,9 +58,9 @@ final class 布线编辑 {
         if (chain) {
             var pending = state.可续接(hit).orElse(null);
             if (pending != null)
-                return 连接(p,pending.编号(),Optional.of(hit),pending.线头(),pending.限长()).map(state::更新);
+                return 连接(p,pending.编号(),Optional.of(hit),pending.线头(),pending.限长(),pending.材料()).map(state::更新);
         }
-        return 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty())
+        return 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty(),丝线开发.读取(p).当前参数().生成(state.出线()))
                 .map(line -> chain ? state.起笔(line) : state.更新(line));
     }
 
@@ -70,7 +70,7 @@ final class 布线编辑 {
             var line = pick.线();
             // 剪接保留准星所在半段。普通牵回优先解除方块端，保留拴住的生物。
             var keep = cut || !(pick.近端() instanceof 方块锚点) ? pick.近端() : pick.远端();
-            return 连接(p,line.编号(),Optional.empty(),keep,line.限长())
+            return 连接(p,line.编号(),Optional.empty(),keep,line.限长(),line.材料())
                     .map(next -> state.松开(Set.of(line.编号())).更新(next));
         });
     }

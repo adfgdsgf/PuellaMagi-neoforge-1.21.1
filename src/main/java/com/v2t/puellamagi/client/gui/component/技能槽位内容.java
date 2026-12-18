@@ -5,6 +5,7 @@ package com.v2t.puellamagi.client.gui.component;
 import com.v2t.puellamagi.foundation.client.ui.I槽位内容;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
+import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.client.蓄力状态管理;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,7 +34,7 @@ public class 技能槽位内容 implements I槽位内容 {
 
     public I技能 获取技能() {
         if (!已加载) {
-            缓存技能 = 技能注册表.创建实例(技能ID).orElse(null);
+            缓存技能 = 技能条目.基础(Minecraft.getInstance().player,技能ID).flatMap(技能注册表::创建实例).orElse(null);
             已加载 = true;
         }
         return 缓存技能;
@@ -47,7 +48,9 @@ public class 技能槽位内容 implements I槽位内容 {
     @Override
     public Component 获取名称() {
         I技能 skill = 获取技能();
-        return skill != null ? skill.获取名称() : Component.literal(技能ID.getPath());
+        if (skill == null) return Component.literal(技能ID.getPath());
+        var name = 技能条目.名称(Minecraft.getInstance().player,skill,技能ID);
+        return name == null ? skill.获取名称() : Component.literal(name);
     }
 
     @Override
@@ -63,8 +66,8 @@ public class 技能槽位内容 implements I槽位内容 {
 
         var player = Minecraft.getInstance().player;
         boolean active = skill != null && player != null &&
-                蓄力状态管理.技能是否开启(player, skill);
-        String initial = skill == null ? "?" : skill.获取简记();
+                蓄力状态管理.技能是否开启(player, skill) && 技能条目.当前(player,skill,技能ID);
+        String initial = skill == null || player == null ? "?" : 技能条目.简记(player,skill,技能ID);
         graphics.drawCenteredString(
                 Minecraft.getInstance().font,
                 initial,
@@ -85,7 +88,7 @@ public class 技能槽位内容 implements I槽位内容 {
         }
 
         // 名称
-        details.add(skill.获取名称());
+        details.add(获取名称());
 
         int cd = skill.获取冷却时间();
         if (skill.槽位可关闭() || cd > 0) {
