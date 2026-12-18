@@ -4,9 +4,8 @@ package com.v2t.puellamagi.system.heartseed;
 public final class 本相规则 {
     private 本相规则() {}
 
-    public static float 受创后(float integrity, float damage, boolean exhausted, boolean direct) {
-        if (!exhausted && !direct) return integrity;
-        return Math.max(0, integrity - Math.max(0, damage));
+    public static boolean 伤及本相(boolean exhausted, boolean direct) {
+        return exhausted || direct;
     }
 
     public record 修复量(float 生命, float 魔力) {}

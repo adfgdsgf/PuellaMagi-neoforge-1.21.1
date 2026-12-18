@@ -68,6 +68,9 @@ public interface I系列 {
      */
     void 变身时(Player player);
 
+    /** 系列自身的供能条件，和角色类型、按键入口无关。 */
+    default 变身供能 供能状态(ServerPlayer player) { return 变身供能.充足; }
+
     /**
      * 解除变身时调用
      */

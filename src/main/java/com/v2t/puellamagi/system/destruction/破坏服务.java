@@ -5,12 +5,15 @@ package com.v2t.puellamagi.system.destruction;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.destruction.残缺数据;
 import com.v2t.puellamagi.api.destruction.破坏切面;
+import com.v2t.puellamagi.api.destruction.关键连接;
 import com.v2t.puellamagi.api.destruction.破坏意图;
 import com.v2t.puellamagi.api.destruction.精简部位档案;
 import com.v2t.puellamagi.core.network.packets.s2c.残缺数据同步包;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.foundation.physics.分离运动;
+import com.v2t.puellamagi.foundation.geometry.切割带;
+import com.v2t.puellamagi.system.death.死亡抑制管理器;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -49,10 +52,15 @@ public final class 破坏服务 {
      * @param 意图 描述谁、从哪个世界平面切、覆盖什么范围、触发源是谁
      */
     public static void 提交(破坏意图 意图) {
-        提交(意图, null);
+        if (意图==null || 意图.目标()==null || 意图.目标().level().isClientSide()) return;
+        var target=意图.目标();
+        var center=target.getBoundingBox().getCenter();
+        var root=死亡抑制管理器.重构基点(target).orElse(center);
+        var normal=切割带.朝向基点(意图.世界平面法线(),意图.世界平面点(),root,center);
+        提交(new 破坏意图(target,意图.世界平面点(),normal,意图.世界覆盖范围(),意图.触发源()),null,null,false,false);
     }
 
-    static void 提交(破坏意图 意图, 分离运动 分离) {
+    static void 提交(破坏意图 意图, 分离运动 分离, 关键连接 link,boolean rebuild,boolean inherited) {
         if (意图 == null) return;
         LivingEntity 目标 = 意图.目标();
         if (目标 == null) return;
@@ -70,9 +78,6 @@ public final class 破坏服务 {
         double 法线长 = 本地法线.length();
         本地法线 = (法线长 > 1e-8) ? 本地法线.scale(1.0 / 法线长) : new Vec3(0, 1, 0);
 
-        // —— 法线定向（消镜像）：保留侧恒含实体身体中心，划线方向反转不再翻转留哪侧 ——
-        本地法线 = 定向法线朝身体中心(本地法线, 本地点, 目标);
-
         // 覆盖盒：8 个世界角点逐个换算到本地，取极值重建轴对齐本地盒。
         AABB 本地覆盖 = 世界盒转本地(意图.世界覆盖范围(), 实体位置, bodyYaw);
 
@@ -80,7 +85,10 @@ public final class 破坏服务 {
         // 存储偏航 = 命中瞬间的身体偏航：切面焊死在"那一刻的身体朝向"上，客户端据此精确还原。
         破坏切面 切面 = new 破坏切面(本地点, 本地法线, 本地覆盖, cutId, 意图.触发源(), 目标.yBodyRot);
 
-        写入并同步(目标, 切面, 分离);
+        var data=目标.getData(模组附件.残缺能力).获取残缺数据();
+        if (rebuild) data.开始重构(cutId,实体位置,目标.getBbHeight());
+        if (inherited) data.标记继承(cutId);
+        写入并同步(目标, 切面, 分离, link);
     }
 
     /**
@@ -104,14 +112,14 @@ public final class 破坏服务 {
         double 法线长 = 本地法线.length();
         Vec3 法线 = (法线长 > 1e-8) ? 本地法线.scale(1.0 / 法线长) : new Vec3(0, 1, 0);
 
-        // —— 法线定向（消镜像）：与 提交(破坏意图) 同一条规则，保留侧恒含实体身体中心。
-        //    诊断切面平面点取身高一半、恰过身体中心 → 有符号距离为 0 → 不翻转，
-        //    三个诊断切面（horizontal/vertical/sagittal）语义保持原样。 ——
-        法线 = 定向法线朝身体中心(法线, 本地点, 目标);
+        var center=目标.getBoundingBox().getCenter();
+        var root=死亡抑制管理器.重构基点(目标).orElse(center);
+        本地法线=切割带.朝向基点(本地法线,本地点,绕Y逆旋转(root.subtract(目标.position()),目标.yBodyRot),
+                center.subtract(目标.position()));
 
         int cutId = 发号((net.minecraft.server.level.ServerLevel) 目标.level());
         破坏切面 切面 = new 破坏切面(本地点, 法线, 本地覆盖, cutId, 触发源, 目标.yBodyRot);
-        写入并同步(目标, 切面, null);
+        写入并同步(目标, 切面, null, null);
     }
 
     /**
@@ -119,6 +127,17 @@ public final class 破坏服务 {
      *
      * @param 目标 被恢复的生物
      */
+    public static void 生命变化(LivingEntity entity,float previous) {
+        if (entity.level().isClientSide() || !entity.isAddedToLevel() || entity.getHealth()<=previous
+                || !entity.hasData(模组附件.残缺能力)) return;
+        var data=entity.getData(模组附件.残缺能力).获取残缺数据();
+        if (data.是否为空()) return;
+        float fraction=残缺数据.回血比例(previous,entity.getHealth(),entity.getMaxHealth());
+        if (fraction<=0) return;
+        data.修复(fraction);
+        网络工具.发送给追踪者和自己(entity,残缺数据同步包.恢复(entity.getId(),fraction));
+    }
+
     public static void 清除破坏(LivingEntity 目标) {
         if (目标 == null || 目标.level().isClientSide()) return;
         恢复快照(目标, new net.minecraft.nbt.CompoundTag());
@@ -138,13 +157,14 @@ public final class 破坏服务 {
      * @param 目标 被破坏的生物
      * @param 切面 已在实体本地空间的破坏切面
      */
-    private static void 写入并同步(LivingEntity 目标, 破坏切面 切面, 分离运动 分离) {
+    private static void 写入并同步(LivingEntity 目标, 破坏切面 切面, 分离运动 分离, 关键连接 link) {
         var 能力 = 目标.getData(模组附件.残缺能力);
         能力.添加破坏切面(切面);
         残缺数据 数据 = 能力.获取残缺数据();
+        数据.记录断开(切面.cutId(),link);
         数据.记录运动(切面.cutId(), 分离 != null ? 分离 : new 分离运动(目标.getDeltaMovement(), Vec3.ZERO, Vec3.ZERO, null));
         // 服务端权威：每次变化整体推送一份快照，客户端整体覆盖（镜像一致）。
-        网络工具.发送给追踪者(目标, new 残缺数据同步包(目标.getId(), 数据));
+        网络工具.发送给追踪者和自己(目标, new 残缺数据同步包(目标.getId(), 数据, 切面.cutId()));
         魔法少女模组.LOGGER.debug("[破坏服务·写入] {}", 切面);
     }
 
@@ -180,37 +200,6 @@ public final class 破坏服务 {
             }
         }
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
-    }
-
-    /**
-     * 把切割平面法线定向为"保留侧含实体身体中心"——消镜像的确定性规则（阶段1落地）。
-     *
-     * 为什么需要（通用破坏语义）：
-     * 破坏切面约定"法线正方向 = 保留侧"，但触发器传来的法线方向是任意几何副产品
-     * （斩击薄轴可朝任意方向），同一条刀路正反划会得到互为镜像的留哪侧。
-     *
-     * 做法（零硬编码，对任何触发器/任何生物/任何身体结构通用）：
-     * 取实体碰撞箱中心在本地空间的近似点（水平居中、高度取身高一半），
-     * 用有符号距离 dot(身体中心 - 平面点, 法线) 判定它在法线哪一侧：
-     * - >= 0：身体中心已在保留侧，法线原样返回。
-     * - <  0：身体中心落在丢弃侧，说明法线指反了，翻转法线。
-     * 结果恒为"连着身体主体的那一侧保留、被切离的末端掉落"，与划线方向无关。
-     * 平面恰过身体中心时（有符号距离≈0）保持原朝向——平局规则确定、可复现。
-     *
-     * @param 本地法线   待定向的本地空间法线（已长度归一化）
-     * @param 本地平面点 本地空间平面上一点（原点=脚底）
-     * @param 目标       被破坏的生物（用于取碰撞箱高度）
-     * @return 定向后的本地法线（指向含身体中心侧）
-     */
-    private static Vec3 定向法线朝身体中心(Vec3 本地法线, Vec3 本地平面点, LivingEntity 目标) {
-        // 本地空间身体中心近似点：水平居中（x=z=0），高度取碰撞箱高度一半。
-        Vec3 本地身体中心 = new Vec3(0.0, 目标.getBbHeight() * 0.5, 0.0);
-        double 有符号距离 = 本地身体中心.subtract(本地平面点).dot(本地法线);
-        // 身体中心落在丢弃侧 → 法线指反了，翻转。
-        if (有符号距离 < 0) {
-            return 本地法线.scale(-1.0);
-        }
-        return 本地法线;
     }
 
     /**

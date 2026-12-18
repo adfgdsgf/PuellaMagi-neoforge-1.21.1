@@ -22,7 +22,15 @@ public final class 角色骨架 {
             else own.transformPosition(pos,dest).lerp(anchor.transformPosition(pos,scratch),weight);
         }
     }
-    record 面(点[] points, Vector3f normal) {}
+    record 面(点[] points, Vector3f normal, int cube) {
+        面(点[] points,Vector3f normal) { this(points,normal,0); }
+    }
+    record 绑定(String target,float low,float high) {
+        float 权重(float y) {
+            float t=Math.clamp((y-low)/(high-low),0f,1f);
+            return t*t*(3-2*t);
+        }
+    }
     record 握姿(boolean left,Vector3f rotation) {}
     record 骨(String name, String parent, Vector3f pivot, Vector3f rest, List<面> faces,握姿 grip,衣料约束 cloth) {
         骨(String name,String parent,Vector3f pivot,Vector3f rest,List<面> faces) {
@@ -37,7 +45,8 @@ public final class 角色骨架 {
     public final float stageHeight;
 
     float scale() { return stageHeight / height; }
-    final Map<String,String> anchors;
+    final Map<String,绑定> anchors;
+    private final 变身伤口 伤口 = new 变身伤口();
     public final 玩家姿态.步态 gait;
     public final ResourceLocation texture;
 
@@ -45,7 +54,7 @@ public final class 角色骨架 {
         this(bones,height,texture,Map.of(),null,STAGE);
     }
 
-    角色骨架(List<骨> bones,float height,ResourceLocation texture,Map<String,String> anchors,玩家姿态.步态 gait,float stageHeight) {
+    角色骨架(List<骨> bones,float height,ResourceLocation texture,Map<String,绑定> anchors,玩家姿态.步态 gait,float stageHeight) {
         this.stageHeight = stageHeight;
         this.anchors=Map.copyOf(anchors);
         this.gait=gait;
@@ -68,7 +77,10 @@ public final class 角色骨架 {
     public Map<String,Matrix4f> drawPose(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
                                   玩家姿态 pose,float cut,boolean before,boolean equipment) {
         var matrices=matrices(pose,equipment && !item(player,true).isEmpty(),equipment && !item(player,false).isEmpty());
-        drawFrame(player,stack,buffers,light,matrices,cut,before,null);
+        // 只在世界里的常态角色上应用伤口。演出、解除过渡和预览始终使用完整原稿。
+        var mesh=equipment && cut==Float.POSITIVE_INFINITY && !before
+                ? 伤口.读取(this,player,matrices) : Map.<String,List<面>>of();
+        drawFrame(player,stack,buffers,light,matrices,cut,before,null,mesh);
         if (equipment) {
             if (player.hasData(com.v2t.puellamagi.core.registry.模组附件.丝线显现)) {
                 缠丝(player, stack, buffers, matrices, true);
@@ -82,25 +94,32 @@ public final class 角色骨架 {
 
     public void drawFrame(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
                    Map<String,Matrix4f> matrices,float cut,boolean before,Map<String,织装过渡.蒙皮> shape) {
+        drawFrame(player,stack,buffers,light,matrices,cut,before,shape,Map.of());
+    }
+
+    private void drawFrame(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
+                   Map<String,Matrix4f> matrices,float cut,boolean before,Map<String,织装过渡.蒙皮> shape,
+                   Map<String,List<面>> mesh) {
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture==null?player.getSkin().texture():texture));
-        emit(stack,out,light,matrices,cut,before,shape,false);
+        emit(stack,out,light,matrices,cut,before,shape,false,mesh);
         if (shape!=null) {
             var glow=buffers.getBuffer(RenderType.entityTranslucentEmissive(
                     ResourceLocation.withDefaultNamespace("textures/misc/white.png"),false));
-            emit(stack,glow,light,matrices,cut,before,shape,true);
+            emit(stack,glow,light,matrices,cut,before,shape,true,mesh);
         }
     }
 
     void emit(PoseStack stack,VertexConsumer out,int light,Map<String,Matrix4f> matrices,float cut,boolean before,
-              Map<String,织装过渡.蒙皮> shape,boolean glowing) {
+              Map<String,织装过渡.蒙皮> shape,boolean glowing,Map<String,List<面>> mesh) {
         var clip = new 裁面(stack.last(),out,light,cut,before,glowing);
         for (var bone:bones) {
             clip.skin=shape==null?null:shape.get(bone.name);
             if (clip.skin!=null && !clip.skin.visible() || glowing && clip.skin==null) continue;
             var matrix=matrices.get(bone.name);
             clip.cloth=bone.cloth==null?null:bone.cloth.solve(matrix,matrices,scale());
-            clip.anchor=matrices.get(anchors.get(bone.name));
-            for (var face : bone.faces) {
+            var binding=anchors.get(bone.name);
+            clip.anchor=binding==null?null:matrices.get(binding.target);
+            for (var face : mesh.getOrDefault(bone.name,bone.faces)) {
                 var panels=clip.skin==null?null:clip.skin.panels(face);
                 if (panels==null) clip.emit(face,matrix);
                 else for(var panel:panels) clip.emit(panel,matrix);

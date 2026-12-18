@@ -34,8 +34,8 @@ public class 客户端配置 {
     public static final double 画板最高倍率 = 2;
 
     public static final ModConfigSpec.BooleanValue 启用拖动;
-    public enum 甩动视角 { FREE_LOOK, HAND_SWING, PULL_BACK }
-    public static final ModConfigSpec.EnumValue<甩动视角> 甩动镜头;
+    public enum 手势视角 { PRECISION, FREE_LOOK, HAND_SWING, PULL_BACK }
+    public static final ModConfigSpec.EnumValue<手势视角> 划动镜头, 甩动镜头;
     public enum 操纵响应 {
         NATURAL(0), RESPONSIVE(.5), IMMEDIATE(1);
         public final double 比例;
@@ -70,11 +70,13 @@ public class 客户端配置 {
         builder.pop();
 
         builder.push("gesture");
+        划动镜头 = builder.comment("精瞄在短划时轻跟，接近画面边缘时加快转向。跟手全速转向。")
+                .defineEnum("strokeCamera",手势视角.PRECISION,手势视角.PRECISION,手势视角.HAND_SWING);
         甩动镜头 = builder.comment("自由保留原有手势转向比例，跟手按鼠标转向施力，拉远临时扩大取景")
-                .defineEnum("swingCamera", 甩动视角.FREE_LOOK);
+                .defineEnum("swingCamera",手势视角.FREE_LOOK,手势视角.FREE_LOOK,手势视角.HAND_SWING,手势视角.PULL_BACK);
         操线响应 = builder.comment("自然保留线长和惯性带来的延迟，即时让手势当刻传到线头。实际受力仍受线材和碰撞约束")
                 .defineEnum("swingResponse", 操纵响应.NATURAL);
-        手势镜头跟随 = builder.comment("划动、自由或拉远模式下的鼠标转向比例。0 忽略，1 完整转向").defineInRange("cameraFollow",0.0,0,1);
+        手势镜头跟随 = builder.comment("自由或拉远模式下的鼠标转向比例。0 忽略，1 完整转向").defineInRange("cameraFollow",0.0,0,1);
         启用拖动 = builder.comment("允许正在操纵目标的技能读取修饰键下的鼠标划动速度").define("drag", true);
         拖动起步角 = builder.comment("每游戏刻过滤的微小转角（度）").defineInRange("deadZone", 1.5, 0, 15);
         拖动满速 = builder.comment("达到满速的角速度（度/秒）").defineInRange("fullSpeed", 180.0, 10, 1080);

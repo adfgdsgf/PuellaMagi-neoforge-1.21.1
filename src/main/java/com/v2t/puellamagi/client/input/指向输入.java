@@ -5,7 +5,8 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.foundation.input.划动识别;
-import com.v2t.puellamagi.client.input.gesture.划动拖影;
+import com.v2t.puellamagi.client.animation.手势动画;
+import com.v2t.puellamagi.client.animation.手势镜头;
 import com.v2t.puellamagi.foundation.input.指向移动;
 import com.v2t.puellamagi.foundation.input.拖动轴;
 import com.v2t.puellamagi.client.keybind.按键绑定;
@@ -14,7 +15,7 @@ import com.v2t.puellamagi.client.客户端技能开启缓存;
 import com.v2t.puellamagi.core.config.客户端配置;
 import com.v2t.puellamagi.core.network.packets.c2s.划动请求包;
 import com.v2t.puellamagi.core.network.packets.c2s.技能交互请求包;
-import com.v2t.puellamagi.system.development.可开发技能;
+import com.v2t.puellamagi.system.development.拖动技能;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.system.skill.技能注册表;
 import com.v2t.puellamagi.foundation.network.网络工具;
@@ -30,7 +31,7 @@ public final class 指向输入 {
     private record 笔(int 槽, ResourceLocation 技能, 划动识别 识别) {
         void 发送(划动 stroke) { 网络工具.发送到服务端(new 划动请求包(技能, stroke)); }
     }
-    private record 轴(可开发技能 定义, int 目标, 拖动轴 识别) {
+    private record 轴(拖动技能 定义, int 目标, 拖动轴 识别) {
         ResourceLocation 技能() { return 定义.获取ID(); }
     }
     private static final double 采样周期 = 1.0 / SharedConstants.TICKS_PER_SECOND;
@@ -75,7 +76,7 @@ public final class 指向输入 {
         松手();
         拖动 = null;
         放弃跟拍();
-        划动拖影.清除全部();
+        手势动画.收笔();
         划线 = new 笔(slot, skill.获取ID(), new 划动识别(skill.最小划幅(), 客户端配置.划动静止速度.get(), 客户端配置.划动停顿.get()));
     }
 
@@ -83,6 +84,7 @@ public final class 指向输入 {
         if (划线 == null || 划线.槽 != slot) return;
         if (可输入()) 划线.识别.结束().ifPresent(划线::发送);
         划线 = null;
+        手势动画.收笔();
     }
 
     public static void 清除全部() {
@@ -92,7 +94,7 @@ public final class 指向输入 {
         松手();
         拖动 = null;
         放弃跟拍();
-        划动拖影.清除全部();
+        手势动画.清除();
     }
 
     private static boolean 可输入() {
@@ -107,10 +109,9 @@ public final class 指向输入 {
         if (!sample.有效() || !可输入()) return 1;
         if (划线 != null) {
             var pen = 划线.识别;
-            boolean start = pen.当前笔迹().isEmpty();
             pen.移动(p.getYRot(),p.getXRot(),sample).ifPresent(划线::发送);
-            if (sample.有位移()) pen.当前笔迹().ifPresent(path -> 划动拖影.记录(p,path,sample,start));
-            return 客户端配置.手势镜头跟随.get();
+            手势动画.采样(sample);
+            return 手势镜头.转向比例(客户端配置.划动镜头.get(),p,笔迹());
         }
         if (方案选择.移动(p,sample.横移())) return 0;
         if (!sample.有位移()) return 1;
@@ -118,11 +119,13 @@ public final class 指向输入 {
         if (拖动 == null) 拖动 = 瞄准(p);
         if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 手动瞄准(sample);
         拖动.识别.采样(sample,p.getYRot(),p.getXRot());
-        return 跟手() && 拖动.定义.平移行程(p,拖动.目标) == 0 ? 1 : 客户端配置.手势镜头跟随.get();
+        手势动画.采样(sample);
+        var mode=拖动.定义.平移行程(p,拖动.目标)>0 ? 客户端配置.手势视角.FREE_LOOK : 客户端配置.甩动镜头.get();
+        return 手势镜头.转向比例(mode,p,null);
     }
 
     private static boolean 跟手() {
-        return 客户端配置.甩动镜头.get() == 客户端配置.甩动视角.HAND_SWING;
+        return 客户端配置.甩动镜头.get() == 客户端配置.手势视角.HAND_SWING;
     }
 
     public static boolean 选中(ResourceLocation skill, int id) {
@@ -131,6 +134,12 @@ public final class 指向输入 {
 
     public static int 正在拖动(ResourceLocation skill) {
         return 持续 != null && 持续.技能().equals(skill) ? 持续.目标 : 0;
+    }
+
+    public static 划动 笔迹() { return 划线==null ? null : 划线.识别.当前笔迹().orElse(null); }
+    public static boolean 手势中() {
+        return (划线!=null || 拖动!=null && 按键绑定.技能修饰键.isDown()
+                && 客户端配置.启用拖动.get()) && 可输入();
     }
 
     public static boolean 划动中() { return 划线 != null; }
@@ -181,7 +190,7 @@ public final class 指向输入 {
 
     private static 轴 瞄准(LocalPlayer p) {
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
-            if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)) continue;
+            if (!(技能注册表.获取实例(id).orElse(null) instanceof 拖动技能 skill)) continue;
             var target = skill.拖动目标(p);
             if (target.isEmpty()) continue;
             return 选中(id, target.getAsInt()) ? 拖动 : new 轴(skill, target.getAsInt(),

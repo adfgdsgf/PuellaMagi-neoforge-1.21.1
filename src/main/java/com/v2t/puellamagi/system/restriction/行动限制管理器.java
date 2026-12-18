@@ -53,6 +53,7 @@ public final class 行动限制管理器 {
         注册来源(new 假死限制来源());
         注册来源(new 时停限制来源());
         注册来源(new 预知限制来源());
+        注册来源(new 身体限制来源());
         // 未来：注册来源(new 灵魂视角限制来源());
 
         已初始化 = true;
@@ -71,14 +72,14 @@ public final class 行动限制管理器 {
 
     // ==================== 查询API ====================
 
-    /**
-     * 检查玩家是否被限制某种行动
-     */
+    /** 创造模式和复刻引擎重放的输入统一放行。 */
+    static boolean 应检查行动(Player player) {
+        return player != null && !玩家能力.应该跳过限制(player)
+                && !输入接管器.是否重放中(player.getUUID());
+    }
+
     public static boolean 是否被限制(Player player, 限制类型 类型) {
-        if (player == null) return false;
-        if (玩家能力.应该跳过限制(player)) return false;
-        // 包回放期间放行（复刻引擎正在重放录制的C2S包）
-        if (输入接管器.是否重放中(player.getUUID())) return false;
+        if (!应检查行动(player)) return false;
 
         for (I限制来源 来源 : 限制来源列表) {
             Set<限制类型> 限制集合 = 来源.获取限制(player);

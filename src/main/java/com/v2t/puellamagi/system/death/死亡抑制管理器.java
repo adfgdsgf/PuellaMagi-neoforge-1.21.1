@@ -79,6 +79,29 @@ public final class 死亡抑制管理器 {
 
     private 死亡抑制管理器() {}
 
+    public static java.util.OptionalDouble 受击本体生命(LivingEntity entity,net.minecraft.world.damagesource.DamageSource damage) {
+        if (entity instanceof ServerPlayer p) {
+            for (var source:死亡抑制注册表.全部()) {
+                var health=source.受击本体生命(p,damage);
+                if (health.isPresent()) return health;
+            }
+        }
+        return java.util.OptionalDouble.empty();
+    }
+
+    public static java.util.Optional<net.minecraft.world.phys.Vec3> 重构基点(LivingEntity 实体) {
+        return 生命核心(实体).map(source -> source.重构基点((ServerPlayer)实体));
+    }
+
+    public static java.util.Optional<com.v2t.puellamagi.api.death.I死亡抑制源> 生命核心(LivingEntity 实体) {
+        if (实体 instanceof ServerPlayer player) {
+            for (var source:死亡抑制注册表.全部()) {
+                if (source.生命独立于身体(player)) return java.util.Optional.of(source);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     // ==================== 初始化 ====================
 
     /**

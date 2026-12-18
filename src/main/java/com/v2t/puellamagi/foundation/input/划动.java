@@ -9,6 +9,8 @@ public record 划动(float 起始偏航, float 起始俯仰, float 结束偏航,
     public float 纵移() { return 结束俯仰 - 起始俯仰; }
     public float 幅度() { return (float) Math.hypot(横移(), 纵移()); }
     public float 倾角() { return (float) Math.atan2(-纵移(), 横移()); }
+    public Vec3 起点方向() { return Vec3.directionFromRotation(起始俯仰,起始偏航); }
+    public Vec3 终点方向() { return Vec3.directionFromRotation(结束俯仰,结束偏航); }
     public Vec3 中心方向() {
         return Vec3.directionFromRotation(起始俯仰 + 纵移() / 2, 起始偏航 + 横移() / 2);
     }

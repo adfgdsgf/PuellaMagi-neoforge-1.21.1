@@ -33,6 +33,6 @@ public final class 丝线切入 {
         var region = edge.扫过(box,new 区间(-span,span));
         if (region.isEmpty()) return;
         var cut = new 切割结算(body,edge,"thread");
-        if (cut.受伤(owner,(float)(impact.功()*通用配置.单位冲击伤害.get()))) cut.提交(region.get());
+        cut.命中(owner,(float)(impact.功()*通用配置.单位冲击伤害.get()),java.util.List.of(region.get()));
     }
 }

@@ -37,4 +37,22 @@ public interface I死亡抑制源 {
      * @return true = 这个玩家现在不该死
      */
     boolean 是否抑制死亡(ServerPlayer 玩家);
+
+    /** 生命另有所系时，失去肉体部位本身不等于耗尽生命。一次性保命仍走原死亡流程。 */
+    default boolean 生命独立于身体(ServerPlayer 玩家) { return false; }
+
+    /** 命中穿透到内层身体时返回该层的实际生命，空值表示只损伤当前层。 */
+    default java.util.OptionalDouble 受击本体生命(ServerPlayer 玩家,net.minecraft.world.damagesource.DamageSource source) {
+        return java.util.OptionalDouble.empty();
+    }
+
+    /** 命中时仍属活体的组织基点。外部生命载体无需与肉体在同一位置。 */
+    default net.minecraft.world.phys.Vec3 重构基点(ServerPlayer 玩家) {
+        return 玩家.getEyePosition();
+    }
+
+    /** 仅当关键组织首次断开且存活时解析。没有可用的体外落点则保持原地修复。 */
+    default java.util.Optional<net.minecraft.world.phys.Vec3> 体外重构位置(ServerPlayer 玩家) {
+        return java.util.Optional.empty();
+    }
 }

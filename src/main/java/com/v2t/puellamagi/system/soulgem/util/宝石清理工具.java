@@ -171,7 +171,9 @@ public final class 宝石清理工具 {
                 return stack;
             }
         }
-        return null;
+        return com.v2t.puellamagi.compat.curios.契约饰品.查找(player,
+                stack -> 是目标宝石(stack,player.getUUID(),validTimestamp))
+                .map(com.v2t.puellamagi.compat.curios.契约饰品.佩戴::物品).orElse(null);
     }
 
     // ==================== 辅助方法 ====================

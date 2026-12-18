@@ -1,0 +1,102 @@
+package com.v2t.puellamagi.system.heartseed;
+
+import com.v2t.puellamagi.api.item.I绑定物品;
+import com.v2t.puellamagi.core.registry.模组物品;
+import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.foundation.item.绑定物品数据;
+import com.v2t.puellamagi.system.contract.契约管理器;
+import com.v2t.puellamagi.system.series.impl.心之种系列;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CustomModelData;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
+/** 每份契约只签发一次。物品只携带归属和外观，不能写回开华阶段或本相。 */
+public final class 心之种物品 extends Item implements I绑定物品 {
+    private static final String 签发记录 = "HeartSeedIssued";
+
+    public 心之种物品() {
+        super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());
+    }
+
+    public static void 首次发放(ServerPlayer p) {
+        if (!契约管理器.属于系列(p, 心之种系列.ID)) return;
+        var data = p.getData(模组附件.契约能力).获取额外数据();
+        if (data.contains(签发记录)) return;
+
+        var stack = new ItemStack(模组物品.HEART_SEED.get());
+        // 签发凭证只做相等校验，连续重签即便发生在同一毫秒也要区分。
+        long stamp = UUID.randomUUID().getMostSignificantBits();
+        绑定物品数据.初始化绑定(stack, p.getUUID(), p.getGameProfile().getName(), stamp);
+        更新外观(stack, p);
+        // 创造模式背包满时 Inventory.add 会直接销毁物品并返回成功。
+        var inv = p.getInventory();
+        if (inv.getFreeSlot() < 0 || !inv.add(stack)) {
+            var drop = new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), stack);
+            drop.setTarget(p.getUUID());
+            if (!p.level().addFreshEntity(drop)) return;
+        }
+        data.putLong(签发记录, stamp);
+    }
+
+    public static boolean 有效(ItemStack stack, ServerPlayer p) {
+        return stack.is(模组物品.HEART_SEED.get()) && 绑定物品数据.属于玩家(stack, p.getUUID())
+                && 签发匹配(stack, p);
+    }
+
+    private static boolean 签发匹配(ItemStack stack, ServerPlayer owner) {
+        if (!契约管理器.属于系列(owner, 心之种系列.ID)) return false;
+        var data = owner.getData(模组附件.契约能力).获取额外数据();
+        return data.contains(签发记录) && data.getLong(签发记录) == 绑定物品数据.获取时间戳(stack);
+    }
+
+    private static boolean 更新外观(ItemStack stack, ServerPlayer owner) {
+        var stage = 开华阶段.读取(owner.getData(模组附件.变身能力).获取当前阶段索引());
+        if (stack.getOrDefault(DataComponents.CUSTOM_MODEL_DATA, CustomModelData.DEFAULT).value() == stage.ordinal()) {
+            return false;
+        }
+        stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(stage.ordinal()));
+        return true;
+    }
+
+    /** 解约会清掉对应的签发记录。离线时保留上次外观，待能核对契约时再更新。 */
+    private boolean 核对(ItemStack stack, ServerLevel level) {
+        UUID id = 获取所有者UUID(stack);
+        if (id == null) return false;
+        var owner = level.getServer().getPlayerList().getPlayer(id);
+        if (owner == null) return false;
+        if (签发匹配(stack, owner)) return 更新外观(stack, owner);
+        当无效消失时(stack, id);
+        return true;
+    }
+
+    @Override public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (level instanceof ServerLevel server) 核对(stack, server);
+    }
+
+    @Override public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        if (entity.level() instanceof ServerLevel server && 核对(stack, server)) entity.setItem(stack.copy());
+        return false;
+    }
+
+    @Override public Component getName(ItemStack stack) {
+        String name = 获取所有者名称(stack);
+        return name == null ? super.getName(stack) : Component.translatable(getDescriptionId() + ".named", name);
+    }
+
+    @Override public String 获取绑定类型() { return 心之种系列.ID.getPath(); }
+    @Override public @Nullable UUID 获取所有者UUID(ItemStack stack) { return 绑定物品数据.获取所有者UUID(stack); }
+    @Override public @Nullable String 获取所有者名称(ItemStack stack) { return 绑定物品数据.获取所有者名称(stack); }
+    @Override public long 获取时间戳(ItemStack stack) { return 绑定物品数据.获取时间戳(stack); }
+    @Override public boolean 是否受删除保护(ItemStack stack) { return 是已绑定(stack); }
+}

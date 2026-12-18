@@ -194,6 +194,8 @@ public final class 模组网络 {
         // 通用肢体破坏系统（重建）：推送实体完整残缺数据给跟踪客户端
         registrar.playToClient(残缺数据同步包.TYPE,
                 StreamCodec.ofMember(残缺数据同步包::encode, 残缺数据同步包::decode), 残缺数据同步包::handle);
+        registrar.playToClient(切割死亡确认包.TYPE,
+                StreamCodec.ofMember(切割死亡确认包::encode, 切割死亡确认包::decode), 切割死亡确认包::handle);
 
         // ==================== 结界（kekkai）====================
         //

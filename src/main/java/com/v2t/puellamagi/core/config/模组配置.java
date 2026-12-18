@@ -28,6 +28,7 @@ public class 模组配置 {
         context.registerConfig(Type.COMMON, 灵魂宝石配置.SPEC, "puellamagi/灵魂宝石配置.toml");
         context.registerConfig(Type.COMMON, 假死环境保护配置.SPEC, "puellamagi/假死环境保护配置.toml");
         context.registerConfig(Type.COMMON,搜身配置.SPEC, "puellamagi/搜身配置.toml");
+        context.registerConfig(Type.SERVER, 肢体物理配置.SPEC, "puellamagi/肢体物理配置.toml");
         context.registerConfig(Type.COMMON, 通用配置.SPEC, "puellamagi/通用配置.toml");
         context.registerConfig(Type.COMMON, 灾厄配置.SPEC, "puellamagi/灾厄配置.toml");
         context.registerConfig(Type.COMMON, 适应配置.SPEC, "puellamagi/适应配置.toml");

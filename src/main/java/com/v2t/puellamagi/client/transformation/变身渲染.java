@@ -45,7 +45,7 @@ public final class 变身渲染 {
 
     public static boolean render(AbstractClientPlayer p,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         var owner = 外观来源(p);
-        if (!owner.hasData(模组附件.变身能力) || p.isInvisible() || p.isSpectator() || !p.isAlive()) return false;
+        if (!owner.hasData(模组附件.变身能力) || p.isInvisible() || p.isSpectator() || p.isRemoved() || p.isDeadOrDying()) return false;
         if (客户端复刻管理器.是否分身回放模式() && p==Minecraft.getInstance().player) return false;
         var cap=owner.getData(模组附件.变身能力);
         var fade=cap.是否已变身()?null:解除余光.current(owner);

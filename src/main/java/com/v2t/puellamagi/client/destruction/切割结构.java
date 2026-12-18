@@ -23,13 +23,19 @@ final class 切割结构 {
 
     /** 每一刀都以命中时的同一套矩阵比较切前与切后，避免把活动关节误当作断口。 */
     List<碎块> 切开(破坏切面 cut, Map<String,Matrix4f> poses) {
+        return 切开(cut,poses,poses,0);
+    }
+
+    List<碎块> 切开(破坏切面 cut, Map<String,Matrix4f> poses, Map<String,Matrix4f> rest,float healed) {
+        if (healed>=1) return List.of();
+        double restored = 定型切割.恢复距离(留存, cut, key -> poses.get(key.部件), healed);
         var direct = new ArrayList<碎块>();
         var previous = new LinkedHashMap<>(留存);
         for (var it=留存.entrySet().iterator();it.hasNext();) {
             var entry = it.next();
             var key = entry.getKey();
             var pose = poses.get(key.部件);
-            var split = 定型切割.分开(entry.getValue(),cut,pose);
+            var split = 定型切割.分开(entry.getValue(),cut,pose,restored);
             if (split.掉落().isEmpty()) continue;
             direct.add(new 碎块(key,定型切割.冻结(split.掉落(),pose),false));
             改变.add(key.部件);
@@ -44,12 +50,12 @@ final class 切割结构 {
         var frozen = new LinkedHashMap<块,List<残缺多边形>>();
         for (var entry:previous.entrySet()) {
             var key = entry.getKey();
-            var pose = poses.get(key.部件);
+            var pose = rest.get(key.部件);
             var old = entry.getValue();
             var remaining = 留存.get(key);
             if (remaining!=null) {
                 var mesh = 定型切割.冻结(remaining,pose);
-                frozen.put(key,mesh);
+                frozen.put(key,定型切割.冻结(remaining,poses.get(key.部件)));
                 (key.主体 ? after : layers).put(key,new 凸体(残缺多边形.面环(mesh)));
             }
             if (key.主体) before.put(key,remaining==old ? after.get(key) :

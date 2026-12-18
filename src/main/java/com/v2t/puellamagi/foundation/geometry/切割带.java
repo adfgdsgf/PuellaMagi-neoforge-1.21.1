@@ -67,14 +67,46 @@ public final class 切割带 {
         return 半深 * Math.abs(前向.dot(axis)) + 半厚 * Math.abs(法线.dot(axis));
     }
 
+    /** 刀面必须真正经过该点，有效段要覆盖穿过它的完整截线。遮挡分开的两段不能拼起来。 */
+    public boolean 横贯(AABB box,Vec3 point,区间 span) {
+        Vec3 offset=point.subtract(中心);
+        if (Math.abs(offset.dot(法线))>1e-6 || Math.abs(offset.dot(前向))>半深+1e-6) return false;
+        double along=offset.dot(长轴);
+        double lo=Double.NEGATIVE_INFINITY,hi=Double.POSITIVE_INFINITY;
+        for (var axis:世界轴) {
+            double rate=axis.dot(长轴);
+            if (Math.abs(rate)<1e-9) continue;
+            double a=axis.dot(box.getMinPosition().subtract(point))/rate;
+            double b=axis.dot(box.getMaxPosition().subtract(point))/rate;
+            lo=Math.max(lo,Math.min(a,b));
+            hi=Math.min(hi,Math.max(a,b));
+        }
+        return lo<hi && span.左()<=along+lo+1e-6 && span.右()>=along+hi-1e-6;
+    }
+
     public Vec3 前向() { return 前向; }
     public Vec3 法线() { return 法线; }
     public Vec3 投影(Vec3 target) { return target.subtract(法线.scale(target.subtract(中心).dot(法线))); }
 
-    /** 命中先由扫过判定。再将覆盖向远离身体中心的一侧延伸，保证断面外侧的模型一起裁掉。 */
-    public AABB 覆盖(AABB target, 区间 contact) {
-        double offset = target.getCenter().subtract(中心).dot(法线);
-        double extra = Math.max(0, 接触面.投影半径(target, 法线) - Math.abs(offset) - 半厚);
-        return 包围盒(contact).expandTowards(法线.scale(offset < 0 ? extra : -extra)).intersect(target);
+    /** 同一份分界确定保留方向与覆盖范围。落在切面上的基点优先保留体积较大的一侧。 */
+    public record 分界(Vec3 平面点,Vec3 保留方向,AABB 覆盖) {}
+
+    public static Vec3 朝向基点(Vec3 normal,Vec3 plane,Vec3 root,Vec3 center) {
+        double distance=root.subtract(plane).dot(normal);
+        if (Math.abs(distance)<=1e-7) distance=center.subtract(plane).dot(normal);
+        if (Math.abs(distance)<=1e-7) {
+            // 对称切分时不依赖划动的先后顺序。
+            distance=Math.abs(normal.y)>1e-7 ? normal.y : Math.abs(normal.x)>1e-7 ? normal.x : normal.z;
+        }
+        return distance<0 ? normal.reverse() : normal;
+    }
+
+    public 分界 划分(AABB target, 区间 contact, Vec3 root) {
+        Vec3 center=target.getCenter();
+        Vec3 plane=投影(center);
+        Vec3 keep=朝向基点(法线,plane,root,center);
+        double extent=接触面.投影半径(target,keep)-center.subtract(plane).dot(keep);
+        var range=包围盒(contact).expandTowards(keep.scale(-Math.max(0,extent-半厚))).intersect(target);
+        return new 分界(plane,keep,range);
     }
 }

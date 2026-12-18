@@ -3,6 +3,8 @@
 package com.v2t.puellamagi.mixin.destruction.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.v2t.puellamagi.client.destruction.身体落地;
 import com.v2t.puellamagi.client.destruction.残缺渲染上下文;
 import com.v2t.puellamagi.client.destruction.模型部件映射器;
 import net.minecraft.client.model.EntityModel;
@@ -34,6 +36,17 @@ import java.util.List;
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class RemnantLivingEntityRendererMixin {
+    @com.llamalad7.mixinextras.injector.ModifyReturnValue(method="getOverlayCoords",at=@At("RETURN"))
+    private static int puella$corpseColor(int overlay,LivingEntity entity) {
+        return 身体落地.接管倒地(entity) ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY : overlay;
+    }
+
+    @ModifyExpressionValue(method="setupRotations(Lnet/minecraft/world/entity/LivingEntity;Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
+            at=@At(value="FIELD",target="Lnet/minecraft/world/entity/LivingEntity;deathTime:I"))
+    private int puella$physicalFall(int time,LivingEntity entity) {
+        return time>0 && 身体落地.接管倒地(entity) ? 0 : time;
+    }
+
 
     /**
      * 进入实体渲染：建立残缺渲染上下文（脏则在此切一次）。

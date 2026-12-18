@@ -23,16 +23,17 @@ final class 掉落件推导器 {
     }
 
     List<掉落件> 分组() {
-        var result = new ArrayList<掉落件>();
-        for (var group : 连通结构.分组(parts.keySet(),this::相连)) {
-            var box = group.stream().flatMap(name -> parts.get(name).stream())
-                    .map(凸体::包围盒).reduce(AABB::minmax).orElseThrow();
-            // 独立覆盖层参与接触和外形，不会把同一块实体再称一遍。
-            boolean hasBody=group.stream().anyMatch(solids::contains);
-            double volume=group.stream().filter(name -> !hasBody || solids.contains(name))
-                    .flatMap(name -> parts.get(name).stream()).mapToDouble(凸体::体积).sum();
-            result.add(new 掉落件(List.copyOf(group),box,volume));
-        }
-        return result;
+        return 连通结构.分组(parts.keySet(),this::相连).stream().map(this::汇总).toList();
+    }
+
+    Optional<掉落件> 整体() { return parts.isEmpty() ? Optional.empty() : Optional.of(汇总(parts.keySet())); }
+
+    private 掉落件 汇总(Collection<String> group) {
+        var box=group.stream().flatMap(name -> parts.get(name).stream())
+                .map(凸体::包围盒).reduce(AABB::minmax).orElseThrow();
+        boolean hasBody=group.stream().anyMatch(solids::contains);
+        double volume=group.stream().filter(name -> !hasBody || solids.contains(name))
+                .flatMap(name -> parts.get(name).stream()).mapToDouble(凸体::体积).sum();
+        return new 掉落件(List.copyOf(group),box,volume);
     }
 }

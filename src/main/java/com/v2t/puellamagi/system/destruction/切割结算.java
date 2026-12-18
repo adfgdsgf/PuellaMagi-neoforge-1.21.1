@@ -1,6 +1,9 @@
 package com.v2t.puellamagi.system.destruction;
 
 import com.v2t.puellamagi.api.destruction.破坏意图;
+import com.v2t.puellamagi.api.destruction.关键连接;
+import com.v2t.puellamagi.core.registry.模组附件;
+import java.util.List;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.geometry.切割带;
 import com.v2t.puellamagi.foundation.geometry.区间;
@@ -42,14 +45,25 @@ public final class 切割结算 {
         return new DamageSource(type,owner);
     }
 
-    public boolean 受伤(ServerPlayer owner,float damage) {
-        if (!(damage>0) || !目标.isAlive() || 目标 == owner ||
-                目标 instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) return false;
-        return 目标.hurt(伤害源(目标.level(),owner),damage);
-    }
-
-    public void 提交(区间 hit) {
-        var box = 目标.getBoundingBox();
-        破坏服务.提交(new 破坏意图(目标,刀面.投影(box.getCenter()),刀面.法线(),刀面.覆盖(box,hit),来源),分离);
+    public void 命中(ServerPlayer owner,float damage,List<区间> hits) {
+        if (hits.isEmpty() || !(damage>0) || !目标.isAlive() || 目标==owner ||
+                目标 instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) return;
+        var box=目标.getBoundingBox();
+        var links=hits.stream().map(hit -> 关键连接.判定(box,目标.getEyeY(),刀面,hit)).toList();
+        var damageSource=new 结构损伤(owner,目标,links.stream().flatMap(java.util.Optional::stream).distinct().toList());
+        if (!damageSource.命中(damage)) return;
+        var rebirth=damageSource.体外重构位置();
+        for (int i=0;i<hits.size();i++) {
+            var split=刀面.划分(box,hits.get(i),damageSource.重构基点());
+            var intent=new 破坏意图(目标,split.平面点(),split.保留方向(),split.覆盖(),来源);
+            破坏服务.提交(intent,分离,links.get(i).orElse(null),i==hits.size()-1 && rebirth.isPresent(),damageSource.累及本体());
+        }
+        rebirth.ifPresent(point -> {
+            var player=(ServerPlayer)目标;
+            player.teleportTo(point.x,point.y,point.z);
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance=0;
+            player.hurtMarked=true;
+        });
     }
 }

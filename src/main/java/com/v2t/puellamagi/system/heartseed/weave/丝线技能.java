@@ -7,7 +7,7 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.拖动轴;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用会话;
-import com.v2t.puellamagi.system.development.可开发技能;
+import com.v2t.puellamagi.system.development.拖动技能;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
 import com.v2t.puellamagi.常量;
@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
-public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puellamagi.api.可定制技能 {
+public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellamagi.api.可定制技能 {
     INSTANCE;
 
     private final ResourceLocation id = 资源工具.本mod("weave");
@@ -51,7 +51,7 @@ public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puell
     @Override public boolean 接收交互(Player p, 技能交互 input) {
         if (input == 技能交互.中键)
             return p.getExistingData(模组附件.丝线显现).map(group -> group.各线().stream().anyMatch(l -> l.轨迹().手持())).orElse(false);
-        return 可开发技能.super.接收交互(p,input);
+        return 拖动技能.super.接收交互(p,input);
     }
     @Override public OptionalInt 拖动目标(Player p) {
         return 牵引选取.瞄准(p, p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备));

@@ -37,7 +37,6 @@ public final class 心之种配置 {
     public static final ModConfigSpec.IntValue 半径 = builder.comment("魔力感知半径（格）").defineInRange("radius", 24, 1, 96);
     public static final ModConfigSpec.DoubleValue 修复速度 = 数值("healing", "魔力身每秒修复的生命值", 4);
     public static final ModConfigSpec.DoubleValue 修复耗魔 = 数值("repairCost", "每恢复一点生命消耗的魔力", 2);
-    public static final ModConfigSpec.DoubleValue 本相耐久 = builder.comment("本相完整时可承受的直接伤害").defineInRange("essence", 20.0, 1.0, 10000.0);
     static { builder.push("weave"); }
     public static final ModConfigSpec.DoubleValue 丝线半径 = builder.comment("单股的碰撞半径（格）").defineInRange("threadRadius", .025, .005, .2);
     public static final ModConfigSpec.DoubleValue 轻载恢复系数 = builder.comment("轻微碰撞时法向速度的最大恢复比例，接近断裂时逐渐衰减").defineInRange("restitution", .75, 0, 1);

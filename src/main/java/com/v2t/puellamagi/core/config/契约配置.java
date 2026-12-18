@@ -14,6 +14,8 @@ public class 契约配置 {
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue 再变身冷却秒;
+    public static final ModConfigSpec.IntValue 耗尽再变身冷却秒;
+    public static final ModConfigSpec.IntValue 临界余量百分比;
 
     // ==================== 重签冷却设置 ====================
 
@@ -62,6 +64,14 @@ public class 契约配置 {
         再变身冷却秒 = builder.translation("config.puellamagi.contract.retransformSeconds")
                 .comment("解除变身后再次变身的冷却秒数，0 为关闭。创造模式无冷却。")
                 .defineInRange("retransformSeconds", 5, 0, 3600);
+
+        耗尽再变身冷却秒 = builder.translation("config.puellamagi.contract.exhaustedRetransformSeconds")
+                .comment("维持变身的资源耗尽后再次变身的冷却秒数，至少为普通冷却时长。创造模式无冷却。")
+                .defineInRange("exhaustedRetransformSeconds", 60, 0, 3600);
+
+        临界余量百分比 = builder.translation("config.puellamagi.contract.criticalReservePercent")
+                .comment("剩余供能不超过此百分比时，主动解除也使用耗尽冷却。到该值的两倍时降至普通冷却。0 表示仅在耗尽时延长。")
+                .defineInRange("criticalReservePercent", 10, 0, 50);
 
         // 重签冷却设置
         builder.push("cooldown");

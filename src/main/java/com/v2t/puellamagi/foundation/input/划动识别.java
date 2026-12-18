@@ -8,7 +8,7 @@ import java.util.Optional;
 public final class 划动识别 {
     private final float 最小幅度;
     private final double 静止速度, 停顿秒;
-    private 划动 当前;
+    private 划动 当前, 转折;
     private double 停顿;
 
     public 划动识别(float minAngle, double idleSpeed, double pause) {
@@ -38,13 +38,29 @@ public final class 划动识别 {
         停顿 = 0;
         float x = 当前 == null ? Mth.wrapDegrees(yaw - (float) delta.横移()) : 当前.起始偏航();
         float y = 当前 == null ? pitch - (float) delta.纵移() : 当前.起始俯仰();
+        // 反向行程达到最小划幅才确认回刀，短促抖动仍属上一笔。
+        if (当前!=null && 当前.幅度()>=最小幅度 && 转折==null
+                && 当前.横移()*delta.横移()+当前.纵移()*delta.纵移()<0) 转折=当前;
+        if (转折!=null) {
+            var back=new 划动(转折.结束偏航(),转折.结束俯仰(),Mth.wrapDegrees(yaw),pitch);
+            double dot=转折.横移()*back.横移()+转折.纵移()*back.纵移();
+            if (dot>=0) 转折=null;
+            else if (back.幅度()>=最小幅度) {
+                var previous=转折;
+                转折=null;
+                if (-dot>previous.幅度()*back.幅度()*Math.sqrt(.5)) {
+                    当前=back;
+                    return Optional.of(previous);
+                }
+            }
+        }
         当前 = new 划动(x, y, Mth.wrapDegrees(yaw), pitch);
         return Optional.empty();
     }
 
     public Optional<划动> 结束() {
         var result = 当前;
-        当前 = null;
+        当前 = 转折 = null;
         停顿 = 0;
         return Optional.ofNullable(result).filter(s -> s.有效() && s.幅度() >= 最小幅度);
     }

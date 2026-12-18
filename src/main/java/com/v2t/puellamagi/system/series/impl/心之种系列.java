@@ -2,8 +2,10 @@ package com.v2t.puellamagi.system.series.impl;
 
 import com.v2t.puellamagi.api.series.I系列;
 import com.v2t.puellamagi.system.heartseed.开华阶段;
+import com.v2t.puellamagi.system.heartseed.心之种物品;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.system.heartseed.魔力身;
+import com.v2t.puellamagi.api.series.变身供能;
 import com.v2t.puellamagi.system.resource.impl.本相;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.resource.impl.出力占用;
@@ -27,7 +29,7 @@ public final class 心之种系列 implements I系列 {
     @Override public ResourceLocation 获取核心物品ID() { return ID; }
     @Override public Component 获取名称() { return Component.translatable("series.puellamagi.heart_seed"); }
     @Override public Component 获取描述() { return Component.translatable("series.puellamagi.heart_seed.desc"); }
-    @Override public ResourceLocation 获取图标() { return 资源工具.纹理("item/" + ID.getPath()); }
+    @Override public ResourceLocation 获取图标() { return 资源工具.GUI纹理(ID.getPath() + "/heart_" + 开华阶段.种.标识()); }
 
     @Override public List<ResourceLocation> 获取可用类型() {
         return 魔法少女类型注册表.获取系列下所有类型(ID).stream().map(t -> t.获取ID()).toList();
@@ -46,6 +48,7 @@ public final class 心之种系列 implements I系列 {
     @Override public void 加入系列时(Player player) {
         if (player instanceof ServerPlayer p) {
             准备资源(p);
+            心之种物品.首次发放(p);
             p.getData(模组附件.技能能力).获取当前预设()
                     .补齐空位(技能管理器.获取可用技能(p));
             资源管理器.同步(p);
@@ -66,8 +69,12 @@ public final class 心之种系列 implements I系列 {
         魔力身.恢复状态(p);
     }
 
-    @Override public void 玩家登录时(ServerPlayer p) { 恢复(p); }
+    @Override public void 玩家登录时(ServerPlayer p) {
+        恢复(p);
+        心之种物品.首次发放(p);
+    }
     @Override public void 玩家重生时(ServerPlayer p) { 恢复(p); }
+    @Override public 变身供能 供能状态(ServerPlayer p) { return 魔力身.供能状态(p); }
     @Override public void 变身时(Player player) {
         if (player instanceof ServerPlayer p) 魔力身.变身(p);
     }

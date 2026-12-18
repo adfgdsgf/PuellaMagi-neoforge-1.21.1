@@ -16,9 +16,11 @@ public final class 选中目标追踪器 {
     public static void 更新(double range) {
         var mc = Minecraft.getInstance();
         var camera = mc.getCameraEntity();
+        var stroke=com.v2t.puellamagi.client.input.指向输入.笔迹();
         当前 = mc.player != null && mc.level != null && camera != null
                 && 玩家设置管理器.获取布尔(mc.player,"crosshairGlow")
-                ? 交互工具.准星(camera,Math.max(交互工具.准星距离,range),e -> e != mc.player)
+                ? 交互工具.指向(camera,stroke==null ? camera.getLookAngle() : stroke.终点方向(),
+                        Math.max(交互工具.准星距离,range),e -> e != mc.player)
                 : null;
     }
 

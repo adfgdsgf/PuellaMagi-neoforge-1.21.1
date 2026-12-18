@@ -18,6 +18,7 @@ public final class 原版骨架 implements VertexConsumer {
     private List<面> faces;
     private 点[] points = new 点[4];
     private int count;
+    private int layer;
     private Vector3f position;
     private float u,v;
 
@@ -40,8 +41,10 @@ public final class 原版骨架 implements VertexConsumer {
         var pose = new PoseStack();
         pose.translate(0,24,0);
         pose.scale(16,-16,16);
+        layer=0;
         base.render(pose,this,0,0);
         outer.copyFrom(base);
+        layer=1;
         outer.render(pose,this,0,0);
         var pivot = name.equals("UpBody") ? new Vector3f(0,12,0) : new Vector3f(base.x,24-base.y,base.z);
         bones.add(new 骨(name,parent,pivot,new Vector3f(),faces));
@@ -54,7 +57,7 @@ public final class 原版骨架 implements VertexConsumer {
     public VertexConsumer setNormal(float x,float y,float z) {
         points[count++] = new 点(position,u,v);
         if (count==4) {
-            faces.add(new 面(points,new Vector3f(x,y,z)));
+            faces.add(new 面(points,new Vector3f(x,y,z),layer));
             points = new 点[4];
             count=0;
         }

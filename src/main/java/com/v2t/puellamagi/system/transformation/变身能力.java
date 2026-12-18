@@ -29,7 +29,7 @@ public class 变身能力 implements I可变身, INBTSerializable<CompoundTag> {
 
     public void 解除(long now, int seconds) {
         重置();
-        cooldownUntil = now + seconds * 20L;
+        cooldownUntil = Math.max(cooldownUntil, now + seconds * 20L);
     }
 
     public 变身演出.时间轴 当前演出(long now) {

@@ -37,7 +37,7 @@ public final class 残缺渲染上下文 {
         渲染帧 frame = 当前.get();
         if (frame == null || frame.mapping == null || frame.inverse == null) return;
         var entity = frame.entity;
-        if (entity.deathTime > 0 || entity.isAutoSpinAttack()) return;
+        if (entity.isAutoSpinAttack()) return;
         float yaw = net.minecraft.util.Mth.rotLerp(frame.partial, entity.yBodyRotO, entity.yBodyRot);
         Matrix4f local = new Matrix4f().rotateY((float)Math.toRadians(yaw - 180.0))
                 .mul(frame.inverse).mul(stack.last().pose());
@@ -52,7 +52,8 @@ public final class 残缺渲染上下文 {
         if (残缺网格缓存.有网格(id)) {
             NeoForge.EVENT_BUS.post(new 残缺姿态事件(entity,frame.partial,mapping,local,stack));
         }
-        var capture=几何捕获器.开始(id,frame.data.获取所有切面());
+        var capture=几何捕获器.开始(id,frame.data.获取所有切面(),mapping,local,yaw);
+        if (身体落地.接管倒地(entity)) capture.记录遗体();
         当前.set(new 渲染帧(entity,frame.partial,frame.inverse,mapping,frame.data,frame.outer,capture));
     }
 

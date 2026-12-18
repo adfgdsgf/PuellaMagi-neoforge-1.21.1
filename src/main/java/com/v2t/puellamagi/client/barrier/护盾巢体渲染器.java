@@ -59,7 +59,7 @@ import java.util.Map;
  * <h2>为什么不用 RenderType / 贴图</h2>
  * 蜂巢是<b>程序化几何</b>（见 {@link 护盾巢体几何}），每个单元的颜色和透明度都是逐帧算出来的，
  * 没有任何贴图可用。故直接走 {@code POSITION_COLOR} 顶点格式手动提交三角形与线段，
- * 这也是项目内 {@code 划动拖影} 已验证的路子。
+ * 绘制前后恢复共用的渲染状态。
  *
  * <h2>渲染阶段与深度</h2>
  * 挂在 {@code AFTER_TRANSLUCENT_BLOCKS}：此时不透明几何与深度缓冲已就绪，

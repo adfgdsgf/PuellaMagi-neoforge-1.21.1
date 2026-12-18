@@ -12,6 +12,9 @@ public final class 残缺姿态事件 extends Event {
     public final 模型部件映射器.映射结果 映射;
     public final Matrix4f 局部矩阵;
     private final PoseStack 栈;
+    private boolean 需要物理;
+    public void 启用物理() { 需要物理=true; }
+    boolean 需要物理() { return 需要物理; }
 
     残缺姿态事件(LivingEntity entity, float partial, 模型部件映射器.映射结果 mapping,
              Matrix4f local, PoseStack stack) {

@@ -44,8 +44,9 @@ import org.joml.Quaternionf;
  */
 public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世界刚体.载体 {
 
-    /** 残肢存活 tick 数。 */
-    private static final int 残肢存活tick = 20 * 30;
+    private boolean 尸体;
+    private Vec3 尺寸;
+    public boolean 是尸体() { return 尸体; }
 
     private static final EntityDataAccessor<Quaternionf> 朝向 =
             SynchedEntityData.defineId(残肢实体.class, EntityDataSerializers.QUATERNION);
@@ -56,7 +57,6 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
     private int 来源实体ID = -1;
     private int cutId = -1;
     private final List<String> 部件名s = new ArrayList<>();
-    private int 已存活tick = 0;
 
     // ==================== 构造 ====================
 
@@ -74,24 +74,43 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
     private Vec3 target;
     private Quaternionf previous = new Quaternionf(), current = new Quaternionf();
 
-    public 残肢实体(LivingEntity source, 破坏切面 cut, List<String> names, AABB box, 分离运动 motion, 质量属性 mass) {
+    public 残肢实体(LivingEntity source, 破坏切面 cut, List<String> names, AABB box, 分离运动 motion, 质量属性 mass, boolean corpse, Vec3 origin) {
         this(模组实体.残肢.get(), source.level());
         来源类型 = source.getType();
         来源实体ID = source.getId();
         cutId = cut.cutId();
         部件名s.addAll(names);
-        var body = new 盒体运动(box.getMaxPosition().subtract(box.getMinPosition()),motion.角速度(),mass);
+        尸体=corpse;
+        尺寸=box.getMaxPosition().subtract(box.getMinPosition());
+        var body = new 盒体运动(尺寸,motion.角速度(),mass);
         rigid = new 世界刚体(this,body,材质);
         setPos(box.getCenter());
+        if (corpse) {
+            // 原版击退已经计入当前速度。只把撞击造成的速度变化在平移与翻转之间分配一次。
+            Vec3 velocity=source.getDeltaMovement();
+            if (source.getLastDamageSource() instanceof 结构损伤) {
+                var delta=velocity.subtract(motion.平移());
+                velocity=body.施加(motion.平移(),new Vec3(0,尺寸.y*.5,0),delta);
+            }
+            setDeltaMovement(velocity);
+            return;
+        }
         Vec3 normal = cut.存储向量转世界(cut.本地平面法线()).normalize();
         Vec3 plane = cut.存储向量转世界(cut.本地平面点());
-        setDeltaMovement(motion.分离(body,box.move(source.position().reverse()),plane,normal,分离速度));
+        setDeltaMovement(motion.分离(body,box.move(origin.reverse()),plane,normal,分离速度));
     }
+
+    @Override public boolean canBeCollidedWith() { return 尸体 && !isRemoved(); }
+    @Override public boolean isPushable() { return 尸体 && !isRemoved(); }
+    @Override public boolean isPickable() { return 尸体 && !isRemoved(); }
 
     @Override protected double getDefaultGravity() { return .04; }
 
     @Override protected AABB makeBoundingBox() {
-        return rigid==null ? super.makeBoundingBox() : rigid.运动().包围盒(position());
+        if (rigid!=null) return rigid.运动().包围盒(position());
+        if (尺寸==null) return super.makeBoundingBox();
+        Vec3 half=盒体运动.旋转半径(尺寸.scale(.5),entityData.get(朝向));
+        return new AABB(position().subtract(half),position().add(half));
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -116,13 +135,14 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
         if (level().isClientSide) {
             previous = current;
             current = entityData.get(朝向);
+            if (target==null && !previous.equals(current)) setBoundingBox(makeBoundingBox());
             if (target != null) {
                 setPos(target);
                 target = null;
             }
             return;
         }
-        if (rigid == null || ++已存活tick >= 残肢存活tick) {
+        if (rigid == null || 掉落件管理.到期(this)) {
             discard();
             return;
         }
@@ -179,6 +199,8 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buf) {
         buf.writeUtf(BuiltInRegistries.ENTITY_TYPE.getKey(来源类型).toString());
+        buf.writeBoolean(尸体);
+        buf.writeVec3(尺寸);
         buf.writeDouble(质量参数().体积());
         buf.writeDouble(质量参数().相对密度());
         buf.writeVarInt(来源实体ID);
@@ -195,6 +217,9 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
         if (类型 != null) {
             来源类型 = 类型;
         }
+        尸体=buf.readBoolean();
+        尺寸=buf.readVec3();
+        setBoundingBox(makeBoundingBox());
         clientMass = new 质量属性(buf.readDouble(),buf.readDouble());
         来源实体ID = buf.readVarInt();
         cutId = buf.readVarInt();
@@ -203,5 +228,6 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
         for (int i = 0; i < 数量; i++) {
             部件名s.add(buf.readUtf());
         }
+        com.v2t.puellamagi.client.destruction.残肢碎块缓存.接收(this);
     }
 }

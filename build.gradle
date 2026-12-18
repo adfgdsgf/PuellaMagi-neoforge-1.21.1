@@ -29,6 +29,10 @@ neoForge {
 sourceSets.main.resources.srcDir 'src/generated/resources'
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://maven.theillusivec4.top/' } }
+        filter { includeGroup 'top.theillusivec4.curios' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
@@ -39,6 +43,8 @@ repositories {
     mavenCentral()
 }
 dependencies {
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}+${minecraft_version}"
+
     def photon = "com.lowdragmc.photon:photon-neoforge-${minecraft_version}:${photon_version}:all"
     compileOnly(photon) { transitive = false }
     if (dev_photon.toBoolean()) {
@@ -55,7 +61,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 tasks.named('processResources', ProcessResources) {
     filteringCharset = 'UTF-8'
-    def props = ['mod_id','mod_version','mod_authors','mod_description','mod_name','mod_license','minecraft_version','neo_version','photon_version'].collectEntries { [(it): project.property(it)] }
+    def props = ['mod_id','mod_version','mod_authors','mod_description','mod_name','mod_license','minecraft_version','neo_version','curios_version','photon_version'].collectEntries { [(it): project.property(it)] }
     inputs.properties props
     filesMatching(['META-INF/neoforge.mods.toml','pack.mcmeta']) { expand props }
 }

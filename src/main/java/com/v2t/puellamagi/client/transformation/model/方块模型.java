@@ -56,7 +56,7 @@ public final class 方块模型 {
             var faces=new ArrayList<面>();
             if (b.has("cubes")) for (var cube:b.getAsJsonArray("cubes")) {
                 if (++count>12000) throw new IllegalArgumentException("Too many cubes");
-                add(cube.getAsJsonObject(),faces,w,h);
+                add(cube.getAsJsonObject(),faces,w,h,count);
             }
             // 统一受光方向可使多个面片组成的手绘材质跨棱线连续，仍保留世界光照。
             if (b.has("puellamagi:normal")) {
@@ -64,7 +64,7 @@ public final class 方块模型 {
                 if (!normal.isFinite() || normal.lengthSquared()<1e-8f)
                     throw new IllegalArgumentException("Invalid shading normal on "+key);
                 normal.normalize();
-                faces.replaceAll(face->new 面(face.points(),normal));
+                faces.replaceAll(face->new 面(face.points(),normal,face.cube()));
             }
             for (var face:faces) for (var v:face.points()) top=Math.max(top,v.pos().y);
             var grip=b.getAsJsonObject("puellamagi:grip");
@@ -88,7 +88,7 @@ public final class 方块模型 {
             }
             if (old==pending.size()) throw new IllegalArgumentException("Cyclic skeleton");
         }
-        var anchors=new HashMap<String,String>();
+        var anchors=new HashMap<String,绑定>();
         if (geo.has("puellamagi:bindings")) for (var binding:geo.getAsJsonArray("puellamagi:bindings")) {
             var rule=binding.getAsJsonObject();
             String source=rule.get("source").getAsString(),target=rule.get("target").getAsString();
@@ -99,13 +99,13 @@ public final class 方块模型 {
             for (var bone:sorted) {
                 if (!bone.name().equals(source) && !subtree.contains(bone.parent())) continue;
                 subtree.add(bone.name());
-                anchors.put(bone.name(),target);
+                var anchor=new 绑定(target,low,high);
+                anchors.put(bone.name(),anchor);
                 for (var face:bone.faces()) {
                     var points=face.points();
                     for (int i=0;i<points.length;i++) {
                         var point=points[i];
-                        float t=Math.clamp((point.pos().y-low)/(high-low),0f,1f);
-                        points[i]=new 点(point.pos(),point.u(),point.v(),t*t*(3-2*t));
+                        points[i]=new 点(point.pos(),point.u(),point.v(),anchor.权重(point.pos().y));
                     }
                 }
             }
@@ -116,7 +116,7 @@ public final class 方块模型 {
         return new 角色骨架(sorted,top,texture,anchors,gait,stageHeight);
     }
 
-    private static void add(JsonObject cube,List<面> faces,float width,float height) {
+    private static void add(JsonObject cube,List<面> faces,float width,float height,int index) {
         var origin=vec(cube,"origin");
         var size=vec(cube,"size");
         var pivot=vec(cube,"pivot");
@@ -158,7 +158,7 @@ public final class 方块模型 {
             }
             var normal=new Vector3f(points[1].pos()).sub(points[0].pos())
                     .cross(new Vector3f(points[3].pos()).sub(points[0].pos()));
-            if (normal.lengthSquared()>0) faces.add(new 面(points,normal.normalize()));
+            if (normal.lengthSquared()>0) faces.add(new 面(points,normal.normalize(),index));
         }
     }
 }

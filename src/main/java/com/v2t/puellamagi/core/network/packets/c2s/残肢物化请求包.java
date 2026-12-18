@@ -6,6 +6,8 @@ import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.api.destruction.残缺数据;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.destruction.残肢实体;
+import com.v2t.puellamagi.system.destruction.掉落件管理;
+import com.v2t.puellamagi.foundation.physics.分离运动;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -43,8 +45,10 @@ public class 残肢物化请求包 implements CustomPacketPayload {
     private final List<String> 部件名s;
     private final AABB 局部盒;
     private final double 体积;
+    private final boolean 尸体;
 
-    public 残肢物化请求包(int 目标ID, int cutId, List<String> 部件名s, AABB 局部盒, double 体积) {
+    public 残肢物化请求包(int 目标ID, int cutId, List<String> 部件名s, AABB 局部盒, double 体积, boolean corpse) {
+        this.尸体=corpse;
         this.目标ID = 目标ID;
         this.cutId = cutId;
         this.部件名s = 部件名s;
@@ -62,6 +66,7 @@ public class 残肢物化请求包 implements CustomPacketPayload {
         buf.writeVec3(msg.局部盒.getMinPosition());
         buf.writeVec3(msg.局部盒.getMaxPosition());
         buf.writeDouble(msg.体积);
+        buf.writeBoolean(msg.尸体);
     }
 
     public static 残肢物化请求包 decode(FriendlyByteBuf buf) {
@@ -75,7 +80,7 @@ public class 残肢物化请求包 implements CustomPacketPayload {
             部件名s.add(buf.readUtf());
         }
         AABB 局部盒 = new AABB(buf.readVec3(),buf.readVec3());
-        return new 残肢物化请求包(目标ID, cutId, 部件名s, 局部盒, buf.readDouble());
+        return new 残肢物化请求包(目标ID, cutId, 部件名s, 局部盒, buf.readDouble(),buf.readBoolean());
     }
 
     public static void handle(残肢物化请求包 msg, IPayloadContext ctx) {
@@ -84,25 +89,33 @@ public class 残肢物化请求包 implements CustomPacketPayload {
         }
         ServerLevel level = player.serverLevel();
         Entity 目标 = level.getEntity(msg.目标ID);
-        if (!(目标 instanceof LivingEntity 生物) || !生物.isAlive()) {
+        if (!(目标 instanceof LivingEntity 生物) || 生物.isRemoved() || !生物.hasData(模组附件.残缺能力)) {
             return;
         }
         残缺数据 数据 = 生物.getData(模组附件.残缺能力).获取残缺数据();
         var cut=数据.获取所有切面().stream().filter(c->c.cutId()==msg.cutId).findFirst().orElse(null);
         var motion = 数据.获取运动(msg.cutId);
-        if (cut == null || motion == null || msg.部件名s.isEmpty()) return;
-        String 件签名 = 残缺数据.掉落件签名(msg.cutId,msg.部件名s);
+        if (cut==null || msg.部件名s.isEmpty()) return;
+        if (msg.部件名s.stream().anyMatch(key -> key.startsWith("=")!=msg.尸体)) return;
+        var old=数据.旧躯位置(msg.cutId);
+        if (msg.尸体 && old==null) {
+            if (!数据.已结算死亡() || !生物.isDeadOrDying() || 生物.isAlive()
+                    || cut!=数据.获取所有切面().getLast()) return;
+            if (motion==null) motion=new 分离运动(生物.getDeltaMovement(),Vec3.ZERO,Vec3.ZERO,null);
+        } else if (motion==null) return;
+        String 件签名=msg.尸体 ? msg.cutId+":corpse" : 残缺数据.掉落件签名(msg.cutId,msg.部件名s);
         if (数据.是否已物化(件签名)) return;
 
         // 客户端仅提供几何。两个对角点都必须在来源实体的合理活动范围内。
-        var box = msg.局部盒.move(生物.position());
-        var bounds = 生物.getBoundingBox().inflate(Math.max(生物.getBbWidth(),生物.getBbHeight()));
+        Vec3 origin=old==null ? 生物.position() : old;
+        var box = msg.局部盒.move(origin);
+        var bounds = 生物.getBoundingBox().move(origin.subtract(生物.position())).inflate(Math.max(生物.getBbWidth(),生物.getBbHeight()));
         if (!bounds.contains(box.getMinPosition()) || !bounds.contains(box.getMaxPosition())
                 || box.getXsize()<=0 || box.getYsize()<=0 || box.getZsize()<=0) return;
         if (!(msg.体积>0) || !Double.isFinite(msg.体积)) return;
         double volume = Math.min(msg.体积,box.getXsize()*box.getYsize()*box.getZsize());
         var mass = 实体动力.物性(生物).取体积(volume);
-        var piece = new 残肢实体(生物,cut,msg.部件名s,box,motion,mass);
-        if (level.addFreshEntity(piece)) 数据.标记已物化(件签名);
+        var piece = new 残肢实体(生物,cut,msg.部件名s,box,motion,mass,msg.尸体,origin);
+        if (掉落件管理.生成(level,piece)) 数据.标记已物化(件签名);
     }
 }

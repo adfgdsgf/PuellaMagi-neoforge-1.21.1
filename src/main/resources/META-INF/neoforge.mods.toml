@@ -27,6 +27,13 @@ ordering="NONE"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
+modId="curios"
+type="required"
+versionRange="[${curios_version},)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
 modId="photon"
 type="optional"
 versionRange="[${photon_version},)"

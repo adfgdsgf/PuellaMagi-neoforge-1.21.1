@@ -42,13 +42,31 @@ public final class 空血假死死亡抑制源 implements I死亡抑制源 {
     }
 
     @Override
+    public net.minecraft.world.phys.Vec3 重构基点(ServerPlayer p) {
+        var center=p.getBoundingBox().getCenter();
+        return com.v2t.puellamagi.compat.curios.契约饰品.查找(p,stack ->
+                com.v2t.puellamagi.system.soulgem.灵魂宝石管理器.是有效灵魂宝石(stack,p))
+                .map(item -> item.位置(p,center)).orElse(center);
+    }
+
+    @Override
+    public java.util.Optional<net.minecraft.world.phys.Vec3> 体外重构位置(ServerPlayer p) {
+        return com.v2t.puellamagi.system.soulgem.survival.宝石重构位置.寻找(p);
+    }
+
+    @Override
     public boolean 是否抑制死亡(ServerPlayer 玩家) {
+        return 玩家.getHealth()<=0 && 生命独立于身体(玩家);
+    }
+
+    @Override
+    public boolean 生命独立于身体(ServerPlayer 玩家) {
         if (!灵魂宝石系列.是否属于(玩家)) return false;
         if (玩家能力.应该跳过限制(玩家)) return false;
 
         // 致命伤害（/kill、虚空）：放行，玩家必须能真的死
         if (假死状态处理器.是致命伤害中(玩家.getUUID())) return false;
 
-        return 玩家.getHealth() <= 0;
+        return true;
     }
 }

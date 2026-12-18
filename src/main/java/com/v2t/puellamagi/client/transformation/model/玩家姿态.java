@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.transformation.model;
 
+import com.v2t.puellamagi.client.animation.手臂动画;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.v2t.puellamagi.魔法少女模组;
@@ -63,6 +64,7 @@ public final class 玩家姿态 {
 
     private final float blend,time,age,phase,speed,yaw,pitch,attack,runWeight;
     private final boolean crouch,left;
+    private final 手臂动画.肩姿 gesture;
     private final 动作 show;
     private final 步态 gait;
     private final 悬物动作.帧 leftControl, rightControl;
@@ -91,6 +93,7 @@ public final class 玩家姿态 {
         }
         yaw=Mth.wrapDegrees(Mth.rotLerp(partial,p.yHeadRotO,p.yHeadRot)-Mth.rotLerp(partial,p.yBodyRotO,p.yBodyRot));
         pitch=p.getViewXRot(partial);
+        gesture=show==null ? 手臂动画.姿态(p,yaw,pitch) : null;
         crouch=p.isCrouching();
         left = 悬物动作.isLeft(p, p.swingingArm == null ? InteractionHand.MAIN_HAND : p.swingingArm);
         boolean directing = projected && p.swingingArm != null && !p.getItemInHand(p.swingingArm).isEmpty();
@@ -113,6 +116,7 @@ public final class 玩家姿态 {
     public 玩家姿态(步态 gait,float age,模式 mode,动作 show,float time) {
         this.gait=gait;
         this.age=age;
+        gesture=null;
         leftControl=rightControl=null;
         this.show=show;
         this.time=time;
@@ -180,6 +184,8 @@ public final class 玩家姿态 {
                 offset.mul(1 - hand.gesture());
             }
         }
+        if (gesture!=null && (key.equals("LeftArm") || key.equals("RightArm")))
+            gesture.混合(rot,key.equals("LeftArm"));
         var pivot=bone.pivot();
         matrix.translate(offset).translate(pivot).rotateZYX(rot.z*Mth.DEG_TO_RAD,rot.y*Mth.DEG_TO_RAD,rot.x*Mth.DEG_TO_RAD)
                 .scale(size).translate(-pivot.x,-pivot.y,-pivot.z);

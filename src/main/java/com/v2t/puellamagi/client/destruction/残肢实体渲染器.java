@@ -73,6 +73,10 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
         super(context);
     }
 
+    private static boolean mcDead(残肢实体 piece) {
+        return piece.level().getEntity(piece.获取来源实体ID()) instanceof LivingEntity living && !living.isAlive();
+    }
+
     @Override
     public void render(残肢实体 残肢, float entityYaw, float partialTick,
                        PoseStack stack, MultiBufferSource buffer, int packedLight) {
@@ -85,6 +89,7 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
             录像表.put(残肢, 项);
         }
 
+        if (残肢.是尸体() && mcDead(残肢)) 身体落地.接替(残肢.获取来源实体ID());
         stack.pushPose();
         // 刚体朝向（先旋转、后对齐平移：平移在模型自身坐标里做，故残肢绕自己的竖轴自旋）。
         stack.mulPose(残肢.插值朝向(partialTick));
@@ -118,7 +123,7 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
         if (mc.level == null) {
             return null;
         }
-        Map<String, List<残缺多边形>> 碎块 = 取本件碎块(残肢);
+        Map<String, List<残缺多边形>> 碎块 = 残肢碎块缓存.汇集(残肢);
         if (碎块.isEmpty()) {
             if (已报告无几何.add(残肢.getId())) {
                 魔法少女模组.LOGGER.info(
@@ -180,10 +185,6 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
             return null;
         }
         return new 录像项(录像, 算包围盒(录像));
-    }
-
-    private static Map<String,List<残缺多边形>> 取本件碎块(残肢实体 残肢) {
-        return 残肢碎块缓存.汇集(残肢.获取来源实体ID(),残肢.获取cutId(),残肢.获取部件名s());
     }
 
     /** 录像顶点的轴对齐包围盒 [minX,minY,minZ,maxX,maxY,maxZ]（渲染空间）。 */

@@ -3,6 +3,8 @@
 package com.v2t.puellamagi.system.series;
 
 import com.v2t.puellamagi.system.contract.契约管理器;
+import com.v2t.puellamagi.system.transformation.变身管理器;
+import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.series.I系列;
 import net.minecraft.resources.ResourceLocation;
@@ -87,6 +89,10 @@ public final class 系列注册表 {
     public static void tickPlayer(ServerPlayer player) {
         获取玩家系列(player).ifPresent(series -> {
             series.tick(player);
+            // 结清本刻的维持费用后再退出，避免在支付事务中卸载正在执行的技能。
+            if (玩家能力.是否已变身(player) && !player.isDeadOrDying() && !series.供能状态(player).能维持()) {
+                变身管理器.解除变身(player);
+            }
         });
     }
 

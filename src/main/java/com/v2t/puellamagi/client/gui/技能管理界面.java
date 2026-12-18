@@ -5,7 +5,8 @@ package com.v2t.puellamagi.client.gui;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.client.gui.component.技能面板操作栏;
-import com.v2t.puellamagi.client.gui.component.甩动视角栏;
+import com.v2t.puellamagi.client.gui.component.手势视角栏;
+import com.v2t.puellamagi.client.animation.手势镜头;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.client.heartseed.环绕画板;
 import com.v2t.puellamagi.client.heartseed.丝线开发界面;
@@ -135,7 +136,8 @@ public class 技能管理界面 extends Screen {
     @Nullable
     private 技能槽位内容 悬停的技能, 锁定技能, 最近查看;
     private 技能面板操作栏 操作栏;
-    private 甩动视角栏 视角栏;
+    private final java.util.Map<net.neoforged.neoforge.common.ModConfigSpec.EnumValue<
+            com.v2t.puellamagi.core.config.客户端配置.手势视角>,手势视角栏> 视角栏缓存=new java.util.IdentityHashMap<>();
 
     // 双击检测
     private long 上次点击时间 = 0;
@@ -161,7 +163,7 @@ public class 技能管理界面 extends Screen {
         this.guiTop = (this.height - GUI_HEIGHT) / 2;
         操作栏 = new 技能面板操作栏(guiLeft + DETAIL_X + DETAIL_WIDTH - DETAIL_INSET,
                 guiTop + DETAIL_Y + DETAIL_INSET - 2);
-        视角栏 = new 甩动视角栏(guiLeft + DETAIL_X, guiTop + SLOTS_Y - 15, DETAIL_WIDTH);
+        视角栏缓存.clear();
         刷新技能列表();
         初始化滚动条();
         初始化网格槽位();
@@ -514,9 +516,11 @@ public class 技能管理界面 extends Screen {
 
     private 技能槽位内容 显示技能() { return 悬停的技能 != null ? 悬停的技能 : 详情目标(); }
 
-    private boolean 显示视角栏() {
-        var skill = 显示技能();
-        return skill != null && skill.获取技能() == 丝线技能.INSTANCE;
+    @Nullable private 手势视角栏 取视角栏() {
+        var skill=显示技能();
+        var config=skill==null ? null : 手势镜头.选项(skill.获取技能());
+        return config==null ? null : 视角栏缓存.computeIfAbsent(config,key ->
+                new 手势视角栏(guiLeft+DETAIL_X,guiTop+SLOTS_Y-15,DETAIL_WIDTH,config));
     }
 
     private void 绘制装备槽位(GuiGraphics graphics, int mx, int my) {
@@ -527,7 +531,8 @@ public class 技能管理界面 extends Screen {
         graphics.drawString(font, label, slotsLeft, slotsTop - 12, 0xE3BD97);
         int offset = font.width(label) + 6;
         int end = guiLeft + GUI_WIDTH - SLOTS_X;
-        if (显示视角栏()) {
+        var 视角栏=取视角栏();
+        if (视角栏!=null) {
             视角栏.绘制(graphics, font, mx, my);
             end = 视角栏.左() - DETAIL_INSET;
         }
@@ -601,7 +606,8 @@ public class 技能管理界面 extends Screen {
         }
 
         if (!拖拽.是否鼠标按下中()) {
-            if (button == 0 && 显示视角栏() && 视角栏.点击(mx, my)) return true;
+            var 视角栏=取视角栏();
+            if (button == 0 && 视角栏!=null && 视角栏.点击(mx, my)) return true;
             if (button == 0 && 详情目标() != null && 详情目标().获取技能() == 环绕技能.INSTANCE
                     && GUI按钮.命中检测(mx,my,guiLeft+DETAIL_X+DETAIL_INSET,guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14,
                     DETAIL_WIDTH-2*DETAIL_INSET,15)) {

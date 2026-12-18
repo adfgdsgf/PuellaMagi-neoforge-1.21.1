@@ -45,31 +45,77 @@ public final class 凸体 {
     public double 体积() { return measure.体积(); }
     public AABB 包围盒() { return bounds; }
 
+    /** 从体内沿给定方向到表面的参数。体外起点没有出口，包围盒不能代替实际面。 */
+    public java.util.OptionalDouble 出射(Vec3 origin, Vec3 direction) {
+        if (!bounds.inflate(1e-6).contains(origin)) return java.util.OptionalDouble.empty();
+        double exit=Double.POSITIVE_INFINITY;
+        for (var n:normals) {
+            double min=Double.POSITIVE_INFINITY, max=Double.NEGATIVE_INFINITY;
+            for (var point:points) {
+                double d=point.dot(n);
+                min=Math.min(min,d);
+                max=Math.max(max,d);
+            }
+            double at=origin.dot(n), speed=direction.dot(n);
+            if (at<min-1e-6 || at>max+1e-6) return java.util.OptionalDouble.empty();
+            if (Math.abs(speed)>1e-9) exit=Math.min(exit,((speed>0 ? max : min)-at)/speed);
+        }
+        return Double.isFinite(exit) ? java.util.OptionalDouble.of(Math.max(0,exit)) : java.util.OptionalDouble.empty();
+    }
+
     public boolean 相接(凸体 other, double epsilon) {
+        return 检验(other,epsilon,false);
+    }
+
+    /** 面接或穿入可传递支撑。两条独立分离轴上同时只有零厚度时，最多只剩一条边。 */
+    public boolean 有接面(凸体 other, double epsilon) {
+        return 检验(other,epsilon,true);
+    }
+
+    private boolean 检验(凸体 other,double epsilon,boolean requireArea) {
         if (!bounds.inflate(epsilon).intersects(other.bounds)) return false;
-        for (var n:normals) if (分离(n,other,epsilon)) return false;
-        for (var n:other.normals) if (分离(n,other,epsilon)) return false;
+        var test=new 接面检验(other,epsilon,requireArea);
+        for (var n:normals) if (!test.通过(n)) return false;
+        for (var n:other.normals) if (!test.通过(n)) return false;
         for (var a:edges) for (var b:other.edges) {
             var n=a.cross(b);
-            if (n.lengthSqr()>1e-12 && 分离(n,other,epsilon*n.length())) return false;
+            if (n.lengthSqr()>1e-12 && !test.通过(n.scale(1/n.length()))) return false;
         }
         return true;
     }
 
-    private boolean 分离(Vec3 axis, 凸体 other, double tolerance) {
-        double lo=Double.POSITIVE_INFINITY, hi=Double.NEGATIVE_INFINITY;
-        for (var p:points) {
-            double d=p.dot(axis);
-            lo=Math.min(lo,d);
-            hi=Math.max(hi,d);
+    private final class 接面检验 {
+        private final 凸体 other;
+        private final double tolerance;
+        private final boolean requireArea;
+        private Vec3 tangentNormal;
+
+        接面检验(凸体 other,double tolerance,boolean requireArea) {
+            this.other=other;
+            this.tolerance=tolerance;
+            this.requireArea=requireArea;
         }
-        boolean before=true, after=true;
-        for (var p:other.points) {
-            double d=p.dot(axis);
-            before &= d<lo-tolerance;
-            after &= d>hi+tolerance;
-            if (!before && !after) return false;
+
+        boolean 通过(Vec3 axis) {
+            double minA=Double.POSITIVE_INFINITY, maxA=Double.NEGATIVE_INFINITY;
+            double minB=Double.POSITIVE_INFINITY, maxB=Double.NEGATIVE_INFINITY;
+            for (var p:points) {
+                double d=p.dot(axis);
+                minA=Math.min(minA,d);
+                maxA=Math.max(maxA,d);
+            }
+            for (var p:other.points) {
+                double d=p.dot(axis);
+                minB=Math.min(minB,d);
+                maxB=Math.max(maxB,d);
+            }
+            double width=Math.min(maxA,maxB)-Math.max(minA,minB);
+            if (width < -tolerance) return false;
+            if (requireArea && width<=tolerance) {
+                if (tangentNormal!=null && tangentNormal.cross(axis).lengthSqr()>1e-10) return false;
+                tangentNormal=axis;
+            }
+            return true;
         }
-        return true;
     }
 }

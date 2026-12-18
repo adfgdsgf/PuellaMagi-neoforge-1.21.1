@@ -132,7 +132,7 @@ public final class 资源管理器 {
                 数据.重置(类型.求上限(player), 类型.获取初始比例());
             } else {
                 // 已存在：只刷新上限（上限可能随等级/装备变化），当前值由数据内部夹紧
-                数据.设置基础上限(类型.求上限(player));
+                更新数值(player, 资源ID, 数据, 类型.获取极性(), data -> data.设置基础上限(类型.求上限(player)));
             }
             return true;
         }).orElse(false);
@@ -224,47 +224,72 @@ public final class 资源管理器 {
      *
      * @param player 玩家（须为服务端玩家；资源是服务端权威）
      * @param 资源ID 资源类型ID
-     * @param 量     消耗量（非正数视为成功且无副作用）
+     * @param 量     消耗量（零消耗成功，负数无效）
      * @return 是否成功消耗
      */
+    public static boolean 尝试消耗(ServerPlayer player, ResourceLocation 资源ID, float 量) {
+        return 提交支付(player,资源ID,量,null);
+    }
+
     /**
      * 联合支付：附加支付只能扣除自身资源，不得改变本资源或执行技能效果。
      * 附加支付返回false时必须自身无副作用；本资源的余额与消耗时间会回滚。
      */
     public static boolean 尝试消耗(ServerPlayer player, ResourceLocation 资源ID, float 量,
                                  java.util.function.BooleanSupplier 附加支付) {
-        java.util.Objects.requireNonNull(附加支付, "附加支付");
-        if (player == null || !Float.isFinite(量) || 量 < 0f) return false;
-        if (量 == 0f) return 附加支付.getAsBoolean();
-        if (资源ID == null || 资源类型注册表.获取(资源ID).isEmpty()) return false;
-        if (是否豁免资源消耗(player, 资源ID)) return 附加支付.getAsBoolean();
-        return 获取资源池完整(player).map(池 -> {
-            资源数据 数据 = 池.取数据(资源ID);
-            if (!是否足够(数据, 取极性(资源ID), 量)) return false;
-            var 支付前 = 数据.写入NBT();
-            if (!支付(数据, 取极性(资源ID), 量, player.level().getGameTime())) return false;
-            boolean 成功 = false;
-            try {
-                成功 = 附加支付.getAsBoolean();
-                return 成功;
-            } finally {
-                if (!成功) 数据.从NBT读取(支付前);
+        return 提交支付(player,资源ID,量,java.util.Objects.requireNonNull(附加支付));
+    }
+
+    private static boolean 提交支付(ServerPlayer player,ResourceLocation id,float amount,
+                                  java.util.function.BooleanSupplier extra) {
+        if (player==null || !Float.isFinite(amount) || amount<0) return false;
+        if (amount==0) return extra==null || extra.getAsBoolean();
+        if (id==null || 资源类型注册表.获取(id).isEmpty()) return false;
+        if (是否豁免资源消耗(player,id)) return extra==null || extra.getAsBoolean();
+        return 获取资源池完整(player).map(pool -> {
+            var data=pool.取数据(id);
+            var polarity=取极性(id);
+            if (!是否足够(data,polarity,amount)) return false;
+            var previous=extra==null ? null : data.写入NBT();
+            if (!支付(data,polarity,amount,player.level().getGameTime())) return false;
+            if (extra!=null) {
+                boolean committed=false;
+                try {
+                    committed=extra.getAsBoolean();
+                    if (!committed) return false;
+                } finally {
+                    if (!committed) data.从NBT读取(previous);
+                }
             }
+            结算耗尽(player,id,data,polarity);
+            return true;
         }).orElse(false);
     }
 
-    public static boolean 尝试消耗(ServerPlayer player, ResourceLocation 资源ID, float 量) {
-        if (player == null || 资源ID == null || !Float.isFinite(量) || 量 < 0f) return false;
-        if (量 == 0f) return true;
-        if (资源类型注册表.获取(资源ID).isEmpty()) return false;
-        // 消费豁免：视为成功，且不实际扣减（也不记消耗时刻，否则会白白压住恢复）
-        if (是否豁免资源消耗(player, 资源ID)) {
+    private static boolean 调整资源(ServerPlayer player, ResourceLocation id,
+                                    java.util.function.Consumer<资源数据> update) {
+        if (player == null || id == null) return false;
+        return 获取资源池完整(player).map(pool -> pool.取数据(id)).map(data -> {
+            更新数值(player, id, data, 取极性(id), update);
             return true;
-        }
+        }).orElse(false);
+    }
 
-        return 获取资源池完整(player)
-                .map(池 -> 支付(池.取数据(资源ID), 取极性(资源ID), 量, player.level().getGameTime()))
-                .orElse(false);
+    /** 余额、容量和预留都可能改变可用量。只在跨过耗尽边界时通知一次。 */
+    private static void 更新数值(Player player, ResourceLocation id, 资源数据 data, 资源极性 polarity,
+                                  java.util.function.Consumer<资源数据> update) {
+        boolean exhausted = 已耗尽(data, polarity);
+        update.accept(data);
+        if (!exhausted && player instanceof ServerPlayer server) 结算耗尽(server, id, data, polarity);
+    }
+
+    private static void 结算耗尽(ServerPlayer player,ResourceLocation id,资源数据 data,资源极性 polarity) {
+        if (已耗尽(data,polarity))
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new 资源耗尽事件(player,id));
+    }
+
+    private static boolean 已耗尽(资源数据 data,资源极性 polarity) {
+        return polarity.是逆向() ? data.获取当前值()>=data.获取有效上限() : data.获取当前值()<=0;
     }
 
     /**
@@ -300,17 +325,7 @@ public final class 资源管理器 {
      * @return 是否成功设置
      */
     public static boolean 设置预留(ServerPlayer player, ResourceLocation 资源ID, float 额度) {
-        if (player == null) {
-            return false;
-        }
-        return 获取资源池完整(player).map(池 -> {
-            资源数据 数据 = 池.取数据(资源ID);
-            if (数据 == null) {
-                return false;
-            }
-            数据.设置预留额度(额度);
-            return true;
-        }).orElse(false);
+        return 调整资源(player, 资源ID, data -> data.设置预留额度(额度));
     }
 
     /**
@@ -347,10 +362,8 @@ public final class 资源管理器 {
      * <p>对污浊度而言，本方法为 true 即"魔女化边缘"。</p>
      */
     public static boolean 是否耗尽(Player player, ResourceLocation 资源ID) {
-        if (取极性(资源ID) == 资源极性.逆向) {
-            return 获取当前值(player, 资源ID) >= 获取有效上限(player, 资源ID);
-        }
-        return 获取当前值(player, 资源ID) <= 0f;
+        return 获取资源池完整(player).map(pool -> pool.取数据(资源ID))
+                .map(value -> 已耗尽(value,取极性(资源ID))).orElse(true);
     }
 
     /**
@@ -376,17 +389,7 @@ public final class 资源管理器 {
      * @return 是否成功设置（无该资源条目时失败）
      */
     public static boolean 强制设置(ServerPlayer player, ResourceLocation 资源ID, float 值) {
-        if (player == null) {
-            return false;
-        }
-        return 获取资源池完整(player).map(池 -> {
-            资源数据 数据 = 池.取数据(资源ID);
-            if (数据 == null) {
-                return false;
-            }
-            数据.设置当前值(值);
-            return true;
-        }).orElse(false);
+        return 调整资源(player, 资源ID, data -> data.设置当前值(值));
     }
 
     // ==================== 每 tick 驱动 ====================

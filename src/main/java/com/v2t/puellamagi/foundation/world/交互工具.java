@@ -86,8 +86,12 @@ public final class 交互工具 {
     }
 
     public static 视线 准星(Entity view, double range, Predicate<LivingEntity> filter) {
+        return 指向(view,view.getLookAngle(),range,filter);
+    }
+
+    public static 视线 指向(Entity view,Vec3 direction,double range,Predicate<LivingEntity> filter) {
         var a = view.getEyePosition();
-        var hit = 截取弹道(view,a,a.add(view.getLookAngle().scale(range)),filter);
+        var hit = 截取弹道(view,a,a.add(direction.scale(range)),filter);
         return new 视线(a,hit.getLocation(),hit instanceof EntityHitResult e ? e.getEntity().getId() : 0,
                 hit instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK
                         ? b.getBlockPos() : null);

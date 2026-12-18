@@ -1,0 +1,24 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "puellamagi:gui/heart_seed/heart_seed"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "puellamagi:gui/heart_seed/heart_sprout"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "puellamagi:gui/heart_seed/heart_leaf"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "puellamagi:gui/heart_seed/heart_bud"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "puellamagi:gui/heart_seed/heart_flower"
+    }
+  ]
+}

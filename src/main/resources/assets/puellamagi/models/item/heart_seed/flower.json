@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "puellamagi:gui/heart_seed/heart_flower"
+  }
+}

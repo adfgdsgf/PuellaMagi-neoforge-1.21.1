@@ -49,18 +49,24 @@ public final class 盒体运动 {
     public double 半径() { return half.length(); }
     public AABB 包围盒(Vec3 center) { return new AABB(center.subtract(extent), center.add(extent)); }
 
-    private void 投影() {
+    public static Vec3 旋转半径(Vec3 half,Quaternionf rotation) {
+        return 投影(half,rotation,null);
+    }
+
+    private void 投影() { extent=投影(half,rotation,corners); }
+
+    private static Vec3 投影(Vec3 half,Quaternionf rotation,Vec3[] corners) {
         var v = new Vector3f();
         double x=0, y=0, z=0;
         for (int i=0; i<8; i++) {
             v.set((float)((i&1)==0 ? half.x : -half.x), (float)((i&2)==0 ? half.y : -half.y),
                     (float)((i&4)==0 ? half.z : -half.z)).rotate(rotation);
-            corners[i] = new Vec3(v);
+            if (corners!=null) corners[i] = new Vec3(v);
             x=Math.max(x,Math.abs(v.x));
             y=Math.max(y,Math.abs(v.y));
             z=Math.max(z,Math.abs(v.z));
         }
-        extent = new Vec3(x,y,z);
+        return new Vec3(x,y,z);
     }
 
     /** 在给定偏心距传入有限动能，平移和自旋分享同一份能量。 */

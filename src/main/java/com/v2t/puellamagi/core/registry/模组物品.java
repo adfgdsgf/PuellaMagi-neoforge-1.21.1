@@ -3,6 +3,8 @@
 package com.v2t.puellamagi.core.registry;
 
 import com.v2t.puellamagi.常量;
+import com.v2t.puellamagi.system.heartseed.心之种物品;
+import com.v2t.puellamagi.system.series.impl.心之种系列;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石物品;
 import com.v2t.puellamagi.system.soulgem.item.悲叹之种物品;
 import net.minecraft.world.item.Item;
@@ -26,6 +28,9 @@ public class 模组物品 {
 
     public static final Supplier<Item> GRIEF_SEED =
             ITEMS.register("grief_seed", 悲叹之种物品::new);
+
+    public static final Supplier<Item> HEART_SEED =
+            ITEMS.register(心之种系列.ID.getPath(), 心之种物品::new);
 
     // ==================== 注册方法 ====================
 

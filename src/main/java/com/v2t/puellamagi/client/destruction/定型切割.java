@@ -7,16 +7,52 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 /** 一个凸块的一次切割。两个半空间共用交线，下一刀只接收这一刀留下的几何（含盖板）。 */
 final class 定型切割 {
     record 结果(List<残缺多边形> 保留, List<残缺多边形> 掉落) {}
 
     static 结果 分开(List<残缺多边形> mesh, 破坏切面 cut, Matrix4f world) {
-        if (mesh.isEmpty()) return new 结果(mesh,List.of());
-        Matrix4f stored=new Matrix4f().rotateY((float)Math.toRadians(-cut.存储偏航())).mul(world);
-        if (!包围盒(mesh,stored).inflate(.02).intersects(cut.本地覆盖()))
-            return new 结果(mesh,List.of());
+        return 分开(mesh,cut,world,0);
+    }
+
+    private static Matrix4f 存储变换(破坏切面 cut,Matrix4f world) {
+        return new Matrix4f().rotateY((float)Math.toRadians(-cut.存储偏航())).mul(world);
+    }
+
+    private static boolean 波及(List<残缺多边形> mesh,破坏切面 cut,Matrix4f stored) {
+        return !mesh.isEmpty() && 包围盒(mesh,stored).inflate(.02).intersects(cut.本地覆盖());
+    }
+
+    /** 同一刀共用一个向外退让的平面，避免远端先在空中长出来。 */
+    static <K> double 恢复距离(Map<K,List<残缺多边形>> mesh, 破坏切面 cut,
+                             Function<K,Matrix4f> pose, float healed) {
+        if (healed <= 0) return 0;
+        double depth = 0;
+        for (var entry : mesh.entrySet()) {
+            depth = Math.max(depth, 深度(entry.getValue(), cut, pose.apply(entry.getKey())));
+        }
+        return depth * healed;
+    }
+
+    private static double 深度(List<残缺多边形> mesh,破坏切面 cut,Matrix4f world) {
+        var stored=存储变换(cut,world);
+        if (!波及(mesh,cut,stored)) return 0;
+        double depth=0;
+        for (var face:mesh) for (var v:face.顶点列表) {
+            var point=部件空间换算器.部件点转实体空间(v.x,v.y,v.z,stored);
+            depth=Math.max(depth,-cut.有符号距离(point));
+        }
+        return depth;
+    }
+
+    static 结果 分开(List<残缺多边形> mesh, 破坏切面 cut, Matrix4f world,double restored) {
+        Matrix4f stored=存储变换(cut,world);
+        if (!波及(mesh,cut,stored)) return new 结果(mesh,List.of());
+        if (restored>0) cut=new 破坏切面(cut.本地平面点().subtract(cut.本地平面法线().scale(restored)),
+                cut.本地平面法线(),cut.本地覆盖(),cut.cutId(),cut.触发源(),cut.存储偏航());
         var plane=部件空间换算器.切面转部件空间(cut,stored);
         Vector3f n=plane.本地法线(), back=new Vector3f(n).negate();
         boolean positive=false, negative=false;

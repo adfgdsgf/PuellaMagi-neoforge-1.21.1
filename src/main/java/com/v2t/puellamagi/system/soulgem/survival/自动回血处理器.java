@@ -43,6 +43,7 @@ public final class 自动回血处理器 {
         // 按间隔回血
         int 回血间隔 = 灵魂宝石配置.获取回血间隔Tick();
         if (player.tickCount % 回血间隔 != 0) return;
+        if (!com.v2t.puellamagi.system.destruction.结构损伤.允许自然恢复(player)) return;
 
         // 已满血不回
         float currentHealth = player.getHealth();

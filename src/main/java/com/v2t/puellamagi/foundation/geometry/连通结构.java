@@ -30,10 +30,10 @@ public final class 连通结构 {
     /** 每个原先相连的实体各自保留剩余体积最大的连通分量。 */
     public static <T> Set<T> 新脱落(Map<T,凸体> before, Map<T,凸体> after, double epsilon) {
         Set<T> loose = new LinkedHashSet<>();
-        for (var old : 分组(before.keySet(),(a,b) -> before.get(a).相接(before.get(b),epsilon))) {
+        for (var old : 分组(before.keySet(),(a,b) -> before.get(a).有接面(before.get(b),epsilon))) {
             old.removeIf(key -> !after.containsKey(key));
             if (old.size()<2) continue;
-            var groups = 分组(old,(a,b) -> after.get(a).相接(after.get(b),epsilon));
+            var groups = 分组(old,(a,b) -> after.get(a).有接面(after.get(b),epsilon));
             if (groups.size()==1) continue;
             var main = Collections.max(groups,Comparator.comparingDouble(group ->
                     group.stream().mapToDouble(key -> after.get(key).体积()).sum()));

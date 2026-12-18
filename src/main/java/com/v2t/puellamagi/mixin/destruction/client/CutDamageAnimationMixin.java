@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.injection.At;
 /** 切面要命中实际步态。保留受击闪红、音效和真实位移，只跳过受击注入的虚假步速。 */
 @Mixin(LivingEntity.class)
 abstract class CutDamageAnimationMixin {
+    @WrapWithCondition(method="handleEntityEvent",at=@At(value="INVOKE",
+            target="Lnet/minecraft/world/entity/LivingEntity;makePoofParticles()V"))
+    private boolean puella$corpseParticles(LivingEntity entity) {
+        return !com.v2t.puellamagi.client.destruction.身体落地.接管倒地(entity);
+    }
+
     @WrapWithCondition(method="handleDamageEvent",at=@At(value="INVOKE",
             target="Lnet/minecraft/world/entity/WalkAnimationState;setSpeed(F)V"))
     private boolean puella$keepStride(WalkAnimationState walk, float speed, DamageSource source) {
