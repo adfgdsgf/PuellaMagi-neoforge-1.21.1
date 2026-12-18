@@ -14,7 +14,7 @@ public class ContactMotionTest {
     private static final Vec3 A = new Vec3(-3,1,0), B = new Vec3(3,1,0);
     private static final Vec3 X = new Vec3(1,0,0), Z = new Vec3(0,0,1);
     private static final double EPS = 1e-8;
-    private static final 张力 spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(5,1),1));
+    private static final 张力 spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(5),1));
     private static final 碰撞场景 empty = 碰撞场景.空;
 
     private static AABB box(double x,double z) { return AABB.ofSize(new Vec3(x,1,z),1,2,1); }

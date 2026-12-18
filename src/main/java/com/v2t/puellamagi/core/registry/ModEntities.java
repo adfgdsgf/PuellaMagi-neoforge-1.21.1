@@ -78,7 +78,7 @@ public class ModEntities {
     /**
      * 残肢实体（被切落的身体部件）。
      * - MobCategory.MISC：杂项，不计入刷怪/生物上限。
-     * - sized 0.5×0.5：碰撞箱占位（残肢不做实体碰撞判定）。
+     * - sized 0.5×0.5：客户端追踪占位，服务端按切出的碎块尺寸与实时朝向更新。
      * - clientTrackingRange(8)：残肢会滚远，给足追踪范围。
      * - updateInterval(1)：每 tick 同步（下落/滚动需要流畅视觉）。
      */

@@ -78,4 +78,18 @@ public class HeartRulesTest {
         restored.重生重置();
         assertEquals(1, 心之种读数.读取(0, restored).完整度().比例(), 0);
     }
+    @Test public void 重新计量不重复施法也不改瞬发和撤销顺序() {
+        var actual = new java.util.concurrent.atomic.AtomicInteger(15);
+        var ended = new ArrayList<ResourceLocation>();
+        assertTrue(pool.调整(a,actual::get,50,1,()->ended.add(a)));
+        assertTrue(pool.调整(b,20,50,1,()->ended.add(b)));
+        assertTrue(pool.瞬发(5,50,1));
+        actual.set(35);
+        pool.重新计量();
+        assertEquals(60,pool.用量(1));
+        assertTrue(ended.isEmpty());
+        pool.收缩(50,1);
+        assertEquals(List.of(b),ended);
+        assertEquals(35,pool.用量(2));
+    }
 }

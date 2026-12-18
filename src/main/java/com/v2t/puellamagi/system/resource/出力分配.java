@@ -3,10 +3,11 @@ package com.v2t.puellamagi.system.resource;
 import net.minecraft.resources.ResourceLocation;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 /** 每名玩家一份。不依赖技能表，来源也可以是领域、飞行器或其他持续效果。 */
 public final class 出力分配 {
-    private record 占用(int 额度, Runnable 结束) {}
+    private record 占用(int 额度, IntSupplier 计量, Runnable 结束) {}
     private final LinkedHashMap<ResourceLocation, 占用> 持续 = new LinkedHashMap<>();
     private long 脉冲时刻 = Long.MIN_VALUE;
     private int 脉冲;
@@ -37,9 +38,19 @@ public final class 出力分配 {
     }
 
     public boolean 调整(ResourceLocation source, int amount, float limit, long now, Runnable end) {
+        return 调整(source, () -> amount, limit, now, end);
+    }
+
+    /** 记录重算方式。仅在影响用量的条件发生变化时重算，不按刻回调。 */
+    public boolean 调整(ResourceLocation source, IntSupplier meter, float limit, long now, Runnable end) {
+        int amount = meter.getAsInt();
         if (!可容纳(source, amount, limit, now)) return false;
-        持续.put(source, new 占用(amount, java.util.Objects.requireNonNull(end)));
+        持续.put(source, new 占用(amount, meter, java.util.Objects.requireNonNull(end)));
         return true;
+    }
+
+    public void 重新计量() {
+        持续.replaceAll((id, old) -> new 占用(old.计量.getAsInt(), old.计量, old.结束));
     }
 
     public boolean 瞬发(int amount, float limit, long now) {

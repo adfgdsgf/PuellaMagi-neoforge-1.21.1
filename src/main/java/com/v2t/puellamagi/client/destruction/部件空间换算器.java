@@ -89,8 +89,7 @@ public final class 部件空间换算器 {
     /**
      * 破坏切面（实体本地空间）换算到某部件本地空间的结果。
      *
-     * 用平面上两点（平面点、平面点+法线）经同一逆变换后相减得到部件空间法线，
-     * 避免单独处理法线矩阵（逆转置）的符号/缩放纠结，含 Y 翻转也天然正确。
+     * 按齐次平面方程换算，支持非均匀缩放和翻转。
      *
      * @param 本地法线 部件本地空间下的平面法线（已归一化，正方向=保留侧）
      * @param D        部件本地空间下的平面方程 D 值（A·x+B·y+C·z+D=0）
@@ -101,28 +100,20 @@ public final class 部件空间换算器 {
      * 把一条破坏切面从「实体本地空间」换算到「部件本地空间」。
      *
      * @param 切面        破坏切面（实体本地空间）
-     * @param 部件累积矩阵 部件本地空间 → 实体脚底空间 的变换（由整体变换 + initialPose 链得到）
+     * @param 部件累积矩阵 部件本地空间 → 实体脚底空间 的变换（由实际绘制矩阵得到）
      * @return 部件本地空间下的平面（法线 + D），可直接喂给 {@link 残缺裁剪工具}
      */
     public static 部件空间平面 切面转部件空间(com.v2t.puellamagi.api.destruction.破坏切面 切面,
                                               Matrix4f 部件累积矩阵) {
-        Matrix4f 逆 = new Matrix4f(部件累积矩阵).invert();
-
-        Vec3 e点 = 切面.本地平面点();
-        Vec3 e法 = 切面.本地平面法线();
-
-        // 平面点 与 平面点+法线，各自经逆变换转入部件空间。
-        Vector4f p0 = 逆.transform(new Vector4f((float) e点.x, (float) e点.y, (float) e点.z, 1.0f));
-        Vector4f p1 = 逆.transform(new Vector4f(
-                (float) (e点.x + e法.x), (float) (e点.y + e法.y), (float) (e点.z + e法.z), 1.0f));
-
-        Vector3f n = new Vector3f(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
-        if (n.lengthSquared() > 1.0e-12f) {
-            n.normalize();
-        }
-        // 平面方程 D = -dot(n, p0)，使保留侧 dot(n,点)+D >= 0。
-        float D = -(n.x * p0.x + n.y * p0.y + n.z * p0.z);
-        return new 部件空间平面(n, D);
+        // 平面作为齐次协向量，用部件到存储空间矩阵的转置拉回，保留非均匀缩放。
+        Vec3 normal=切面.本地平面法线();
+        var coefficients=new Vector4f((float)normal.x,(float)normal.y,(float)normal.z,
+                (float)-normal.dot(切面.本地平面点()));
+        new Matrix4f(部件累积矩阵).transpose().transform(coefficients);
+        var n=new Vector3f(coefficients.x,coefficients.y,coefficients.z);
+        float length=n.length();
+        if (!(length>0) || !Float.isFinite(length)) throw new IllegalArgumentException("无效部件平面");
+        return new 部件空间平面(n.div(length),coefficients.w/length);
     }
 
     /**

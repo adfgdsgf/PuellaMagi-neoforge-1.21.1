@@ -1,5 +1,9 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.foundation.energy.能量掌控;
+import com.v2t.puellamagi.foundation.energy.能量预算;
+import com.v2t.puellamagi.foundation.energy.转换效率;
+import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -66,22 +70,28 @@ public enum 基础技能 implements 投入选择 {
     @Override public boolean 回放重演时跳过执行() { return true; }
     @Override public Optional<ResourceLocation> 获取施法资源(Player p) { return Optional.of(魔力值.ID); }
     @Override public 消耗时机 获取消耗时机() { return 支持开关状态() ? 消耗时机.持续_每秒 : 消耗时机.释放时; }
-    @Override public float 获取激活消耗(Player p) { return 魔耗(档位(p)); }
-    @Override public float 获取持续消耗(Player p) { return 支持开关状态() ? 魔耗(档位(p)) : 0; }
+    @Override public float 获取激活消耗(Player p) { return 试算(p,档位(p)).消耗(); }
+    @Override public float 获取持续消耗(Player p) { return 支持开关状态() ? 获取激活消耗(p) : 0; }
 
     private int 档位(Player p) {
         return Math.max(1, 获取投入档位(p));
     }
 
-    private int 出力(int level) { return 费用.出力().get() * level; }
-    private float 魔耗(int level) { return 费用.魔力().get().floatValue() * level; }
+    private 转换效率.运用<基础技能> 试算(Player p, int level) {
+        return 试算(魔力掌控.读取(p),level);
+    }
+
+    public 转换效率.运用<基础技能> 试算(能量掌控 profile,int level) {
+        var net = new 能量预算(费用.魔力().get() * level, 费用.出力().get() * level);
+        return profile.效率(id.getPath()).试算(this,net);
+    }
 
     @Override public boolean 是否开启(Player p) {
         return p.hasData(ModCapabilities.出力分配表) && 出力管理器.分配(p).已占用(id);
     }
 
     private boolean 出力足够(Player p, int level) {
-        return 出力管理器.分配(p).可容纳(id, 出力(level), 出力管理器.上限(p), p.level().getGameTime());
+        return 出力管理器.分配(p).可容纳(id, 试算(p,level).占用(), 出力管理器.上限(p), p.level().getGameTime());
     }
 
     @Override public boolean 可以使用(Player p) {
@@ -94,22 +104,22 @@ public enum 基础技能 implements 投入选择 {
     }
 
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {
-        int current = 档位(p);
+        var quote = 试算(p,next);
         if (是否开启(p)) {
             if (!出力足够(p, next)) return Optional.of(Component.translatable("heart.output_low"));
-            float extra = 魔耗(next) - 魔耗(current);
+            float extra = quote.消耗() - 获取持续消耗(p);
             if (extra > 0 && !资源管理器.尝试消耗(p, 魔力值.ID, extra)) {
                 return Optional.of(Component.translatable("heart.mana_low"));
             }
             维持(p, next);
         }
         String key = 支持开关状态() ? "heart.invest_rate" : "heart.invest";
-        p.displayClientMessage(Component.translatable(key, 获取名称(), 出力(next), 魔耗(next)), true);
+        p.displayClientMessage(Component.translatable(key, 获取名称(), quote.占用(), quote.消耗()), true);
         return Optional.empty();
     }
 
     private void 维持(ServerPlayer p, int level) {
-        if (出力管理器.分配(p).调整(id, 出力(level), 出力管理器.上限(p), p.level().getGameTime(), () -> 结束(p))) {
+        if (出力管理器.分配(p).调整(id, () -> 试算(p,level).占用(), 出力管理器.上限(p), p.level().getGameTime(), () -> 结束(p))) {
             生效(p, level);
             出力管理器.更新(p);
         }
@@ -129,7 +139,7 @@ public enum 基础技能 implements 投入选择 {
     @Override public void 执行(Player player, Level world) {
         if (!(player instanceof ServerPlayer p) || 支持开关状态()) return;
         int level = 档位(p);
-        if (出力管理器.分配(p).瞬发(出力(level), 出力管理器.上限(p), world.getGameTime())) {
+        if (出力管理器.分配(p).瞬发(试算(p,level).占用(), 出力管理器.上限(p), world.getGameTime())) {
             生效(p, level);
             出力管理器.更新(p);
         }

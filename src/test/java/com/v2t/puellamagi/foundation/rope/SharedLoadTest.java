@@ -2,6 +2,7 @@ package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.physics.受拉材料;
+import com.v2t.puellamagi.foundation.physics.质量属性;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
@@ -17,13 +18,17 @@ public class SharedLoadTest {
     private static final 张力.端 B = new 张力.端(new Vec3(3,1,0),Vec3.ZERO,0);
 
     private static 张力 spring(int strands, double strength) {
-        return new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(strength,1),strands));
+        return new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(strength),strands));
     }
 
     private static 张力.约束 contact(int id, double z, double speed, int strands, double strength) {
+        return contact(id,z,speed,strands,strength,质量属性.标准方块);
+    }
+
+    private static 张力.约束 contact(int id,double z,double speed,int strands,double strength,质量属性 mass) {
         var box = AABB.ofSize(new Vec3(0,1,z),1,2,1);
         var path = 受载路径.求解(A.位置(),B.位置(),List.of(),List.of(new 横向接触(0,id,false)),i->box,碰撞场景.空).orElseThrow();
-        var loads = path.受力().stream().map(pt -> pt.侧压(Z.scale(speed),1)).toList();
+        var loads = path.受力().stream().map(pt -> pt.侧压(Z.scale(speed),mass.逆质量())).toList();
         return spring(strands,strength).采样(A,B,path.支点(),6,loads,0,绳摆.静止);
     }
 
@@ -195,5 +200,40 @@ public class SharedLoadTest {
         batch.求解();
         assertTrue(early.结果().拉力()>both.结果().拉力());
         assertEquals(early.结果().拉力(),last.结果().拉力(),EPS);
+    }
+
+    private record Impact(double depth, double speed, boolean broken) {}
+    private static Impact runImpact(质量属性 mass, double strength) {
+        double speed=.65, z=-.5, tension=0;
+        for (int i=0;i<80 && speed>0;i++) {
+            z+=speed;
+            var batch=new 联合张力();
+            var line=batch.登记(contact(1,z,speed,1,strength,mass),tension);
+            batch.求解();
+            var result=line.结果();
+            speed+=result.侧向增速().getFirst().z;
+            if(result.断裂()) return new Impact(z+.5,speed,true);
+            tension=result.拉力();
+        }
+        return new Impact(z+.5,speed,false);
+    }
+
+    @Test public void 同速同接触轨迹对比原版兔子与劫掠兽的惯性() {
+        var small=质量属性.盒(.4,.5,.4);
+        var large=质量属性.盒(1.95,2.2,1.95);
+        var a=runImpact(small,.8);
+        var b=runImpact(large,.8);
+        assertTrue(a.depth < b.depth);
+        assertFalse(a.broken);
+        assertFalse(b.broken);
+        var light=runImpact(small,.4);
+        var heavy=runImpact(large,.4);
+        assertFalse(light.broken);
+        assertTrue(heavy.broken);
+        assertTrue(heavy.speed>0 && heavy.speed<.65);
+        var weakLight=runImpact(small,.1);
+        var weakHeavy=runImpact(large,.1);
+        assertTrue(weakLight.broken && weakHeavy.broken);
+        assertTrue(weakHeavy.speed>weakLight.speed);
     }
 }

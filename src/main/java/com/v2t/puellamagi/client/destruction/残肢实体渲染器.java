@@ -4,7 +4,6 @@ package com.v2t.puellamagi.client.destruction;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.v2t.puellamagi.PuellaMagi;
 import com.v2t.puellamagi.system.destruction.残肢实体;
 import net.minecraft.client.Minecraft;
@@ -43,10 +42,7 @@ import java.util.WeakHashMap;
  * 录像内容 = {@link RenderType} → 最终顶点（位置已含渲染器静态变换与部件姿态链）。
  * 只录一次，缓存在弱引用表里（实体被客户端移除后条目自动消失，无需手工清理）。
  *
- * 摆放：录像里的顶点处于"渲染空间"（Y 向上、原点=来源生物脚底），
- * 故先量出录像的包围盒，再平移让"底面中心"落在实体位置上 —— 不含任何高度魔数，
- * 实体落地 = 残肢贴地。整体套上刚体朝向（yRot 渲染插值）。
- *
+ * 录像以切下的整块包围盒中心为原点，位置和姿态取同一服务端刚体。
  * 注意：{@code EntityRenderer} 收到的 PoseStack 已由调度器定位到实体插值位置，
  * 这里绝不能再 translate 实体坐标。
  */
@@ -67,6 +63,12 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
     /** 假实体缓存（按来源类型）：调用来源渲染器需要一个实体实例，避免每次新建。 */
     private static final Map<EntityType<?>, LivingEntity> 假实体缓存 = new java.util.concurrent.ConcurrentHashMap<>();
 
+    static void 清除全部() {
+        录像表.clear();
+        已报告无几何.clear();
+        假实体缓存.clear();
+    }
+
     public 残肢实体渲染器(EntityRendererProvider.Context context) {
         super(context);
     }
@@ -85,10 +87,8 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
 
         stack.pushPose();
         // 刚体朝向（先旋转、后对齐平移：平移在模型自身坐标里做，故残肢绕自己的竖轴自旋）。
-        float yaw = net.minecraft.util.Mth.rotLerp(partialTick, 残肢.yRotO, 残肢.getYRot());
-        stack.mulPose(Axis.YP.rotationDegrees(yaw));
-        stack.translate(-(项.盒[3] + 项.盒[0]) / 2.0f, -项.盒[1], -(项.盒[5] + 项.盒[2]) / 2.0f);
-
+        stack.mulPose(残肢.插值朝向(partialTick));
+        stack.translate(-(项.盒[3]+项.盒[0])*.5, -(项.盒[4]+项.盒[1])*.5, -(项.盒[5]+项.盒[2])*.5);
         Matrix4f 位置矩阵 = stack.last().pose();
         Matrix3f 法线矩阵 = stack.last().normal();
         for (Map.Entry<RenderType, List<顶点捕获缓冲源.捕获顶点>> 组 : 项.录像.entrySet()) {

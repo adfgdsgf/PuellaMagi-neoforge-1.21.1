@@ -55,10 +55,10 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 单股线密度 = builder.comment("每格单股丝线质量。越重，操纵传递越慢，摆动惯量越大").defineInRange("linearDensity", .04, .001, 1);
     public static final ModConfigSpec.DoubleValue 线弹性模量 = builder.comment("单股轴向弹性模量。静态拉力等于模量乘股数乘相对伸长").defineInRange("elasticModulus", .84, .01, 10.0);
     public static final ModConfigSpec.DoubleValue 丝线强度 = builder.comment("单位截面的标称承载力，按限速前的张力计算").defineInRange("tensileStrength", .8, .01, 10.0);
-    public static final ModConfigSpec.DoubleValue 丝线韧性 = builder.comment("断裂负荷相对标称值的倍率，1.2 表示可承受 120%").defineInRange("toughness", 1.0, .1, 10.0);
+    public static final ModConfigSpec.DoubleValue 屈服比例 = builder.comment("开始永久伸长时的拉力占极限拉力的比例").defineInRange("yieldRatio",.8,.01,.99);
+    public static final ModConfigSpec.DoubleValue 永久延展率 = builder.comment("断裂前可保留的永久伸长相对原长的比例").defineInRange("plasticStrain",.1,0,1);
+    public static final ModConfigSpec.DoubleValue 切入阻力 = 数值("cutResistance","单位接触宽度所需的法向力。越高越难切入生物",30);
     public static final ModConfigSpec.DoubleValue 强化增幅 = builder.comment("每追加一档魔力投入增加的单位强度比例").defineInRange("reinforcement", .5, 0.0, 5.0);
-    public static final int 股数上界 = 16;
-    public static final ModConfigSpec.IntValue 并股上限 = builder.comment("允许并行分担负荷的股数，每股独立占用出力和魔力").defineInRange("maxStrands", 4, 1, 股数上界);
     public static final ModConfigSpec.DoubleValue 牵引限速 = builder.comment("线方向上的最大牵引速度（格/刻）").defineInRange("pullSpeed", .72, .1, 2.0);
     public static final ModConfigSpec.DoubleValue 接触扫掠距离 = builder.comment("侧向接触的局部搜索距离（格）。超过时只检测经移动碰撞确认的行程，跳过传送").defineInRange("contactSweep", 4.0, .5, 8.0);
     public static final ModConfigSpec.BooleanValue 允许拔起 = builder.comment("是否允许主动甩动拔起普通实心方块，服从全局地形开关和方块保护").define("liftBlocks", true);

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.core.registry;
 
+import com.v2t.puellamagi.foundation.energy.能量掌控;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.heartseed.weave.布线结算;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -54,6 +55,13 @@ public final class ModCapabilities {
             TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
     public static final Supplier<AttachmentType<环绕线组>> 环绕显现 =
             TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕线组.空).sync(环绕线组.CODEC).build());
+    public static final Supplier<AttachmentType<能量掌控>> 心之种掌控 =
+            TYPES.register("heart_control", () -> AttachmentType.builder(() -> 能量掌控.默认)
+                    .serialize(能量掌控.CODEC).copyOnDeath()
+                    .sync((holder,recipient) -> holder == recipient,ByteBufCodecs.fromCodec(能量掌控.CODEC)).build());
+    public static final Supplier<AttachmentType<能量掌控>> 掌控试用 =
+            TYPES.register("heart_control_preview", () -> AttachmentType.builder(() -> 能量掌控.默认)
+                    .sync((holder,recipient) -> holder == recipient,ByteBufCodecs.fromCodec(能量掌控.CODEC)).build());
     public static final Supplier<AttachmentType<丝线开发>> 丝线开发记录 =
             TYPES.register("thread_designs", () -> AttachmentType.builder(() -> 丝线开发.空)
                     .serialize(丝线开发.CODEC).copyOnDeath()

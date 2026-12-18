@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 public final class 地面支撑 {
     private 地面支撑() {}
 
-    private static double 摩擦预算(double gravity, double slip) {
+    static double 摩擦预算(double gravity, double slip) {
         return Math.max(0,gravity) * (1 - Math.clamp(slip,0,1));
     }
 

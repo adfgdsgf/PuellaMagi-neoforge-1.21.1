@@ -19,13 +19,13 @@ public record 斩击体积(Vec3 起点, Vec3 前进, Vec3 延展, double 斜率,
 
     public Vec3 中心(double distance) { return 起点.add(前进.scale(distance)); }
 
-    public record 波前(切割带 刀面, double 半宽) {
+    public record 波前(切割带 刀面, double 半宽, Vec3 起点) {
         public 区间 跨度() { return new 区间(-半宽, 半宽); }
         public 区间 比例(区间 span) { return new 区间(span.左() / 半宽, span.右() / 半宽); }
         public 区间 展开(区间 ratio) { return new 区间(ratio.左() * 半宽, ratio.右() * 半宽); }
     }
 
     public 波前 截面(double distance) {
-        return new 波前(new 切割带(中心(distance), 延展, 前进, 半深, 半厚), distance * 斜率);
+        return new 波前(new 切割带(中心(distance), 延展, 前进, 半深, 半厚), distance * 斜率, 起点);
     }
 }

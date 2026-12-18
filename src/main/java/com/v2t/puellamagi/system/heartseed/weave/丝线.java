@@ -63,9 +63,9 @@ record 丝线(int 备线, 线材.注入 出线, List<连线> 连接, int 待接�
     }
 
     丝线 调整投入(int level) { return new 丝线(备线, new 线材.注入(出线.股数(), level), 连接,待接编号); }
-    Optional<丝线> 改股(int delta) {
+    Optional<丝线> 改股(int delta,int maximum) {
         if (!在场()) return Optional.empty();
-        int next = Math.clamp(出线.股数() + delta, 1, 心之种配置.并股上限.get());
+        int next = Math.clamp(出线.股数() + delta, 1, maximum);
         return Optional.of(new 丝线(备线, new 线材.注入(next, 出线.投入()), 连接,待接编号));
     }
 

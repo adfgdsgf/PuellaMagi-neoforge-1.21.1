@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.physics.接触切入;
 import com.v2t.puellamagi.foundation.physics.接触运动;
 import net.minecraft.world.phys.Vec3;
 
@@ -11,6 +12,14 @@ import java.util.List;
  * 速度单位为格/刻。法向力是张力在接触处的合力，独立于质量和游戏施力限速。
  */
 public record 线体接触(受载路径.受力点 点, Vec3 位置, 接触运动 运动, double 法向力, Vec3 增速) {
+    /** 载荷不能超过线能承受的张力，冲量只取实际施加给本接触的部分，含提前断裂和错时碰撞。 */
+    public 接触切入 切入(绳材 rope,double resistance,double inverseMass) {
+        if (inverseMass<=0) return 接触切入.无;
+        double force = Math.min(法向力,rope.截面().极限拉力()*点.伸长率());
+        double impulse = -增速.dot(点.方向())/inverseMass;
+        return 接触切入.计算(2*rope.半径(),resistance,force,运动.法向速度(),impulse,1/inverseMass);
+    }
+
     public double 沿线速度() { return 运动.切向速度().dot(点.切向()); }
 
     /** 仅在有承载时创建。沿线共享同一条弧长刻度和各支撑点的瞬时速度。 */

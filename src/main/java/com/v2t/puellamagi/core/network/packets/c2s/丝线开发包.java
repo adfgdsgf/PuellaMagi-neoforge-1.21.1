@@ -21,7 +21,7 @@ public record 丝线开发包(ResourceLocation id,String 名称,Optional<丝线�
         buf.writeBoolean(参数.isPresent());
         参数.ifPresent(v -> {
             buf.writeUtf(名称,丝线开发.名称长度);
-            v.刻度().forEach(buf::writeShort);
+            v.刻度().forEach(buf::writeVarInt);
         });
     }
 
@@ -30,7 +30,7 @@ public record 丝线开发包(ResourceLocation id,String 名称,Optional<丝线�
         if (!buf.readBoolean()) return new 丝线开发包(id,"",Optional.empty());
         String name = buf.readUtf(丝线开发.名称长度);
         var values = new ArrayList<Integer>();
-        for (var key : 丝线参数.项.values()) values.add((int)buf.readShort());
+        for (var key : 丝线参数.项.values()) values.add(buf.readVarInt());
         return new 丝线开发包(id,name,Optional.of(new 丝线参数(values)));
     }
 

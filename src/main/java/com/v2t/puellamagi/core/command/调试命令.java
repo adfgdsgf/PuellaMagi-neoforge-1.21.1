@@ -48,6 +48,7 @@ public class 调试命令 {
         root.then(Commands.literal("debug")
                 .requires(source -> source.hasPermission(OP_LEVEL))
                 .then(心之种阶段命令.子命令())
+                .then(掌控调试命令.子命令())
 
                 .then(Commands.literal("gemview")
                         .then(Commands.literal("test")

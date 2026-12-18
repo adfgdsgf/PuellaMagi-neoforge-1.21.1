@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.变身同步包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -49,9 +50,10 @@ public record 环绕方案(int 选中, List<环绕图> 图稿) {
         var id = com.v2t.puellamagi.system.resource.impl.出力占用.ID;
         if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(p,id)) return 布线余量.无限;
         var material = 注入(p);
-        int current = p.getExistingData(ModCapabilities.环绕显现).map(环绕线组::实际占用).orElse(0);
+        int current = p.getExistingData(ModCapabilities.环绕显现).map(环绕线组::净占用).orElse(0);
         var pool = p.getData(ModCapabilities.资源池能力);
-        return 布线余量.计算(pool.获取有效上限(id),pool.获取当前值(id),current,material.占用(1),心之种配置.每段长度.get());
+        return 布线余量.计算(pool.获取有效上限(id),pool.获取当前值(id),current,material.占用(1),
+                心之种配置.每段长度.get(),魔力掌控.效率(p,魔力掌控.织命));
     }
 
     public void 保存(ServerPlayer p) {

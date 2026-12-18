@@ -66,7 +66,8 @@ public abstract class RemnantModelPartMixin {
                 // 开闸期间写入的顶点才被录像收下（渲染层里的手持物品/图标等不属于这块残肢）。
                 残肢渲染上下文.开闸();
                 try {
-                    puella$输出网格(碎块, pose, consumer, packedLight, packedOverlay, packedColor);
+                    puella$输出网格(碎块, new PoseStack().last(), consumer, packedLight,
+                            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, packedColor);
                 } finally {
                     残肢渲染上下文.关闸();
                 }
@@ -79,6 +80,7 @@ public abstract class RemnantModelPartMixin {
         if (!残缺渲染上下文.是否接管中()) {
             return;
         }
+        残缺渲染上下文.记录部件(self, pose.pose());
         List<残缺多边形> 定型 = 残缺渲染上下文.查定型网格(self);
         if (定型 == null) {
             return; // 本部件未被任何切面改变 → 原版照常画。

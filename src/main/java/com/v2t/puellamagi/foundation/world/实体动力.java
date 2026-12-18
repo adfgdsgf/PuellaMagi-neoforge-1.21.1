@@ -6,7 +6,8 @@ import com.v2t.puellamagi.foundation.physics.地面支撑;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+import com.v2t.puellamagi.foundation.physics.质量属性;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
@@ -17,18 +18,22 @@ import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 
-/** MC 对接层。固定、冻结或完全抗击退的物体仍能承力，但不因外力改变自身速度。 */
+/** MC 对接层。惯性质量只由物体决定。原版伤害击退抗性由原版处理，冻结只限制运动。 */
 public final class 实体动力 {
     private 实体动力() {}
 
-    public static double 质量(Entity e) {
-        return Math.max(.1, e.getBbWidth() * e.getBbWidth() * e.getBbHeight());
+    public static 质量属性 物性(Entity e) {
+        if (e instanceof 质量属性.载体 body) return body.质量参数();
+        // 站立尺寸保留年龄和缩放，但潜行、游泳、睡觉都不会改变同一物体的质量。
+        var dimensions = e.getDimensions(Pose.STANDING);
+        double width = dimensions.width(), height = dimensions.height();
+        return width>0 && height>0 ? 质量属性.盒(width,height,width) : 质量属性.标准方块;
     }
 
+    public static double 质量(Entity e) { return 物性(e).质量(); }
+
     public static double 逆质量(Entity e) {
-        if (时停.是否被冻结(e)) return 0;
-        double resistance = e instanceof LivingEntity living ? living.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) : 0;
-        return (1 - Math.clamp(resistance, 0, 1)) / 质量(e);
+        return 时停.是否被冻结(e) ? 0 : 物性(e).逆质量();
     }
 
     private static Vec3 地面分担(Entity target, Vec3 delta) {

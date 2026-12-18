@@ -66,3 +66,8 @@ tasks.named('processResources', ProcessResources) {
 // 将按能力命名的美术原稿编译成物品图集所需的正方形纹理和模型。
 apply from: 'gradle/soul-gems.gradle'
 apply from: 'gradle/gui-art.gradle'
+
+// 开发客户端可直接试用。发布物不包含试验监听器及其物理实现。
+tasks.named('jar', Jar) {
+    exclude 'com/v2t/puellamagi/development/**'
+}

@@ -1,0 +1,48 @@
+// Development-only fixtures. No additional hooks in a normal build.
+allprojects { project ->
+    afterEvaluate {
+        sourceSets.main.java.srcDir 'src/diagnostic/java'
+        def fish = project.fileTree('build/body-gait/mods') { include 'lionfishapi-*.jar' }
+        def advanced = project.hasProperty('bodyGait') && !fish.isEmpty()
+        if (advanced) {
+            sourceSets.main.java.srcDir 'src/diagnostic/advanced'
+            project.dependencies.add('compileOnly',fish)
+        }
+        tasks.named('processResources') {
+            inputs.property('advancedCapture',advanced)
+            inputs.file(project.file('src/diagnostic/body.init.gradle'))
+            doLast {
+                def file = new File(destinationDir, 'mixins.puellamagi.json')
+                def config = new groovy.json.JsonSlurper().parse(file)
+                config.mixins.addAll(['GoalTraceMixin','ActionTraceMixin','MotionTraceMixin','MobProbeAccess','InterventionMixin']
+                        .collect { "diagnostic.$it".toString() })
+                config.client.addAll(['diagnostic.BodyProbeMixin','diagnostic.HandProbeMixin'])
+                if (advanced) config.client.add('diagnostic.AdvancedProbeMixin')
+                file.setText(groovy.json.JsonOutput.toJson(config), 'UTF-8')
+            }
+        }
+        def gait = project.hasProperty('bodyGait')
+        def gaitDirectory = project.file('build/body-gait')
+        def parts = project.hasProperty('bodyParts')
+        def validation = parts || project.hasProperty('validation')
+        neoForge.runs.create('bodyServer') {
+            type = 'gameTestServer'
+            systemProperty 'puellamagi.parts', parts.toString()
+            systemProperty 'puellamagi.intervention', project.hasProperty('bodyIntervention').toString()
+            systemProperty 'puellamagi.gait',gait.toString()
+            systemProperty 'puellamagi.travel',gait.toString()
+            gameDirectory = gait ? gaitDirectory : project.file('build/body-actions')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'minecraft'
+        }
+        neoForge.runs.client {
+            systemProperty 'puellamagi.gait',gait.toString()
+            systemProperty 'puellamagi.motion',project.hasProperty('gaitMotion').toString()
+            systemProperty 'puellamagi.animations',project.hasProperty('gaitAnimations').toString()
+            systemProperty 'puellamagi.samples',project.findProperty('gaitSamples') ?: ''
+            gameDirectory = gait ? gaitDirectory : project.file(validation ? 'build/body-validation' : 'build/body-probe')
+            systemProperty 'puellamagi.parts', parts.toString()
+            systemProperty 'puellamagi.validation', validation.toString()
+            programArguments.addAll '--quickPlaySingleplayer', 'test', '--width', '640', '--height', '480'
+        }
+    }
+}

@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class 残缺网格缓存 {
     private 残缺网格缓存() {}
 
+    public static Object 版本(int id) { return 网格表.get(id); }
+
     /** entityId → (部件名 → 该部件定型后的多边形列表) */
     private static final Map<Integer, Map<String, List<残缺多边形>>> 网格表 = new ConcurrentHashMap<>();
 
@@ -41,13 +43,12 @@ public final class 残缺网格缓存 {
 
     /**
      * 标记某实体需要重新捕获几何（切面变化时由残缺客户端缓存调用）。
-     * 同时清掉旧的定型网格，强制下次渲染基于最新切面重切一次。
+     * 新网格提交前保留上一版，用于取得命中时的身体姿态。
      *
      * @param entityId 实体网络ID
      */
     public static void 标脏(int entityId) {
         脏标记.put(entityId, Boolean.TRUE);
-        网格表.remove(entityId);
     }
 
     /**
@@ -58,15 +59,6 @@ public final class 残缺网格缓存 {
      */
     public static boolean 是否脏(int entityId) {
         return 脏标记.getOrDefault(entityId, Boolean.FALSE);
-    }
-
-    /**
-     * 清除脏标记（几何捕获完成后调用）。
-     *
-     * @param entityId 实体网络ID
-     */
-    public static void 清脏(int entityId) {
-        脏标记.remove(entityId);
     }
 
     // ==================== 定型网格存取 ====================

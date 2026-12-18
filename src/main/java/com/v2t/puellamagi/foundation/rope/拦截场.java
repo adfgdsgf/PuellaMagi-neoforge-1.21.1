@@ -62,6 +62,9 @@ public final class 拦截场<K> {
             int j = 同处终点(hits,i);
             var result = 并联承载.分配(hits.subList(i,j),damage,接触::刚度权重,
                     c -> c.support.余力() * scale,c -> 击断(c,onBreak));
+            double weight = result.留存().stream().mapToDouble(接触::刚度权重).sum();
+            for (var c : result.留存())
+                c.line.承力(c.support,result.余量()/scale*c.刚度权重()/weight);
             damage = result.留存().isEmpty() ? result.余量() : 0;
             if (damage <= 0) return new 结果(0,hits.get(i).hit.位置());
             i = j;
@@ -91,9 +94,11 @@ public final class 拦截场<K> {
             var result = 并联承载.分配(group,energy,接触::刚度,接触::余功,c -> 击断(c,onBreak));
             var blend = new 弹性碰撞.合成();
             double capacity = 0;
+            double weight = result.留存().stream().mapToDouble(接触::刚度).sum();
             for (var c : result.留存()) {
                 capacity += c.余功();
-                blend.加入(c.line.材料().碰撞(),c.刚度());
+                double available = c.line.受冲(c.support,result.余量()*c.刚度()/weight);
+                blend.加入(c.line.材料().碰撞(),c.刚度(),available);
             }
             var response = blend.结果().结算(motion,normal,mass,result.余量(),capacity);
             return Optional.of(new 飞行结果(group.getFirst().hit.位置(),response.速度(),response.穿透()));

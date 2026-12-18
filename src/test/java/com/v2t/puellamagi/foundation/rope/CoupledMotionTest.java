@@ -19,7 +19,7 @@ public class CoupledMotionTest {
     private static final 张力.端 C = end(3,X.scale(4),1);
 
     private static 张力 material(double strands,double strength) {
-        return new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(strength,1),strands));
+        return new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(strength),strands));
     }
 
     private static 张力.端 end(int id,Vec3 point,double inverseMass) {

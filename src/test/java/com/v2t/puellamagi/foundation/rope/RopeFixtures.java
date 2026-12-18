@@ -11,6 +11,6 @@ public final class RopeFixtures {
     }
 
     public static 绳材 rope(double strength) {
-        return rope(new 受拉材料.截面(new 受拉材料(strength,1),1),.025);
+        return rope(new 受拉材料.截面(new 受拉材料(strength),1),.025);
     }
 }

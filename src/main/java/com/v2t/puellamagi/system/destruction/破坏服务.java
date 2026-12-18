@@ -3,13 +3,14 @@
 package com.v2t.puellamagi.system.destruction;
 
 import com.v2t.puellamagi.PuellaMagi;
-import com.v2t.puellamagi.api.destruction.破坏意图;
-import com.v2t.puellamagi.api.destruction.破坏切面;
 import com.v2t.puellamagi.api.destruction.残缺数据;
+import com.v2t.puellamagi.api.destruction.破坏切面;
+import com.v2t.puellamagi.api.destruction.破坏意图;
 import com.v2t.puellamagi.api.destruction.精简部位档案;
 import com.v2t.puellamagi.core.network.packets.s2c.残缺数据同步包;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import com.v2t.puellamagi.foundation.network.网络工具;
+import com.v2t.puellamagi.foundation.physics.分离运动;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +49,10 @@ public final class 破坏服务 {
      * @param 意图 描述谁、从哪个世界平面切、覆盖什么范围、触发源是谁
      */
     public static void 提交(破坏意图 意图) {
+        提交(意图, null);
+    }
+
+    static void 提交(破坏意图 意图, 分离运动 分离) {
         if (意图 == null) return;
         LivingEntity 目标 = 意图.目标();
         if (目标 == null) return;
@@ -75,7 +80,7 @@ public final class 破坏服务 {
         // 存储偏航 = 命中瞬间的身体偏航：切面焊死在"那一刻的身体朝向"上，客户端据此精确还原。
         破坏切面 切面 = new 破坏切面(本地点, 本地法线, 本地覆盖, cutId, 意图.触发源(), 目标.yBodyRot);
 
-        写入并同步(目标, 切面);
+        写入并同步(目标, 切面, 分离);
     }
 
     /**
@@ -106,7 +111,7 @@ public final class 破坏服务 {
 
         int cutId = 发号((net.minecraft.server.level.ServerLevel) 目标.level());
         破坏切面 切面 = new 破坏切面(本地点, 法线, 本地覆盖, cutId, 触发源, 目标.yBodyRot);
-        写入并同步(目标, 切面);
+        写入并同步(目标, 切面, null);
     }
 
     /**
@@ -133,10 +138,11 @@ public final class 破坏服务 {
      * @param 目标 被破坏的生物
      * @param 切面 已在实体本地空间的破坏切面
      */
-    private static void 写入并同步(LivingEntity 目标, 破坏切面 切面) {
+    private static void 写入并同步(LivingEntity 目标, 破坏切面 切面, 分离运动 分离) {
         var 能力 = 目标.getData(ModCapabilities.残缺能力);
         能力.添加破坏切面(切面);
         残缺数据 数据 = 能力.获取残缺数据();
+        数据.记录运动(切面.cutId(), 分离 != null ? 分离 : new 分离运动(目标.getDeltaMovement(), Vec3.ZERO, Vec3.ZERO, null));
         // 服务端权威：每次变化整体推送一份快照，客户端整体覆盖（镜像一致）。
         网络工具.发送给追踪者(目标, new 残缺数据同步包(目标.getId(), 数据));
         PuellaMagi.LOGGER.debug("[破坏服务·写入] {}", 切面);

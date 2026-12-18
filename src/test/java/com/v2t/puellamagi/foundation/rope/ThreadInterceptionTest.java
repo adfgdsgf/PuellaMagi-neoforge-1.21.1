@@ -30,7 +30,7 @@ public class ThreadInterceptionTest {
     }
 
     private static 承力线 材料线(double strength,double modulus,double restitution) {
-        var material = new 绳材(new 受拉材料.截面(new 受拉材料(strength,1),1),
+        var material = new 绳材(new 受拉材料.截面(new 受拉材料(strength),1),
                 .025,modulus,.04,.35,new 弹性碰撞(restitution));
         return new 承力线(List.of(A,B),material,0);
     }
@@ -224,5 +224,27 @@ public class ThreadInterceptionTest {
                 assertEquals(n*2,load.合计(),.01*n);
             }
         }
+    }
+
+    @Test public void 碰撞塑性功不参与反弹且只改变受击的实线() {
+        var section = new 受拉材料.截面(new 受拉材料(2,.5,.5),1);
+        var rope = new 绳材(section,.025,4,.04,.35,new 弹性碰撞(1));
+        var history = new com.v2t.puellamagi.foundation.physics.拉伸曲线.历史();
+        var live = new 承力线(List.of(A,B),rope,0,history);
+        var untouched = new 承力线(List.of(A,B),rope,0);
+        var contact = live.截取(Vec3.ZERO,.1);
+        double initial = live.剩余功(contact);
+        double energy = initial*.5;
+        var field = new 拦截场<Integer>();
+        field.设置(1,live);
+        var velocity = new Vec3(0,0,Math.sqrt(2*energy));
+        var result = field.碰撞(from,to,velocity,.1,1,(k,h)->fail("subcritical")).orElseThrow();
+        assertFalse(result.穿透());
+        assertTrue(history.永久应变()>0);
+        double lost = initial-live.剩余功(contact);
+        assertTrue(lost>0);
+        assertTrue(.5*result.速度().lengthSqr()<=energy-lost+1e-9);
+        assertEquals(initial,untouched.剩余功(contact),1e-10);
+        assertEquals(initial-lost,new 承力线(List.of(A,B),rope,0,history).剩余功(contact),1e-10);
     }
 }

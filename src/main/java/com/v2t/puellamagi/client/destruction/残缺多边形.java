@@ -18,6 +18,11 @@ import java.util.List;
 public final class 残缺多边形 {
 
     /** 顶点列表（顺序决定面朝向） */
+    public static List<List<net.minecraft.world.phys.Vec3>> 面环(List<残缺多边形> faces) {
+        return faces.stream().map(face -> face.顶点列表.stream()
+                .map(v -> new net.minecraft.world.phys.Vec3(v.x,v.y,v.z)).toList()).toList();
+    }
+
     public final List<残缺顶点> 顶点列表;
 
     /** 面法线 */

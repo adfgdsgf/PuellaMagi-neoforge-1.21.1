@@ -125,7 +125,7 @@ public class SwingTest {
         assertEquals(.5,heavy.向心负荷(),EPS);
         var a = new 张力.端(Vec3.ZERO,Vec3.ZERO,0);
         var b = new 张力.端(END,RIGHT.scale(2),1);
-        var material = new 受拉材料(.8,1);
+        var material = new 受拉材料(.8);
         var weak = new 张力(.84,.72,new 受拉材料.截面(material,1));
         var strong = new 张力(.84,.72,new 受拉材料.截面(material,2));
         assertTrue(weak.求解(a,b,List.of(),4,List.of(),0,fast).断裂());

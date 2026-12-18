@@ -201,7 +201,7 @@ public final class 丝线光绘 {
             int id = entry.编号();
             var pivots = 丝线贴合.支点(p,id,state,root,end,partial);
             double span = 绕线路径.长度(root,end,state.支点());
-            double length = state.工作长度(p.level().getGameTime()+partial,span);
+            double length = state.松弛长度(p.level().getGameTime()+partial,span);
             float taut = (float)Math.clamp(1 + 绕线路径.长度(root,end,pivots) - length,0,1);
             var cast = state.手持() ? 丝线贴合.出线(p,id,span,partial) : 出线轨迹.完成;
             if (cast.进度() <= 0) continue;

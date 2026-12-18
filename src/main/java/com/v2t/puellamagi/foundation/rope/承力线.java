@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.rope;
 
+import com.v2t.puellamagi.foundation.physics.拉伸曲线;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +15,12 @@ public final class 承力线 {
     private final double 半径, 张力, 线长;
     private final 绳材 材料;
 
+    private final 拉伸曲线.历史 历史;
     public 承力线(List<Vec3> path, 绳材 material, double tension) {
+        this(path,material,tension,new 拉伸曲线.历史());
+    }
+    public 承力线(List<Vec3> path, 绳材 material, double tension, 拉伸曲线.历史 history) {
+        历史 = history;
         路径 = List.copyOf(path);
         材料 = material;
         半径 = material.半径();
@@ -31,6 +37,7 @@ public final class 承力线 {
     }
 
     public boolean 可能接触(AABB bounds) { return 范围.intersects(bounds); }
+    public AABB 范围() { return 范围; }
     public 绳材 材料() { return 材料; }
     public double 拉力() { return 张力; }
     public List<Vec3> 路径() { return 路径; }
@@ -61,6 +68,19 @@ public final class 承力线 {
 
     public double 剩余功(承载 contact) {
         double length = contact.有效跨度();
-        return length > 0 ? 材料.剩余功(length,张力) : 0;
+        return length > 0 ? 材料.曲线().剩余功(length,张力,历史.永久应变()) : 0;
+    }
+
+    void 承力(承载 contact,double force) {
+        double count = contact.面积()/材料.截面().面积();
+        历史.提交(材料.曲线().受力(张力 + force/count,历史.永久应变()));
+    }
+
+    /** 返回法向能量中可参与反弹的比例。 */
+    double 受冲(承载 contact,double energy) {
+        if (energy <= 0) return 1;
+        var hit = 材料.曲线().吸收(contact.有效跨度(),张力,历史.永久应变(),energy);
+        历史.提交(hit.永久应变());
+        return Math.clamp(1-hit.塑性功()/energy,0,1);
     }
 }

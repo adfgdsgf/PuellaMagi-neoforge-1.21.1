@@ -2,21 +2,31 @@
 
 package com.v2t.puellamagi.system.destruction;
 
+import com.v2t.puellamagi.api.destruction.破坏切面;
 import com.v2t.puellamagi.core.registry.ModEntities;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
-
+import com.v2t.puellamagi.foundation.physics.分离运动;
+import com.v2t.puellamagi.foundation.physics.弹性碰撞;
+import com.v2t.puellamagi.foundation.physics.盒体运动;
+import com.v2t.puellamagi.foundation.physics.质量属性;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.v2t.puellamagi.foundation.world.世界刚体;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+import org.joml.Quaternionf;
 
 /**
  * 残肢实体——被切落的身体部件（通用肢体破坏系统，阶段3）
@@ -27,30 +37,20 @@ import java.util.List;
  * - 身份数据（来源生物类型、来源实体ID、cutId、部件名单）由 Forge 出生数据一次性下发，
  *   实体字段即唯一真相——不再有"同步数据 vs 实体字段"两条路。
  *   客户端据 (来源实体ID, cutId, 部件名单) 反查 残肢碎块缓存 得到"刀真正切下来的那块"几何。
- * - 物理：完全复用原版 {@link Entity#move}（碰撞、落地、方块落地回调），不自造地面标准。
+ * - 物理：服务端对世界碰撞形状求解刚体运动，客户端只插值。
  * - 生命周期：限时消失；不随存档保存——它的视觉几何活在客户端碎块缓存里，
  *   重载后无法还原，保存下来只会得到"看不见的残肢"（历史上就出现过）。
  *   将来若要做可持久化的尸体，几何来源要另行设计，不是把这具碎片存盘。
  */
-public class 残肢实体 extends Entity implements IEntityWithComplexSpawn {
+public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世界刚体.载体 {
 
     /** 残肢存活 tick 数。 */
     private static final int 残肢存活tick = 20 * 30;
 
-    /** 重力加速度（每 tick²，与物品下落手感接近）。 */
-    private static final double 重力 = 0.04;
-
-    /** 落地弹跳保留率（垂直）。 */
-    private static final double 弹跳保留 = 0.4;
-
-    /** 落地水平摩擦（每 tick 乘数）。 */
-    private static final double 地面摩擦 = 0.7;
-
-    /** 低于此下落速度视为贴地，不再弹跳（否则会永远抖动）。 */
-    private static final double 停止阈值 = 0.08;
-
-    /** 自旋角速度（度/tick）。 */
-    private static final double 自旋速度 = 6.0;
+    private static final EntityDataAccessor<Quaternionf> 朝向 =
+            SynchedEntityData.defineId(残肢实体.class, EntityDataSerializers.QUATERNION);
+    private static final 弹性碰撞 材质 = new 弹性碰撞(.4);
+    private static final double 分离速度 = .35;
 
     private EntityType<?> 来源类型 = EntityType.PIG;
     private int 来源实体ID = -1;
@@ -65,61 +65,69 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn {
         super(type, level);
     }
 
-    /**
-     * 业务构造：服务端物化掉落件时调用。
-     *
-     * @param level      世界
-     * @param 来源类型   被切生物的类型（渲染取源模型与贴图）
-     * @param 来源实体ID 被切生物的网络ID（客户端据此反查碎块几何）
-     * @param cutId      这次破坏的标识（同上）
-     * @param 部件名s    本掉落件的部件名单（组合映射中的唯一名）
-     * @param 出生位置   掉落件出生位置（世界空间）
-     * @param 初速度     沿刀面丢弃侧的初速（客户端推导）
-     */
-    public 残肢实体(Level level, EntityType<?> 来源类型, int 来源实体ID, int cutId,
-                    List<String> 部件名s, Vec3 出生位置, Vec3 初速度) {
-        this(ModEntities.残肢.get(), level);
-        this.来源类型 = 来源类型;
-        this.来源实体ID = 来源实体ID;
-        this.cutId = cutId;
-        this.部件名s.addAll(部件名s);
-        this.setPos(出生位置.x, 出生位置.y, 出生位置.z);
-        this.setDeltaMovement(初速度);
+    /** 只有服务端推进物理，客户端对相邻的中心位置和朝向一起插值。 */
+    private 世界刚体 rigid;
+    @Override public 世界刚体 刚体() { return rigid; }
+    private 质量属性 clientMass = 质量属性.标准方块;
+
+    @Override public 质量属性 质量参数() { return rigid!=null ? rigid.运动().物性() : clientMass; }
+    private Vec3 target;
+    private Quaternionf previous = new Quaternionf(), current = new Quaternionf();
+
+    public 残肢实体(LivingEntity source, 破坏切面 cut, List<String> names, AABB box, 分离运动 motion, 质量属性 mass) {
+        this(ModEntities.残肢.get(), source.level());
+        来源类型 = source.getType();
+        来源实体ID = source.getId();
+        cutId = cut.cutId();
+        部件名s.addAll(names);
+        var body = new 盒体运动(box.getMaxPosition().subtract(box.getMinPosition()),motion.角速度(),mass);
+        rigid = new 世界刚体(this,body,材质);
+        setPos(box.getCenter());
+        Vec3 normal = cut.存储向量转世界(cut.本地平面法线()).normalize();
+        Vec3 plane = cut.存储向量转世界(cut.本地平面点());
+        setDeltaMovement(motion.分离(body,box.move(source.position().reverse()),plane,normal,分离速度));
     }
 
-    @Override
-    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
-        // 身份数据走出生数据（一次性、有序、无需逐字段同步器）。
+    @Override protected double getDefaultGravity() { return .04; }
+
+    @Override protected AABB makeBoundingBox() {
+        return rigid==null ? super.makeBoundingBox() : rigid.运动().包围盒(position());
     }
 
-    // ==================== 每 tick ====================
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(朝向, new Quaternionf());
+    }
 
-    @Override
-    public void tick() {
+    @Override public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        if (level().isClientSide && steps>0) target = new Vec3(x,y,z);
+        else super.lerpTo(x,y,z,yaw,pitch,steps);
+    }
+
+    @Override public double lerpTargetX() { return target==null ? getX() : target.x; }
+    @Override public double lerpTargetY() { return target==null ? getY() : target.y; }
+    @Override public double lerpTargetZ() { return target==null ? getZ() : target.z; }
+
+    public Quaternionf 插值朝向(float alpha) {
+        return new Quaternionf(previous).slerp(current,alpha);
+    }
+
+    @Override public void tick() {
         super.tick();
-
-        // 物理两端同跑（与原版掉落方块/掉落物同构）：
-        // 客户端不跑物理的话，位置只能靠 20Hz 网络包跳变，而渲染插值依赖
-        // xOld→getX 的逐 tick 连续位移——那正是"运动过程中像掉帧"的根因。
-        Vec3 入射 = this.getDeltaMovement().add(0.0, -重力, 0.0);
-        this.setDeltaMovement(入射);
-        // 落地判定完全交给原版 move（碰撞盒推进 + onGround + 方块落地回调），不自造标准。
-        this.move(MoverType.SELF, 入射);
-
-        Vec3 出射 = this.getDeltaMovement();
-        if (this.onGround()) {
-            double 反弹 = 入射.y < -停止阈值 ? -入射.y * 弹跳保留 : 0.0;
-            出射 = new Vec3(出射.x * 地面摩擦, 反弹, 出射.z * 地面摩擦);
+        if (level().isClientSide) {
+            previous = current;
+            current = entityData.get(朝向);
+            if (target != null) {
+                setPos(target);
+                target = null;
+            }
+            return;
         }
-        this.setDeltaMovement(出射);
-
-        // 刚体自旋。绝不手写 yRotO——它由 Level.tickNonPassenger 的 setOldPosAndRot
-        // 在每 tick 开头统一记录，渲染据此插值；手写成"未来值"会让画面每 tick 倒转一次。
-        this.setYRot(this.getYRot() + (float) 自旋速度);
-
-        if (!this.level().isClientSide && ++已存活tick >= 残肢存活tick) {
-            this.discard();
+        if (rigid == null || ++已存活tick >= 残肢存活tick) {
+            discard();
+            return;
         }
+        rigid.推进();
+        entityData.set(朝向,rigid.运动().朝向());
     }
 
     // ==================== 数据访问 ====================
@@ -171,6 +179,8 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn {
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buf) {
         buf.writeUtf(BuiltInRegistries.ENTITY_TYPE.getKey(来源类型).toString());
+        buf.writeDouble(质量参数().体积());
+        buf.writeDouble(质量参数().相对密度());
         buf.writeVarInt(来源实体ID);
         buf.writeVarInt(cutId);
         buf.writeVarInt(部件名s.size());
@@ -185,6 +195,7 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn {
         if (类型 != null) {
             来源类型 = 类型;
         }
+        clientMass = new 质量属性(buf.readDouble(),buf.readDouble());
         来源实体ID = buf.readVarInt();
         cutId = buf.readVarInt();
         部件名s.clear();

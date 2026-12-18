@@ -32,6 +32,8 @@ public final class 线体碰撞事件 {
         var target = event.getEntity();
         if (!(target.level() instanceof ServerLevel world) || !world.hasData(ModCapabilities.在场丝线)) return;
         var source = event.getSource();
+        // 刀面与线已经按真实接触结算，不能再从施术者眼位补做一次近战扫掠。
+        if (source.is(com.v2t.puellamagi.system.destruction.切割结算.类型)) return;
         if (!(source.getDirectEntity() instanceof LivingEntity attacker) || attacker != source.getEntity()
                 || attacker == target || source.is(DamageTypeTags.IS_PROJECTILE) || source.is(DamageTypeTags.IS_EXPLOSION)
                 || source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;

@@ -125,7 +125,7 @@ public class ThreadBreakTest {
     }
 
     @Test public void 从相反方向击断会带来相反的侧向速度() {
-        var material = new com.v2t.puellamagi.foundation.physics.受拉材料(1,1);
+        var material = new com.v2t.puellamagi.foundation.physics.受拉材料(1);
         var section = new com.v2t.puellamagi.foundation.physics.受拉材料.截面(material,1);
         for (int sign : new int[]{-1,1}) {
             var release = 断裂运动.释放(section,0,1,1,new Vec3(0,0,sign),.15);

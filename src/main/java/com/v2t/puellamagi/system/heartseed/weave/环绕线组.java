@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 /** 展开时排布一次。保留原材料用量，局部位置供碰撞、挂点和绘制共用。 */
-public record 环绕线组(List<线> 各笔, int 实际占用) {
+public record 环绕线组(List<线> 各笔, int 净占用) {
     public 环绕线组(List<线> strokes) { this(strokes,0); }
     public static final 环绕线组 空 = new 环绕线组(List.of());
     public 环绕线组 { 各笔 = List.copyOf(各笔); }
@@ -46,7 +46,7 @@ public record 环绕线组(List<线> 各笔, int 实际占用) {
                     out.writeCollection(line.局部,(buf,v) -> buf.writeFloat((float)v.x).writeFloat((float)v.y).writeFloat((float)v.z));
                     out.writeDouble(line.线长);
                 });
-                b.writeVarInt(s.实际占用);
+                b.writeVarInt(s.净占用);
             }, b -> new 环绕线组(b.readList(in -> new 线(in.readList(buf ->
                     new Vec3(buf.readFloat(),buf.readFloat(),buf.readFloat())),in.readDouble())),b.readVarInt()));
 }

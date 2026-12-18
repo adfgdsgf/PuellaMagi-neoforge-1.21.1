@@ -34,17 +34,19 @@ final class 牵引控制 {
     private double 自然长度;
 
     boolean 传递中() { return 传力.有信号(); }
-    boolean 已绷紧() { return 路长 > 自然长度 && 线.拉力() > 0; }
+    boolean 已绷紧() { return 路长 > 松弛长度() && 线.拉力() > 0; }
     Vec3 近支点() {
         var pivots = 轨迹.支点();
         if (!pivots.isEmpty()) return 当前.手持() ? pivots.getFirst() : pivots.getLast();
         return (当前.手持() ? 轨迹.固定点() : 轨迹.线根()).orElseThrow();
     }
 
+    private double 松弛长度() { return 自然长度 * (1+线.永久应变()); }
+
     double 刚度() { return 当前.材料().物性().刚度(自然长度); }
 
     double 储能() {
-        return 当前.材料().物性().储能(自然长度,路长);
+        return 当前.材料().物性().曲线().储能(自然长度,路长,线.永久应变());
     }
 
     /** 供线未到上限时材料没有被拉伸。以既有绕点计算新位置对伸长的贡献。 */
@@ -52,7 +54,7 @@ final class 牵引控制 {
         var anchor = 轨迹.固定点().orElse(null);
         if (anchor == null) return 0;
         double span = 绕线路径.长度(point,anchor,轨迹.支点());
-        return 当前.材料().物性().储能(当前.上限(),span);
+        return 当前.材料().物性().曲线().储能(当前.上限(),span,线.永久应变());
     }
 
     double 负荷() {
@@ -66,7 +68,7 @@ final class 牵引控制 {
         return 当前.方式() instanceof 连线.甩动 ? 当前.目标长度() : 轨迹.工作长度(p.level().getGameTime(), 路长);
     }
 
-    private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹,自然长度),() -> {});
+    private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹,松弛长度()),() -> {});
     丝线快照 快照() { return 轨迹; }
     boolean 已限长() { return 当前 != null && 当前.限长().isPresent(); }
     List<Vec3> 继承支点(线端 head) {
@@ -155,7 +157,7 @@ final class 牵引控制 {
         if (bends == null) return Optional::empty;
         var material = 当前.材料();
         var rope = material.物性();
-        var tension = rope.约束(心之种配置.牵引限速.get());
+        var tension = rope.约束(心之种配置.牵引限速.get()).已延展(线.永久应变());
         var spring = source != null && source.主动() ? tension.释放(rope.碰撞().轻载恢复系数()) : tension;
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
@@ -194,14 +196,18 @@ final class 牵引控制 {
         上刻线形 = load.路径();
         var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量()) : Vec3.ZERO;
         var swing = swinging
-                ? 绳摆.求解(load.路径(),自然长度,velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
+                ? 绳摆.求解(load.路径(),松弛长度(),velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
                 : 绳摆.静止;
         double reserve = next.随行() && !returning ? Math.max(0,next.上限()-自然长度) : 0;
         var sample = spring.采样(start,end,load.路径().支点(),自然长度,load.侧压(),reel,swing,reserve);
         double arrival = 线.拉力() > 0 || swinging || reel != 0 ? 0 : load.首触();
         var ticket = batch.登记(sample,线.拉力(),arrival,source);
         var result = next;
-        return () -> 落实(p,result,a,b,bends,spring,load,drive,ticket.结果(),forces);
+        return () -> {
+            var change = ticket.结果();
+            if (!change.断裂() && !线.已断()) 线.延展(sample.永久应变());
+            return 落实(p,result,a,b,bends,spring,load,drive,change,forces);
+        };
     }
 
     private Optional<连线> 落实(ServerPlayer p, 连线 next, 线端.落点 a, 线端.落点 b,
@@ -212,7 +218,7 @@ final class 牵引控制 {
         a.实体().ifPresent(first -> b.实体().ifPresent(second -> forces.相连(first,second)));
         a.实体().ifPresent(e -> forces.加入(e,change.起点增速()));
         b.实体().ifPresent(e -> forces.加入(e,change.终点增速()));
-        load.汇入(forces,change.接触());
+        load.汇入(p,forces,change.接触(),next.材料().物性());
         if (change.断裂()) {
             var recoil = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,自然长度);
             线.拉断(p,next.材料().股数(),points,load.路径().受力里程(load.路径().主要受力体()),recoil);
@@ -222,6 +228,7 @@ final class 牵引控制 {
         if (!bends.equals(轨迹.支点()) || !contact.equals(轨迹.接触())) {
             轨迹 = 轨迹.绕过(bends, contact);
         }
+        轨迹 = 轨迹.延展(线.永久应变());
         线.布设(p,points,next.材料(),change.拉力());
         if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);

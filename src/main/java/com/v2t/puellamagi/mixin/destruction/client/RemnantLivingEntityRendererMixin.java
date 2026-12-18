@@ -23,7 +23,7 @@ import java.util.List;
  *
  * 职责单一——把"当前正在渲染哪个实体"这条信息，从渲染器传递给下游的 ModelPart.compile：
  * - render() 的 HEAD：此刻确知 entityId 与该实体的模型，调 {@link 残缺渲染上下文#进入}
- *   建立线程级上下文（顺带在标脏时触发几何捕获器切一次、写定型网格、清脏）。
+ *   建立线程级上下文，等当前动画确定后再捕获几何。
  * - render() 的 RETURN：调 {@link 残缺渲染上下文#离开} 弹出上下文，恢复嵌套渲染外层环境。
  *
  * 为什么必须在这一层桥接（步骤4难点之一）：
@@ -67,7 +67,7 @@ public abstract class RemnantLivingEntityRendererMixin {
     private void puella$捕获B(LivingEntity entity, float entityYaw, float partialTicks,
                               PoseStack poseStack, MultiBufferSource buffer, int packedLight,
                               CallbackInfo ci) {
-        残缺渲染上下文.记录模型矩阵(poseStack.last().pose());
+        残缺渲染上下文.记录模型矩阵(poseStack);
     }
 
     /** layers 字段（protected final）的读取访问器：渲染层列表，切割需纳入其独立模型。 */

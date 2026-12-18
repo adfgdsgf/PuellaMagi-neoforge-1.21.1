@@ -8,15 +8,15 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public class SlingTest {
-    private static 张力.结果 加载(double length, double extension, double speed, double toughness) {
-        var section = new 受拉材料.截面(new 受拉材料(.8,toughness),1);
+    private static 张力.结果 加载(double length, double extension, double speed, double strength) {
+        var section = new 受拉材料.截面(new 受拉材料(.8*strength),1);
         var line = new 张力(.84,.72,section);
         var fixed = new 张力.端(Vec3.ZERO,Vec3.ZERO,0);
         var hand = new 张力.端(new Vec3(length+extension,0,0),new Vec3(speed,0,0),0);
         return line.求解(fixed,hand,List.of(),length);
     }
 
-    @Test public void 同等伸长按原长和韧性决定是否过载() {
+    @Test public void 同等伸长按原长和强度决定是否过载() {
         assertTrue(加载(4,4,0,1).断裂());
         assertFalse(加载(8,4,0,1).断裂());
         assertFalse(加载(4,4,0,1.2).断裂());
@@ -58,7 +58,7 @@ public class SlingTest {
     private record 轨迹(double 峰速,double 越界) {}
 
     private static 轨迹 释放(int perSide,int strands,double draw) {
-        var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2,1),strands)).释放(.75);
+        var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2),strands)).释放(.75);
         var pos = new Vec3(0,0,-draw);
         var v = Vec3.ZERO;
         var guides = List.of(new Vec3(-3,1.6,0),new Vec3(3,1.6,0));
@@ -114,7 +114,7 @@ public class SlingTest {
     }
 
     @Test public void 越过支点的松线重绷后能再次牵回() {
-        var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(.8,1),1));
+        var spring = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(.8),1));
         var guide = new 张力.端(支点.getFirst(),Vec3.ZERO,0);
         var slow = new Vec3(0,0,.1);
         var center = spring.求解(guide,new 张力.端(Vec3.ZERO,slow,1),List.of(),3.5);
@@ -148,7 +148,7 @@ public class SlingTest {
         for (int count : List.of(1,2,4)) {
             double half = 3.475;
             double inverse = 1/1.134;
-            var line = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2,1),1));
+            var line = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(2),1));
             var pos = new Vec3(0,0,-2.8);
             var velocity = Vec3.ZERO;
             var budget = new 可用功(2*count*line.截面().弹性势能(.84,half,Math.hypot(half,pos.z)));

@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.rope.随动接触;
+import com.v2t.puellamagi.foundation.physics.拉伸曲线;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.丝线断裂包;
@@ -24,6 +26,9 @@ public final class 实线 {
     private ServerPlayer 主人;
     private ServerLevel 世界;
     private 承力线 线;
+    private final 拉伸曲线.历史 形变 = new 拉伸曲线.历史();
+    double 永久应变() { return 形变.永久应变(); }
+    void 延展(double strain) { 形变.提交(strain); }
     private int 股数;
     private final Runnable 变更;
     private final Supplier<悬丝.约束> 约束;
@@ -44,8 +49,18 @@ public final class 实线 {
         世界 = owner.serverLevel();
         主人 = owner;
         股数 = material.股数();
-        线 = new 承力线(path,material.物性(),tension);
+        线 = new 承力线(path,material.物性(),tension,形变);
         世界.getData(ModCapabilities.在场丝线).设置(this, 线);
+    }
+
+    承力线 线体() { return 线; }
+
+    void 击断(随动接触 hit,Vec3 point,double radius) {
+        击断(new 路径扫掠.命中(hit.时刻(),hit.里程(),point,hit.法向(),point),radius);
+        世界.getExistingData(ModCapabilities.在场丝线).ifPresent(field -> {
+            field.移除(this);
+            清空检查(世界,field);
+        });
     }
 
     private void 击断(路径扫掠.命中 hit,double radius) {

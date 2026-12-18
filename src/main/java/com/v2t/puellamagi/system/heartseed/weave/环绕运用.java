@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.development.运用入口;
@@ -17,11 +18,11 @@ import java.util.Optional;
 
 /** 把已保存的笔画映射到玩家身上。每笔只提供路径和材料。 */
 final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状态> {
-    private final 持续投入 费用 = new 持续投入(资源工具.本mod("weave/coil"));
+    private final 持续投入 费用 = new 持续投入(资源工具.本mod("weave/coil"), 魔力掌控.织命);
     private record 身位(net.minecraft.world.phys.Vec3 脚下, double 半径, float 高度, float 朝向,
                        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> 维度) {}
     private 身位 上次;
-    private final List<实线> 线组 = new ArrayList<>();
+    private final Map<笔,实线> 在场 = new java.util.IdentityHashMap<>();
     private static final String 展开 = "wrap";
     record 笔(环绕线组.线 轨迹, 线材 材料) {}
     record 残丝(悬丝 轨迹, 线材 材料) {}
@@ -66,9 +67,16 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     }
 
     @Override public void 生效(ServerPlayer p, 状态 state) {
-        释放();
         Runnable changed = () -> 运用入口.会话(p,环绕技能.INSTANCE).tick(p);
-        for (var stroke : state.各笔) 线组.add(new 实线(() -> 悬丝.约束.环绕(stroke.轨迹),changed));
+        // 同一笔的实际线体应保留变形历史。重叠且值相等的两笔仍要分开。
+        var previous = new java.util.IdentityHashMap<>(在场);
+        在场.clear();
+        for (var stroke : state.各笔) {
+            var old = previous.remove(stroke);
+            在场.put(stroke,old!=null ? old : new 实线(() -> 悬丝.约束.环绕(stroke.轨迹),changed));
+        }
+        previous.values().forEach(实线::释放);
+        上次 = null;
         布设(p,state);
         p.setData(ModCapabilities.环绕显现,new 环绕线组(state.各笔.stream().map(笔::轨迹).toList(),state.占用()));
         if (state.残段.isEmpty()) p.removeData(ModCapabilities.环绕悬丝);
@@ -79,34 +87,40 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         var pose = new 身位(p.position(),环绕图.半径(p),p.getBbHeight(),p.yBodyRot,p.level().dimension());
         if (pose.equals(上次)) return;
         上次 = pose;
-        for (int i = 0; i < 线组.size(); i++) {
-            var stroke = state.各笔.get(i);
+        for (var stroke : state.各笔) {
             var path = stroke.轨迹.展开(pose.脚下,pose.半径,pose.高度,Math.toRadians(pose.朝向));
-            线组.get(i).布设(p,path,stroke.材料,0);
+            在场.get(stroke).布设(p,path,stroke.材料,0);
         }
     }
 
     @Override public 状态 推进(ServerPlayer p, 状态 state) {
-        if (线组.stream().anyMatch(实线::已断)) {
+        if (!费用.维持(p,state.魔耗())) return 初态();
+        if (!在场.isEmpty() && 在场.values().stream().noneMatch(实线::已断)) {
+            var 线组 = state.各笔.stream().map(在场::get).toList();
+            var before = 线组.stream().map(实线::线体).toList();
+            var prior = 上次;
+            布设(p,state);
+            if (prior!=null && prior.维度.equals(上次.维度)
+                    && prior.脚下.distanceTo(上次.脚下)<=心之种配置.接触扫掠距离.get())
+                随动承载.求解(p,线组,before);
+        }
+        if (在场.values().stream().anyMatch(实线::已断)) {
             var tails = new ArrayList<>(state.残段);
             var keep = new ArrayList<笔>();
-            for (int i = 0; i < 线组.size(); i++) {
-                var line = 线组.get(i);
-                var stroke = state.各笔.get(i);
+            for (var stroke : state.各笔) {
+                var line = 在场.get(stroke);
                 if (line.已断()) {
                     for (var tail : line.挂住()) tails.add(new 残丝(tail,stroke.材料));
                 } else keep.add(stroke);
             }
             return 状态.创建(keep,tails,心之种配置.每段长度.get());
         }
-        if (!费用.维持(p,state.魔耗())) return 初态();
-        布设(p,state);
         return state;
     }
 
     private void 释放() {
-        线组.forEach(实线::释放);
-        线组.clear();
+        在场.values().forEach(实线::释放);
+        在场.clear();
         上次 = null;
     }
 

@@ -51,7 +51,11 @@ public final class 模型部件映射器 {
      * @param 名字映射 部件实例 → 全局唯一部件名（存网格/查网格共用）
      */
     public record 映射结果(Collection<ModelPart> 顶级部件,
-                          IdentityHashMap<ModelPart, String> 名字映射) {}
+                          IdentityHashMap<ModelPart, String> 名字映射, Collection<ModelPart> 主体根, java.util.Set<String> 主体名) {
+        public 映射结果(Collection<ModelPart> roots, IdentityHashMap<ModelPart, String> names) {
+            this(roots,names,roots,java.util.Set.copyOf(names.values()));
+        }
+    }
 
     /** EntityModel 实例 → 其映射结果（按实例缓存，避免每帧反射）。 */
     private static final IdentityHashMap<EntityModel<?>, 映射结果> 缓存 = new IdentityHashMap<>();
@@ -166,6 +170,8 @@ public final class 模型部件映射器 {
         IdentityHashMap<ModelPart, String> 名字映射 = new IdentityHashMap<>();
 
         扫描登记(主模型, "", 顶级部件, 名字映射);
+        var 主体根 = List.copyOf(顶级部件);
+        var 主体名 = java.util.Set.copyOf(名字映射.values());
         int 层索引 = 0;
         if (层模型s != null) {
             for (EntityModel<?> 层模型 : 层模型s) {
@@ -173,7 +179,7 @@ public final class 模型部件映射器 {
                 层索引++;
             }
         }
-        return new 映射结果(顶级部件, 名字映射);
+        return new 映射结果(顶级部件, 名字映射, 主体根, 主体名);
     }
 
     /**

@@ -81,6 +81,10 @@ public final class 丝线开发 {
 
     public static void 编辑(ServerPlayer p,ResourceLocation id,String name,Optional<丝线参数> data) {
         if (!技能管理器.获取可用技能(p).contains(默认())) return;
+        if (data.isPresent() && !丝线预算.读取(p).可保存(data.get())) {
+            p.displayClientMessage(Component.translatable("thread.design.range"),true);
+            return;
+        }
         var old = 读取(p);
         var next = data.map(settings -> old.保存(id,name,settings)).orElseGet(() -> old.删除(id));
         if (next == old) {

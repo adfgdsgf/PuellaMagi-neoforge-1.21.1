@@ -16,7 +16,7 @@ public final class 滑块外观 {
 
     /** 端点是把手中心可到达的范围，供直接按画布坐标拖动的控件使用。 */
     public static void 水平(GuiGraphics g,int left,int right,int y,double value,boolean hot) {
-        绘制(g,left-显示端宽,y-把手高/2,right-left+把手宽,把手高,Math.clamp(value,0,1),true,hot,1);
+        绘制(g,left-显示端宽,y-把手高/2,right-left+把手宽,把手高,Math.clamp(value,0,1),1,true,hot,1);
     }
 
     public static void 垂直(GuiGraphics g,int x,int top,int bottom,double value,boolean hot) {
@@ -29,7 +29,7 @@ public final class 滑块外观 {
         } finally { pose.popPose(); }
     }
 
-    static void 绘制(GuiGraphics g, int x, int y, int w, int h, double value,
+    static void 绘制(GuiGraphics g, int x, int y, int w, int h, double value, double limit,
                    boolean active, boolean highlighted, float alpha) {
         if (w < 把手宽 || alpha <= 0) return;
         int cy = y + h / 2;
@@ -44,9 +44,16 @@ public final class 滑块外观 {
             RenderSystem.enableBlend();
             轨道.画(g, x, top, w, 显示高度);
             g.setColor(1, 1, 1, 1);
+            int end = start + (int)Math.round(length * limit);
+            if (end < start + length) {
+                g.fill(end,top,x+w,top+显示高度,(Math.round(opacity*170)<<24) | 0x10091B);
+                g.fill(end,top,end+1,top+显示高度,(Math.round(opacity*205)<<24) | 0xE2BD90);
+            }
+            int tint = Math.round(opacity * 255) << 24;
             if (center > start) {
                 int color = hot ? 0xEEABDB : 0xB88BCC;
-                g.fill(start, cy - 1, center, cy + 1, (Math.round(opacity * 255) << 24) | color);
+                g.fill(start,cy-1,Math.min(center,end),cy+1,tint | color);
+                if (center > end) g.fill(end,cy-1,center,cy+1,tint | 0xE15A74);
             }
             float light = hot ? 1f : 0.9f;
             g.setColor(light, light, light, opacity);

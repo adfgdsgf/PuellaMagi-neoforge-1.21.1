@@ -24,7 +24,7 @@ public final class 残缺裁剪工具 {
     private 残缺裁剪工具() {}
 
     /** 浮点比较容差 */
-    private static final float EPSILON = 1e-6f;
+    static final float EPSILON = 1e-6f;
 
     /**
      * 裁剪结果：保留侧顶点 + 切割边交点。
@@ -80,45 +80,6 @@ public final class 残缺裁剪工具 {
             }
         }
         return new 裁剪结果(结果, 交点);
-    }
-
-    /**
-     * 分平面裁剪结果：保留顶点 + 【与传入平面列表逐一对应】的各平面交点列表。
-     * 各平面交点用于构建截面盖板（未切到任何边的平面对应空表）。
-     */
-    public static final class 分平面裁剪结果 {
-        /** 裁剪后保留侧的顶点列表 */
-        public final List<残缺顶点> 保留顶点;
-        /** 与传入平面列表逐一对应的各平面交点列表（空表 = 该平面未切到边） */
-        public final List<List<残缺顶点>> 各平面交点;
-
-        public 分平面裁剪结果(List<残缺顶点> 保留顶点, List<List<残缺顶点>> 各平面交点) {
-            this.保留顶点 = 保留顶点;
-            this.各平面交点 = 各平面交点;
-        }
-    }
-
-    /**
-     * 多平面连续裁剪，并按平面分列收集交点（一刀的多个平面顺序施加）。
-     *
-     * @param 输入顶点 原始多边形顶点
-     * @param 平面列表 每个平面是 float[4]={A,B,C,D}
-     * @return 分平面裁剪结果（保留顶点 + 各平面交点）
-     */
-    public static 分平面裁剪结果 多平面裁剪并收集分平面交点(List<残缺顶点> 输入顶点, List<float[]> 平面列表) {
-        List<残缺顶点> 当前 = 输入顶点;
-        List<List<残缺顶点>> 各平面交点 = new ArrayList<>(平面列表.size());
-        for (float[] 平面 : 平面列表) {
-            if (当前.size() < 3) {
-                各平面交点.add(new ArrayList<>());
-                continue;
-            }
-            Vector3f 法线 = new Vector3f(平面[0], 平面[1], 平面[2]);
-            裁剪结果 结果 = 裁剪并收集交点(当前, 法线, 平面[3]);
-            当前 = 结果.保留顶点;
-            各平面交点.add(结果.交点列表);
-        }
-        return new 分平面裁剪结果(当前, 各平面交点);
     }
 
     // ==================== 内部 ====================

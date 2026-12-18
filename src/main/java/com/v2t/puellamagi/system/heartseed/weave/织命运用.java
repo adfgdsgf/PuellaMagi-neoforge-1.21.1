@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.input.技能交互;
@@ -26,7 +27,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
             Map.entry(技能交互.松手, 技巧.组合("release")));
     private final 布线控制 牵引 = new 布线控制();
     private final 布线编辑 编辑 = new 布线编辑(牵引);
-    private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"));
+    private final 持续投入 投入 = new 持续投入(资源工具.本mod("weave/thread"), 魔力掌控.织命);
 
     private 织命运用() {}
     public static 运用会话<ServerPlayer, ?> 创建() { return new 运用会话<>(new 织命运用()); }
@@ -39,8 +40,8 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
         Map<String, 操作<ServerPlayer, 丝线>> actions = new java.util.HashMap<>();
         actions.put("release", (p,s) -> Optional.of(s.松手()));
         actions.put(放出, (p,s) -> s.在场() ? Optional.empty() : Optional.of(s.开始(丝线技能.INSTANCE.获取投入档位(p))));
-        actions.put("bundle", (p,s) -> s.改股(1));
-        actions.put("unbundle", (p,s) -> s.改股(-1));
+        actions.put("bundle", (p,s) -> 改股(p,s,1));
+        actions.put("unbundle", (p,s) -> 改股(p,s,-1));
         actions.put(放线, (p,s) -> 编辑.改长(p,s,1,连线.收放方式.滚轮));
         actions.put(收线, (p,s) -> 编辑.改长(p,s,-1,连线.收放方式.滚轮));
         actions.put(牵身, (p,s) -> 编辑.改长(p,s,-1,连线.收放方式.牵身));
@@ -52,6 +53,11 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
         actions.put(增限, (p,s) -> 编辑.限长(p,s,1));
         actions.put(减限, (p,s) -> 编辑.限长(p,s,-1));
         return Map.copyOf(actions);
+    }
+
+    private static Optional<丝线> 改股(ServerPlayer p, 丝线 s, int delta) {
+        var max = 丝线预算.读取(p).起手股数(丝线开发.读取(p).当前参数());
+        return s.改股(delta,max);
     }
 
     @Override public 技巧 默认操作(丝线 state) {
@@ -79,6 +85,10 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p, 丝线 before, 丝线 after, Runnable revoke) {
+        // 一次连线操作只会新增一条或改接原线。掌控变动不追溯已凝成的线材。
+        if (after.连接().size() > before.连接().size()
+                && !丝线预算.读取(p).可塑形(丝线开发.读取(p).当前参数()))
+            return Optional.of(Component.translatable("heart.thread_profile"));
         return 投入.调整(p, after.占用(), after.魔耗(), revoke);
     }
 

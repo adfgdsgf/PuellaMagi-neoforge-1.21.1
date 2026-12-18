@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave.physics;
 
+import com.v2t.puellamagi.foundation.rope.绳材;
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
@@ -40,11 +41,15 @@ public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<I
         }).toList();
     }
 
-    public void 汇入(实体动力.合力 forces, List<线体接触> contacts) {
-        for (var contact : contacts) forces.加入(物体.get(contact.点().接触().实体()).实体,contact.增速());
+    public void 汇入(ServerPlayer owner,实体动力.合力 forces,List<线体接触> contacts,绳材 rope) {
+        for (var contact : contacts) {
+            var body = 物体.get(contact.点().接触().实体()).实体;
+            forces.加入(body,contact.增速());
+            if (body instanceof Mob mob) 丝线切入.结算(owner,mob,contact,rope);
+        }
     }
 
-    private static boolean 可承载(Entity e) {
+    public static boolean 可承载(Entity e) {
         return e != null && !e.noPhysics && e.isAlive() && !e.isPassenger() && !e.isVehicle()
                 && (e instanceof Mob || e instanceof Boat || e instanceof AbstractMinecart);
     }
@@ -56,23 +61,33 @@ public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<I
         level.getData(ModCapabilities.在场丝线).扫掠().登记(level.getGameTime(),e.getId(),e.position(),e.getBoundingBox(),actual);
     }
 
+    /** 远距离移动只采用原版裁剪后登记的实际行程，传送不参与扫掠。 */
+    public static void 快速经过(ServerLevel level,net.minecraft.world.phys.AABB bounds,
+                            java.util.function.BiConsumer<Entity,Vec3> visitor) {
+        var field=level.getExistingData(ModCapabilities.在场丝线).orElse(null);
+        if (field==null) return;
+        long tick=level.getGameTime();
+        field.扫掠().查询(tick,bounds,id -> {
+            var e=level.getEntity(id);
+            if (!可承载(e)) return;
+            var motion=field.扫掠().位移(tick,id,e.position());
+            if (motion.lengthSqr()>0) visitor.accept(e,motion);
+        });
+    }
+
     /** 上一刻的实际线形决定来向。本刻所有约束一起参与求解，包括在原处被移动的线碰到的物体。 */
     public static Optional<丝线承载> 检测(ServerPlayer caster, int rootId, int attachedId, Vec3 a, Vec3 b, List<Vec3> pivots,
                                         受载路径 last, double reach, 碰撞场景 world) {
         var level = caster.serverLevel();
         var scan = new 接触跟踪(last, reach);
-        var field = level.getExistingData(ModCapabilities.在场丝线).orElse(null);
         var bodies = new HashMap<Integer, 采样>();
         for (int i = 0; i <= pivots.size(); i++) {
             var span = scan.跨段(i, 横向接触.跨段.取(a, b, pivots, i));
             if (!span.连续()) continue;
             var bounds = span.搜索范围();
-            if (field != null) field.扫掠().查询(level.getGameTime(),bounds,id -> {
-                if (id == rootId || id == attachedId) return;
-                var e = level.getEntity(id);
-                if (!可承载(e)) return;
-                var motion = field.扫掠().位移(level.getGameTime(),id,e.position());
-                if (motion.lengthSqr() == 0) return;
+            快速经过(level,bounds,(e,motion) -> {
+                int id=e.getId();
+                if (id==rootId || id==attachedId) return;
                 span.采集行程(id,e.getBoundingBox(),motion);
                 bodies.put(id,new 采样(e,motion));
             });

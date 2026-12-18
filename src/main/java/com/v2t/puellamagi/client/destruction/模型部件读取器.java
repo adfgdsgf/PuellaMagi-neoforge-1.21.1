@@ -61,7 +61,12 @@ public final class 模型部件读取器 {
      * @return 该部件自身的多边形列表；无 cube 或反射不可用时返回空列表
      */
     public static List<残缺多边形> 读取自身多边形(ModelPart part) {
-        List<残缺多边形> 结果 = new ArrayList<>();
+        return 读取分块(part).stream().flatMap(List::stream).toList();
+    }
+
+    public static List<List<残缺多边形>> 读取分块(ModelPart part) {
+        List<List<残缺多边形>> 结果 = new ArrayList<>();
+
         if (反射失败) {
             return 结果;
         }
@@ -78,6 +83,8 @@ public final class 模型部件读取器 {
                 if (polygons == null) {
                     continue;
                 }
+                var faces = new ArrayList<残缺多边形>();
+                结果.add(faces);
                 for (Object 面 : polygons) {
                     if (面 == null) {
                         continue;
@@ -105,7 +112,7 @@ public final class 模型部件读取器 {
                     }
                     // 拷贝一份法线，避免共享 MC 内部对象。
                     Vector3f 法线 = (法线源 != null) ? new Vector3f(法线源) : new Vector3f(0, 0, 1);
-                    结果.add(new 残缺多边形(顶点列表, 法线));
+                    faces.add(new 残缺多边形(顶点列表, 法线));
                 }
             }
         } catch (Throwable e) {

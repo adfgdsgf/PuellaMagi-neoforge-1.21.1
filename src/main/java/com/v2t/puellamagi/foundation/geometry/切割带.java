@@ -67,6 +67,7 @@ public final class 切割带 {
         return 半深 * Math.abs(前向.dot(axis)) + 半厚 * Math.abs(法线.dot(axis));
     }
 
+    public Vec3 前向() { return 前向; }
     public Vec3 法线() { return 法线; }
     public Vec3 投影(Vec3 target) { return target.subtract(法线.scale(target.subtract(中心).dot(法线))); }
 

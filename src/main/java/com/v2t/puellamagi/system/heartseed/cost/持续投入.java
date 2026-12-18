@@ -14,10 +14,17 @@ import java.util.Optional;
 public final class 持续投入 {
     private static final int 结算周期 = net.minecraft.SharedConstants.TICKS_PER_SECOND;
     private final ResourceLocation 来源;
+    private final String 专项;
     private long 到期;
     private float 已付;
 
-    public 持续投入(ResourceLocation id) { 来源 = id; }
+    public 持续投入(ResourceLocation id, String key) {
+        来源 = id;
+        专项 = key;
+    }
+
+    private int 占用(ServerPlayer p, int net) { return 魔力掌控.效率(p,专项).所需出力(net); }
+    private float 消耗(ServerPlayer p, float net) { return (float)魔力掌控.效率(p,专项).所需总量(net); }
 
     private float 应付(float rate, boolean renew) {
         return renew ? rate : Math.max(0, rate - 已付);
@@ -26,19 +33,20 @@ public final class 持续投入 {
     public boolean 可调整(ServerPlayer p, int output, float rate) {
         var table = 出力管理器.分配(p);
         long now = p.level().getGameTime();
-        return table.可容纳(来源, output, 出力管理器.上限(p), now)
-                && 资源管理器.是否足够(p, 魔力值.ID, 应付(rate, !table.已占用(来源) || now >= 到期));
+        return table.可容纳(来源, 占用(p,output), 出力管理器.上限(p), now)
+                && 资源管理器.是否足够(p, 魔力值.ID, 应付(消耗(p,rate), !table.已占用(来源) || now >= 到期));
     }
 
     public Optional<Component> 调整(ServerPlayer p, int output, float rate, Runnable revoke) {
         var table = 出力管理器.分配(p);
         long now = p.level().getGameTime();
         float limit = 出力管理器.上限(p);
-        if (!table.可容纳(来源, output, limit, now))
+        if (!table.可容纳(来源, 占用(p,output), limit, now))
             return Optional.of(Component.translatable("heart.output_low"));
         boolean renew = !table.已占用(来源) || now >= 到期;
+        rate = 消耗(p,rate);
         float extra = 应付(rate, renew);
-        if (!资源管理器.尝试消耗(p, 魔力值.ID, extra, () -> table.调整(来源, output, limit, now, revoke)))
+        if (!资源管理器.尝试消耗(p, 魔力值.ID, extra, () -> table.调整(来源, () -> 占用(p,output), limit, now, revoke)))
             return Optional.of(Component.translatable("heart.mana_low"));
         if (资源管理器.是否豁免资源消耗(p,魔力值.ID)) return Optional.empty();
         if (renew) 到期 = now + 结算周期;
@@ -49,6 +57,7 @@ public final class 持续投入 {
     public boolean 维持(ServerPlayer p, float rate) {
         long now = p.level().getGameTime();
         if (now < 到期 || 资源管理器.是否豁免资源消耗(p,魔力值.ID)) return true;
+        rate = 消耗(p,rate);
         if (!资源管理器.尝试消耗(p, 魔力值.ID, rate)) return false;
         到期 = now + 结算周期;
         已付 = rate;

@@ -13,10 +13,11 @@ public record 弹性碰撞(double 轻载恢复系数) {
     public static final class 合成 {
         private double 总量, 可恢复;
 
-        public void 加入(弹性碰撞 response, double weight) {
+        public void 加入(弹性碰撞 response, double weight) { 加入(response,weight,1); }
+        public void 加入(弹性碰撞 response, double weight, double recoverable) {
             if (!(weight >= 0 && Double.isFinite(weight))) throw new IllegalArgumentException("Invalid weight");
             总量 += weight;
-            可恢复 += weight * response.轻载恢复系数 * response.轻载恢复系数;
+            可恢复 += weight * recoverable * response.轻载恢复系数 * response.轻载恢复系数;
         }
 
         public 弹性碰撞 结果() {

@@ -65,17 +65,17 @@ public class ThreadMaterialTest {
         assertEquals(38,state.更新(new 连线(2,Optional.empty(),B,7,线(1,1))).占用(4,4));
     }
 
-    @Test public void 截面分摊负荷韧性改变上限() {
-        var single = new 线材.注入(1, 1).截面(1, .5, 1);
-        var pair = new 线材.注入(2, 1).截面(1, .5, 1);
-        var tough = new 线材.注入(1, 1).截面(1, .5, 1.2);
+    @Test public void 延展改变断裂应变而不改变强度() {
+        var single = new 线材.注入(1, 1).截面(1, .5, .8,0);
+        var pair = new 线材.注入(2, 1).截面(1, .5, .8,0);
+        var tough = new 线材.注入(1, 1).截面(1, .5, .8,.2);
         assertEquals(1.1, single.相对负荷(1.1), 1e-8);
         assertEquals(.55, pair.相对负荷(1.1), 1e-8);
         assertEquals(1.1, tough.相对负荷(1.1), 1e-8);
         assertTrue(single.断裂(1));
         assertFalse(pair.断裂(1.1));
-        assertFalse(tough.断裂(1.1));
-        assertTrue(tough.断裂(1.2));
+        assertTrue(tough.断裂(1.1));
+        assertEquals(1.2,tough.断裂应变(1),1e-9);
     }
 
     @Test public void 强化保留细线截面并与并股分别计费() {
@@ -84,8 +84,8 @@ public class ThreadMaterialTest {
         assertEquals(3, infused.用量());
         assertEquals(2, pair.用量());
         assertEquals(6, new 线材.注入(2, 3).用量());
-        assertEquals(1, infused.截面(.8, .5, 1).面积(), 0);
-        assertEquals(pair.截面(.8, .5, 1).极限拉力(), infused.截面(.8, .5, 1).极限拉力(), 1e-8);
+        assertEquals(1, infused.截面(.8, .5, .8,0).面积(), 0);
+        assertEquals(pair.截面(.8, .5, .8,0).极限拉力(), infused.截面(.8, .5, .8,0).极限拉力(), 1e-8);
     }
 
     @Test public void 同样拉长一格短线更紧且同样应变产生同样的静态张力() {
@@ -93,7 +93,7 @@ public class ThreadMaterialTest {
         var b = new 张力.端(new Vec3(5, 0, 0), Vec3.ZERO, 0);
         var c = new 张力.端(new Vec3(9, 0, 0), Vec3.ZERO, 0);
         var d = new 张力.端(new Vec3(10, 0, 0), Vec3.ZERO, 0);
-        var line = new 张力(1, .8, new 线材.注入(1, 1).截面(1, .5, 1));
+        var line = new 张力(1, .8, new 线材.注入(1, 1).截面(1, .5, .8,0));
         double slow = line.求解(a, b, List.of(), 4).拉力();
         assertEquals(slow / 2, line.求解(a, c, List.of(), 8).拉力(), 1e-8);
         assertEquals(slow, line.求解(a, d, List.of(), 8).拉力(), 1e-8);
@@ -103,7 +103,7 @@ public class ThreadMaterialTest {
     @Test public void 同一伸长受到快速冲击时可超过限速并绷断() {
         var a = new 张力.端(Vec3.ZERO, Vec3.ZERO, 0);
         var end = new Vec3(5, 0, 0);
-        var line = new 张力(1, .2, new 线材.注入(1, 1).截面(1, .5, 1));
+        var line = new 张力(1, .2, new 线材.注入(1, 1).截面(1, .5, .8,0));
         assertFalse(line.求解(a, new 张力.端(end, Vec3.ZERO, 0), List.of(), 4).断裂());
         var hit = line.求解(a, new 张力.端(end, new Vec3(2, 0, 0), 1), List.of(), 4);
         assertEquals(1.25, hit.拉力(), 1e-8);
@@ -119,5 +119,18 @@ public class ThreadMaterialTest {
         assertEquals(hit.拉力(), side.拉力(), 0);
         assertTrue(side.断裂());
         assertTrue(side.侧向增速().isEmpty());
+    }
+
+    @Test public void 永久延展同步后与收放长度分开且保留到下一次收线() {
+        var snap=new 丝线快照(Optional.of(Vec3.ZERO),Optional.of(B.位置()),0,List.of(),4,4,1,0).延展(.25);
+        var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            丝线快照.CODEC.encode(buffer,snap);
+            var restored=丝线快照.CODEC.decode(buffer);
+            assertEquals(snap,restored);
+            assertEquals(4,restored.工作长度(1,4),0);
+            assertEquals(5,restored.松弛长度(1,4),0);
+            assertEquals(2.5,restored.定长(2,2).松弛长度(3,2),0);
+        } finally { buffer.release(); }
     }
 }

@@ -10,9 +10,9 @@ import static org.junit.Assert.*;
 public class ShotTraceTest {
     private final Vec3 axis=new Vec3(0,0,1);
     private record Result(boolean broken,double before,double after,double reach) {}
-    private Result run(int n,double draw,double toughness) {
+    private Result run(int n,double draw,double strength) {
         double rest=3;
-        var normal = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(.8,toughness),1));
+        var normal = new 张力(.84,.72,new 受拉材料.截面(new 受拉材料(.8*strength),1));
         var recovery = normal.释放(.75);
         var source = new 可用功(2*n*normal.截面().弹性势能(.84,rest,Math.hypot(rest,draw)));
         double z=-draw,v=0,entry=0,exit=0,max=z;

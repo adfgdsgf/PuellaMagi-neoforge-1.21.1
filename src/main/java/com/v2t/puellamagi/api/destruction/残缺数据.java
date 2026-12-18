@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.api.destruction;
 
+import com.v2t.puellamagi.foundation.physics.分离运动;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -30,6 +31,12 @@ import java.util.List;
  * - 同步：网络快照推送给跟踪客户端。
  */
 public class 残缺数据 {
+    /** 等待客户端返回分块时保留服务端命中瞬间的运动。旧存档的切面不重复发射碎块。 */
+    private final java.util.Map<Integer,分离运动> 运动表 = new java.util.HashMap<>();
+
+    public void 记录运动(int id, 分离运动 motion) { 运动表.put(id,motion); }
+    public 分离运动 获取运动(int id) { return 运动表.get(id); }
+
 
     /** NBT 键：破坏切面列表 */
     private static final String NBT_切面列表 = "Cuts";
@@ -66,6 +73,7 @@ public class 残缺数据 {
 
     /** 按 cutId 移除对应的整组切面（恢复一处破坏时调用）。 */
     public boolean 按cutId移除(int cutId) {
+        运动表.remove(cutId);
         已物化件s.removeIf(签名 -> 签名.startsWith(cutId + ":"));
         return 切面列表.removeIf(切面 -> 切面.cutId() == cutId);
     }
@@ -73,6 +81,7 @@ public class 残缺数据 {
     /** 清空全部破坏切面。 */
     public void 清空() {
         切面列表.clear();
+        运动表.clear();
         已物化件s.clear();
     }
 
@@ -99,6 +108,7 @@ public class 残缺数据 {
     public void 复制自(残缺数据 other) {
         if (other == null) return;
         切面列表.clear();
+        运动表.clear();
         切面列表.addAll(other.切面列表);
         已物化件s.clear();
         已物化件s.addAll(other.已物化件s);
@@ -152,6 +162,7 @@ public class 残缺数据 {
 
     public void 从NBT读取(CompoundTag tag) {
         切面列表.clear();
+        运动表.clear();
         已物化件s.clear();
         if (tag == null) return;
         if (tag.contains(NBT_已物化)) {

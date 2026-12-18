@@ -138,6 +138,7 @@
     "client.CrosshairGlowMixin",
     "client.CrosshairGlowColorMixin",
 
+    "destruction.client.CutDamageAnimationMixin",
     "destruction.client.RemnantLivingEntityRendererMixin",
     "destruction.client.RemnantModelPartMixin",
 

@@ -14,7 +14,7 @@ import static org.junit.Assert.*;
 public class LateralContactTest {
     private static final Vec3 start = new Vec3(-3, 1, 0), end = new Vec3(3, 1, 0);
     private static final 线形 straight = new 线形(List.of(start, end));
-    private static final 张力 spring = new 张力(.84, .72, new 受拉材料.截面(new 受拉材料(.8, 1), 1));
+    private static final 张力 spring = new 张力(.84, .72, new 受拉材料.截面(new 受拉材料(.8), 1));
     private static final 张力.端 a = new 张力.端(start, Vec3.ZERO, 0);
     private static final 张力.端 b = new 张力.端(end, Vec3.ZERO, 0);
     private static final 碰撞场景 empty = 碰撞场景.空;

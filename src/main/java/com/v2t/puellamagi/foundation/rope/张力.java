@@ -10,12 +10,16 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 
 /** 所有接触共用同一条线长约束。先求未限幅张力、判定材料断裂，再分配冲量。 */
-public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截面, double 卸载恢复) {
-    public 张力(double modulus, double limit, 受拉材料.截面 section) { this(modulus,limit,section,0); }
+public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截面, double 卸载恢复, double 永久应变) {
+    public 张力(double modulus, double limit, 受拉材料.截面 section) { this(modulus,limit,section,0,0); }
+
+    public 张力 已延展(double strain) {
+        return strain == 永久应变 ? this : new 张力(弹性模量,限速,截面,卸载恢复,strain);
+    }
 
     /** 恢复只减小卸载时的内耗，不改变加载、断裂阈值，也不额外施加速度。 */
     public 张力 释放(double recovery) {
-        return new 张力(弹性模量,限速,截面,Math.clamp(recovery,0,1));
+        return new 张力(弹性模量,限速,截面,Math.clamp(recovery,0,1),永久应变);
     }
 
     /** 实体号仅用于同一世界同刻配对。没有动态实体的端点不参与分担。 */
@@ -79,7 +83,7 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
         private final 端 a, b;
         private final List<Vec3> pivots;
         private final List<侧压> loads;
-        private final double 自然长, 余量, reelSpeed, stretch, geometryRate, inverseMass, stiffness;
+        private final double 塑性, 自然长, 余量, reelSpeed, stretch, geometryRate, inverseMass, stiffness;
         private final Vec3 da, db;
         private final 绳摆 swing;
         private final 载荷 独立;
@@ -94,7 +98,9 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             this.swing = swing;
             自然长 = length;
             stiffness = 截面.刚度(弹性模量,length);
-            stretch = 绕线路径.长度(a.位置,b.位置,pivots) - length;
+            var shape = 截面.曲线(弹性模量).拉伸(length,绕线路径.长度(a.位置,b.位置,pivots),永久应变);
+            塑性 = shape.永久应变();
+            stretch = shape.弹性伸长();
             da = (pivots.isEmpty() ? b.位置 : pivots.getFirst()).subtract(a.位置).normalize();
             db = (pivots.isEmpty() ? a.位置 : pivots.getLast()).subtract(b.位置).normalize();
             double rate = -a.速度.dot(da) - b.速度.dot(db);
@@ -114,6 +120,7 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             return 响应(load);
         }
 
+        public double 永久应变() { return 塑性; }
         double 刚度() { return stiffness; }
 
         double 极限() { return 截面.极限拉力(); }

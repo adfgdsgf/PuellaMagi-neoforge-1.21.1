@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
+import com.v2t.puellamagi.foundation.energy.转换效率;
 import com.v2t.puellamagi.foundation.rope.线体分割;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.foundation.rope.承力线;
@@ -52,7 +53,7 @@ public class WrapPatternTest {
     }
 
     @Test public void 替换方案时只扣其他技能占用() {
-        var budget=布线余量.计算(100,40,16,8,4);
+        var budget=布线余量.计算(100,40,16,8,4,转换效率.无损);
         assertEquals(36,budget.可用(),0);
         assertEquals(48,budget.上限(),0);
         assertEquals(布线余量.状况.可布设,budget.判定(36));
@@ -115,7 +116,7 @@ public class WrapPatternTest {
             var points = java.util.stream.IntStream.rangeClosed(0,4*loops).mapToObj(i -> point(-.5+i*.25)).toList();
             var stroke = new 环绕图.笔画(points);
             var path = 布置(stroke).展开(Vec3.ZERO,.51,1.8,0);
-            var material = new 受拉材料.截面(new 受拉材料(1,1),1);
+            var material = new 受拉材料.截面(new 受拉材料(1),1);
             var line = new 承力线(path,rope(material,.025),0);
             var hit = line.相交(new Vec3(0,.9,1),new Vec3(0,.9,0),.09).orElseThrow();
             assertEquals(loops,line.截取(hit.截面中心(),.09).面积(),1e-7);
@@ -143,7 +144,7 @@ public class WrapPatternTest {
             for (int i=0;i<5;i++) {
                 var path = arranged.各笔().get(i).展开(Vec3.ZERO,.51,1.8,0);
                 for (var pos : path) assertEquals(.9+(i-2)*diameter,pos.y,1e-8);
-                field.设置(i,new 承力线(path,rope(new 受拉材料.截面(new 受拉材料(1,1),1),diameter*.5),0));
+                field.设置(i,new 承力线(path,rope(new 受拉材料.截面(new 受拉材料(1),1),diameter*.5),0));
             }
             var start = new Vec3(0,.9,1);
             var end = new Vec3(0,.9,0);
@@ -204,5 +205,17 @@ public class WrapPatternTest {
         var line = new 承力线(path,rope(1),0);
         var hit = line.相交(new Vec3(0,.9,1),new Vec3(0,.9,0),.11).orElseThrow();
         assertEquals(6,line.断开(hit,.11).size());
+    }
+    @Test public void 画板换图收回实际占用且临界长度与整图结算一致() {
+        for (int efficiency=1;efficiency<=100;efficiency++) {
+            var rate = new 转换效率(efficiency,100);
+            int held = rate.所需出力(4);
+            var budget = 布线余量.计算(99.75,held+23,4,4,4,rate);
+            for(int segments=1;segments<=26;segments++) {
+                int use = rate.所需出力(segments*4);
+                var status = use>99 ? 布线余量.状况.超限 : use>76 ? 布线余量.状况.暂占 : 布线余量.状况.可布设;
+                assertEquals(status,budget.判定(segments*4));
+            }
+        }
     }
 }

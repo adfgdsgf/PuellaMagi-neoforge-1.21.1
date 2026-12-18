@@ -335,6 +335,12 @@ public class 客户端事件 {
             ));
         }
 
+        @SubscribeEvent
+        public static void 离开追踪(net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent event) {
+            if (event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)
+                com.v2t.puellamagi.client.destruction.残缺客户端缓存.清除(living.getId());
+        }
+
         /**
          * 客户端断开连接时清除所有运行时缓存
          */
@@ -377,12 +383,7 @@ public class 客户端事件 {
             com.v2t.puellamagi.client.客户端灾厄标记缓存.清除();
             com.v2t.puellamagi.client.客户端技能开启缓存.清除全部();
             // 通用肢体破坏系统：客户端缓存随断连清理（防止换服后上一局状态残留）。
-            com.v2t.puellamagi.client.destruction.残缺网格缓存.清除全部();
-            com.v2t.puellamagi.client.destruction.残肢碎块缓存.清除全部();
-            com.v2t.puellamagi.client.destruction.身体地图.清除全部();
-            com.v2t.puellamagi.client.destruction.几何捕获器.清除全部();
-            com.v2t.puellamagi.client.destruction.残缺渲染上下文.清除全部();
-            com.v2t.puellamagi.client.destruction.模型部件映射器.清除全部();
+            com.v2t.puellamagi.client.destruction.残缺客户端缓存.清除全部();
             PuellaMagi.LOGGER.debug("客户端断开连接，已清除全部缓存");
         }
 

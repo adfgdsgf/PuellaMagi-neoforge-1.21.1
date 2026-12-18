@@ -15,7 +15,8 @@ final class 丝线试样 {
         double phase = Util.getMillis()/1000.0/period;
         double amplitude = (bottom-top)*.38/Math.sqrt(1+rope.抗拉刚度());
         double shift = amplitude*Math.sin(phase)*Math.pow(rope.碰撞().轻载恢复系数(),phase%Math.PI/Math.PI);
-        int count=(int)rope.截面().面积();
+        // 小样只画能分辨的线，实际截面仍参与振动计算。
+        int count=Math.min((int)rope.截面().面积(),Math.max(1,(bottom-top)/2));
         double gap = Math.min(3.0,(bottom-top)*.38/count);
         for (int i=0;i<count;i++) {
             double bend=shift+(i-(count-1)*.5)*gap;

@@ -14,9 +14,12 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
+import com.v2t.puellamagi.foundation.physics.质量属性;
 
 /** 被外力从地形中移出的普通方块。受控时保留实体碰撞，失去约束后交给原版落地。 */
-public final class 游离方块 extends FallingBlockEntity {
+public final class 游离方块 extends FallingBlockEntity implements 质量属性.载体 {
+    @Override public 质量属性 质量参数() { return 质量属性.标准方块; }
+
     private long 最后控制刻 = Long.MIN_VALUE;
 
     public 游离方块(EntityType<? extends FallingBlockEntity> type, Level level) { super(type, level); }

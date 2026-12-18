@@ -17,7 +17,9 @@ import java.util.function.Predicate;
 public final class 数值编辑器 extends AbstractSliderButton {
     private static final int 最大长度 = 64;
     public final GUI输入框 输入;
-    private final double 最小, 最大, 步长, 上限;
+    private final double 最小, 步长;
+    private double 最大, 上限;
+    private double 对数单位;
     private double 当前;
 
     public 数值编辑器(Font font, int x, int y, int w, int h, int 输入宽, Component name,
@@ -77,9 +79,21 @@ public final class 数值编辑器 extends AbstractSliderButton {
         });
     }
 
-    private void 同步位置() {
-        value = 最大 > 最小 ? Math.clamp((当前 - 最小) / (最大 - 最小), 0, 1) : 0;
+    /** 量程决定数值在轨道上的位置，可用上限只约束拖动和微调。 */
+    public void 量程(double max,boolean logarithmic) {
+        最大 = max;
+        对数单位 = logarithmic ? (最小 > 0 ? 最小 : 1) : 0;
+        同步位置();
     }
+
+    public void 可用上限(double limit) { 上限 = limit; }
+
+    private double 刻度(double delta) { return 对数单位 > 0 ? Math.log1p(delta / 对数单位) : delta; }
+    private double 位置(double number) {
+        if (number >= 最大) return 1;
+        return number <= 最小 ? 0 : 刻度(number-最小)/刻度(最大-最小);
+    }
+    private void 同步位置() { value = 最大 > 最小 ? 位置(当前) : 0; }
 
     private void 更新(double next) {
         int scale = BigDecimal.valueOf(步长).stripTrailingZeros().scale();
@@ -90,11 +104,14 @@ public final class 数值编辑器 extends AbstractSliderButton {
     }
 
     @Override public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        滑块外观.绘制(graphics, getX(), getY(), getWidth(), getHeight(), value,
+        滑块外观.绘制(graphics, getX(), getY(), getWidth(), getHeight(), value, 位置(上限),
                 active, isHoveredOrFocused(), alpha);
     }
 
-    @Override protected void applyValue() { 更新(最小 + value * (最大 - 最小)); }
+    @Override protected void applyValue() {
+        double delta = value * 刻度(最大 - 最小);
+        更新(最小 + (对数单位 > 0 ? Math.expm1(delta) * 对数单位 : delta));
+    }
     @Override protected void updateMessage() {}
 
     public void 微调(int steps) {

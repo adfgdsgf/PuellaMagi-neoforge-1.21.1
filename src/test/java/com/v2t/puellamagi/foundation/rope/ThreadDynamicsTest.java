@@ -14,7 +14,7 @@ import static org.junit.Assert.*;
 
 public class ThreadDynamicsTest {
     private static final Vec3 A = new Vec3(-2, .5, .5), B = new Vec3(3, .5, .5);
-    private static final 张力 spring = new 张力(.84, .72, new 受拉材料.截面(new 受拉材料(.8, 1), 1));
+    private static final 张力 spring = new 张力(.84, .72, new 受拉材料.截面(new 受拉材料(.8), 1));
     private static final 张力.端 hand = new 张力.端(A, Vec3.ZERO, 1);
 
     @Test public void 线松弛没有推力且绷断不产生最后一击() {
