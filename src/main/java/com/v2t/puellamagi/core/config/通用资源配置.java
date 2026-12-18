@@ -26,7 +26,7 @@ public class 通用资源配置 {
 
         builder.push("resource");
         出力上限 = builder.translation("config.puellamagi.resource.outputLimit")
-                .comment("【魔力出力上限】可被同时占用的出力总量，与可消耗的魔力储备独立。")
+                .comment("【魔力出力上限】单位时间可同时调用的出力上限。心之种系列每秒耗魔随实际调用量变化。")
                 .defineInRange("outputLimit", 160.0, 1.0, (double)最大可配置出力);
 
         // -------- 魔力值 --------

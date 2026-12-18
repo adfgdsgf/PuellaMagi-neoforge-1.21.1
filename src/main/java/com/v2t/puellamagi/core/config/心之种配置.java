@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.core.config;
 
+import com.v2t.puellamagi.foundation.energy.能量流率;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** 所有费用与战斗数值由服务端读取。持续技能开启时预付第一秒。 */
@@ -7,12 +8,23 @@ public final class 心之种配置 {
     private 心之种配置() {}
     private static final ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
-    public record 费用(ModConfigSpec.IntValue 出力, ModConfigSpec.DoubleValue 魔力, ModConfigSpec.IntValue 冷却) {}
+    private static final ModConfigSpec.DoubleValue 出力换算 = builder
+            .translation("config.puellamagi.heartSeed.outputPerMana")
+            .comment("每秒消耗 1 点魔力对应的出力。值越大，同样出力消耗的魔力越少。")
+            .defineInRange("outputPerMana", 16.0, 0.01, 100000.0);
 
-    private static 费用 技能(String key, String name, int power, double mana, int cooldown) {
+    public static 能量流率 魔力流率() { return new 能量流率(出力换算.get()); }
+
+    public record 费用(ModConfigSpec.IntValue 出力, ModConfigSpec.IntValue 冷却) {}
+
+    private static 费用 技能(String key, String name, int power, int cooldown) {
+        return 技能(key, name, power, cooldown, "output");
+    }
+
+    private static 费用 技能(String key, String name, int power, int cooldown, String 出力键) {
         builder.comment(name).push(key);
-        var cost = new 费用(builder.comment("出力，按投入档位倍增").defineInRange("output", power, 1, 100000),
-                数值("mana", "魔力消耗，切换技能每秒结算，按投入档位倍增", mana),
+        var cost = new 费用(builder.comment("每档出力。每秒耗魔由出力和实际供能时间推导。")
+                .defineInRange(出力键, power, 1, 100000),
                 builder.comment("冷却时间（游戏刻）").defineInRange("cooldownTicks", cooldown, 0, 12000));
         builder.pop();
         return cost;
@@ -26,10 +38,10 @@ public final class 心之种配置 {
             .translation("config.puellamagi.heartSeed.practiceSpeed")
             .comment("实际运用能力时的修习速度。1 为正常，2 为两倍，0 暂停修习并保留已有成果。")
             .defineInRange("practiceSpeed", 1.0, 0.0, 12000.0);
-    public static final 费用 飞行 = 技能("flight", "飞行", 20, 1, 4);
-    public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12, 1, 6);
-    public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 18, 3, 10);
-    public static final 费用 感知 = 技能("sense", "魔力感知", 15, 1, 10);
+    public static final 费用 飞行 = 技能("flight", "飞行", 20, 4);
+    public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12, 6);
+    public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 40, 10, "peakOutput");
+    public static final 费用 感知 = 技能("sense", "魔力感知", 15, 10);
     public static final ModConfigSpec.IntValue 档数 = builder.comment("可调投入技能的档位数").defineInRange("levels", 4, 1, 12);
     public static final ModConfigSpec.DoubleValue 速度 = 数值("speed", "强化每档增加的移动速度比例", .10);
     public static final ModConfigSpec.DoubleValue 攻击 = 数值("attack", "强化每档增加的攻击力", 2);
@@ -48,7 +60,6 @@ public final class 心之种配置 {
     public static final ModConfigSpec.IntValue 每段长度 = builder.comment("每段丝线的可达距离（格）").defineInRange("length", 4, 1, 16);
     public static final ModConfigSpec.IntValue 最多段数 = builder.comment("单线允许放出的最大段数").defineInRange("segments", 4, 1, 12);
     public static final ModConfigSpec.IntValue 每段出力 = builder.comment("每段丝线持续占用的出力").defineInRange("output", 4, 1, 100000);
-    public static final ModConfigSpec.DoubleValue 每段魔耗 = 数值("mana", "每段丝线每秒消耗魔力", 0.25);
     public static final ModConfigSpec.DoubleValue 绕线摩擦 = builder.comment("主动甩动时地形绕角对切向驱动的阻力系数，0 关闭").defineInRange("bendFriction", .35, 0, 2);
     public static final ModConfigSpec.DoubleValue 甩动推力 = builder.comment("每股丝线满速甩动时的切向冲量").defineInRange("swingImpulse", .65, .01, 4);
     public static final ModConfigSpec.DoubleValue 摆动限速 = builder.comment("连续甩动产生的最大切向速度（格/刻）").defineInRange("swingSpeed", 2.2, .1, 8);

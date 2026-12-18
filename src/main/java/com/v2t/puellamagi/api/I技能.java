@@ -258,6 +258,17 @@ public interface I技能 {
     }
 
     /** 实际结算允许按玩家的当前投入求值。固定费用技能沿用原声明。 */
+    default float 起手消耗(Player 玩家) {
+        return 获取消耗时机() == 消耗时机.无 ? 0 : 获取激活消耗(玩家);
+    }
+
+    /** 同一次释放的消耗、额外资源预留与效果共享一个快照。 */
+    record 瞬发方案(float 消耗, @Nullable java.util.function.BooleanSupplier 附加支付, Runnable 生效) {}
+
+    default 瞬发方案 准备瞬发(ServerPlayer 玩家) {
+        return new 瞬发方案(起手消耗(玩家), null, () -> 执行(玩家, 玩家.level()));
+    }
+
     default float 获取激活消耗(Player player) { return 获取激活消耗(); }
     default float 获取持续消耗(Player player) { return 获取持续消耗(); }
 

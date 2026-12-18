@@ -2,6 +2,8 @@
 
 package com.v2t.puellamagi.system.skill;
 
+import com.v2t.puellamagi.foundation.energy.预付额度;
+import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.魔法少女模组;
@@ -52,27 +54,30 @@ public final class 技能管理器 {
     }
 
     private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量) {
+        return 支付(玩家, 技能, 数量, null);
+    }
+
+    private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量, java.util.function.BooleanSupplier 附加支付) {
         if (!Float.isFinite(数量) || 数量 < 0) return false;
-        if (数量 == 0) return true;
+        if (数量 == 0) return 附加支付 == null || 附加支付.getAsBoolean();
         var 资源 = 技能.获取施法资源(玩家);
         if (资源.isEmpty()) {
             魔法少女模组.LOGGER.warn("技能支付失败：skill={} 未声明资源，cost={}", 技能.获取ID(), 数量);
             return false;
         }
-        if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(玩家, 资源.get(), 数量)) {
+        boolean 已支付 = 附加支付 == null
+                ? 资源管理器.尝试消耗(玩家, 资源.get(), 数量)
+                : 资源管理器.尝试消耗(玩家, 资源.get(), 数量, 附加支付);
+        if (!已支付) {
             魔法少女模组.LOGGER.warn("技能支付失败：player={}, skill={}, resource={}, exists={}, current={}, limit={}, cost={}",
                     玩家.getGameProfile().getName(), 技能.获取ID(), 资源.get(),
-                    com.v2t.puellamagi.system.resource.资源管理器.是否拥有资源(玩家, 资源.get()),
-                    com.v2t.puellamagi.system.resource.资源管理器.获取当前值(玩家, 资源.get()),
-                    com.v2t.puellamagi.system.resource.资源管理器.获取有效上限(玩家, 资源.get()), 数量);
+                    资源管理器.是否拥有资源(玩家, 资源.get()),
+                    资源管理器.获取当前值(玩家, 资源.get()),
+                    资源管理器.获取有效上限(玩家, 资源.get()), 数量);
             return false;
         }
-        com.v2t.puellamagi.system.resource.资源管理器.同步(玩家);
+        资源管理器.同步(玩家);
         return true;
-    }
-
-    private static float 激活费用(Player player, I技能 技能) {
-        return 技能.获取消耗时机() == I技能.消耗时机.无 ? 0 : 技能.获取激活消耗(player);
     }
 
     private static float 蓄力费用(Player player, I技能 技能, int 已蓄力tick) {
@@ -121,8 +126,13 @@ public final class 技能管理器 {
     // 玩家语音播放时间：UUID -> 技能ID -> 上次播放时间戳
     private static final Map<UUID, Map<ResourceLocation, Long>> 语音时间表 = new HashMap<>();
 
-    // 持续消耗计时：UUID -> 技能ID -> 上次消耗时间(tick)
-    private static final Map<UUID, Map<ResourceLocation, Integer>> 持续消耗计时表 = new HashMap<>();
+    // 同一玩家、同一技能共享预付额度和计时，调整投入不重启周期。
+    private static final class 持续账单 {
+        int 经过刻数;
+        预付额度 预付 = 预付额度.空;
+    }
+
+    private static final Map<UUID, Map<ResourceLocation, 持续账单>> 持续消耗计时表 = new HashMap<>();
 
     /**
      * 上次已同步给客户端的"开启中技能集合"：UUID -> 技能ID集合
@@ -260,7 +270,7 @@ public final class 技能管理器 {
 
         // 零时长蓄力也走统一支付；具体技能只声明时长，不自行绕过费用。
         if (skill.支持蓄力() && skill.蓄满自动释放() && skill.获取实际蓄力时间(player) <= 0) {
-            float 费用 = skill.支持开关状态() ? 激活费用(player, skill)
+            float 费用 = skill.支持开关状态() ? skill.起手消耗(player)
                     : 蓄力费用(player, skill, Math.max(0, skill.获取最大蓄力时间()));
             if (!支付(player, skill, 费用)) return;
             if (skill.支持开关状态()) {
@@ -279,7 +289,7 @@ public final class 技能管理器 {
 
         // ===== 需要按键追踪的技能：进入追踪模式 =====
         if (skill.需要按键追踪()) {
-            if (!skill.支持蓄力() && !支付(player, skill, 激活费用(player, skill))) return;
+            if (!skill.支持蓄力() && !支付(player, skill, skill.起手消耗(player))) return;
             开始按键追踪(player, skill);
             if (skill.支持蓄力()) {
                 尝试播放蓄力语音(player, skill);
@@ -292,8 +302,9 @@ public final class 技能管理器 {
         }
 
         // ===== 默认行为：直接执行（瞬发类及其他） =====
-        if (!支付(player, skill, 激活费用(player, skill))) return;
-        skill.执行(player, level);
+        var 方案 = skill.准备瞬发(player);
+        if (!支付(player, skill, 方案.消耗(), 方案.附加支付())) return;
+        方案.生效().run();
         应用冷却(player, skill);
         魔法少女模组.LOGGER.debug("玩家 {} 释放技能: {}",
                 player.getName().getString(), skillId);
@@ -459,10 +470,11 @@ public final class 技能管理器 {
             if (!skill.是否开启(player) || !skill.需要持续支付(player)) 停止持续消耗(player, skill);
             if (!skill.是否开启(player)) 应用冷却(player, skill);
         } else {
-            if (!支付(player, skill, 激活费用(player, skill))) return true;
+            float 费用 = skill.起手消耗(player);
+            if (!支付(player, skill, 费用)) return true;
             skill.开启时(player, level);
             skill.执行(player, level);
-            if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill);
+            if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill, 费用);
         }
         魔法少女模组.LOGGER.debug("玩家 {} 切换技能: {}",
                 player.getName().getString(), skill.获取ID());
@@ -474,13 +486,13 @@ public final class 技能管理器 {
      */
     private static void 处理充能按下(ServerPlayer player, I技能 skill, Level level) {
         if (skill.获取当前充能层数(player) > 0) {
-            float 费用 = 激活费用(player, skill);
+            float 费用 = skill.起手消耗(player);
             if (!Float.isFinite(费用) || 费用 < 0) return;
             var 资源 = skill.获取施法资源(player);
             if (费用 > 0 && 资源.isEmpty()) return;
-            if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(
+            if (!资源管理器.尝试消耗(
                     player, 资源.orElse(null), 费用, () -> skill.消耗充能(player))) return;
-            if (费用 > 0) com.v2t.puellamagi.system.resource.资源管理器.同步(player);
+            if (费用 > 0) 资源管理器.同步(player);
             skill.执行(player, level);
             魔法少女模组.LOGGER.debug("玩家 {} 释放充能技能: {}",
                     player.getName().getString(), skill.获取ID());
@@ -534,7 +546,7 @@ public final class 技能管理器 {
         // 蓄力切换类：蓄满后激活
         if (skill.支持开关状态()) {
             if (!skill.是否开启(player) && !skill.是否保护期中(player)) {
-                if (!支付(player, skill, 激活费用(player, skill))) {
+                if (!支付(player, skill, skill.起手消耗(player))) {
                     skill.蓄力取消时(player, level);
                     iterator.remove();
                     return;
@@ -580,7 +592,7 @@ public final class 技能管理器 {
         }
         int 段数 = 旧 == null ? 1 : 旧.已完成段数() + 1;
         float 费用 = 技能.获取消耗时机() == I技能.消耗时机.每段连击 || 段数 == 1
-                ? 激活费用(玩家, 技能) : 0;
+                ? 技能.起手消耗(玩家) : 0;
         if (!支付(玩家, 技能, 费用)) return;
         技能.执行连击(玩家, 玩家.level(), 段数);
         if (段数 >= 总段数) {
@@ -613,19 +625,35 @@ public final class 技能管理器 {
      * 开始持续消耗追踪
      */
     private static void 开始持续消耗(Player player, I技能 skill) {
+        开始持续消耗(player, skill, 0);
+    }
+
+    private static void 开始持续消耗(Player player, I技能 skill, float 已付) {
         I技能.消耗时机 timing = skill.获取消耗时机();
         if (timing != I技能.消耗时机.持续_每秒 && timing != I技能.消耗时机.持续_每tick) {
             return;
         }
-        持续消耗计时表.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
-                .put(skill.获取ID(), 0);
+        var 账单 = new 持续账单();
+        账单.预付 = new 预付额度(已付);
+        持续消耗计时表.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(skill.获取ID(), 账单);
+    }
+
+    /** 在原周期内补差。附加支付失败时，资源管理器回滚扣款，原额度与时钟不变。 */
+    public static boolean 调整持续消耗(ServerPlayer 玩家, I技能 技能, float 新费用,
+                                     java.util.function.BooleanSupplier 附加支付) {
+        var 账单 = 持续消耗计时表.getOrDefault(玩家.getUUID(), Map.of()).get(技能.获取ID());
+        if (账单 == null || !Float.isFinite(新费用) || 新费用 < 0) return false;
+        float 差额 = 账单.预付.差额(新费用);
+        if (!支付(玩家, 技能, 差额, 附加支付)) return false;
+        账单.预付 = 账单.预付.补足(新费用);
+        return true;
     }
 
     /**
      * 停止持续消耗追踪
      */
     private static void 停止持续消耗(Player player, I技能 skill) {
-        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        var timers = 持续消耗计时表.get(player.getUUID());
         if (timers != null) {
             timers.remove(skill.获取ID());
         }
@@ -641,11 +669,11 @@ public final class 技能管理器 {
                 var timing = skill.获取消耗时机();
                 if (skill.需要持续支付(player) && (timing == I技能.消耗时机.持续_每秒
                         || timing == I技能.消耗时机.持续_每tick)) {
-                    持续消耗计时表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).putIfAbsent(id, 0);
+                    持续消耗计时表.computeIfAbsent(player.getUUID(), key -> new HashMap<>()).computeIfAbsent(id, 忽略 -> new 持续账单());
                 }
             });
         }
-        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        var timers = 持续消耗计时表.get(player.getUUID());
         if (timers == null || timers.isEmpty()) return;
 
 
@@ -653,8 +681,8 @@ public final class 技能管理器 {
         while (iterator.hasNext()) {
             var entry = iterator.next();
             ResourceLocation skillId = entry.getKey();
-            int tickCount = entry.getValue() + 1;
-            entry.setValue(tickCount);
+            var 账单 = entry.getValue();
+            int tickCount = ++账单.经过刻数;
 
             Optional<I技能> optSkill = 技能注册表.获取实例(skillId);
             if (optSkill.isEmpty()) {
@@ -676,13 +704,13 @@ public final class 技能管理器 {
             }
 
             I技能.消耗时机 timing = skill.获取消耗时机();
-            float amount = skill.获取持续消耗(player);
-
-            if (amount == 0) continue; // 非法负数、NaN 仍交给支付入口拒绝。
-
             boolean 到期 = timing == I技能.消耗时机.持续_每tick
-                    || (timing == I技能.消耗时机.持续_每秒 && tickCount % 20 == 0);
-            if (到期 && !支付(player, skill, amount)) {
+                    || (timing == I技能.消耗时机.持续_每秒 && tickCount % net.minecraft.SharedConstants.TICKS_PER_SECOND == 0);
+            if (!到期) continue;
+            float amount = skill.获取持续消耗(player);
+            if (支付(player, skill, amount)) {
+                if (账单.预付.已付() != amount) 账单.预付 = new 预付额度(amount);
+            } else {
                 if (skill.支持开关状态()
                         && !skill.请求关闭(player, player.level(), com.v2t.puellamagi.api.技能关闭原因.资源不足)) {
                     continue; // 明确豁免时保留计费，不伪造已经关闭的冷却状态。
@@ -767,8 +795,8 @@ public final class 技能管理器 {
      */
     public static boolean 是否有持续消耗中(Player player, ResourceLocation 资源ID) {
         if (player == null || 资源ID == null) return false;
-        if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(player, 资源ID)) return false;
-        Map<ResourceLocation, Integer> timers = 持续消耗计时表.get(player.getUUID());
+        if (资源管理器.是否豁免资源消耗(player, 资源ID)) return false;
+        var timers = 持续消耗计时表.get(player.getUUID());
         if (timers == null) return false;
         for (ResourceLocation 技能ID : timers.keySet()) {
             var 技能 = 技能注册表.获取实例(技能ID);

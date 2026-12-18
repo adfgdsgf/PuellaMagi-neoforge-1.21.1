@@ -18,12 +18,11 @@ record 线材(注入 魔力, 绳材 物性, 丝线参数 参数) {
         return (int)Math.ceilDiv(units*万分比,10000L);
     }
     能量预算 需求(修习记录 记录) {
-        return 需求(记录, 心之种配置.每段出力.get(), 心之种配置.每段魔耗.get());
+        return 心之种配置.魔力流率().持续(维持出力(记录, 心之种配置.每段出力.get()));
     }
 
-    能量预算 需求(修习记录 记录, int 基准出力, double 基准耗魔) {
-        double 比例 = 丝线掌控.需求比例(记录, 参数, 股数());
-        return new 能量预算(用量() * 基准耗魔 * 比例, 单段出力(基准出力) * 比例);
+    double 维持出力(修习记录 记录, int 基准出力) {
+        return 单段出力(基准出力) * 丝线掌控.需求比例(记录, 参数, 股数());
     }
 
     线材 {
@@ -41,7 +40,6 @@ record 线材(注入 魔力, 绳材 物性, 丝线参数 参数) {
         boolean 超限() { return 投入 > 心之种配置.档数.get(); }
         int 用量() { return Math.multiplyExact(股数,投入); }
         int 占用(int segments) { return 线材.占用((long)segments * 用量()); }
-        float 魔耗(int segments) { return 线材.魔耗((long)segments * 用量()); }
 
         受拉材料.截面 截面(double strength, double bonus, double yieldRatio, double ductility) {
             var material = new 受拉材料(strength * (1 + (投入 - 1) * bonus), yieldRatio, ductility);
@@ -54,5 +52,4 @@ record 线材(注入 魔力, 绳材 物性, 丝线参数 参数) {
     static int 段数(double length) { return 段数(length,心之种配置.每段长度.get()); }
     static int 段数(double length,int size) { return (int)Math.ceil(length / size); }
     static int 占用(double units) { return (int)Math.min(Integer.MAX_VALUE,Math.ceil(units * 心之种配置.每段出力.get())); }
-    static float 魔耗(double units) { return (float)(units * 心之种配置.每段魔耗.get()); }
 }

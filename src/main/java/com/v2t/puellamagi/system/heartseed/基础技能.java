@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
 import com.v2t.puellamagi.system.heartseed.cost.施法计量;
@@ -45,7 +46,23 @@ public enum 基础技能 implements 投入选择 {
         }
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
-        @Override void 生效(ServerPlayer p, int level) { 魔力弹场.放出(p, level); }
+        @Override int 供能刻数() { return 魔力弹道.凝聚时间; }
+
+        @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
+            var 分配 = 出力管理器.分配(玩家);
+            long 时刻 = 玩家.level().getGameTime();
+            float 上限 = 出力管理器.上限(玩家);
+            int 档位 = 获取投入档位(玩家);
+            var 供给 = 供给(玩家, 档位);
+            double 实际投入 = 档位 * 供给.比例();
+            return new 瞬发方案(供给.消耗(),
+                    () -> 分配.脉冲(供给.占用(), 上限, 时刻, 供能刻数()),
+                    () -> {
+                        魔力弹场.放出(玩家, 实际投入);
+                        反馈(玩家, 实际投入);
+                        出力管理器.更新(玩家);
+                    });
+        }
     },
     魔力感知("mana_sense", 心之种配置.感知, 按键类型.切换, false) {
         @Override void 生效(ServerPlayer p, int level) { 魔力运用.感知(p, true); }
@@ -68,7 +85,8 @@ public enum 基础技能 implements 投入选择 {
         可调 = adjustable;
     }
 
-    abstract void 生效(ServerPlayer p, int level);
+    int 供能刻数() { return net.minecraft.SharedConstants.TICKS_PER_SECOND; }
+    void 生效(ServerPlayer p, int level) {}
     void 结束(ServerPlayer p) {}
 
     @Override public ResourceLocation 获取ID() { return id; }
@@ -82,30 +100,34 @@ public enum 基础技能 implements 投入选择 {
     @Override public boolean 回放重演时跳过执行() { return true; }
     @Override public Optional<ResourceLocation> 获取施法资源(Player p) { return Optional.of(魔力值.ID); }
     @Override public 消耗时机 获取消耗时机() { return 支持开关状态() ? 消耗时机.持续_每秒 : 消耗时机.释放时; }
-    @Override public float 获取激活消耗(Player p) { return 试算(p,档位(p)).消耗(); }
+    @Override public float 获取激活消耗(Player p) {
+        return !支持开关状态() && p instanceof ServerPlayer
+                ? 供给(p, 档位(p)).消耗() : 试算(p, 档位(p)).消耗();
+    }
     @Override public float 获取持续消耗(Player p) { return 支持开关状态() ? 获取激活消耗(p) : 0; }
 
     private int 档位(Player p) {
         return Math.max(1, 获取投入档位(p));
     }
 
-    private 转换效率.运用<基础技能> 试算(Player p, int level) {
-        return 试算(魔力掌控.读取(p),魔力掌控.修习(p),level);
+    private 转换效率.运用<基础技能> 试算(Player p, double 投入) {
+        return 试算(魔力掌控.读取(p),魔力掌控.修习(p),投入);
     }
 
-    private 能量预算 标称(int 档位) {
-        return new 能量预算(费用.魔力().get() * 档位, 费用.出力().get() * 档位);
+    private 能量预算 标称(double 投入) {
+        return 心之种配置.魔力流率().供给(费用.出力().get() * 投入,
+                (double)供能刻数() / net.minecraft.SharedConstants.TICKS_PER_SECOND);
     }
 
-    public 转换效率.运用<基础技能> 试算(能量掌控 基准, 修习记录 成长, int 档位) {
+    public 转换效率.运用<基础技能> 试算(能量掌控 基准, 修习记录 成长, double 投入) {
         String 专项 = id.getPath();
-        return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(档位));
+        return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(投入));
     }
 
-    void 反馈(ServerPlayer 玩家, int 档位) {
+    void 反馈(ServerPlayer 玩家, double 投入) {
         var 过程 = 心之种成长.受载(玩家);
         if (过程 == null) return;
-        var 需求 = 标称(档位);
+        var 需求 = 标称(投入);
         心之种成长.负荷.计算(需求.总量(), 需求.出力()).提交(过程,id.getPath(),id.getPath());
     }
 
@@ -113,27 +135,31 @@ public enum 基础技能 implements 投入选择 {
         return p.hasData(模组附件.出力分配表) && 出力管理器.分配(p).已占用(id);
     }
 
-    private boolean 出力足够(Player p, int level) {
-        return 出力管理器.分配(p).可容纳(id, 试算(p,level).占用(), 出力管理器.上限(p), p.level().getGameTime());
+    转换效率.供给 供给(Player 玩家, double 投入) {
+        int 余量 = 出力管理器.分配(玩家).空余(id, 出力管理器.上限(玩家), 玩家.level().getGameTime());
+        return 试算(玩家, 投入).按余量供给(余量);
+    }
+
+    private boolean 出力足够(转换效率.供给 供给) {
+        return 支持开关状态() ? 供给.比例() == 1 : 供给.占用() > 0;
     }
 
     @Override public boolean 可以使用(Player p) {
-        return p.level().isClientSide() || 是否开启(p) || (出力足够(p, 档位(p))
-                && 资源管理器.是否足够(p, 魔力值.ID, 获取激活消耗(p)));
+        if (p.level().isClientSide() || 是否开启(p)) return true;
+        var 供给 = 供给(p, 档位(p));
+        return 出力足够(供给) && 资源管理器.是否足够(p, 魔力值.ID, 供给.消耗());
     }
 
     @Override public Component 获取不可用提示(Player p) {
-        return Component.translatable(出力足够(p, 档位(p)) ? "heart.mana_low" : "heart.output_low");
+        return Component.translatable(出力足够(供给(p, 档位(p))) ? "heart.mana_low" : "heart.output_low");
     }
 
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {
         var quote = 试算(p,next);
         if (是否开启(p)) {
-            if (!出力足够(p, next)) return Optional.of(Component.translatable("heart.output_low"));
-            float extra = quote.消耗() - 获取持续消耗(p);
-            if (extra > 0 && !资源管理器.尝试消耗(p, 魔力值.ID, extra)) {
+            if (!出力足够(供给(p, next))) return Optional.of(Component.translatable("heart.output_low"));
+            if (!技能管理器.调整持续消耗(p, this, quote.消耗(), () -> 预留(p, next)))
                 return Optional.of(Component.translatable("heart.mana_low"));
-            }
             维持(p, next);
         }
         String key = 支持开关状态() ? "heart.invest_rate" : "heart.invest";
@@ -141,15 +167,18 @@ public enum 基础技能 implements 投入选择 {
         return Optional.empty();
     }
 
-    private void 维持(ServerPlayer p, int level) {
-        if (出力管理器.分配(p).调整(id, () -> 试算(p,level).占用(), 出力管理器.上限(p), p.level().getGameTime(), () -> 结束(p))) {
-            生效(p, level);
-            出力管理器.更新(p);
-        }
+    private boolean 预留(ServerPlayer 玩家, int 档位) {
+        return 出力管理器.分配(玩家).调整(id, () -> 试算(玩家,档位).占用(), 出力管理器.上限(玩家),
+                玩家.level().getGameTime(), () -> 结束(玩家));
+    }
+
+    private void 维持(ServerPlayer 玩家, int 档位) {
+        生效(玩家, 档位);
+        出力管理器.更新(玩家);
     }
 
     @Override public void 开启时(Player player, Level world) {
-        if (player instanceof ServerPlayer p) 维持(p, 档位(p));
+        if (player instanceof ServerPlayer p && 预留(p, 档位(p))) 维持(p, 档位(p));
     }
 
     @Override public void 关闭时(Player player, Level world) {
@@ -159,14 +188,6 @@ public enum 基础技能 implements 投入选择 {
         }
     }
 
-    @Override public void 执行(Player player, Level world) {
-        if (!(player instanceof ServerPlayer p) || 支持开关状态()) return;
-        int level = 档位(p);
-        if (出力管理器.分配(p).瞬发(试算(p,level).占用(), 出力管理器.上限(p), world.getGameTime())) {
-            生效(p, level);
-            // 瞬发只在出力实际成立的这一刻参与调动，弹道命中多少目标不改变这次付出。
-            反馈(p, level);
-            出力管理器.更新(p);
-        }
-    }
+    // 切换由开启时驱动，瞬发使用已结算的方案。
+    @Override public void 执行(Player 玩家, Level 世界) {}
 }

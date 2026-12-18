@@ -32,13 +32,13 @@ public final class 魔力弹场 {
     private final ArrayDeque<弹> 飞行中 = new ArrayDeque<>();
     private int 序号;
 
-    public static void 放出(ServerPlayer p, int level) {
+    public static void 放出(ServerPlayer p, double 投入) {
         var world = p.serverLevel();
         var field = world.getData(模组附件.魔力弹队列);
         var path = new 魔力弹道(p.getEyePosition(), p.getLookAngle(), 心之种配置.射程.get(),
-                心之种配置.弹速.get(), level, p.getMainArm() == HumanoidArm.LEFT);
+                心之种配置.弹速.get(), 投入, p.getMainArm() == HumanoidArm.LEFT);
         int id = ++field.序号;
-        field.飞行中.add(new 弹(id, p.getUUID(), world.getGameTime(), path, 心之种配置.威力.get().floatValue() * level));
+        field.飞行中.add(new 弹(id, p.getUUID(), world.getGameTime(), path, (float)(心之种配置.威力.get() * path.投入())));
         网络工具.发送给追踪者和自己(p, 魔力弹事件包.起始(id, path));
         world.playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .55f, 1.65f);
     }

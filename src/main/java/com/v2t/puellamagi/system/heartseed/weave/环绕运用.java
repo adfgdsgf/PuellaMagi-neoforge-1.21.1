@@ -41,10 +41,9 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         }
 
         int 占用() { return 线材.占用(用量); }
-        float 魔耗() { return 线材.魔耗(用量); }
         能量预算 需求(修习记录 记录) {
             double 比例 = 丝线掌控.需求比例(记录, 丝线参数.默认, 1);
-            return new 能量预算(魔耗() * 比例, 占用() * 比例);
+            return 心之种配置.魔力流率().持续(占用() * 比例);
         }
     }
 

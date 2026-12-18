@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.cost;
 
+import com.v2t.puellamagi.foundation.energy.预付额度;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.core.registry.模组附件;
@@ -18,7 +19,7 @@ public final class 持续投入 {
     private final ResourceLocation 来源;
     private final String 专项;
     private long 到期;
-    private float 已付;
+    private 预付额度 预付 = 预付额度.空;
 
     public 持续投入(ResourceLocation id, String key) {
         来源 = id;
@@ -44,7 +45,7 @@ public final class 持续投入 {
     }
 
     private float 应付(float 费用, boolean 续期) {
-        return 续期 ? 费用 : Math.max(0, 费用 - 已付);
+        return 续期 ? 费用 : 预付.差额(费用);
     }
 
     public boolean 可调整(ServerPlayer 玩家, 需求 需求) {
@@ -68,7 +69,7 @@ public final class 持续投入 {
             return Optional.of(Component.translatable("heart.mana_low"));
         if (资源管理器.是否豁免资源消耗(玩家,魔力值.ID)) return Optional.empty();
         if (续期) 到期 = 时刻 + 结算周期;
-        已付 = 续期 ? 费用.魔耗 : Math.max(已付, 费用.魔耗);
+        预付 = (续期 ? 预付额度.空 : 预付).补足(费用.魔耗);
         return Optional.empty();
     }
 
@@ -78,7 +79,7 @@ public final class 持续投入 {
         float 魔耗 = 试算(玩家,需求).魔耗;
         if (!资源管理器.尝试消耗(玩家,魔力值.ID,魔耗)) return false;
         到期 = 时刻 + 结算周期;
-        已付 = 魔耗;
+        预付 = new 预付额度(魔耗);
         return true;
     }
 

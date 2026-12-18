@@ -27,7 +27,7 @@ public record 魔力弹事件包(int id, @Nullable 魔力弹道 弹道, double �
         buf.writeVec3(弹道.方向());
         buf.writeDouble(弹道.射程());
         buf.writeDouble(弹道.弹速());
-        buf.writeVarInt(弹道.档位());
+        buf.writeDouble(弹道.投入());
         buf.writeBoolean(弹道.左手());
     }
 
@@ -35,7 +35,7 @@ public record 魔力弹事件包(int id, @Nullable 魔力弹道 弹道, double �
         int id = buf.readVarInt();
         if (!buf.readBoolean()) return 命中(id, buf.readDouble());
         return 起始(id, new 魔力弹道(buf.readVec3(), buf.readVec3(), buf.readDouble(), buf.readDouble(),
-                buf.readVarInt(), buf.readBoolean()));
+                buf.readDouble(), buf.readBoolean()));
     }
 
     public static void handle(魔力弹事件包 packet, IPayloadContext ctx) {
