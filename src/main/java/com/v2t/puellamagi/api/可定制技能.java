@@ -9,5 +9,7 @@ import java.util.Map;
 public interface 可定制技能 extends I技能 {
     Map<ResourceLocation,String> 变体(Player p);
     ResourceLocation 当前变体(Player p);
+    default boolean 基础跟随选用() { return false; }
+    default boolean 可选用(ServerPlayer p, ResourceLocation id) { return 可以使用(p); }
     void 选用(ServerPlayer p,ResourceLocation id);
 }

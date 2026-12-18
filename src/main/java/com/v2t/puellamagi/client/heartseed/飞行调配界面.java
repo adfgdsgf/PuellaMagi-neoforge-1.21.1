@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.core.network.packets.c2s.飞行调配包;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
@@ -15,7 +16,7 @@ import net.minecraft.network.chat.Component;
 
 import static com.v2t.puellamagi.client.heartseed.画板图元.*;
 
-public final class 飞行调配界面 extends Screen {
+public final class 飞行调配界面 extends 自适应界面 {
     private enum 项 {
         速度("speed"), 起步("launch"), 变向("turn"), 刹停("brake");
         final String key;
@@ -45,7 +46,7 @@ public final class 飞行调配界面 extends Screen {
     private int x, y, w, h, 分栏, 左端, 右端;
 
     public 飞行调配界面(Screen 上页) {
-        super(文本("edit"));
+        super(文本("edit"),364,202);
         this.上页 = 上页;
     }
 
@@ -53,10 +54,10 @@ public final class 飞行调配界面 extends Screen {
 
     @Override protected void init() {
         if (方案 == null) 方案 = 飞行调配.读取(minecraft.player);
-        w = Math.min(364, width - 8);
-        h = Math.min(202, height - 8);
-        x = (width - w) / 2;
-        y = (height - h) / 2;
+        w = 版宽;
+        h = 版高;
+        x = 0;
+        y = 0;
         分栏 = x + w * 43 / 100;
         左端 = 分栏 + 55;
         右端 = x + w - 18 - 重置按钮.尺寸 - 8;
@@ -75,7 +76,7 @@ public final class 飞行调配界面 extends Screen {
         return 命中(mx, my, 左端-5, 行(项目)-8, 右端-左端+10);
     }
 
-    @Override public void render(GuiGraphics g, int mx, int my, float partial) {
+    @Override protected void 绘制页面(GuiGraphics g, int mx, int my, float partial) {
         界面外观.主面板(g,x,y,w,h);
         界面外观.详情(g,x+10,y+35,分栏-x-12,h-70);
         界面外观.详情(g,分栏+3,y+35,x+w-14-分栏,h-70);
@@ -98,7 +99,7 @@ public final class 飞行调配界面 extends Screen {
         int 下 = y+h-29;
         GUI按钮.绘制(g,font,x+w-143,下,62,17,Component.translatable("gui.puellamagi.button.cancel"),mx,my);
         GUI按钮.绘制(g,font,x+w-76,下,62,17,Component.translatable("gui.puellamagi.button.save"),mx,my);
-        if (提示 != null && 拖动 == null) g.renderTooltip(font,提示,mx,my);
+        if (提示 != null && 拖动 == null) setTooltipForNextRenderPass(提示);
     }
 
     private void 修改(项 项目, int 值) {
@@ -107,7 +108,7 @@ public final class 飞行调配界面 extends Screen {
     private void 跟随(double mx) {
         修改(拖动,(int)Math.round((mx-左端)*飞行调配.满度/(右端-左端)));
     }
-    @Override public boolean mouseClicked(double mx, double my, int button) {
+    @Override protected boolean 点击页面(double mx, double my, int button) {
         if (button != 0) return false;
         int a=(int)mx,b=(int)my,下=y+h-29;
         if (命中(a,b,x+w-143,下,62)) onClose();
@@ -118,25 +119,25 @@ public final class 飞行调配界面 extends Screen {
             for (var 项目 : 项.values()) {
                 if (滑轨(项目,a,b)) { 拖动 = 项目; 跟随(mx); return true; }
             }
-            return super.mouseClicked(mx,my,button);
+            return super.点击页面(mx,my,button);
         }
         return true;
     }
 
-    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+    @Override protected boolean 拖动页面(double mx, double my, int button, double dx, double dy) {
         if (button != 0 || 拖动 == null) return false;
         跟随(mx);
         return true;
     }
 
-    @Override public boolean mouseReleased(double mx, double my, int button) {
-        if (button != 0 || 拖动 == null) return super.mouseReleased(mx,my,button);
+    @Override protected boolean 松开页面(double mx, double my, int button) {
+        if (button != 0 || 拖动 == null) return super.松开页面(mx,my,button);
         跟随(mx);
         拖动 = null;
         return true;
     }
 
-    @Override public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+    @Override protected boolean 滚动页面(double mx, double my, double dx, double dy) {
         for (var 项目 : 项.values()) if (滑轨(项目,(int)mx,(int)my)) {
             修改(项目, 项目.读取(方案) + (int)Math.signum(dy)*5);
             return true;

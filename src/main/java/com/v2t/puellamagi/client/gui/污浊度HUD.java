@@ -278,7 +278,7 @@ public class 污浊度HUD implements LayeredDraw.Layer, I可编辑HUD {
     @Override
     public int[] 获取尺寸() {
         boolean 横向 = 布局.获取方向() == HUD方向.横向;
-        float 比例 = 布局.获取缩放();
+        float 比例 = 布局.显示倍率();
         return new int[]{(int) ((横向 ? 基础宽度 : 基础高度) * 比例),
                 (int) ((横向 ? 基础高度 : 基础宽度) * 比例)};
     }

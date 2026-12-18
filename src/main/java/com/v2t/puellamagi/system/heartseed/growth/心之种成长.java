@@ -50,10 +50,13 @@ public final class 心之种成长 {
         }
         public double 调动() { return Math.hypot(魔力, 功率); }
 
-        public void 提交(修习过程 过程, String 专项, String 来源) {
+        public void 提交基础(修习过程 过程, String 来源) {
             过程.调动(储量, 来源, 魔力);
             过程.调动(出力, 来源, 功率);
             过程.调动(通用, 来源, 调动());
+        }
+        public void 提交(修习过程 过程, String 专项, String 来源) {
+            提交基础(过程, 来源);
             过程.调动(专项, 来源, 调动());
         }
     }

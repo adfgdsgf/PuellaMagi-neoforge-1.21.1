@@ -212,10 +212,15 @@ public final class 技能管理器 {
         boolean selecting = action == 面板操作.选择投入;
         if ((!active || !current || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
 
+        if (action == 面板操作.选用变体 && skill instanceof com.v2t.puellamagi.api.可定制技能 variants) {
+            if (variants.可选用(player,entryId)) variants.选用(player,entryId);
+            return;
+        }
+
         // 变体切换沿用现有会话，不再次开关、扣费或收回在场的线。
         if (!current && !modified && (action == null || action == 面板操作.开启)
                 && skill instanceof com.v2t.puellamagi.api.可定制技能 variants) {
-            if (!skill.可以使用(player)) return;
+            if (!variants.可选用(player,entryId)) return;
             variants.选用(player,entryId);
             if (active) return;
         }
@@ -477,11 +482,10 @@ public final class 技能管理器 {
             if (!skill.是否开启(player) || !skill.需要持续支付(player)) 停止持续消耗(player, skill);
             if (!skill.是否开启(player)) 应用冷却(player, skill);
         } else {
-            float 费用 = skill.起手消耗(player);
-            if (!支付(player, skill, 费用)) return true;
-            skill.开启时(player, level);
-            skill.执行(player, level);
-            if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill, 费用);
+            var 方案 = skill.准备开启(player);
+            if (!结算瞬发(player, skill, 方案)) return true;
+            if (skill.是否开启(player) && skill.需要持续支付(player))
+                开始持续消耗(player, skill, 方案.消耗());
         }
         魔法少女模组.LOGGER.debug("玩家 {} 切换技能: {}",
                 player.getName().getString(), skill.获取ID());

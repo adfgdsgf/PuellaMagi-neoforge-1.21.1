@@ -27,7 +27,7 @@ import net.minecraft.world.entity.player.Player;
  * 技能栏HUD覆盖层
  *
  * 使用HUD布局数据统一管理位置、方向、缩放
- * 位置使用绝对坐标，与污浊度HUD逻辑一致
+ * 默认位置随当前槽位数量和方向居中，用户偏移由 HUD 布局保存
  */
 public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
@@ -40,11 +40,9 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
     // 使用动态默认位置计算器：屏幕底部居中
     private final HUD布局数据 布局 = new HUD布局数据(HUD_ID,
             (screenW, screenH) -> {
-                int[] size = 计算基础尺寸();
-                int defaultX = (screenW - size[0]) / 2;
-                // 在原版护甲和快捷提示行上方保留空隙。自定义布局仍由玩家决定。
-                int defaultY = screenH - size[1] - 80;
-                return new int[]{defaultX, defaultY};
+                var 尺寸 = 获取尺寸();
+                // 原版生命、护甲和物品提示使用原版 GUI 单位。
+                return new int[]{(screenW-尺寸[0])/2, screenH-尺寸[1]-80};
             },
             true, true,
             0.5f, 2.0f
@@ -68,16 +66,17 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
     private 技能栏HUD() {}
 
-    // ==================== 静态工具方法 ====================
+    private record 槽列(int 数量, int 大小, int 间距, boolean 横向, float 倍率) {
+        int[] 尺寸() {
+            int 长度 = 数量*大小 + Math.max(0,数量-1)*间距;
+            return 横向 ? new int[]{长度,大小} : new int[]{大小,长度};
+        }
+    }
 
-    /**
-     * 计算基础尺寸（默认缩放，用于默认位置计算）
-     */
-    private static int[] 计算基础尺寸() {
-        int slotCount = 常量.默认技能槽位数;
-        int w = slotCount * 槽位大小 + (slotCount - 1) * 槽位间距;
-        int h = 槽位大小;
-        return new int[]{w, h};
+    private 槽列 排列(int 数量) {
+        float 倍率 = 布局.显示倍率();
+        return new 槽列(数量,Math.max(1,Math.round(槽位大小*倍率)),Math.round(槽位间距*倍率),
+                布局.获取方向()==HUD方向.横向,倍率);
     }
 
     // ==================== I可编辑HUD 实现 ====================
@@ -115,19 +114,10 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
     @Override
     public int[] 获取尺寸() {
-        int 数量 = 常量.默认技能槽位数;
         var 玩家 = Minecraft.getInstance().player;
-        if (!编辑模式 && 玩家 != null) {
-            数量 = 玩家能力.获取技能能力(玩家).map(cap -> cap.获取当前预设().获取槽位数量()).orElse(数量);
-        }
-        return 计算尺寸(数量);
-    }
-
-    private int[] 计算尺寸(int 数量) {
-        int 大小 = (int) (槽位大小 * 布局.获取缩放());
-        int 间距 = (int) (槽位间距 * 布局.获取缩放());
-        int 长度 = 数量 * 大小 + Math.max(0, 数量 - 1) * 间距;
-        return 布局.获取方向() == HUD方向.横向 ? new int[]{长度, 大小} : new int[]{大小, 长度};
+        int 数量 = 玩家==null ? 常量.默认技能槽位数 : 玩家能力.获取技能能力(玩家)
+                .map(cap -> cap.获取当前预设().获取槽位数量()).orElse(常量.默认技能槽位数);
+        return 排列(数量).尺寸();
     }
 
     @Override
@@ -231,33 +221,15 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         if (折叠进度 > 0.99f && !编辑模式) return;
 
         // 获取预设信息
-        int slotCount;
-        技能预设 currentPreset = null;
-
-        if (编辑模式) {
-            slotCount = 常量.默认技能槽位数;
-        } else {
-            var capOpt = 玩家能力.获取技能能力(player);
-            if (capOpt.isEmpty()) return;
-
-            var cap = capOpt.get();
-            currentPreset = cap.获取当前预设();
-            slotCount = currentPreset.获取槽位数量();
-
-            int currentIndex = cap.获取当前预设索引();
-            if (currentIndex !=当前预设索引缓存) {
-                当前预设索引缓存 = currentIndex;
-                预设切换时间戳 = System.currentTimeMillis();
-            }
+        var cap = 玩家能力.获取技能能力(player).orElse(null);
+        if (cap==null && !编辑模式) return;
+        var currentPreset = cap==null ? null : cap.获取当前预设();
+        if (!编辑模式 && cap.获取当前预设索引()!=当前预设索引缓存) {
+            当前预设索引缓存 = cap.获取当前预设索引();
+            触发预设显示();
         }
-
-        // 计算尺寸
-        float scale = 布局.获取缩放();
-        int scaledSlotSize = (int) (槽位大小 * scale);
-        int scaledGap = (int) (槽位间距 * scale);
-        boolean horizontal = 布局.获取方向() == HUD方向.横向;
-
-        int[] 尺寸 = 计算尺寸(slotCount);
+        var 列 = 排列(currentPreset==null ? 常量.默认技能槽位数 : currentPreset.获取槽位数量());
+        int[] 尺寸 = 列.尺寸();
         渲染宽度 = 尺寸[0];
         渲染高度 = 尺寸[1];
 
@@ -269,8 +241,8 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         float alpha = 编辑模式 ? 1f : (1f - 折叠进度);
 
         // 绘制技能栏
-        绘制技能栏(graphics, mc.font, player, currentPreset,渲染X, 渲染Y, slotCount, scaledSlotSize, scaledGap,
-                horizontal, scale, alpha, screenWidth);
+        绘制技能栏(graphics, mc.font, player, currentPreset, 渲染X, 渲染Y, 列.数量(), 列.大小(), 列.间距(),
+                列.横向(), 列.倍率(), alpha, screenWidth);
     }
 
     private void 更新折叠动画() {

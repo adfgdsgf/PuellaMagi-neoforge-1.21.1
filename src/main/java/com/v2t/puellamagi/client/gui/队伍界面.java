@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.client.客户端队伍缓存;
 import com.v2t.puellamagi.foundation.client.ui.*;
 import com.v2t.puellamagi.client.keybind.按键绑定;
@@ -32,7 +33,7 @@ import java.util.*;
  * - GUI玩家头像：成员行头像
  * - GUI覆盖层：邀请弹窗
  */
-public class 队伍界面 extends Screen {
+public class 队伍界面 extends 自适应界面 {
 
     // ==================== 尺寸常量 ====================
 
@@ -143,7 +144,7 @@ public class 队伍界面 extends Screen {
     // ==================== 构造 ====================
 
     public 队伍界面(@Nullable Screen parent) {
-        super(Component.translatable("gui.puellamagi.title.team"));
+        super(Component.translatable("gui.puellamagi.title.team"),GUI_WIDTH,GUI_HEIGHT);
         this.父界面 = parent;
     }
 
@@ -153,8 +154,8 @@ public class 队伍界面 extends Screen {
     protected void init() {
         super.init();
 
-        guiLeft = (width - GUI_WIDTH) / 2;
-        guiTop = (height - GUI_HEIGHT) / 2;
+        guiLeft = (版宽 - GUI_WIDTH) / 2;
+        guiTop = (版高 - GUI_HEIGHT) / 2;
 
         初始化面板();
         初始化滚动条();
@@ -218,7 +219,7 @@ public class 队伍界面 extends Screen {
     // ==================== 渲染主入口 ====================
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void 绘制页面(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         刷新在线状态();
         检查所有确认超时();
         校验选中状态();
@@ -595,20 +596,20 @@ public class 队伍界面 extends Screen {
     //==================== 鼠标交互 ====================
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
+    protected boolean 点击页面(double mouseX, double mouseY, int button) {
+        if (button != 0) return super.点击页面(mouseX, mouseY, button);
 
         int mx = (int) mouseX;
         int my = (int) mouseY;
 
         if (邀请面板打开) {
-            return 处理邀请面板点击(mx, my) || super.mouseClicked(mouseX, mouseY, button);
+            return 处理邀请面板点击(mx, my) || super.点击页面(mouseX, mouseY, button);
         }
 
         if (客户端队伍缓存.有队伍()) {
-            return 处理有队伍点击(mx, my) || super.mouseClicked(mouseX, mouseY, button);
+            return 处理有队伍点击(mx, my) || super.点击页面(mouseX, mouseY, button);
         } else {
-            return 处理无队伍点击(mx, my) || super.mouseClicked(mouseX, mouseY, button);
+            return 处理无队伍点击(mx, my) || super.点击页面(mouseX, mouseY, button);
         }
     }
 
@@ -773,8 +774,8 @@ public class 队伍界面 extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (button != 0) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    protected boolean 拖动页面(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button != 0) return super.拖动页面(mouseX, mouseY, button, dragX, dragY);
 
         if (邀请面板打开) {
             if (在线玩家滚动条 != null && 在线玩家滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY))
@@ -783,18 +784,18 @@ public class 队伍界面 extends Screen {
             if (成员滚动条 != null && 成员滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY))
                 return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.拖动页面(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    protected boolean 松开页面(double mouseX, double mouseY, int button) {
         if (成员滚动条 != null)成员滚动条.mouseReleased(mouseX, mouseY, button);
         if (在线玩家滚动条 != null) 在线玩家滚动条.mouseReleased(mouseX, mouseY, button);
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.松开页面(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
+    protected boolean 滚动页面(double mouseX, double mouseY, double scrollX, double delta) {
         if (邀请面板打开) {
             if (邀请覆盖层 != null) {
                 int[] pos = 邀请覆盖层.计算居中坐标(INVITE_WIDTH, INVITE_HEIGHT);
@@ -812,7 +813,7 @@ public class 队伍界面 extends Screen {
                 return 成员滚动条.mouseScrolled(mouseX, mouseY, scrollX, delta, 成员面板.包含坐标(mouseX, mouseY));
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
+        return super.滚动页面(mouseX, mouseY, scrollX, delta);
     }
 
     //==================== 键盘交互 ====================

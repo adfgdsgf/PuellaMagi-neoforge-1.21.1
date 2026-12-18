@@ -16,6 +16,7 @@ public final class 模组网络 {
         registrar.playToServer(变身请求包.TYPE,
                 StreamCodec.ofMember(变身请求包::encode, 变身请求包::decode), 变身请求包::handle);
 
+        registrar.playToServer(魔力构型包.TYPE, 魔力构型包.CODEC, 魔力构型包::handle);
         registrar.playToServer(飞行调配包.TYPE, 飞行调配包.CODEC, 飞行调配包::handle);
         registrar.playToServer(丝线开发包.TYPE,
                 StreamCodec.ofMember(丝线开发包::encode, 丝线开发包::decode), 丝线开发包::handle);
@@ -86,6 +87,7 @@ public final class 模组网络 {
 
 
         // ==================== S2C 包 ====================
+        registrar.playToClient(星图同步包.TYPE, 星图同步包.CODEC, 星图同步包::handle);
         registrar.playToClient(丝线断裂包.TYPE,
                 StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,

@@ -24,7 +24,7 @@ public final class 线端选取 {
         线端 nearest = wall.getType() == HitResult.Type.BLOCK ? 方块锚点.命中(wall) : null;
         var stop = wall.getLocation();
         double best = eye.distanceToSqr(stop);
-        for (var e : level.getEntities(p, new AABB(eye, stop).inflate(.5), e -> 实体锚点.可连接(p, e))) {
+        for (var e : level.getEntities(p, new AABB(eye, stop).inflate(.5), e -> 线端.可连接(p, e))) {
             var box = e.getBoundingBox();
             // 掉落物碰撞箱很小，放宽准星容差，但不越过墙面选择目标。
             var aim = box.inflate(Math.max(e.getPickRadius(), .16));

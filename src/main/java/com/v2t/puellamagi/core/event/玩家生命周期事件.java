@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
+import com.v2t.puellamagi.system.heartseed.flow.星图册;
 import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.ability.barrier.护盾管理器;
 import com.v2t.puellamagi.system.ability.能力管理器;
@@ -47,6 +48,7 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
+            星图册.同步(serverPlayer);
 
             // 死亡抑制结论：客户端刚建立视野，必须拿到当前结论（否则会按原版把 0 血的人画成尸体）
             com.v2t.puellamagi.system.death.死亡抑制管理器.强制同步(serverPlayer);
@@ -121,6 +123,7 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
+            星图册.同步(serverPlayer);
 
             // 玩家个人设置同步
             com.v2t.puellamagi.system.settings.玩家设置管理器.同步给玩家(serverPlayer);
@@ -158,6 +161,7 @@ public class 玩家生命周期事件 {
             契约管理器.同步契约状态(serverPlayer);
             变身管理器.同步变身数据(serverPlayer);
             核心事件.同步技能能力(serverPlayer);
+            星图册.同步(serverPlayer);
 
             // 玩家个人设置同步
             com.v2t.puellamagi.system.settings.玩家设置管理器.同步给玩家(serverPlayer);

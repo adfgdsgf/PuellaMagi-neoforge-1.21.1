@@ -34,7 +34,7 @@ public record 技能面板操作栏(int 右, int 顶) {
         if (toggle.允许(skill, active)) {
             int cd = active ? 0 : 玩家能力.获取技能能力(player).map(c -> c.获取剩余冷却(content.获取ID())).orElse(0);
             var name = cd > 0 ? Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", cd / 20f))
-                    : 文案(active ? "disable" : "enable");
+                    : active ? 文案("disable") : skill.面板启动名称();
             result.add(new 按钮(toggle, name, ready && cd <= 0, 0, 0));
         }
         if (面板操作.修饰.允许(skill, active)) {
@@ -72,7 +72,7 @@ public record 技能面板操作栏(int 右, int 顶) {
                 hint = modified ? 文案("modified", 按键绑定.技能修饰键.getTranslatedKeyMessage()) : 文案("quick");
             }
         }
-        if (hint != null) g.renderTooltip(font, hint, mx, 顶 - 5);
+        if (hint != null && Minecraft.getInstance().screen != null) Minecraft.getInstance().screen.setTooltipForNextRenderPass(hint);
         return actions.size() * (宽 + 间距);
     }
 

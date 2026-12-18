@@ -18,6 +18,14 @@ import java.util.List;
 public final class 渲染工具 {
     private 渲染工具() {}
 
+    /** GuiGraphics 的裁剪框使用全屏坐标。缩放或平移过的控件必须先转换到同一坐标系。 */
+    public static void 局部裁剪(GuiGraphics g,int 左,int 上,int 右,int 下) {
+        var m = g.pose().last().pose();
+        var a = m.transformPosition(左,上,0,new org.joml.Vector3f());
+        var b = m.transformPosition(右,下,0,new org.joml.Vector3f());
+        g.enableScissor(Math.round(a.x),Math.round(a.y),Math.round(b.x),Math.round(b.y));
+    }
+
     // ==================== 锚点系统 ====================
 
     /**

@@ -26,7 +26,7 @@ import java.util.function.Predicate;
  *     }
  * });
  */
-public class 文本输入对话框 extends Screen {
+public class 文本输入对话框 extends 自适应界面 {
 
     //==================== 配置 ====================
 
@@ -56,7 +56,7 @@ public class 文本输入对话框 extends Screen {
     // ==================== 构造器 ====================
 
     private 文本输入对话框(Component title, @Nullable Screen parent,String defaultValue, int maxLength, Consumer<String> callback) {
-        super(title);
+        super(title,320,186);
         this.父界面 = parent;
         this.默认值 = defaultValue != null ? defaultValue : "";
         this.最大长度 = maxLength;
@@ -102,8 +102,8 @@ public class 文本输入对话框 extends Screen {
     protected void init() {
         super.init();
 
-        对话框X = (this.width - 对话框宽度) / 2;
-        对话框Y = (this.height - 对话框高度) / 2;
+        对话框X = (版宽 - 对话框宽度) / 2;
+        对话框Y = (版高 - 对话框高度) / 2;
 
         int contentX = 对话框X + 边距;
         int contentWidth = 对话框宽度 - 边距 * 2;
@@ -149,7 +149,7 @@ public class 文本输入对话框 extends Screen {
     @Override
     public void renderBackground(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 绘制半透明背景遮罩
-        graphics.fill(0, 0, this.width, this.height, 0x80000000);
+        graphics.fill(0, 0, 版宽, 版高, 0x80000000);
 
         // 绘制对话框背景
         界面外观.主面板(graphics, 对话框X, 对话框Y, 对话框宽度, 对话框高度);

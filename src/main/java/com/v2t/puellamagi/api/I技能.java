@@ -239,6 +239,8 @@ public interface I技能 {
      */
     default boolean 支持修饰键() { return false; }
 
+    default Component 面板启动名称() { return Component.translatable("gui.puellamagi.skill.enable"); }
+
     /** 单次点击可完成的开关。多阶段技能可自行关闭此入口。 */
     default boolean 支持面板开关() { return 支持开关状态() && !需要按键追踪(); }
 
@@ -331,6 +333,14 @@ public interface I技能 {
      */
     default boolean 是否开启(Player player) {
         return false;
+    }
+
+    /** 与瞬发共用资源事务，持续技能将起手费用作为首期预付。 */
+    default 瞬发方案 准备开启(ServerPlayer 玩家) {
+        return new 瞬发方案(起手消耗(玩家), null, () -> {
+            开启时(玩家, 玩家.level());
+            执行(玩家, 玩家.level());
+        });
     }
 
     /** 开启时调用 */

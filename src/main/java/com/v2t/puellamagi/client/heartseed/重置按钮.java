@@ -6,7 +6,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
-/** 两个开发界面共用的回转箭头。保留按钮的键盘操作、旁白和悬停提示。 */
+/** 开发界面共用的回转箭头。保留按钮的键盘操作、旁白和悬停提示。 */
 final class 重置按钮 extends Button {
     static final int 尺寸 = 17;
 

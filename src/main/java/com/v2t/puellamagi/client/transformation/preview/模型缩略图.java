@@ -33,6 +33,9 @@ public final class 模型缩略图 implements AutoCloseable {
     private TextureTarget capture(GuiGraphics g,ResourceLocation id,int w,int h) {
         var mc=Minecraft.getInstance();
         int scale=(int)mc.getWindow().getGuiScale();
+        float 放大 = g.pose().last().pose().m00();
+        w = Math.max(1,Math.round(w*放大));
+        h = Math.max(1,Math.round(h*放大));
         g.flush();
         var image=new TextureTarget(w*scale,h*scale,true,Minecraft.ON_OSX);
         boolean rendered=false;
@@ -42,7 +45,12 @@ public final class 模型缩略图 implements AutoCloseable {
             image.bindWrite(false);
             // 沿用 GUI 投影，将格子放在视口左下角，由离屏缓冲区裁剪。
             RenderSystem.viewport(0,0,g.guiWidth()*scale,g.guiHeight()*scale);
-            rendered=外观目录.临时预览(id,()->camera.render(g,id,0,g.guiHeight()-h,w,h));
+            int 宽=w,高=h;
+            g.pose().pushPose();
+            try {
+                g.pose().setIdentity();
+                rendered=外观目录.临时预览(id,()->camera.render(g,id,0,g.guiHeight()-高,宽,高));
+            } finally { g.pose().popPose(); }
             return rendered?image:null;
         } finally {
             if (!rendered) image.destroyBuffers();

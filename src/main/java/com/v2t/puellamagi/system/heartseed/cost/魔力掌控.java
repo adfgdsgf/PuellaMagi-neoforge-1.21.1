@@ -27,6 +27,10 @@ public final class 魔力掌控 {
         return 契约管理器.属于系列(玩家, 心之种系列.ID) ? 心之种成长.读取(玩家) : 修习记录.空;
     }
 
+    public static 施法计量 基础计量(Player 玩家) {
+        return new 施法计量(读取(玩家).基础效率(), 施法计量.比例(修习(玩家).掌握(心之种成长.通用)));
+    }
+
     public static 施法计量 计量(Player 玩家, String 专项) {
         return 施法计量.计算(效率(玩家, 专项), 修习(玩家), 专项);
     }

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.client.heartseed.画板图元.图标;
 import com.v2t.puellamagi.client.heartseed.画板投影.视图;
 import com.v2t.puellamagi.client.heartseed.画板投影.模式;
@@ -24,7 +25,7 @@ import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /** 环面、俯视和展开图共享一份图稿。转动仅改变观察方向。 */
-public final class 环绕画板 extends Screen {
+public final class 环绕画板 extends 自适应界面 {
     private final Screen 上页;
     private 布线草稿 稿;
     private int x,y,w,h,中线,顶,底,左,右,人偶,半宽;
@@ -45,17 +46,17 @@ public final class 环绕画板 extends Screen {
     private final java.util.List<键> 按钮 = new java.util.ArrayList<>();
 
     public 环绕画板(Screen parent) {
-        super(Component.translatable("coil.edit"));
+        super(Component.translatable("coil.edit"),408,244);
         上页 = parent;
     }
 
     @Override protected void init() {
         if (稿 == null) 稿 = new 布线草稿(环绕方案.读取(minecraft.player));
         if (当前模式==null) 当前模式=客户端配置.画板环视.get() ? 模式.环视 : 模式.单人;
-        w = Math.min(408,width-8);
-        h = Math.min(244,height-8);
-        x = (width-w)/2;
-        y = (height-h)/2;
+        w = 版宽;
+        h = 版高;
+        x = 0;
+        y = 0;
         中线 = x+w/3;
         转速条=new 画板转速条(x+16,中线-6,y+17);
         顶 = y+38;
@@ -115,8 +116,8 @@ public final class 环绕画板 extends Screen {
     @Override public void onClose() { minecraft.setScreen(上页); }
     @Override public boolean isPauseScreen() { return false; }
 
-    @Override public void render(GuiGraphics g,int mx,int my,float t) {
-        g.fill(0,0,width,height,0x90070614);
+    @Override protected void 绘制页面(GuiGraphics g,int mx,int my,float t) {
+        g.fill(0,0,版宽,版高,0x90070614);
         界面外观.主面板(g,x,y,w,h);
         var p = minecraft.player;
         if (p == null) return;
@@ -198,7 +199,7 @@ public final class 环绕画板 extends Screen {
             画板图元.弧(g,cx,底+5,11,3,0,Math.TAU,0x917f7fba);
             画板图元.菱形(g,cx+(int)Math.round(11*Math.sin(朝向*Math.TAU)),底+5+(int)Math.round(3*Math.cos(朝向*Math.TAU)),1,画板图元.亮);
         }
-        if (hoveredButton!=null) g.renderTooltip(font,hoveredButton.icon.名称,mx,hoveredButton.y-5);
+        if (hoveredButton!=null) setTooltipForNextRenderPass(hoveredButton.icon.名称);
     }
 
     private 环绕线组 排布(Player p,环绕图 draft,画板投影 view) {
@@ -257,7 +258,7 @@ public final class 环绕画板 extends Screen {
 
     private void 画环面(GuiGraphics g, Player p,画板投影 view) {
         var strip=view.画带();
-        g.enableScissor(strip.左(),view.顶()-9,strip.右(),view.底()+10);
+        com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,strip.左(),view.顶()-9,strip.右(),view.底()+10);
         try {
             for (int i=strip.首面();i<=strip.末面();i++) {
                 int a=strip.分隔(i),b=strip.分隔(i+1);
@@ -274,7 +275,7 @@ public final class 环绕画板 extends Screen {
 
     private void 画人偶(GuiGraphics g,Player p,画板投影 view,float cx,double yaw,int left,int right) {
         float body=p.yBodyRot, old=p.yBodyRotO, head=p.yHeadRot, previous=p.yHeadRotO, pitch=p.getXRot();
-        g.enableScissor(left,view.顶()-9,right,view.底()+3);
+        com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,left,view.顶()-9,right,view.底()+3);
         try {
             p.yBodyRot=p.yBodyRotO=p.yHeadRot=p.yHeadRotO=180+(float)(yaw*360);
             p.setXRot(0);
@@ -297,7 +298,7 @@ public final class 环绕画板 extends Screen {
         }
     }
 
-    @Override public boolean mouseClicked(double mx,double my,int button) {
+    @Override protected boolean 点击页面(double mx,double my,int button) {
         var view=投影(minecraft.player);
         if (操作中!=操作.空闲) return false;
         if (button==1) {
@@ -355,7 +356,7 @@ public final class 环绕画板 extends Screen {
         采样(mx,my);
     }
 
-    @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy) {
+    @Override protected boolean 拖动页面(double mx,double my,int button,double dx,double dy) {
         if (操作中==操作.旋转 && button==1) {
             double period=当前模式==模式.环视 ? 投影(minecraft.player).画带().周宽() : 4*半宽;
             朝向=环绕图.短弧(朝向-dx/period);
@@ -368,7 +369,7 @@ public final class 环绕画板 extends Screen {
         试画(mx,my,false);
         return true;
     }
-    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy) {
+    @Override protected boolean 滚动页面(double mx,double my,double dx,double dy) {
         var view=投影(minecraft.player);
         var which=当前视图!=null ? 当前视图 :
                 view.在圆心(mx,my) || view.在高度轴(mx,my) ? 视图.俯视 : view.区域(mx,my);
@@ -379,7 +380,7 @@ public final class 环绕画板 extends Screen {
         if (当前视图!=null) 采样(mx,my);
         return true;
     }
-    @Override public boolean mouseReleased(double mx,double my,int button) {
+    @Override protected boolean 松开页面(double mx,double my,int button) {
         var action=操作中;
         if (action==操作.空闲 || button!=(action==操作.旋转 ? 1 : 0)) return false;
         操作中=操作.空闲;

@@ -2,6 +2,11 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
+import com.v2t.puellamagi.system.heartseed.flow.星图册;
+import com.v2t.puellamagi.client.heartseed.星图库界面;
+import com.v2t.puellamagi.client.heartseed.魔力构型界面;
+import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.飞行调配界面;
 import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.ability.玩家能力;
@@ -52,7 +57,7 @@ import java.util.List;
  * - 右键单击：删除预设（需确认）
  * - [+] 按钮：新建预设
  */
-public class 技能管理界面 extends Screen {
+public class 技能管理界面 extends 自适应界面 {
 
     //==================== 尺寸常量 ====================
     private static final int GUI_WIDTH = 276;
@@ -152,7 +157,7 @@ public class 技能管理界面 extends Screen {
     private static final long 删除确认超时毫秒 = 3000;
 
     public 技能管理界面() {
-        super(Component.empty());
+        super(Component.empty(),GUI_WIDTH+SIDE_BTN_OFFSET_X+SIDE_BTN_WIDTH,GUI_HEIGHT);
     }
 
     // ==================== 初始化 ====================
@@ -161,9 +166,9 @@ public class 技能管理界面 extends Screen {
     protected void init() {
         super.init();
 
-        this.guiLeft = Math.max(0, Math.min((width - GUI_WIDTH) / 2,
-                width - GUI_WIDTH - SIDE_BTN_OFFSET_X - SIDE_BTN_WIDTH));
-        this.guiTop = (this.height - GUI_HEIGHT) / 2;
+        this.guiLeft = Math.max(0, Math.min((版宽 - GUI_WIDTH) / 2,
+                版宽 - GUI_WIDTH - SIDE_BTN_OFFSET_X - SIDE_BTN_WIDTH));
+        this.guiTop = (版高 - GUI_HEIGHT) / 2;
         操作栏 = new 技能面板操作栏(guiLeft + DETAIL_X + DETAIL_WIDTH - DETAIL_INSET,
                 guiTop + DETAIL_Y + DETAIL_INSET - 2);
         视角栏缓存.clear();
@@ -175,6 +180,7 @@ public class 技能管理界面 extends Screen {
     }
 
     private 丝线开发 已显示;
+    private long 已显示星图;
 
     @Override public void tick() {
         super.tick();
@@ -193,9 +199,14 @@ public class 技能管理界面 extends Screen {
             }
         });
         boolean 阶段变化 = 已显示阶段 != p.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
-        if (book == 已显示 && !阶段变化) return;
-        if (阶段变化 || !book.名册().equals(已显示.名册())) {
+        boolean 星图变化 = 已显示星图 != 星图册.读取(p).修订();
+        if (book == 已显示 && !阶段变化 && !星图变化) return;
+        if (阶段变化 || 星图变化 || !book.名册().equals(已显示.名册())) {
             var selected = book.名册().keySet().stream().filter(id -> !已显示.名册().containsKey(id)).findFirst();
+            if (星图变化) {
+                var 已有 = new java.util.HashSet<>(可用技能列表);
+                selected = 星图册.读取(p).名册().keySet().stream().filter(id -> !已有.contains(id)).findFirst();
+            }
             刷新技能列表();
             初始化滚动条();
             初始化网格槽位();
@@ -215,6 +226,7 @@ public class 技能管理界面 extends Screen {
 
         已显示阶段 = player.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
         已显示 = 丝线开发.读取(player);
+        已显示星图 = 星图册.读取(player).修订();
         可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能条目.可装备(player));
     }
 
@@ -354,7 +366,7 @@ public class 技能管理界面 extends Screen {
     // ==================== 网格区域计算 ====================
 
     private int 侧栏X() {
-        return Math.min(guiLeft + GUI_WIDTH + SIDE_BTN_OFFSET_X, width - SIDE_BTN_WIDTH);
+        return Math.min(guiLeft + GUI_WIDTH + SIDE_BTN_OFFSET_X, 版宽 - SIDE_BTN_WIDTH);
     }
 
     private int 获取网格宽度() {
@@ -368,7 +380,7 @@ public class 技能管理界面 extends Screen {
     // ==================== 渲染 ====================
 
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void 绘制页面(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         更新悬停状态(mouseX, mouseY);
         绘制背景(graphics);
         绘制预设标签(graphics, mouseX, mouseY);
@@ -504,7 +516,7 @@ public class 技能管理界面 extends Screen {
             }
             if (title && font.width(line)>titleWidth) {
                 if (GUI按钮.命中检测(mx,my,x+inset,cursor,titleWidth,font.lineHeight))
-                    graphics.renderTooltip(font,line,mx,my);
+                    setTooltipForNextRenderPass(line);
                 line = Component.literal(font.plainSubstrByWidth(line.getString(),titleWidth-font.width("…"))+"…");
             }
             for (var part : font.split(line, title ? titleWidth : w)) {
@@ -584,6 +596,11 @@ public class 技能管理界面 extends Screen {
 
     @Nullable private 编辑按钮 编辑入口(技能槽位内容 内容) {
         if (内容 == null) return null;
+        if (内容.获取技能() == 魔力技能.INSTANCE) {
+            boolean 图册 = !星图册.读取(minecraft.player).名册().isEmpty();
+            return new 编辑按钮(Component.translatable(图册 ? "flow.library" : "flow.edit"), () -> minecraft.setScreen(
+                    图册 ? new 星图库界面(this,内容.获取ID()) : new 魔力构型界面(this,星图册.基础())));
+        }
         if (内容.获取技能() == 基础技能.飞行)
             return new 编辑按钮(Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this)));
         if (内容.获取技能() == 环绕技能.INSTANCE)
@@ -608,7 +625,7 @@ public class 技能管理界面 extends Screen {
     // ==================== 鼠标交互 ====================
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    protected boolean 点击页面(double mouseX, double mouseY, int button) {
         int mx = (int) mouseX;
         int my = (int) mouseY;
 
@@ -657,7 +674,7 @@ public class 技能管理界面 extends Screen {
                     return true;
                 }
             }
-            return super.mouseClicked(mouseX, mouseY, button);
+            return super.点击页面(mouseX, mouseY, button);
         }
 
         // 左键处理
@@ -691,7 +708,7 @@ public class 技能管理界面 extends Screen {
             锁定技能 = 最近查看 = null;
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.点击页面(mouseX, mouseY, button);
     }
 
     /**
@@ -857,7 +874,7 @@ public class 技能管理界面 extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    protected boolean 拖动页面(double mouseX, double mouseY, int button, double dragX, double dragY) {
         // 滚动条拖动
         if (button == 0 && 滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
             return true;
@@ -867,11 +884,11 @@ public class 技能管理界面 extends Screen {
         if (button == 0) {
             拖拽.更新拖拽(mouseX, mouseY);
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.拖动页面(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    protected boolean 松开页面(double mouseX, double mouseY, int button) {
         // 滚动条释放
         if (滚动条.mouseReleased(mouseX, mouseY, button)) {
             return true;
@@ -926,18 +943,18 @@ public class 技能管理界面 extends Screen {
             当前拖拽来源 = 拖拽来源类型.无;
             拖拽来源索引 = -1;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.松开页面(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
+    protected boolean 滚动页面(double mouseX, double mouseY, double scrollX, double delta) {
         int gridLeft = guiLeft + GRID_X;
         int gridTop = guiTop + GRID_Y;
 
         boolean 在网格 = 滚动条.坐标在滚动区域内(mouseX, mouseY, gridLeft, gridTop,
                 获取网格宽度(), 获取网格高度());
         if (滚动条.mouseScrolled(mouseX, mouseY, scrollX, delta, 在网格)) return true;
-        return super.mouseScrolled(mouseX, mouseY, scrollX, delta);
+        return super.滚动页面(mouseX, mouseY, scrollX, delta);
     }
 
     // ==================== 按键处理 ====================

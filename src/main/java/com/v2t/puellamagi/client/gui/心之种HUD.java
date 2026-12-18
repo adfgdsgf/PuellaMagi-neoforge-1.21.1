@@ -44,7 +44,8 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
         pose.pushPose();
         try {
             pose.translate(pos[0], pos[1], 0);
-            pose.scale(获取缩放(), 获取缩放(), 1);
+            float 倍率 = 布局.显示倍率();
+            pose.scale(倍率, 倍率, 1);
             心之种仪表.绘制(g, mc.font, data, 预览 != null);
         } finally {
             pose.popPose();
@@ -60,7 +61,8 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
     @Override public void 设置位置(int x, int y) { 布局.设置位置(x, y); }
     @Override public int[] 获取默认位置() { return 布局.获取默认位置(); }
     @Override public int[] 获取尺寸() {
-        return new int[]{Math.round(心之种仪表.宽 * 获取缩放()), Math.round(心之种仪表.高 * 获取缩放())};
+        float 倍率 = 布局.显示倍率();
+        return new int[]{Math.round(心之种仪表.宽 * 倍率), Math.round(心之种仪表.高 * 倍率)};
     }
     @Override public boolean 支持缩放() { return 布局.支持缩放(); }
     @Override public float 获取缩放() { return 布局.获取缩放(); }

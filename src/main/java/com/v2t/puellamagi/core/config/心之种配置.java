@@ -37,6 +37,7 @@ public final class 心之种配置 {
             .translation("config.puellamagi.heartSeed.practiceSpeed")
             .comment("实际运用能力时的修习速度。1 为正常，2 为两倍，0 暂停修习并保留已有成果。")
             .defineInRange("practiceSpeed", 1.0, 0.0, 12000.0);
+    public static final 费用 星图 = 技能("manaFlow", "维持星光", 16);
     public static final 费用 飞行 = 技能("flight", "飞行", 20);
     static { builder.push("flightControl"); }
     public static final ModConfigSpec.DoubleValue 单位推力 = builder.translation("config.puellamagi.heartSeed.impulsePerOutput")

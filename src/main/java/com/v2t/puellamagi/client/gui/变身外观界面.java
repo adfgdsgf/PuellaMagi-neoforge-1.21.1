@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.foundation.client.ui.*;
 import com.v2t.puellamagi.client.transformation.model.玩家姿态.模式;
 import com.v2t.puellamagi.client.transformation.preview.外观布局;
@@ -20,7 +21,7 @@ import java.util.*;
 
 import static com.v2t.puellamagi.client.transformation.外观目录.label;
 
-public final class 变身外观界面 extends Screen {
+public final class 变身外观界面 extends 自适应界面 {
     private final Screen parent;
     private final GUI滚动条 scroll=new GUI滚动条(0,0,1);
     private final List<模型卡> cards=new ArrayList<>();
@@ -35,7 +36,7 @@ public final class 变身外观界面 extends Screen {
     private final 模型预览 preview=new 模型预览();
 
     public 变身外观界面(Screen parent) {
-        super(label("title"));
+        super(label("title"),490,284);
         this.parent=parent;
     }
 
@@ -43,7 +44,7 @@ public final class 变身外观界面 extends Screen {
         if (draft==null) draft=外观目录.读取(minecraft.player);
         String query=search==null?"":search.getValue();
         rotating = false;
-        layout = 外观布局.fit(width, height, 外观目录.模型().size());
+        layout = 外观布局.fit(版宽, 版高, 外观目录.模型().size());
         int x = layout.listLeft(), y = layout.top(), w = layout.listWidth();
         int panel = layout.left(), previewWidth = layout.preview(), full = layout.width();
         int top = layout.gridTop(), bottom = layout.bottom(), gridHeight = layout.gridHeight();
@@ -166,29 +167,29 @@ public final class 变身外观界面 extends Screen {
         return addRenderableWidget(Button.builder(text,action).bounds(left,t,width,20).build(GUI按钮::new));
     }
 
-    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy) {
+    @Override protected boolean 滚动页面(double mx,double my,double dx,double dy) {
         if (layout.overPreview(mx, my)) {
             preview.zoom(GUI滚动条.滚轮步数(dx, dy));
             return true;
         }
         return scroll.mouseScrolled(mx,my,dx,dy,scroll.坐标在滚动区域内(mx,my,
                 layout.listLeft(), layout.gridTop(), layout.listWidth(), layout.gridHeight()))
-                ||super.mouseScrolled(mx,my,dx,dy);
+                ||super.滚动页面(mx,my,dx,dy);
     }
-    @Override public boolean mouseClicked(double mx,double my,int b) {
+    @Override protected boolean 点击页面(double mx,double my,int b) {
         if (layout.overPreview(mx, my)) {
             if (b == GLFW.GLFW_MOUSE_BUTTON_LEFT) return rotating = true;
             if (b == GLFW.GLFW_MOUSE_BUTTON_RIGHT) { preview.reset(); return true; }
         }
-        return scroll.mouseClicked(mx,my,b)||super.mouseClicked(mx,my,b);
+        return scroll.mouseClicked(mx,my,b)||super.点击页面(mx,my,b);
     }
-    @Override public boolean mouseDragged(double mx,double my,int b,double dx,double dy) {
+    @Override protected boolean 拖动页面(double mx,double my,int b,double dx,double dy) {
         if (rotating && b==0) { preview.drag(dx, dy, layout.gridHeight()); return true; }
-        return scroll.mouseDragged(mx,my,b,dx,dy)||super.mouseDragged(mx,my,b,dx,dy);
+        return scroll.mouseDragged(mx,my,b,dx,dy)||super.拖动页面(mx,my,b,dx,dy);
     }
-    @Override public boolean mouseReleased(double mx,double my,int b) {
+    @Override protected boolean 松开页面(double mx,double my,int b) {
         if (b==0) rotating=false;
-        return scroll.mouseReleased(mx,my,b)||super.mouseReleased(mx,my,b);
+        return scroll.mouseReleased(mx,my,b)||super.松开页面(mx,my,b);
     }
     @Override public boolean keyPressed(int key,int scan,int mods) {
         if (key==GLFW.GLFW_KEY_PAGE_UP || key==GLFW.GLFW_KEY_PAGE_DOWN) {
@@ -209,13 +210,13 @@ public final class 变身外观界面 extends Screen {
         boolean visible=!nativeModel && preview.render(g,draft.model(),panel,y+21,previewWidth,bottom-y-35);
         g.drawCenteredString(font,label(nativeModel?"native_preview":visible?"rotate":"no_preview"),panel+previewWidth/2,visible?bottom-12:(y+bottom)/2,0xffcdb7d7);
     }
-    @Override public void render(GuiGraphics g,int mx,int my,float partial) {
+    @Override protected void 绘制页面(GuiGraphics g,int mx,int my,float partial) {
         int x = layout.listLeft(), w = layout.listWidth(), y = layout.top();
         int top = layout.gridTop(), bottom = layout.bottom();
         boolean playable = 外观目录.可用(draft.model());
         animation.active = audition.active = playable;
         thumbnail.beginFrame();
-        super.render(g,mx,my,partial);
+        super.绘制页面(g,mx,my,partial);
 
         String count=results.size()+" / "+外观目录.模型().size();
         if (layout.overPreview(mx,my) && !rotating && my >= bottom - 16)
@@ -233,7 +234,7 @@ public final class 变身外观界面 extends Screen {
                 : draft.model().equals(变身演出.原貌) ? name(draft.model())
                 : !playable ? label("missing")
                 : 变身演出.跳过(minecraft.player) ? label("skip") : label("duration",draft.motion().ticks/20f);
-        g.drawCenteredString(font,hint,width/2,bottom+32,0xffe0cadf);
+        g.drawCenteredString(font,hint,版宽/2,bottom+32,0xffe0cadf);
     }
     @Override public void removed() { thumbnail.close(); }
     @Override public void onClose() { minecraft.setScreen(parent); }

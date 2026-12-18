@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.client.ui;
 
+import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,7 +70,7 @@ public class GUI输入框 extends EditBox {
                     isHovered() && mx >= right - height ? 0xFFB5DE : 0xBEAACF);
         }
         setTextColor(!enabled ? 0x887E93 : valid ? 0xFFF4FF : 0xFF8798);
-        g.enableScissor(x + 2, y + 1, x + 6 + getInnerWidth(), bottom - 1);
+        渲染工具.局部裁剪(g, x + 2, y + 1, x + 6 + getInnerWidth(), bottom - 1);
         try {
             super.renderWidget(g, mx, my, partial);
         } finally {

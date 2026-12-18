@@ -89,6 +89,12 @@ public class 技能槽位内容 implements I槽位内容 {
 
         // 名称
         details.add(获取名称());
+        if (skill instanceof com.v2t.puellamagi.api.可定制技能 方案 && 方案.基础跟随选用()
+                && 技能ID.equals(skill.获取ID())) {
+            var p = Minecraft.getInstance().player;
+            var 名称 = 方案.变体(p).get(方案.当前变体(p));
+            if (名称 != null) details.add(Component.literal(名称).withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
 
         int cd = skill.获取冷却时间();
         if (cd > 0) {

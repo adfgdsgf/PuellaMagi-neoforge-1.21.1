@@ -48,7 +48,7 @@ public final class 丝线开发界面 extends 编辑界面 {
     private final List<按钮> 按钮组 = new ArrayList<>();
 
     public 丝线开发界面(Screen parent,ResourceLocation id) {
-        super(文本("create"));
+        super(文本("create"),386,226);
         上页 = parent;
         this.id = id;
         新建 = id.equals(丝线技能.INSTANCE.获取ID());
@@ -59,10 +59,10 @@ public final class 丝线开发界面 extends 编辑界面 {
     }
 
     @Override protected void init() {
-        w = Math.min(386,width-8);
-        h = Math.min(226,height-8);
-        x = (width-w)/2;
-        y = (height-h)/2;
+        w = 版宽;
+        h = 版高;
+        x = 0;
+        y = 0;
         分栏 = x+w/3;
         左 = 分栏+50;
         int resetX = x+w-18-重置按钮.尺寸;
@@ -123,7 +123,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         全部重置.active = 全部重置.visible = !确认;
         各项.values().forEach(row -> row.启用(!确认));
         if (确认) {
-            int cx = width/2, by = height/2+10;
+            int cx = 版宽/2, by = 版高/2+10;
             按钮组.add(new 按钮(cx-77,by,74,"cancel",false,() -> 确认(false)));
             按钮组.add(new 按钮(cx+3,by,74,"confirm",true,() -> 提交(Optional.empty())));
             return;
@@ -171,8 +171,8 @@ public final class 丝线开发界面 extends 编辑界面 {
         for (var key : 项.values()) if (Math.abs(my-行中(key))<=行距*.5) return key;
         return null;
     }
-    @Override public void render(GuiGraphics g,int mx,int my,float partial) {
-        g.fill(0,0,width,height,0x99070614);
+    @Override protected void 绘制页面(GuiGraphics g,int mx,int my,float partial) {
+        g.fill(0,0,版宽,版高,0x99070614);
         界面外观.主面板(g,x,y,w,h);
         界面外观.详情(g,x+10,y+35,分栏-x-12,h-70);
         界面外观.详情(g,分栏+3,y+35,x+w-14-分栏,h-70);
@@ -202,16 +202,16 @@ public final class 丝线开发界面 extends 编辑界面 {
             g.flush();
             g.pose().pushPose();
             g.pose().translate(0,0,240);
-            g.fill(0,0,width,height,0xb0070614);
-            界面外观.主面板(g,width/2-112,height/2-40,224,80);
+            g.fill(0,0,版宽,版高,0xb0070614);
+            界面外观.主面板(g,版宽/2-112,版高/2-40,224,80);
             var name = 丝线开发.读取(minecraft.player).查找(id).map(丝线开发.记录::名称).orElse("");
-            g.drawCenteredString(font,文本("remove",name),width/2,height/2-20,亮);
+            g.drawCenteredString(font,文本("remove",name),版宽/2,版高/2-20,亮);
         }
         全部重置.render(g,mx,my,partial);
         for (var b : 按钮组) {
             boolean enabled = !b.key.equals("save") || 可保存();
             GUI按钮.绘制(g,font,b.x,b.y,b.w,17,文本(b.key),mx,my,b.危险,enabled);
-            if (!enabled && b.命中(mx,my)) g.renderTooltip(font,文本(名称可用()?"range":"invalid"),mx,my);
+            if (!enabled && b.命中(mx,my)) setTooltipForNextRenderPass(文本(名称可用()?"range":"invalid"));
         }
         if (确认) {
             g.flush();
@@ -219,7 +219,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         } else if (!isDragging() && mx >= x + 18 && mx < 分栏 - 10 && my >= y+h-72 && my < y+h-56) {
             int 初始 = 预算.初始段数(参数), 当前 = 预算.可维持段数(参数);
             var 提示 = 当前 > 初始 ? 文本("spans_grown", 初始, 当前) : 文本("spans", 当前);
-            g.renderTooltip(font, 提示, mx, my);
+            setTooltipForNextRenderPass(提示);
         } else if (hover!=null && !isDragging()) {
             if (mx<左) {
                 var hint = Component.translatable(hover.key+".hint");
@@ -231,9 +231,9 @@ public final class 丝线开发界面 extends 编辑界面 {
                             String.format(Locale.ROOT,"%.2f",section.材料().延展率())));
                 }
                 hint.append("\n").append(Component.literal(范围表.get(hover).区间()+hover.单位()).withColor(蓝 & 0xffffff));
-                g.renderTooltip(font,font.split(hint,Math.min(158,width/2-18)),左-8,my);
+                setTooltipForNextRenderPass(font.split(hint,Math.min(158,版宽/2-18)));
             } else if (各项.get(hover).编辑器.输入.isHovered()) {
-                g.renderTooltip(font,Component.literal(范围表.get(hover).区间()+hover.单位()),mx,my);
+                setTooltipForNextRenderPass(Component.literal(范围表.get(hover).区间()+hover.单位()));
             }
         }
     }
@@ -255,7 +255,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         g.pose().popPose();
     }
 
-    @Override public boolean mouseClicked(double mx,double my,int button) {
+    @Override protected boolean 点击页面(double mx,double my,int button) {
         if (button==0) for (var b : 按钮组) {
             if (b.命中((int)mx,(int)my)) {
                 if (!b.key.equals("save") || 可保存()) b.操作.run();
@@ -268,10 +268,10 @@ public final class 丝线开发界面 extends 编辑界面 {
             重置(key);
             return true;
         }
-        return super.mouseClicked(mx,my,button);
+        return super.点击页面(mx,my,button);
     }
 
-    @Override public boolean mouseScrolled(double mx,double my,double dx,double dy) {
+    @Override protected boolean 滚动页面(double mx,double my,double dx,double dy) {
         var key = 命中(mx,my);
         return key!=null && mx<各项.get(key).重置键.getX()
                 && 各项.get(key).编辑器.mouseScrolled(mx,my,dx,dy);

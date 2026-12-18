@@ -1,13 +1,14 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.foundation.client.ui.GUI输入框;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-public abstract class 编辑界面 extends Screen {
-    protected 编辑界面(Component title) { super(title); }
+public abstract class 编辑界面 extends 自适应界面 {
+    protected 编辑界面(Component title) { this(title,0,0); }
+    protected 编辑界面(Component title,int 宽,int 高) { super(title,宽,高); }
 
     // 原版点击已聚焦控件也会先失焦再聚焦，不能因此开始新的编辑会话。
     @Override public void setFocused(GuiEventListener listener) {

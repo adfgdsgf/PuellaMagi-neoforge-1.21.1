@@ -2,7 +2,6 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.v2t.puellamagi.core.event.核心事件;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.skill.技能管理器;
@@ -14,7 +13,7 @@ import java.util.*;
 
 /** 玩家永久拥有的丝线技能。契约决定能否使用，不拥有也不清理这些记录。 */
 public final class 丝线开发 {
-    public static final int 名称长度 = 12;
+    public static final int 名称长度 = 技能条目.名称长度;
     public record 记录(ResourceLocation id,String 名称,丝线参数 参数) {
         static final Codec<记录> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("id").forGetter(记录::id),
@@ -54,9 +53,7 @@ public final class 丝线开发 {
     public 丝线参数 当前参数() { return 查找(当前).map(记录::参数).orElse(丝线参数.默认); }
 
     public boolean 可命名(ResourceLocation id,String name) {
-        return !name.isBlank() && name.length()<=名称长度 && name.equals(name.strip())
-                && name.codePoints().noneMatch(c -> Character.isISOControl(c) || c == '§' || Character.getType(c)==Character.FORMAT)
-                && 名册.entrySet().stream().noneMatch(e -> !e.getKey().equals(id) && e.getValue().equalsIgnoreCase(name));
+        return 技能条目.可命名(名册,id,name);
     }
 
     丝线开发 保存(ResourceLocation id,String name,丝线参数 settings) {
@@ -91,11 +88,7 @@ public final class 丝线开发 {
             p.displayClientMessage(Component.translatable("thread.design.invalid"),true);
             return;
         }
-        if (data.isEmpty()) {
-            for (var preset : p.getData(模组附件.技能能力).获取所有预设())
-                for (var slot : preset.获取槽位列表()) if (id.equals(slot.获取技能ID())) slot.清空();
-            核心事件.同步技能能力(p);
-        }
+        if (data.isEmpty()) 技能条目.卸下(p,id);
         p.setData(模组附件.丝线开发记录,next);
     }
 }

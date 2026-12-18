@@ -24,13 +24,13 @@ public class HUD布局数据 {
 
     // 当前值
     // 相对动态默认位置的偏移，不保存某个分辨率下的绝对坐标。
-    private int x = 0, y = 0;
+    private 仪表画幅.偏移 偏移 = 仪表画幅.偏移.原位;
     private boolean 编辑中;
     private I可编辑HUD.HUD方向 方向 = I可编辑HUD.HUD方向.横向;
     private float 缩放 = 1.0f;
 
     // 编辑模式备份
-    private int 备份X, 备份Y;
+    private 仪表画幅.偏移 备份偏移;
     private I可编辑HUD.HUD方向 备份方向;
     private float 备份缩放;
 
@@ -44,7 +44,10 @@ public class HUD布局数据 {
      */
     public HUD布局数据(String hudId, int defaultX, int defaultY,boolean supportDirection, boolean supportScale,
                        float minScale, float maxScale) {
-        this(hudId, (sw, sh) -> new int[]{defaultX, defaultY},supportDirection, supportScale, minScale, maxScale);
+        this(hudId, (sw, sh) -> {
+            float 基准 = new 仪表画幅(sw,sh).基准();
+            return new int[]{Math.round(defaultX*基准),Math.round(defaultY*基准)};
+        },supportDirection, supportScale, minScale, maxScale);
     }
 
     /**
@@ -68,8 +71,9 @@ public class HUD布局数据 {
      */
     private void 确保已加载() {
         if (!已加载) {
-            从存储加载();
+            // 动态锚点读取当前方向与实际尺寸，先恢复样式，再解析旧版位置。
             已加载 = true;
+            从存储加载();
         }
     }
 
@@ -77,19 +81,18 @@ public class HUD布局数据 {
 
     public int 获取X() {
         确保已加载();
-        return 获取默认位置()[0] + x;
+        return 获取默认位置()[0] + 偏移.横距(仪表画幅.当前());
     }
 
     public int 获取Y() {
         确保已加载();
-        return 获取默认位置()[1] + y;
+        return 获取默认位置()[1] + 偏移.纵距(仪表画幅.当前());
     }
 
     public void 设置位置(int x, int y) {
         确保已加载();
         int[] 默认 = 获取默认位置();
-        this.x = x - 默认[0];
-        this.y = y - 默认[1];
+        偏移 = 仪表画幅.当前().记录(x-默认[0],y-默认[1]);
     }
 
     /**
@@ -139,6 +142,9 @@ public class HUD布局数据 {
         return 支持缩放;
     }
 
+    /** 编辑器只读写个人倍率，所有绘制和命中共用最终倍率。 */
+    public float 显示倍率() { return 仪表画幅.当前().显示倍率(获取缩放()); }
+
     public float 获取缩放() {
         确保已加载();
         return 缩放;
@@ -165,16 +171,14 @@ public class HUD布局数据 {
         if (编辑中) return; // 窗口resize再次init不能覆盖取消编辑的原始备份。
         确保已加载();
         编辑中 = true;
-        备份X = x;
-        备份Y = y;
+        备份偏移 = 偏移;
         备份方向 = 方向;
         备份缩放 = 缩放;
     }
 
     public void 取消编辑() {
         编辑中 = false;
-        x = 备份X;
-        y = 备份Y;
+        偏移 = 备份偏移;
         方向 = 备份方向;
         缩放 = 备份缩放;
     }
@@ -186,8 +190,7 @@ public class HUD布局数据 {
 
     public void 重置为默认() {
         确保已加载();
-        x = 0;
-        y = 0;
+        偏移 = 仪表画幅.偏移.原位;
         方向 = I可编辑HUD.HUD方向.横向;
         缩放 = 1.0f;
     }
@@ -195,18 +198,6 @@ public class HUD布局数据 {
     // ==================== 持久化 ====================
 
     private void 从存储加载() {
-        if (客户端状态管理.获取整数("hud." + hudId + ".positionVersion", 0) == 2) {
-            x = 客户端状态管理.获取整数("hud." + hudId + ".offsetX", 0);
-            y = 客户端状态管理.获取整数("hud." + hudId + ".offsetY", 0);
-        } else {
-            int[] pos = 客户端状态管理.获取HUD位置(hudId);
-            int[] 默认 = 获取默认位置();
-            // 旧配置没有屏幕尺寸，只能以首次加载时的窗口为迁移基准。
-            x = pos == null ? 0 : pos[0] - 默认[0];
-            y = pos == null ? 0 : pos[1] - 默认[1];
-            保存位置();
-        }
-
         if (支持方向) {
             String dirStr = 客户端状态管理.获取字符串("hud." + hudId + ".direction", "横向");
             方向 = "纵向".equals(dirStr) ? I可编辑HUD.HUD方向.纵向 : I可编辑HUD.HUD方向.横向;
@@ -216,12 +207,29 @@ public class HUD布局数据 {
             缩放 = 客户端状态管理.获取浮点("hud." + hudId + ".scale", 1.0f);
             缩放 = Mth.clamp(缩放, 最小缩放, 最大缩放);
         }
+        String 键 = "hud." + hudId + ".";
+        int 版本 = 客户端状态管理.获取整数(键+"positionVersion",0);
+        if (版本 == 3) {
+            偏移 = new 仪表画幅.偏移(客户端状态管理.获取浮点(键+"relativeX",0),
+                    客户端状态管理.获取浮点(键+"relativeY",0));
+            return;
+        }
+        // 旧偏移只记录了 GUI 像素，首次读入的窗口作为换算参照。
+        if (版本 == 2) {
+            偏移 = 仪表画幅.当前().记录(客户端状态管理.获取整数(键+"offsetX",0),
+                    客户端状态管理.获取整数(键+"offsetY",0));
+        } else {
+            int[] pos = 客户端状态管理.获取HUD位置(hudId);
+            if (pos != null) 设置位置(pos[0],pos[1]);
+        }
+        保存位置();
     }
 
     private void 保存位置() {
-        客户端状态管理.设置整数("hud." + hudId + ".offsetX", x);
-        客户端状态管理.设置整数("hud." + hudId + ".offsetY", y);
-        客户端状态管理.设置整数("hud." + hudId + ".positionVersion", 2);
+        String 键 = "hud." + hudId + ".";
+        客户端状态管理.设置浮点(键+"relativeX",偏移.横());
+        客户端状态管理.设置浮点(键+"relativeY",偏移.纵());
+        客户端状态管理.设置整数(键+"positionVersion",3);
     }
 
     private void 保存到存储() {

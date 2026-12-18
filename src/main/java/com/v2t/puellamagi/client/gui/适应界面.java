@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面画幅;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
 import com.v2t.puellamagi.foundation.client.ui.水晶开关;
@@ -64,12 +65,8 @@ public final class 适应界面 extends Screen {
 
     @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
         super.renderTransparentBackground(gui);
-        float scale = Math.min((float) width / 设计宽度, (float) height / 设计高度);
-        int left = (width - Math.round(设计宽度 * scale)) / 2;
-        int top = (height - Math.round(设计高度 * scale)) / 2;
-        gui.pose().pushPose();
-        gui.pose().translate(left, top, 0);
-        gui.pose().scale(scale, scale, 1.0F);
+        var 画幅 = 画幅();
+        画幅.开始(gui);
         gui.blit(背景, 0, 0, 0, 0, 设计宽度, 设计高度, 设计宽度, 设计高度);
         布局 l = 计算布局();
         long 客户端游戏刻 = minecraft != null && minecraft.level != null ? minecraft.level.getGameTime() : 0L;
@@ -80,13 +77,12 @@ public final class 适应界面 extends Screen {
         成果滚动 = 限制滚动(成果滚动, resultCount, l.右内容.height, 成果卡高, 卡间距);
         绘制阶梯边框(gui, l.左面板);
         绘制阶梯边框(gui, l.右面板);
-        gui.enableScissor(left + Math.round(l.左内容.x * scale), top + Math.round(l.左内容.y * scale),
-                left + Math.round(l.左内容.right() * scale), top + Math.round(l.左内容.bottom() * scale));
+        渲染工具.局部裁剪(gui,l.左内容.x,l.左内容.y,l.左内容.right(),l.左内容.bottom());
         绘制现象(gui, l, data);
         gui.disableScissor();
         绘制滚动条(gui, l.左轨道, data.size(), l.左内容.height, 列表行高, 行间距, 现象滚动);
-        鼠标X = (mouseX - left) / scale;
-        鼠标Y = (mouseY - top) / scale;
+        鼠标X = 画幅.局部横(mouseX);
+        鼠标Y = 画幅.局部纵(mouseY);
         var 选中 = 当前条目(data).orElse(null);
         var id = 选中 == null ? null : 选中.现象ID();
         if (!java.util.Objects.equals(id, 显示现象)) {
@@ -94,7 +90,7 @@ public final class 适应界面 extends Screen {
             显示现象 = id;
             拖动出力 = null;
         }
-        绘制详情(gui, l, 选中, left, top, scale);
+        绘制详情(gui, l, 选中);
         gui.pose().popPose();
     }
 
@@ -201,12 +197,11 @@ public final class 适应界面 extends Screen {
         }
     }
 
-    private void 绘制详情(GuiGraphics gui, 布局 l, 客户端适应界面缓存.条目 条目, int screenLeft, int screenTop, float scale) {
+    private void 绘制详情(GuiGraphics gui, 布局 l, 客户端适应界面缓存.条目 条目) {
         矩形 title = l.标题;
         if (条目 == null) {
             绘制风格文字(gui, Component.translatable("gui.puellamagi.adaptation.title"), title.x, title.y, title.width, 38, true);
-            gui.enableScissor(screenLeft + Math.round(l.右内容.x * scale), screenTop + Math.round(l.右内容.y * scale),
-                    screenLeft + Math.round(l.右内容.right() * scale), screenTop + Math.round(l.右内容.bottom() * scale));
+            渲染工具.局部裁剪(gui,l.右内容.x,l.右内容.y,l.右内容.right(),l.右内容.bottom());
             绘制风格文字(gui, Component.translatable("gui.puellamagi.adaptation.empty.selection"), l.右内容.x, l.右内容.y, l.右内容.width, l.右内容.height, false);
             gui.disableScissor();
             return;
@@ -229,8 +224,7 @@ public final class 适应界面 extends Screen {
         var state = 条目.状态();
         绘制风格文字(gui, Component.translatable(条目.现象名称键()), title.x, title.y, title.width, title.height, true);
         gui.fill(l.分隔线.x, l.分隔线.y, l.分隔线.right(), l.分隔线.bottom(), 0xFF594020);
-        gui.enableScissor(screenLeft + Math.round(l.右内容.x * scale), screenTop + Math.round(l.右内容.y * scale),
-                screenLeft + Math.round(l.右内容.right() * scale), screenTop + Math.round(l.右内容.bottom() * scale));
+        渲染工具.局部裁剪(gui,l.右内容.x,l.右内容.y,l.右内容.right(),l.右内容.bottom());
         List<客户端适应界面缓存.成果> results = 条目.成果列表();
         if (results.isEmpty()) {
             绘制风格文字(gui, Component.translatable("gui.puellamagi.adaptation.empty.results"), l.右内容.x, l.右内容.y, l.右内容.width, l.右内容.height, false);
@@ -364,9 +358,12 @@ public final class 适应界面 extends Screen {
     }
 
     private double[] 设计坐标(double mouseX, double mouseY) {
-        float scale = Math.min((float) width / 设计宽度, (float) height / 设计高度);
-        return new double[]{(mouseX - (width - Math.round(设计宽度 * scale)) / 2.0) / scale,
-                (mouseY - (height - Math.round(设计高度 * scale)) / 2.0) / scale};
+        var 画幅 = 画幅();
+        return new double[]{画幅.局部横(mouseX),画幅.局部纵(mouseY)};
+    }
+
+    private 界面画幅 画幅() {
+        return 界面画幅.适配(width,height,设计宽度,设计高度,0);
     }
 
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {

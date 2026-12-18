@@ -41,7 +41,7 @@ abstract class 配置界面 extends 编辑界面 {
     private record 下拉(配置草稿 项, Button 按钮, int y) {}
 
     配置界面(Screen parent, Component title) {
-        super(title);
+        super(title,466,266);
         父界面 = parent;
     }
 
@@ -68,11 +68,11 @@ abstract class 配置界面 extends 编辑界面 {
     }
 
     @Override protected void init() {
-        面板 = 面板布局.配置页(width, height, 行高, 2 * 栏高);
+        面板 = 面板布局.配置页(版宽, 版高, 行高, 2 * 栏高);
         宽 = 面板.内容宽();
         左 = 面板.内容左();
         行数 = 面板.行数();
-        顶 = (height - 行数 * 行高) / 2;
+        顶 = (版高 - 行数 * 行高) / 2;
         控件宽 = Math.min(184, 宽 / 2 - 8);
         控件左 = 左 + 宽 - 控件宽 - 54;
         滚动条.位置(左 + 宽 - 6, 顶).尺寸(6, 行数 * 行高).滚动回调(this::重建行);
@@ -214,13 +214,13 @@ abstract class 配置界面 extends 编辑界面 {
     }
 
     private void 切换(配置草稿 row, Button button) {
-        if (row.候选.size() <= 2 || row.候选.size() * 选项高 > height / 2) {
+        if (row.候选.size() <= 2 || row.候选.size() * 选项高 > 版高 / 2) {
             row.修改(row.候选.get((row.候选.indexOf(row.值()) + 1) % row.候选.size()));
             button.setMessage(选项名(row));
         } else {
             int h = row.候选.size() * 选项高;
             int bottom = button.getY() + button.getHeight();
-            展开 = new 下拉(row, button, bottom + h > height ? button.getY() - h : bottom);
+            展开 = new 下拉(row, button, bottom + h > 版高 ? button.getY() - h : bottom);
         }
     }
 
@@ -247,7 +247,7 @@ abstract class 配置界面 extends 编辑界面 {
             滚动条.绘制(g, mx, my);
             return;
         }
-        if (结果.isEmpty() && !全部.isEmpty()) g.drawCenteredString(font, 提示("empty"), width / 2, height / 2, 0xCCCCCC);
+        if (结果.isEmpty() && !全部.isEmpty()) g.drawCenteredString(font, 提示("empty"), 版宽 / 2, 版高 / 2, 0xCCCCCC);
         for (int i = 0; i < 行数 && i + 滚动条.获取当前行() < 结果.size(); i++) {
             var row = 结果.get(i + 滚动条.获取当前行());
             int y = 顶 + i * 行高;
@@ -260,14 +260,14 @@ abstract class 配置界面 extends 编辑界面 {
             if (展开 == null && mx >= 左 && mx < 控件左 && my >= y && my < y + 行高) {
                 var help = Component.literal(row.名称 + "\n" + (高级 ? row.键 + "\n" : ""))
                         .append(提示("default", row.文本(row.默认))).append("\n" + row.说明);
-                setTooltipForNextRenderPass(font.split(help, Math.min(width - 30, 320)));
+                setTooltipForNextRenderPass(font.split(help, Math.min(版宽 - 30, 320)));
             }
         }
         滚动条.绘制(g, mx, my);
     }
 
-    @Override public void render(GuiGraphics g, int x, int y, float partial) {
-        super.render(g, x, y, partial);
+    @Override protected void 绘制页面(GuiGraphics g, int x, int y, float partial) {
+        super.绘制页面(g, x, y, partial);
         if (展开 != null) {
             var row = 展开.项;
             g.pose().pushPose();
@@ -278,7 +278,7 @@ abstract class 配置界面 extends 编辑界面 {
         }
     }
 
-    @Override public boolean mouseClicked(double x, double y, int button) {
+    @Override protected boolean 点击页面(double x, double y, int button) {
         if (展开 != null) {
             var row = 展开.项;
             int index = GUI下拉框.命中选项((int)x, (int)y, 控件左, 展开.y, 控件宽, 选项高, row.候选.size());
@@ -290,22 +290,22 @@ abstract class 配置界面 extends 编辑界面 {
             return true;
         }
         if (!等待 && 滚动条.mouseClicked(x, y, button)) return true;
-        return super.mouseClicked(x, y, button);
+        return super.点击页面(x, y, button);
     }
 
-    @Override public boolean mouseScrolled(double x, double y, double dx, double dy) {
+    @Override protected boolean 滚动页面(double x, double y, double dx, double dy) {
         展开 = null;
-        if (super.mouseScrolled(x, y, dx, dy)) return true;
+        if (super.滚动页面(x, y, dx, dy)) return true;
         return !等待 && 滚动条.mouseScrolled(x, y, dx, dy,
                 滚动条.坐标在滚动区域内(x, y, 左, 顶, 宽, 行数 * 行高));
     }
 
-    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        return 滚动条.mouseDragged(x,y,button,dx,dy) || super.mouseDragged(x,y,button,dx,dy);
+    @Override protected boolean 拖动页面(double x, double y, int button, double dx, double dy) {
+        return 滚动条.mouseDragged(x,y,button,dx,dy) || super.拖动页面(x,y,button,dx,dy);
     }
 
-    @Override public boolean mouseReleased(double x, double y, int button) {
-        return 滚动条.mouseReleased(x,y,button) || super.mouseReleased(x,y,button);
+    @Override protected boolean 松开页面(double x, double y, int button) {
+        return 滚动条.mouseReleased(x,y,button) || super.松开页面(x,y,button);
     }
 
     @Override public boolean keyPressed(int key, int scan, int mods) {

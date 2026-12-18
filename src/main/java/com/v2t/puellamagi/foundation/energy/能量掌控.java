@@ -33,6 +33,10 @@ public record 能量掌控(int 通用, Map<String,Integer> 专项) {
         return new 能量掌控(通用,values);
     }
 
+    public 转换效率 基础效率() {
+        return 通用 == 无损 ? 转换效率.无损 : new 转换效率(通用, 无损);
+    }
+
     public 转换效率 效率(String key) {
         int kept = 通用 * 专项.getOrDefault(key,无损);
         return kept == 无损*无损 ? 转换效率.无损 : new 转换效率(kept,无损*无损);

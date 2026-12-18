@@ -77,6 +77,7 @@
 
   ],
   "client": [
+    "client.GuiTextureMixin",
     "client.FlightInputMixin",
     "client.FlightTravelMixin",
     "client.TransformationRenderMixin",

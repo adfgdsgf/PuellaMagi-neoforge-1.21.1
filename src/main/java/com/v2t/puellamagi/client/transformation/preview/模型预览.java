@@ -49,7 +49,7 @@ public final class 模型预览 {
         var stack=g.pose();
         float unit=Math.min(height*.88f,width*1.24f)/model.stageHeight;
         g.flush();
-        g.enableScissor(x,y,x+width,y+height);
+        com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,x,y,x+width,y+height);
         stack.pushPose();
         try {
             float extent = unit * model.stageHeight;

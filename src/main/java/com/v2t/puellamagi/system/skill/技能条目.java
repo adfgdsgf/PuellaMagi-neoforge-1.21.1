@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.skill;
 
+import com.v2t.puellamagi.core.event.核心事件;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.可定制技能;
 import net.minecraft.resources.ResourceLocation;
@@ -13,6 +15,20 @@ import java.util.UUID;
 public final class 技能条目 {
     private 技能条目() {}
     private static final String 分隔 = "/custom/";
+
+    public static final int 名称长度 = 12;
+
+    public static boolean 可命名(java.util.Map<ResourceLocation,String> 名册, ResourceLocation id, String name) {
+        return !name.isBlank() && name.length()<=名称长度 && name.equals(name.strip())
+                && name.codePoints().noneMatch(c -> Character.isISOControl(c) || c == '§' || Character.getType(c)==Character.FORMAT)
+                && 名册.entrySet().stream().noneMatch(e -> !e.getKey().equals(id) && e.getValue().equalsIgnoreCase(name));
+    }
+
+    public static void 卸下(net.minecraft.server.level.ServerPlayer p,ResourceLocation id) {
+        for (var preset : p.getData(模组附件.技能能力).获取所有预设())
+            for (var slot : preset.获取槽位列表()) if (id.equals(slot.获取技能ID())) slot.清空();
+        核心事件.同步技能能力(p);
+    }
 
     public static ResourceLocation 编号(ResourceLocation base,UUID key) {
         return base.withSuffix(分隔+key);
@@ -43,7 +59,7 @@ public final class 技能条目 {
     }
 
     public static boolean 当前(Player p,I技能 skill,ResourceLocation id) {
-        return !(skill instanceof 可定制技能 variants) || variants.当前变体(p).equals(id);
+        return !(skill instanceof 可定制技能 variants) || variants.当前变体(p).equals(id) || variants.基础跟随选用() && skill.获取ID().equals(id);
     }
 
     public static String 名称(Player p,I技能 skill,ResourceLocation id) {
