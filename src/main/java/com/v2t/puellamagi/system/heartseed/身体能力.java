@@ -16,6 +16,8 @@ final class 身体能力 {
     private 身体能力() {}
 
     static void 飞行(ServerPlayer p, boolean enable) {
+        if (enable) p.setData(模组附件.飞行动力, 飞行供给.读取());
+        else p.removeData(模组附件.飞行动力);
         修正(p, NeoForgeMod.CREATIVE_FLIGHT, 基础技能.飞行.获取ID(), enable ? 1 : 0, ADD_VALUE);
         if (enable || !p.mayFly()) p.getAbilities().flying = enable;
         p.fallDistance = 0;

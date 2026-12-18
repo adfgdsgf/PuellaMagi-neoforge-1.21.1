@@ -91,7 +91,7 @@ public class 技能槽位内容 implements I槽位内容 {
         details.add(获取名称());
 
         int cd = skill.获取冷却时间();
-        if (skill.槽位可关闭() || cd > 0) {
+        if (cd > 0) {
             details.add(Component.translatable("gui.puellamagi.skill.stats", skill.获取按键类型().name(),
                     String.format(java.util.Locale.ROOT, "%.1f", cd / 20f)).withStyle(net.minecraft.ChatFormatting.GRAY));
         }

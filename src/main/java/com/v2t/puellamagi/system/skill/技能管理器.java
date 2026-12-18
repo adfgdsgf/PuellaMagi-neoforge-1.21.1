@@ -80,6 +80,13 @@ public final class 技能管理器 {
         return true;
     }
 
+    /** 主动与被动共用同一笔支付。触发条件和冷却由各自的入口决定。 */
+    public static boolean 结算瞬发(ServerPlayer 玩家, I技能 技能, I技能.瞬发方案 方案) {
+        if (!支付(玩家, 技能, 方案.消耗(), 方案.附加支付())) return false;
+        方案.生效().run();
+        return true;
+    }
+
     private static float 蓄力费用(Player player, I技能 技能, int 已蓄力tick) {
         return switch (技能.获取消耗时机()) {
             case 无, 持续_每秒, 持续_每tick -> 0;
@@ -237,6 +244,8 @@ public final class 技能管理器 {
         // 同一按键按住期间的重复网络包不得重置计时或重复扣费。
         if (skill.需要按键追踪() && 按键状态表.getOrDefault(player.getUUID(), Map.of()).containsKey(skillId)) return;
 
+        if (skill.正在施放(player)) return;
+
         // 检查冷却（创造模式跳过）
         if (!玩家能力.应该跳过限制(player) && 玩家能力.技能是否冷却中(player, skillId)) {
             return;
@@ -302,9 +311,7 @@ public final class 技能管理器 {
         }
 
         // ===== 默认行为：直接执行（瞬发类及其他） =====
-        var 方案 = skill.准备瞬发(player);
-        if (!支付(player, skill, 方案.消耗(), 方案.附加支付())) return;
-        方案.生效().run();
+        if (!结算瞬发(player, skill, skill.准备瞬发(player))) return;
         应用冷却(player, skill);
         魔法少女模组.LOGGER.debug("玩家 {} 释放技能: {}",
                 player.getName().getString(), skillId);

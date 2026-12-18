@@ -60,7 +60,7 @@ public class 通用资源配置 {
 
         魔力值恢复延迟 = builder.translation("config.puellamagi.resource.mana.regenDelayTicks")
                 .comment("最后一次消耗后等待多少游戏刻才恢复。20 刻为 1 秒，0 允许边消耗边恢复。")
-                .defineInRange("regenDelayTicks", 40, 0, 12000);
+                .defineInRange("regenDelayTicks", 0, 0, 12000);
 
         builder.pop();
 

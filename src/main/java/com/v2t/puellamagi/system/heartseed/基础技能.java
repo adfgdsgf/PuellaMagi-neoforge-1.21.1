@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.DoubleConsumer;
 
 /** 只保存技能定义。玩家选择的档位随变身数据保存，实际占用由出力分配表持有。 */
 public enum 基础技能 implements 投入选择 {
@@ -47,21 +48,12 @@ public enum 基础技能 implements 投入选择 {
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
         @Override int 供能刻数() { return 魔力弹道.凝聚时间; }
+        @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力弹场.正在凝聚(玩家); }
 
         @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
-            var 分配 = 出力管理器.分配(玩家);
-            long 时刻 = 玩家.level().getGameTime();
-            float 上限 = 出力管理器.上限(玩家);
             int 档位 = 获取投入档位(玩家);
-            var 供给 = 供给(玩家, 档位);
-            double 实际投入 = 档位 * 供给.比例();
-            return new 瞬发方案(供给.消耗(),
-                    () -> 分配.脉冲(供给.占用(), 上限, 时刻, 供能刻数()),
-                    () -> {
-                        魔力弹场.放出(玩家, 实际投入);
-                        反馈(玩家, 实际投入);
-                        出力管理器.更新(玩家);
-                    });
+            return 脉冲(玩家, 标称出力(档位), 供能刻数(), Float.POSITIVE_INFINITY,
+                    比例 -> 魔力弹场.放出(玩家, 档位 * 比例));
         }
     },
     魔力感知("mana_sense", 心之种配置.感知, 按键类型.切换, false) {
@@ -92,10 +84,9 @@ public enum 基础技能 implements 投入选择 {
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return 本地化工具.技能名(id.getPath()); }
     @Override public Component 获取描述() { return Component.translatable(id.toLanguageKey("skill") + ".desc"); }
-    @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public 按键类型 获取按键类型() { return 按键; }
-    @Override public int 获取冷却时间() { return 费用.冷却().get(); }
+    @Override public int 获取冷却时间() { return 0; }
     @Override public boolean 支持修饰键() { return 可调; }
     @Override public boolean 回放重演时跳过执行() { return true; }
     @Override public Optional<ResourceLocation> 获取施法资源(Player p) { return Optional.of(魔力值.ID); }
@@ -114,20 +105,39 @@ public enum 基础技能 implements 投入选择 {
         return 试算(魔力掌控.读取(p),魔力掌控.修习(p),投入);
     }
 
-    private 能量预算 标称(double 投入) {
-        return 心之种配置.魔力流率().供给(费用.出力().get() * 投入,
-                (double)供能刻数() / net.minecraft.SharedConstants.TICKS_PER_SECOND);
+    double 标称出力(double 投入) { return 费用.出力().get() * 投入; }
+
+    private static 能量预算 标称(double 出力, int 刻数) {
+        return 心之种配置.魔力流率().供给(出力, (double)刻数 / net.minecraft.SharedConstants.TICKS_PER_SECOND);
     }
+
+    private 能量预算 标称(double 投入) { return 标称(标称出力(投入), 供能刻数()); }
 
     public 转换效率.运用<基础技能> 试算(能量掌控 基准, 修习记录 成长, double 投入) {
         String 专项 = id.getPath();
         return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(投入));
     }
 
-    void 反馈(ServerPlayer 玩家, double 投入) {
+    /** 一次性供能只使用尚未预留的出力。预算不足时，只有明确允许缩放的调用才裁剪魔耗。 */
+    瞬发方案 脉冲(ServerPlayer 玩家, double 出力, int 刻数, float 魔力预算, DoubleConsumer 作用) {
+        var 需求 = 标称(出力, 刻数);
+        var 分配 = 出力管理器.分配(玩家);
+        long 时刻 = 玩家.level().getGameTime();
+        float 上限 = 出力管理器.上限(玩家);
+        var 报价 = 魔力掌控.计量(玩家, id.getPath()).试算(this, 需求);
+        var 实际 = 报价.按余量供给(分配.空余(null, 上限, 时刻), 魔力预算);
+        return new 瞬发方案(实际.消耗(), () -> 分配.脉冲(实际.占用(), 上限, 时刻, 刻数), () -> {
+            作用.accept(实际.比例());
+            反馈(玩家, new 能量预算(需求.总量() * 实际.比例(), 需求.出力() * 实际.比例()));
+            出力管理器.更新(玩家);
+        });
+    }
+
+    void 反馈(ServerPlayer 玩家, double 投入) { 反馈(玩家, 标称(投入)); }
+
+    private void 反馈(ServerPlayer 玩家, 能量预算 需求) {
         var 过程 = 心之种成长.受载(玩家);
         if (过程 == null) return;
-        var 需求 = 标称(投入);
         心之种成长.负荷.计算(需求.总量(), 需求.出力()).提交(过程,id.getPath(),id.getPath());
     }
 

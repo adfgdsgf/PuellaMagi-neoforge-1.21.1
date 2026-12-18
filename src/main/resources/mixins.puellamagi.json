@@ -22,6 +22,9 @@
     "access.FallingBlockEntityAccessor",
 
     "physics.ImpactMovementMixin",
+    "physics.PlayerMotionMixin",
+    "physics.FlightMotionMixin",
+    "physics.KnockbackMotionMixin",
     "physics.GroundMotionMixin",
     "projectile.ControlledProjectileMixin",
     "projectile.ControlledAbstractArrowMixin",
@@ -74,6 +77,8 @@
 
   ],
   "client": [
+    "client.FlightInputMixin",
+    "client.FlightTravelMixin",
     "client.TransformationRenderMixin",
     "client.ThreadArmMixin",
     "client.GestureHandMixin",

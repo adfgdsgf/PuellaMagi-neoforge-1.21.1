@@ -22,7 +22,6 @@ public enum 环绕技能 implements 可开发技能, 投入选择, com.v2t.puell
     @Override public Component 获取描述() {
         return Component.translatable(id.toLanguageKey("skill") + ".desc");
     }
-    @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 支持修饰键() { return true; }
     @Override public Optional<Component> 应用投入(ServerPlayer p, int next) {

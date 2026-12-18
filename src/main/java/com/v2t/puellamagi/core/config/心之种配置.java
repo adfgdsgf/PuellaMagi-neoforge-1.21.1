@@ -15,17 +15,16 @@ public final class 心之种配置 {
 
     public static 能量流率 魔力流率() { return new 能量流率(出力换算.get()); }
 
-    public record 费用(ModConfigSpec.IntValue 出力, ModConfigSpec.IntValue 冷却) {}
+    public record 费用(ModConfigSpec.IntValue 出力) {}
 
-    private static 费用 技能(String key, String name, int power, int cooldown) {
-        return 技能(key, name, power, cooldown, "output");
+    private static 费用 技能(String key, String name, int power) {
+        return 技能(key, name, power, "output");
     }
 
-    private static 费用 技能(String key, String name, int power, int cooldown, String 出力键) {
+    private static 费用 技能(String key, String name, int power, String 出力键) {
         builder.comment(name).push(key);
         var cost = new 费用(builder.comment("每档出力。每秒耗魔由出力和实际供能时间推导。")
-                .defineInRange(出力键, power, 1, 100000),
-                builder.comment("冷却时间（游戏刻）").defineInRange("cooldownTicks", cooldown, 0, 12000));
+                .defineInRange(出力键, power, 1, 100000));
         builder.pop();
         return cost;
     }
@@ -38,10 +37,21 @@ public final class 心之种配置 {
             .translation("config.puellamagi.heartSeed.practiceSpeed")
             .comment("实际运用能力时的修习速度。1 为正常，2 为两倍，0 暂停修习并保留已有成果。")
             .defineInRange("practiceSpeed", 1.0, 0.0, 12000.0);
-    public static final 费用 飞行 = 技能("flight", "飞行", 20, 4);
-    public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12, 6);
-    public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 40, 10, "peakOutput");
-    public static final 费用 感知 = 技能("sense", "魔力感知", 15, 10);
+    public static final 费用 飞行 = 技能("flight", "飞行", 20);
+    static { builder.push("flightControl"); }
+    public static final ModConfigSpec.DoubleValue 单位推力 = builder.translation("config.puellamagi.heartSeed.impulsePerOutput")
+            .comment("每点有效飞行出力每刻提供的冲量，含托举。")
+            .defineInRange("impulsePerOutput", .011, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue 巡航推进 = builder.translation("config.puellamagi.heartSeed.cruiseShare")
+            .comment("普通飞行时，托举后用于推进的比例，余下用于制动和转向。")
+            .defineInRange("cruiseShare", .25, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue 疾飞推进 = builder.translation("config.puellamagi.heartSeed.sprintShare")
+            .comment("疾跑飞行时，托举后用于推进的比例。")
+            .defineInRange("sprintShare", .65, 0.0, 1.0);
+    static { builder.pop(); }
+    public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12);
+    public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 40, "peakOutput");
+    public static final 费用 感知 = 技能("sense", "魔力感知", 15);
     public static final ModConfigSpec.IntValue 档数 = builder.comment("可调投入技能的档位数").defineInRange("levels", 4, 1, 12);
     public static final ModConfigSpec.DoubleValue 速度 = 数值("speed", "强化每档增加的移动速度比例", .10);
     public static final ModConfigSpec.DoubleValue 攻击 = 数值("attack", "强化每档增加的攻击力", 2);

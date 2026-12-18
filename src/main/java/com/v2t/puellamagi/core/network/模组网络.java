@@ -16,6 +16,7 @@ public final class 模组网络 {
         registrar.playToServer(变身请求包.TYPE,
                 StreamCodec.ofMember(变身请求包::encode, 变身请求包::decode), 变身请求包::handle);
 
+        registrar.playToServer(飞行调配包.TYPE, 飞行调配包.CODEC, 飞行调配包::handle);
         registrar.playToServer(丝线开发包.TYPE,
                 StreamCodec.ofMember(丝线开发包::encode, 丝线开发包::decode), 丝线开发包::handle);
         registrar.playToServer(环绕方案包.TYPE,

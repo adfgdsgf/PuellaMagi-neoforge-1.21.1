@@ -2,6 +2,8 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.client.heartseed.飞行调配界面;
+import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.client.gui.component.技能面板操作栏;
@@ -487,9 +489,10 @@ public class 技能管理界面 extends Screen {
 
         int inset = DETAIL_INSET, w = DETAIL_WIDTH - 2 * inset;
         int cursor = y + inset, bottom = y + DETAIL_HEIGHT - inset;
-        if (skill.获取技能() == 环绕技能.INSTANCE) {
+        var 编辑 = 编辑入口(skill);
+        if (编辑 != null) {
             bottom -= 16;
-            GUI按钮.绘制(graphics,font,x+inset,bottom+2,w,15,Component.translatable("coil.edit"),mx,my);
+            GUI按钮.绘制(graphics,font,x+inset,bottom+2,w,15,编辑.名称(),mx,my);
         }
         int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
         boolean title = true;
@@ -577,6 +580,17 @@ public class 技能管理界面 extends Screen {
         return 锁定技能 != null ? 锁定技能 : 最近查看;
     }
 
+    private record 编辑按钮(Component 名称, Runnable 打开) {}
+
+    @Nullable private 编辑按钮 编辑入口(技能槽位内容 内容) {
+        if (内容 == null) return null;
+        if (内容.获取技能() == 基础技能.飞行)
+            return new 编辑按钮(Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this)));
+        if (内容.获取技能() == 环绕技能.INSTANCE)
+            return new 编辑按钮(Component.translatable("coil.edit"), () -> minecraft.setScreen(new 环绕画板(this)));
+        return null;
+    }
+
     private void 更新悬停状态(int mouseX, int mouseY) {
         悬停的技能 = null;
         更新槽位状态(网格槽位列表, mouseX, mouseY);
@@ -611,10 +625,11 @@ public class 技能管理界面 extends Screen {
         if (!拖拽.是否鼠标按下中()) {
             var 视角栏=取视角栏();
             if (button == 0 && 视角栏!=null && 视角栏.点击(mx, my)) return true;
-            if (button == 0 && 详情目标() != null && 详情目标().获取技能() == 环绕技能.INSTANCE
+            var 编辑 = 编辑入口(详情目标());
+            if (button == 0 && 编辑 != null
                     && GUI按钮.命中检测(mx,my,guiLeft+DETAIL_X+DETAIL_INSET,guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14,
                     DETAIL_WIDTH-2*DETAIL_INSET,15)) {
-                minecraft.setScreen(new 环绕画板(this));
+                编辑.打开().run();
                 return true;
             }
             if (button == 0 && 详情目标() != null && 操作栏.点击(详情目标(), mx, my)) return true;

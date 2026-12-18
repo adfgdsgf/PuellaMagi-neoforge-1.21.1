@@ -253,6 +253,9 @@ public interface I技能 {
      */
     boolean 可以使用(Player player);
 
+    /** 上一次释放动作还未完成时，忽略重复起手。由实际动作提供状态，独立于冷却。 */
+    default boolean 正在施放(ServerPlayer 玩家) { return false; }
+
     default Component 获取不可用提示(Player player) {
         return Component.translatable("message.puellamagi.skill_fail_cannot_use");
     }
@@ -281,7 +284,11 @@ public interface I技能 {
 
     /** 没有正式图标时的槽位标识。 */
     default String 获取简记() {
-        return 获取ID().getPath().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+        String 键 = 获取ID().toLanguageKey("skill") + ".short";
+        String 简记 = net.minecraft.locale.Language.getInstance().getOrDefault(键, "");
+        if (!简记.isBlank()) return 简记;
+        String 名称 = 获取名称().getString().strip();
+        return 名称.isEmpty() ? "?" : 名称.substring(0, 名称.offsetByCodePoints(0, 1));
     }
 
     // ==================== 通用执行方法 ====================

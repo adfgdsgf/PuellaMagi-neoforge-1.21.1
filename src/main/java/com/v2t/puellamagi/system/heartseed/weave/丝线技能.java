@@ -46,7 +46,6 @@ public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellama
                 .append(modifier.withStyle(net.minecraft.ChatFormatting.AQUA))
                 .append(Component.translatable(key + ".modified",slot));
     }
-    @Override public String 获取简记() { return Component.translatable(id.toLanguageKey("skill") + ".short").getString(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 接收交互(Player p, 技能交互 input) {
         if (input == 技能交互.中键)

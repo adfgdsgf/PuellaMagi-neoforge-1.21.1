@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.core.registry;
 
+import com.v2t.puellamagi.system.heartseed.飞行调配;
+import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
@@ -85,6 +87,13 @@ public final class 模组附件 {
     // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
     public static final Supplier<AttachmentType<Integer>> 强化显现 =
             TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =
+            TYPES.register("flight_preference", () -> AttachmentType.builder(() -> 飞行调配.默认)
+                    .serialize(飞行调配.编码).copyOnDeath()
+                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(飞行调配.编码)).build());
+    public static final Supplier<AttachmentType<飞行供给>> 飞行动力 =
+            TYPES.register("flight_drive", () -> AttachmentType.builder(飞行供给::读取)
+                    .sync((主体, 接收人) -> 主体 == 接收人, 飞行供给.编码).build());
     public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
             TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
     public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
