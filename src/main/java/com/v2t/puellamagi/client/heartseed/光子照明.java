@@ -22,7 +22,7 @@ final class 光子照明 {
                 if (bolt.命中 && age >= bolt.结束) pos = pos.subtract(bolt.轨迹.方向().scale(.18));
                 if (pos.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 64 * 64) continue;
                 sink.next().at(pos.x, pos.y, pos.z).color(.13f, .52f, 1f)
-                        .range(3 + (float) bolt.大小).intensity((float) (5 * bolt.大小 * bolt.强度(age)))
+                        .range(3 + (float) bolt.截面.尺度()).intensity((float) (5 * bolt.截面.尺度() * bolt.强度(age)))
                         .shadows(false);
             }
         };

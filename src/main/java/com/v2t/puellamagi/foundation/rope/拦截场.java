@@ -64,22 +64,43 @@ public final class 拦截场<K> {
         return j;
     }
 
+    private 结果 承伤(List<接触<K>> 同层, double 来量, double 换算, BiConsumer<K, 路径扫掠.命中> 击断时) {
+        var 分担 = 并联承载.分配(同层, 来量, 接触::刚度权重,
+                c -> c.support.余力() * 换算, c -> 击断(c, 击断时, 载荷.承伤, c.support.余力() * 换算));
+        double 权重 = 分担.留存().stream().mapToDouble(接触::刚度权重).sum();
+        for (var c : 分担.留存()) {
+            double 份额 = 分担.余量() * c.刚度权重() / 权重;
+            c.line.承力(c.support, 份额 / 换算);
+            feedback.接收(c.key, 载荷.承伤, 份额);
+        }
+        return new 结果(分担.留存().isEmpty() ? 分担.余量() : 0, 同层.getFirst().hit.位置());
+    }
+
+    /** 穿透后若会改变截面，只结算首层。能穿过说明这一层已全部移出场，下一次查询不会重复扣减。 */
+    public Optional<结果> 首层(Vec3 起点, Vec3 终点, double 半径, double 来量, double 换算,
+                             BiConsumer<K, 路径扫掠.命中> 击断时) {
+        if (!(来量 > 0 && 换算 > 0)) return Optional.empty();
+        var 命中 = 沿途(起点, 终点, 半径);
+        // 已达极限的线可能一触即断而不消耗来量，此时无须重查原路径。
+        for (int i = 0; i < 命中.size();) {
+            int j = 同处终点(命中, i);
+            var 结果 = 承伤(命中.subList(i, j), 来量, 换算, 击断时);
+            if (结果.剩余() < 来量) return Optional.of(结果);
+            i = j;
+        }
+        return Optional.empty();
+    }
+
+    /** 截面不变的攻击只需查询一次。 */
     public 结果 扫过(Vec3 from, Vec3 to, double radius, double damage, double scale,
                    BiConsumer<K, 路径扫掠.命中> onBreak) {
         if (!(damage > 0 && scale > 0)) return new 结果(damage,to);
         var hits = 沿途(from,to,radius);
         for (int i = 0; i < hits.size();) {
             int j = 同处终点(hits,i);
-            var result = 并联承载.分配(hits.subList(i,j),damage,接触::刚度权重,
-                    c -> c.support.余力() * scale,c -> 击断(c,onBreak,载荷.承伤,c.support.余力()*scale));
-            double weight = result.留存().stream().mapToDouble(接触::刚度权重).sum();
-            for (var c : result.留存()) {
-                double share = result.余量()*c.刚度权重()/weight;
-                c.line.承力(c.support,share/scale);
-                feedback.接收(c.key,载荷.承伤,share);
-            }
-            damage = result.留存().isEmpty() ? result.余量() : 0;
-            if (damage <= 0) return new 结果(0,hits.get(i).hit.位置());
+            var result = 承伤(hits.subList(i, j), damage, scale, onBreak);
+            if (result.剩余() <= 0) return result;
+            damage = result.剩余();
             i = j;
         }
         return new 结果(damage,to);

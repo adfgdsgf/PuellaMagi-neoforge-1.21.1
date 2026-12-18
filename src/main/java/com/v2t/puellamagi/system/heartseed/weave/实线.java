@@ -95,18 +95,31 @@ public final class 实线 {
     }
 
     /** 同一击可能打断多个重叠截面。等场内所有命中结算完再换线，避免中途重建使后续命中失效。 */
-    private static final class 断裂批次 implements BiConsumer<实线,路径扫掠.命中> {
-        private final double 接触半径;
+    public static final class 拦截批次 implements AutoCloseable {
+        private final ServerLevel 世界;
+        private final 拦截场<实线> 场;
         private final LinkedHashSet<Runnable> 通知 = new LinkedHashSet<>();
 
-        断裂批次(double radius) { 接触半径=radius; }
-        @Override public void accept(实线 line,路径扫掠.命中 hit) {
-            line.击断(hit,接触半径);
-            通知.add(line.变更);
+        public 拦截批次(ServerLevel 世界) {
+            this.世界 = 世界;
+            场 = 世界.getExistingData(模组附件.在场丝线).orElse(null);
         }
 
-        void 完成(ServerLevel world, 拦截场<实线> field) {
-            清空检查(world,field);
+        private BiConsumer<实线, 路径扫掠.命中> 断裂(double 半径) {
+            return (线, 命中) -> {
+                线.击断(命中, 半径);
+                通知.add(线.变更);
+            };
+        }
+
+        public java.util.Optional<拦截场.结果> 首层(Vec3 起点, Vec3 终点, double 半径, double 伤害) {
+            if (场 == null || 场.空()) return java.util.Optional.empty();
+            return 场.首层(起点, 终点, 半径, 伤害, 心之种配置.承伤换算.get(), 断裂(半径));
+        }
+
+        @Override public void close() {
+            if (场 == null) return;
+            清空检查(世界, 场);
             通知.forEach(Runnable::run);
         }
     }
@@ -137,20 +150,16 @@ public final class 实线 {
 
     public static java.util.Optional<拦截场.飞行结果> 碰撞(ServerLevel world, Vec3 start, Vec3 until,
                                                        Vec3 v, double radius, double mass) {
-        var field = world.getExistingData(模组附件.在场丝线).orElse(null);
-        if (field == null) return java.util.Optional.empty();
-        var batch = new 断裂批次(radius);
-        var result = field.碰撞(start,until,v,radius,mass,batch);
-        batch.完成(world,field);
-        return result;
+        try (var 批次 = new 拦截批次(world)) {
+            if (批次.场 == null) return java.util.Optional.empty();
+            return 批次.场.碰撞(start, until, v, radius, mass, 批次.断裂(radius));
+        }
     }
 
     public static 拦截场.结果 扫过(ServerLevel world, Vec3 start, Vec3 end, double radius, double damage) {
-        var field = world.getExistingData(模组附件.在场丝线).orElse(null);
-        if (field == null || damage <= 0) return new 拦截场.结果(damage,end);
-        var batch = new 断裂批次(radius);
-        var result = field.扫过(start,end,radius,damage,心之种配置.承伤换算.get(),batch);
-        batch.完成(world,field);
-        return result;
+        try (var 批次 = new 拦截批次(world)) {
+            if (批次.场 == null || damage <= 0) return new 拦截场.结果(damage, end);
+            return 批次.场.扫过(start, end, radius, damage, 心之种配置.承伤换算.get(), 批次.断裂(radius));
+        }
     }
 }

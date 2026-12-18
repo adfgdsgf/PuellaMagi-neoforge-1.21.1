@@ -1,24 +1,39 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.foundation.energy.能量截面;
+import com.v2t.puellamagi.foundation.physics.直线行程;
 import net.minecraft.world.phys.Vec3;
+import java.util.ArrayList;
+import java.util.List;
 
-/** 发射时快照。碰撞与连续动画使用同一条以游戏刻为单位的弹道。 */
-public record 魔力弹道(Vec3 起点, Vec3 方向, double 射程, double 弹速, double 投入, boolean 左手) {
+/** 两端共用同一条行程。一次发射只记录初始截面，穿透造成的损耗只作用于后续路径。 */
+public record 魔力弹道(直线行程 行程, 能量截面 初始, boolean 左手) {
     public static final int 凝聚时间 = 2;
-    public 魔力弹道 {
-        if (!(投入 > 0) || !Double.isFinite(投入)) throw new IllegalArgumentException("魔力弹投入必须为有限正数");
+    private static final double 单位半径 = .097;
+
+    public 魔力弹道(Vec3 起点, Vec3 方向, double 射程, double 弹速, double 投入, boolean 左手) {
+        this(new 直线行程(起点, 方向, 射程, 弹速), new 能量截面(投入, 单位半径), 左手);
     }
 
-    public double 大小() { return Math.sqrt(投入); }
-    public double 半径() { return .097 * 大小(); }
+    public record 分支(Vec3 方向, int 权重) {}
 
-    public double 距离(double age) {
-        return Math.clamp((age - 凝聚时间) * 弹速, 0, 射程);
+    /** 只有实际作用量在这里分配。资源、冷却与修习仍属于上游的那一次放出。 */
+    public static List<魔力弹道> 布置(Vec3 起点, double 射程, double 弹速, double 投入, boolean 左手,
+                                    List<分支> 各支) {
+        var 总截面 = new 能量截面(投入, 单位半径);
+        var 截面 = 总截面.分流(各支.stream().mapToInt(分支::权重).toArray());
+        var 结果 = new ArrayList<魔力弹道>(各支.size());
+        for (int i = 0; i < 各支.size(); i++) {
+            var 行程 = new 直线行程(起点, 各支.get(i).方向(), 射程, 弹速);
+            结果.add(new 魔力弹道(行程, 截面.get(i), 左手));
+        }
+        return List.copyOf(结果);
     }
 
-    public Vec3 位置(double distance) {
-        return 起点.add(方向.scale(distance));
-    }
-
-    public double 寿命() { return 凝聚时间 + 射程 / 弹速; }
+    public Vec3 方向() { return 行程.方向(); }
+    public double 射程() { return 行程.全长(); }
+    public double 距离(double 年龄) { return 行程.里程(年龄 - 凝聚时间); }
+    public Vec3 位置(double 里程) { return 行程.位置(里程); }
+    public double 到达(double 里程) { return 凝聚时间 + 行程.耗时(里程); }
+    public double 寿命() { return 到达(射程()); }
 }

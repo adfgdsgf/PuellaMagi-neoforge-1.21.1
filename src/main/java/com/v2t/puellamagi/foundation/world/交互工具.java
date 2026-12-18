@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.world;
 
+import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 import java.util.function.Predicate;
+import java.util.Optional;
 
 /**
  * 交互工具
@@ -112,9 +114,8 @@ public final class 交互工具 {
         AABB 搜索框 = new AABB(起点, 边界).inflate(1);
         double 最近距离平方 = 起点.distanceToSqr(边界);
         for (Entity 候选 : 来源.level().getEntities(来源, 搜索框, e -> e.isPickable() && !e.isSpectator())) {
-            LivingEntity 生物 = 解析为生物(候选);
-            if (生物 == null || 生物 == 来源 || !生物.isAlive()) continue;
-            if (过滤条件 != null && !过滤条件.test(生物)) continue;
+            LivingEntity 生物 = 可选生物(来源, 候选, 过滤条件);
+            if (生物 == null) continue;
             AABB 盒 = 候选.getBoundingBox().inflate(候选.getPickRadius());
             Vec3 交点 = 盒.contains(起点) ? 起点 : 盒.clip(起点, 边界).orElse(null);
             if (交点 == null) continue;
@@ -125,6 +126,44 @@ public final class 交互工具 {
             }
         }
         return 最近;
+    }
+
+    /** 实体碰撞盒和方块形状都按同一球心轨迹检测。相同时刻由方块遮挡。 */
+    public record 阻挡(Vec3 球心, @Nullable LivingEntity 目标) {}
+
+    public static Optional<阻挡> 截取弹道(Player 来源, 球体扫掠 路径, Predicate<LivingEntity> 过滤条件) {
+        var 范围 = 路径.范围();
+        var 世界 = 来源.level();
+        if (!世界.hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
+                BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ)))
+            return Optional.of(new 阻挡(路径.起点(), null));
+
+        class 最近接触 {
+            double 时刻 = Double.POSITIVE_INFINITY;
+            LivingEntity 目标;
+            void 检查(AABB 盒, @Nullable LivingEntity 生物) {
+                double 时间 = 路径.首次接触(盒);
+                if (时间 >= 时刻) return;
+                时刻 = 时间;
+                目标 = 生物;
+            }
+        }
+        var 最近 = new 最近接触();
+        new 方块碰撞(来源).收集(范围, 盒 -> 最近.检查(盒, null));
+        if (最近.时刻 > 0) {
+            for (var 候选 : 世界.getEntities(来源, 范围, e -> e.isPickable() && !e.isSpectator())) {
+                var 生物 = 可选生物(来源, 候选, 过滤条件);
+                if (生物 != null) 最近.检查(候选.getBoundingBox(), 生物);
+            }
+        }
+        return Double.isFinite(最近.时刻) ? Optional.of(new 阻挡(路径.球心(最近.时刻), 最近.目标)) : Optional.empty();
+    }
+
+    @Nullable
+    private static LivingEntity 可选生物(Entity 来源, Entity 候选, @Nullable Predicate<LivingEntity> 过滤条件) {
+        LivingEntity 生物 = 解析为生物(候选);
+        if (生物 == null || 生物 == 来源 || !生物.isAlive()) return null;
+        return 过滤条件 == null || 过滤条件.test(生物) ? 生物 : null;
     }
 
     /**

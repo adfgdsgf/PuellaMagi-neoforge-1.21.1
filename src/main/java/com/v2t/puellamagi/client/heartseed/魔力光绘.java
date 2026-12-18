@@ -49,7 +49,7 @@ public final class 魔力光绘 {
             double age = world.getGameTime() - bolt.开始 + event.getCamera().getPartialTickTime();
             if (age < 0 || age >= bolt.结束 + 魔力弹特效.散逸时间) continue;
             Vec3 center = bolt.位置(age);
-            var bounds = new AABB(center, bolt.位置(age - 拖尾时长)).inflate(2 * bolt.大小);
+            var bounds = new AABB(center, bolt.位置(age - 拖尾时长)).inflate(2 * bolt.截面.尺度());
             if (!event.getFrustum().isVisible(bounds)) continue;
             if (draw == null) draw = new 魔力光绘(event);
             draw.绘制弹体(bolt, center, age);
@@ -71,13 +71,13 @@ public final class 魔力光绘 {
     }
 
     private void 绘制弹体(光弹 b, Vec3 center, double age) {
-        double size = b.大小, power = b.强度(age);
+        double size = b.截面.尺度(), power = b.强度(age);
         if (age >= b.结束) {
             散逸(b, center, (age - b.结束) / 魔力弹特效.散逸时间, power);
             return;
         }
         double flight = age - 魔力弹道.凝聚时间;
-        double radius = b.轨迹.半径() * (.35 + .65 * power);
+        double radius = b.截面.半径() * (.35 + .65 * power);
         if (flight < 0) {
             // 三股魔力在施放点盘旋收拢，末端比起端更亮。
             for (int i = 0; i < 3; i++) {
@@ -124,9 +124,9 @@ public final class 魔力光绘 {
     }
 
     private void 散逸(光弹 b, Vec3 at, double t, double power) {
-        double r = b.大小 * (b.命中 ? .87 : .52) * (1 - pow(1-t, 3));
+        double r = b.截面.尺度() * (b.命中 ? .87 : .52) * (1 - pow(1-t, 3));
         var center = at.subtract(b.轨迹.方向().scale(.035));
-        星芒(center, .16 * b.大小 * (1-t), min(1, power));
+        星芒(center, .16 * b.截面.尺度() * (1-t), min(1, power));
         // 接触面上的断续弧光与向来路飞溅的菱形碎光。
         if (b.命中) {
             Vec3 prevSide = b.横, prev = center.add(prevSide.scale(r));
@@ -148,13 +148,13 @@ public final class 魔力光绘 {
             Vec3 ray = 径向(b, phase).add(b.轨迹.方向().scale(-.55 + .48 * sin(phase * 4)));
             var p = center.add(ray.scale(r * (1 + .55 * cos(i * 7.3))));
             var tail = p.subtract(ray.scale(r * (1-t) * weight));
-            double width = .045 * b.大小 * (1-t) * weight;
+            double width = .045 * b.截面.尺度() * (1-t) * weight;
             int color = i % 3 == 0 ? 紫 : 冰蓝;
             尖芒(p, tail, width * 2.6, .52 * power, 湛蓝);
             尖芒(p, tail, width * .65, power, color);
-            晕(p, .075 * weight * b.大小, .68*power, color, .28, 8);
-            晕(p, .029 * weight * b.大小, power, 银白, .38, 6);
-            if (weight > .88) 闪光(p, .077 * b.大小 * (1-t), power);
+            晕(p, .075 * weight * b.截面.尺度(), .68*power, color, .28, 8);
+            晕(p, .029 * weight * b.截面.尺度(), power, 银白, .38, 6);
+            if (weight > .88) 闪光(p, .077 * b.截面.尺度() * (1-t), power);
         }
     }
 
