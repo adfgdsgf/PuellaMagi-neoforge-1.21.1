@@ -2,6 +2,14 @@ package com.v2t.puellamagi.client.transformation.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.v2t.puellamagi.foundation.client.render.投影工具;
+import net.minecraft.client.Camera;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import org.joml.Vector4f;
+import java.util.Optional;
+import java.util.WeakHashMap;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -21,6 +29,32 @@ import org.joml.Vector3f;
 /** 先把掌心和操作目标变换到同一坐标系，再按物品的使用方式选择轨迹。 */
 public final class 悬物渲染 {
     private 悬物渲染() {}
+
+    private record 物位(Vector4f 裁剪点, boolean 本人, int 时刻) {}
+    private static final WeakHashMap<Player,物位> 主手 = new WeakHashMap<>();
+
+    /** 此时局部原点恰好是托物线的终点，后续物品自身的旋转和缩放不参与。 */
+    private static void 托线(Player p, 悬物动作.帧 frame, 悬物动作 style, PoseStack stack,
+                           MultiBufferSource buffers, Vector3f palm) {
+        if (frame.left() == (p.getMainArm() == HumanoidArm.LEFT)) {
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            var clip = stack.last().pose().getColumn(3,new Vector4f());
+            RenderSystem.getModelViewMatrix().transform(clip);
+            RenderSystem.getProjectionMatrix().transform(clip);
+            主手.put(p,new 物位(clip,camera.getEntity() == p && !camera.isDetached(),p.tickCount));
+        }
+        牵引光丝.draw(stack,buffers,frame.age()/20,style.color(),frame.gesture(),palm);
+    }
+
+    /** 第一人称物品在世界之后提交，只沿用它相对镜头的位置，转头时使用当前帧的镜头。 */
+    public static Optional<Vec3> 托物点(Player p, Camera camera) {
+        var anchor = 主手.get(p);
+        boolean local = camera.getEntity() == p && !camera.isDetached();
+        if (anchor == null || anchor.本人 != local || p.tickCount - anchor.时刻 > (local ? 1 : 0)
+                || custom(p.getMainHandItem()) || !投影工具.矩阵是否有效()
+                || (local && Minecraft.getInstance().options.hideGui)) return Optional.empty();
+        return Optional.of(投影工具.还原(camera,anchor.裁剪点));
+    }
 
     private static boolean custom(ItemStack item) {
         return item.isEmpty() || item.getItem() instanceof MapItem || item.getUseAnimation() == UseAnim.CUSTOM;
@@ -113,7 +147,7 @@ public final class 悬物渲染 {
             if (visible < .01f) return;
         }
         stack.translate(center.x, center.y, center.z);
-        牵引光丝.draw(stack, buffers, frame.age() / 20, style.color(), frame.gesture(), hand.sub(center));
+        托线(player,frame,style,stack,buffers,hand.sub(center));
         if (path.contact() > 0) 牵引光丝.contact(stack, buffers, hit.sub(center), frame.age()/20, path.contact(), style.color());
         stack.mulPose(path.rotation());
         render(player, item, path.size() * visible, stack, buffers, light);
@@ -167,7 +201,7 @@ public final class 悬物渲染 {
             var center = path.center();
             stack.translate(center.x, center.y, center.z);
             stack.scale(size, size, size);
-            牵引光丝.draw(stack, buffers, frame.age()/20, style.color(), frame.gesture(), hand.sub(center).div(size));
+            托线(player,frame,style,stack,buffers,hand.sub(center).div(size));
             stack.mulPose(path.rotation());
             render(player, item, path.size(), stack, buffers, light);
             return;
@@ -196,7 +230,7 @@ public final class 悬物渲染 {
         target.add(-side * .14f * strike, .027f * drift * (1-action) - .13f * strike, -.22f * strike);
         stack.translate(target.x, target.y, target.z);
         stack.scale(size, size, size);
-        牵引光丝.draw(stack, buffers, frame.age() / 20, style.color(), frame.gesture(), hand.sub(target).div(size));
+        托线(player,frame,style,stack,buffers,hand.sub(target).div(size));
         if (bow != null) {
             float length = bow.orient(stack, side, drift);
             render(player, item, length, stack, buffers, light);

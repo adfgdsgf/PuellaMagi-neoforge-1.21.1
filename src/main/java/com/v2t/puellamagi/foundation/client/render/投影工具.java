@@ -50,6 +50,13 @@ public final class 投影工具 {
         return 矩阵有效;
     }
 
+    /** 将齐次裁剪坐标还原到当前世界。手部与世界投影不同，也能共用同一屏幕落点。 */
+    public static Vec3 还原(Camera camera, org.joml.Vector4f clip) {
+        var eye = new Matrix4f(缓存投影).invert().transform(new org.joml.Vector4f(clip));
+        var delta = new Vector3f(eye.x,eye.y,eye.z).div(eye.w).rotate(camera.rotation());
+        return camera.getPosition().add(new Vec3(delta));
+    }
+
     // ==================== 投影计算 ====================
 
     /**

@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.WeakHashMap;
 
@@ -23,6 +24,30 @@ final class 丝线过渡 {
         static double 缠绕量(double progress, double 距掌比例) {
             return 展开量(progress, 1 - 距掌比例);
         }
+    }
+
+    private double 收束时刻 = Double.NEGATIVE_INFINITY;
+
+    /** 出线时收束，最后一根松开后恢复。中途再次出线从当前弯曲度继续。 */
+    double 自由长度(double time, double cast) {
+        if (cast > 0) 收束时刻 = Math.max(收束时刻,time - (1 - cast) * 展开刻数);
+        return Math.clamp((time - 收束时刻) / 展开刻数,0,1);
+    }
+
+    // 只保留相对于角色的偏移，松线后转身不会把上一帧的世界坐标拖在身后。
+    record 尾姿(Vec3 局部, double 受力) {}
+    private 尾姿 尾部 = new 尾姿(Vec3.ZERO,0);
+
+    static 尾姿 尾部(Player p) {
+        return 动画.computeIfAbsent(p, ignored -> new 丝线过渡()).尾部;
+    }
+
+    static 尾姿 牵向(Player p, double time, Vec3 local, double cast) {
+        var motion = 动画.computeIfAbsent(p, ignored -> new 丝线过渡());
+        double free = motion.自由长度(time,cast);
+        double force = 1 - free * free * (3 - 2 * free);
+        motion.尾部 = new 尾姿(cast > 0 ? local : motion.尾部.局部,force);
+        return motion.尾部;
     }
 
     private 帧 来源 = 帧.空;
@@ -48,6 +73,7 @@ final class 丝线过渡 {
     帧 更新(丝线手位 pose, double time) {
         if (!pose.equals(目标) || time < 上次) 露出时刻 = Double.NaN;
         if (目标 == null || time < 上次 || time - 上次 > 展开刻数) {
+            收束时刻 = Double.NEGATIVE_INFINITY;
             来源 = 帧.空;
             目标 = pose;
             开始 = time;

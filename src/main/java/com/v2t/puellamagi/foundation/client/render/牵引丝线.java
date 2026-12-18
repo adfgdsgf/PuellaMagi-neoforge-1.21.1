@@ -10,22 +10,36 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.neoforged.neoforge.client.ClientHooks;
 import org.joml.Vector3f;
 
 import java.util.List;
 
 /** 拾取、物品操纵与织命共用材质、双股曲线、截面和流光。 */
 public final class 牵引丝线 {
-    public static final RenderType SILK = RenderType.entityTranslucentEmissive(
-            ResourceLocation.withDefaultNamespace("textures/misc/white.png"));
+    // 光丝的横截面随视线变换，不应把它的朝向当作漫反射法线。
+    // 光晕与线芯共面。保留场景深度测试，但不让半透明光晕自己写入深度遮掉线芯。
+    public static final RenderType SILK = RenderType.create("puellamagi_silk", DefaultVertexFormat.NEW_ENTITY,
+            VertexFormat.Mode.QUADS, 1536, false, true, RenderType.CompositeState.builder()
+                    .setShaderState(new RenderStateShard.ShaderStateShard(ClientHooks.ClientEvents::getEntityTranslucentUnlitShader))
+                    .setTextureState(new RenderStateShard.TextureStateShard(ResourceLocation.withDefaultNamespace("textures/misc/white.png"),false,false))
+                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(RenderStateShard.NO_CULL)
+                    .setLightmapState(RenderStateShard.LIGHTMAP)
+                    .setOverlayState(RenderStateShard.OVERLAY)
+                    .setWriteMaskState(RenderStateShard.COLOR_WRITE)
+                    .createCompositeState(false));
 
     private 牵引丝线() {}
 
     public static void draw(PoseStack stack, MultiBufferSource buffers, Vector3f palm, float time, float focus, int color) {
-        draw(stack, buffers, palm, time, focus, color, 1, 1);
+        draw(stack, buffers, palm, time, focus, color, 1, 1, false);
     }
 
-    public static void draw(PoseStack stack, MultiBufferSource buffers, Vector3f palm, float time, float focus, int color, float opacity, float diameter) {
+    public static void draw(PoseStack stack, MultiBufferSource buffers, Vector3f palm, float time, float focus, int color, float opacity, float diameter, boolean fromHand) {
         float length = palm.length();
         if (length < .01f || !Float.isFinite(length)) return;
         var out = buffers.getBuffer(SILK);
@@ -47,32 +61,37 @@ public final class 牵引丝线 {
             for (int i = 1; i <= count; i++) {
                 float t = (float)i/count;
                 float bend = t*(1-t)*4;
+                if (fromHand) bend *= 出线轨迹.缓动(t * 3);
                 float wave = t * 6.3f + time * 2.6f;
                 b.set(palm).mul(1-t).fma(sign * spread * Mth.cos(wave) * bend, side)
                         .fma(sign * spread * Mth.sin(wave) * bend, up);
                 b.y -= sag*bend;
-                线段(out, pose, a, b, side, width, t, time, color, opacity);
-                线段(out, pose, a, b, up, width, t, time, color, opacity);
+                float w0 = width * (fromHand ? 引出倍率(length*(i-1)/count) : 1);
+                float w1 = width * (fromHand ? 引出倍率(length*t) : 1);
+                线段(out,pose,a,b,side,w0,w1,t,time,color,opacity);
+                线段(out,pose,a,b,up,w0,w1,t,time,color,opacity);
                 a.set(b);
             }
         }
     }
 
+    public enum 端点 { 固定, 引出, 自由 }
+
     /** 绷紧后由物理路径确定轮廓。双股合拢为同一截面，流光按总里程推进，过切点时不重启。 */
     public static void 沿路径(PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots,
-                            Vec3 start, Vec3 end, float time, int color, float opacity, float diameter) {
-        路径(stack,buffers,view,pivots,start,end,time,color,opacity,diameter,false,false);
+                            Vec3 start, Vec3 end, float time, int color, float opacity, float diameter, 端点 root) {
+        路径(stack,buffers,view,pivots,start,end,time,color,opacity,diameter,root,false);
     }
 
     public static void 垂线(PoseStack stack,MultiBufferSource buffers,Vec3 view,List<Vec3> path,
                           float time,int color,float opacity,float diameter,boolean detached) {
         路径(stack,buffers,view,path.subList(1,path.size()-1),path.getFirst(),path.getLast(),
-                time,color,opacity,diameter,detached,true);
+                time,color,opacity,diameter,detached ? 端点.自由 : 端点.固定,true);
     }
 
     private static void 路径(PoseStack stack, MultiBufferSource buffers, Vec3 view, List<Vec3> pivots,
                            Vec3 start, Vec3 end, float time, int color, float opacity, float diameter,
-                           boolean looseStart,boolean looseEnd) {
+                           端点 root,boolean looseEnd) {
         float length = (float) 绕线路径.长度(start, end, pivots);
         if (length < .01f || !Float.isFinite(length)) return;
         var out = buffers.getBuffer(SILK);
@@ -100,13 +119,15 @@ public final class 牵引丝线 {
                 float fade = 1;
                 if (looseEnd) {
                     float mid = traveled + offset - span/(2*steps);
-                    float distance = looseStart ? Math.min(mid,length-mid) : length-mid;
+                    float distance = root == 端点.自由 ? Math.min(mid,length-mid) : length-mid;
                     fade = Mth.clamp(distance / Math.min(.28f,length*.45f),0,1);
                 }
                 float w = width*(.35f+.65f*fade);
                 float gain = opacity*(.18f+.82f*fade);
-                线段(out,pose,a,b,side,w*1.35f,t,time,color,gain*.22f);
-                线段(out,pose,a,b,side,w*.55f,t,time,color,gain);
+                float w0 = root != 端点.引出 ? w : w * 引出倍率(traveled + offset - span/steps);
+                float w1 = root != 端点.引出 ? w : w * 引出倍率(traveled + offset);
+                线段(out,pose,a,b,side,w0*1.35f,w1*1.35f,t,time,color,gain*.22f);
+                线段(out,pose,a,b,side,w0*.55f,w1*.55f,t,time,color,gain);
                 a.set(b);
             }
             traveled += span;
@@ -142,16 +163,24 @@ public final class 牵引丝线 {
 
     public static void 线段(VertexConsumer out, PoseStack.Pose pose, Vector3f a, Vector3f b,
                           Vector3f normal, float width, float t, float time, int color, float opacity) {
+        线段(out,pose,a,b,normal,width,width,t,time,color,opacity);
+    }
+
+    private static float 引出倍率(float distance) {
+        return .14f + .86f * 出线轨迹.缓动(distance / 1.6f);
+    }
+
+    private static void 线段(VertexConsumer out, PoseStack.Pose pose, Vector3f a, Vector3f b,
+                          Vector3f normal, float startWidth, float endWidth, float t, float time, int color, float opacity) {
         if (opacity <= 0) return;
         float pulse = .5f + .5f * Mth.cos(t * 12 - time * 8);
         int core = (int)(255 * opacity) << 24 | (pulse > .8f ? 0xedfcff : color & 0xffffff);
         int rim = (int)(144 * opacity) << 24 | 0x203bd8;
         for (int sign = -1; sign <= 1; sign += 2) {
-            float edge = width * sign;
             vertex(out, pose, a, normal, 0, core);
             vertex(out, pose, b, normal, 0, core);
-            vertex(out, pose, b, normal, edge, rim);
-            vertex(out, pose, a, normal, edge, rim);
+            vertex(out, pose, b, normal, endWidth * sign, rim);
+            vertex(out, pose, a, normal, startWidth * sign, rim);
         }
     }
 

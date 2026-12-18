@@ -47,21 +47,21 @@ final class 布线编辑 {
         return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap));
     }
 
-    /** 修饰键始终新增手持线。槽位键只配对自己的两次落点，不会拿走其他手持端。 */
-    Optional<丝线> 连线(ServerPlayer p, 丝线 state, boolean snapToLine) {
+    /** 先取准星下的端点，再决定添线或续接。待接端同样会遮住后面的目标。 */
+    Optional<丝线> 连线(ServerPlayer p, 丝线 state, boolean chain) {
         if (!state.在场()) return Optional.empty();
-        var held = snapToLine ? state.待接() : Optional.<连线>empty();
-        if (held.isPresent()) {
-            var line = held.get();
-            return 线端选取.瞄准(p,line.上限(),line.线头()).map(state::复用锚点)
-                    .flatMap(hit -> 连接(p,line.编号(),Optional.of(hit),line.线头(),line.限长()))
-                    .map(state::更新);
+        var held = chain ? state.待接() : Optional.<连线>empty();
+        var start = chain && held.isEmpty() ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
+        double reach = held.map(连线::上限).orElseGet(丝线::最长);
+        var hit = start.or(() -> 线端选取.瞄准(p,reach).map(state::复用锚点)).orElse(null);
+        if (hit == null) return Optional.empty();
+        if (chain) {
+            var pending = state.可续接(hit).orElse(null);
+            if (pending != null)
+                return 连接(p,pending.编号(),Optional.of(hit),pending.线头(),pending.限长()).map(state::更新);
         }
-
-        var start = snapToLine ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
-        return start.or(() -> 线端选取.瞄准(p,丝线.最长(),null).map(state::复用锚点))
-                .flatMap(hit -> 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty()))
-                .map(line -> snapToLine ? state.起笔(line) : state.更新(line));
+        return 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty())
+                .map(line -> chain ? state.起笔(line) : state.更新(line));
     }
 
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {

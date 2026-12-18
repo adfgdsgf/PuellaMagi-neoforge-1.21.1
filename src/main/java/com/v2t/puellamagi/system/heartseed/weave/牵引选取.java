@@ -14,7 +14,7 @@ import java.util.function.Predicate;
 
 /** 先拾取准星下的生物，再处理方块结与沿途线段。鼠标预览和服务端编辑共用同一套排序。 */
 public final class 牵引选取 {
-    private static final double 选线半径 = .15;
+    public static final double 选线半径 = .15;
 
     private 牵引选取() {}
 

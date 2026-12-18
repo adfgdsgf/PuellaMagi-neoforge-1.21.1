@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
+import com.v2t.puellamagi.client.transformation.model.悬物渲染;
 import com.v2t.puellamagi.core.registry.ModCapabilities;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -82,7 +83,7 @@ public record 丝线挂点(Player player, int side, boolean floating) {
 
     public Vec3 位置(Camera camera, float partial) {
         var frame = 取景(player, camera, partial);
-        return floating ? frame.悬浮().线头(side) : frame.手掌(side);
+        return floating ? frame.悬浮(camera).出口(side,丝线过渡.尾部(player)) : frame.手掌(side);
     }
 
     static 视角 取景(Player p, Camera camera, float partial) {
@@ -96,7 +97,9 @@ public record 丝线挂点(Player player, int side, boolean floating) {
     }
 
     record 视角(Player p, float partial, Vec3 origin, Vec3 right, Vec3 up, Vec3 forward, boolean local) {
-        悬浮丝束 悬浮() { return new 悬浮丝束(origin, right, up, forward, p.tickCount + partial, local); }
+        悬浮丝束 悬浮(Camera camera) {
+            return new 悬浮丝束(origin,right,up,forward,p.tickCount + partial,local,悬物渲染.托物点(p,camera));
+        }
 
         Vec3 出线点(int side, Matrix4f projection, Vec3 toward) {
             if (local && !Minecraft.getInstance().options.hideGui) {

@@ -9,6 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -46,10 +47,15 @@ final class 丝线贴合 {
 
     static void 保留(Player p, com.v2t.puellamagi.system.heartseed.weave.线组快照 group) {
         var shots = 出手.get(p);
-        if (shots != null) shots.keySet().removeIf(id -> group.各线().stream()
-                .noneMatch(e -> e.编号() == id && e.轨迹().手持()));
         var map = 上次.get(p);
-        if (map != null) map.keySet().removeIf(id -> group.各线().stream().noneMatch(e -> e.编号() == id));
+        if (shots == null && map == null) return;
+        var active = new HashSet<Integer>();
+        for (var entry : group.各线()) {
+            active.add(entry.编号());
+            if (shots != null && !entry.轨迹().手持()) shots.remove(entry.编号());
+        }
+        if (shots != null) shots.keySet().retainAll(active);
+        if (map != null) map.keySet().retainAll(active);
     }
 
     static List<Vec3> 支点(Player p, int id, 丝线快照 state, Vec3 root, Vec3 end, float partial) {

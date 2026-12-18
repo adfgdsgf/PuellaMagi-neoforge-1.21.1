@@ -4,7 +4,12 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.development.runtime.运用会话表;
 import com.v2t.puellamagi.system.heartseed.织命能力;
+import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import org.junit.Test;
+
+import java.util.Optional;
 
 import static org.junit.Assert.*;
 
@@ -19,6 +24,20 @@ public class WeaveSkillTest {
         assertEquals(技巧.组合("extend"), skill.交互表().get(技能交互.下滚));
         assertEquals(技巧.组合("pin"), skill.交互表().get(技能交互.使用));
         assertEquals(技巧.组合("unpin"), skill.交互表().get(技能交互.取消));
+    }
+
+    @Test public void 同点添线后只续接最后一笔且不接走独立线() {
+        var a = new 方块锚点(BlockPos.ZERO,Vec3.ZERO,new Vec3(0,1,0));
+        var b = new 方块锚点(BlockPos.ZERO.above(),new Vec3(0,1,0),new Vec3(0,1,0));
+        var first = new 连线(1,Optional.empty(),a,5);
+        var second = new 连线(2,Optional.empty(),a,5);
+        var independent = new 连线(3,Optional.empty(),a,5);
+        var state = 丝线.准备(1).起笔(first).起笔(second).更新(independent);
+        assertTrue(state.可续接(a).isEmpty());
+        assertEquals(second,state.可续接(b).orElseThrow());
+        var joined = state.更新(new 连线(2,Optional.of(b),a,1));
+        assertTrue(joined.待接().isEmpty());
+        assertEquals(java.util.List.of(first,independent),joined.连接().stream().filter(连线::手持).toList());
     }
 
     @Test public void 玩家之间不共享状态且只有准备动作能作为起手() {
