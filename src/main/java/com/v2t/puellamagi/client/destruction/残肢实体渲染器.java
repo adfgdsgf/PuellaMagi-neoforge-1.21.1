@@ -182,20 +182,8 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
         return new 录像项(录像, 算包围盒(录像));
     }
 
-    /** 本残肢应画的碎块 = 它的部件名单 ∩ 该次切割的碎块缓存。 */
-    private static Map<String, List<残缺多边形>> 取本件碎块(残肢实体 残肢) {
-        Map<String, List<残缺多边形>> 结果 = new HashMap<>();
-        Map<String, List<残缺多边形>> 全部 = 残肢碎块缓存.获取(残肢.获取来源实体ID(), 残肢.获取cutId());
-        if (全部 == null) {
-            return 结果;
-        }
-        for (String 名 : 残肢.获取部件名s()) {
-            List<残缺多边形> 网格 = 全部.get(名);
-            if (网格 != null && !网格.isEmpty()) {
-                结果.put(名, 网格);
-            }
-        }
-        return 结果;
+    private static Map<String,List<残缺多边形>> 取本件碎块(残肢实体 残肢) {
+        return 残肢碎块缓存.汇集(残肢.获取来源实体ID(),残肢.获取cutId(),残肢.获取部件名s());
     }
 
     /** 录像顶点的轴对齐包围盒 [minX,minY,minZ,maxX,maxY,maxZ]（渲染空间）。 */

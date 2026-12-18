@@ -7,69 +7,70 @@ import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
 import java.util.*;
 
-/** 以真正写顶点的部件为准。共用模型的多次贴图绘制复用同一份裁剪，独立模型各自捕获。 */
+/** 一帧收齐主体和覆盖层后整体结算。相同模型的重复贴图绘制只采集一次。 */
 public final class 几何捕获器 {
-    private static final Map<Integer,几何捕获器> 实体表=new HashMap<>();
-    private final Map<破坏切面,Map<String,Matrix4f>> 历史=new HashMap<>();
-    private final Set<Integer> 已结算=new HashSet<>();
-    private final Set<String> 已读=new HashSet<>();
-    private final Map<破坏切面,掉落件推导器> 待结算=new LinkedHashMap<>();
+    private record 部件(boolean 主体, List<List<残缺多边形>> 分块) {}
+    private static final Map<Integer,几何捕获器> 实体表 = new HashMap<>();
+    private final Map<破坏切面,Map<String,Matrix4f>> 历史 = new LinkedHashMap<>();
+    private final Map<String,部件> 模型 = new LinkedHashMap<>();
+    private final Set<Integer> 已结算 = new HashSet<>();
     private final int id;
-    private List<破坏切面> cuts=List.of();
+    private boolean 有新几何;
 
     private 几何捕获器(int id) { this.id=id; }
 
     static 几何捕获器 开始(int id,List<破坏切面> cuts) {
         var capture=实体表.computeIfAbsent(id,几何捕获器::new);
         if (残缺网格缓存.是否脏(id)) {
-            capture.cuts=List.copyOf(cuts);
-            capture.历史.keySet().retainAll(cuts);
-            capture.已读.clear();
-            capture.待结算.clear();
-            残缺网格缓存.清除(id);
+            var old=new HashMap<>(capture.历史);
+            capture.历史.clear();
+            for (var cut:cuts) capture.历史.put(cut,old.getOrDefault(cut,new HashMap<>()));
+            capture.模型.clear();
         }
         return capture;
     }
 
     void 读取(ModelPart part,模型部件映射器.映射结果 mapping,Matrix4f inverseBase,Matrix4f pose) {
         String name=mapping.名字映射().get(part);
-        if (name==null || 已读.contains(name)) return;
+        if (name==null || 模型.containsKey(name)) return;
         var world=new Matrix4f(inverseBase).mul(pose);
         if (!world.isFinite() || world.determinant()==0) return;
-        已读.add(name);
-        var blocks=模型部件读取器.读取分块(part);
-        if (blocks.isEmpty()) return;
-        boolean changed=false;
-        for (var cut:cuts) {
-            // 即使当时未切到，也要固定该部件的命中姿态，防止第二刀时旧平面扫到新部位。
-            var atHit=历史.computeIfAbsent(cut,k->new HashMap<>()).computeIfAbsent(name,k->world);
-            var fragments=new ArrayList<残缺多边形>();
-            for(int i=0;i<blocks.size();i++) {
-                var result=定型切割.分开(blocks.get(i),cut,atHit);
-                blocks.set(i,result.保留());
-                if (result.掉落().isEmpty()) continue;
-                var frozen = 定型切割.冻结(result.掉落(),atHit);
-                fragments.addAll(frozen);
-                if (!已结算.contains(cut.cutId()))
-                    待结算.computeIfAbsent(cut,k->new 掉落件推导器()).加入(name,frozen,mapping.主体名().contains(name));
-            }
-            if (fragments.isEmpty()) continue;
-            changed=true;
-            残肢碎块缓存.设置(id,cut.cutId(),name,fragments);
-        }
-        if (changed) 残缺网格缓存.设置部件网格(id,name,blocks.stream().flatMap(List::stream).toList());
+        模型.put(name,new 部件(mapping.主体名().contains(name),模型部件读取器.读取分块(part)));
+        // 当时没切中的部件也需保留姿态，否则下一刀会使旧刀口扫到新位置。
+        for (var matrices:历史.values()) matrices.putIfAbsent(name,world);
+        有新几何=true;
     }
 
     void 完成() {
-        if (待结算.isEmpty()) return;
-        for (var entry:待结算.entrySet()) {
-            var cut=entry.getKey();
-            if (!已结算.add(cut.cutId())) continue;
-            for(var piece:entry.getValue().分组()) {
-                网络工具.发送到服务端(new 残肢物化请求包(id,cut.cutId(),piece.名单(),piece.包围盒(),piece.体积()));
+        if (!有新几何) return;
+        有新几何=false;
+        var structure=new 切割结构();
+        模型.forEach((name,part) -> structure.加入(name,part.主体,part.分块));
+        历史.forEach((cut,poses) -> {
+            var fragments=structure.切开(cut,poses);
+            if (fragments.isEmpty()) return;
+            int index=cut.cutId();
+            var severed=new 掉落件推导器();
+            var unsupported=new 掉落件推导器();
+            for (var block:fragments) {
+                残肢碎块缓存.设置(id,index,block);
+                if (!已结算.contains(index)) {
+                    var group=block.脱落() ? unsupported : severed;
+                    group.加入(block.标识(),block.网格(),block.来源().主体());
+                }
             }
-        }
-        待结算.clear();
+            // 两侧的盖板在断口处重合，但不能因此把断开的两块重新焊接。
+            if (已结算.add(index)) {
+                物化(index,severed);
+                物化(index,unsupported);
+            }
+        });
+        残缺网格缓存.提交(id,structure.剩余网格());
+    }
+
+    private void 物化(int index,掉落件推导器 group) {
+        for (var piece:group.分组())
+            网络工具.发送到服务端(new 残肢物化请求包(id,index,piece.名单(),piece.包围盒(),piece.体积()));
     }
 
     public static void 清除实体(int id) { 实体表.remove(id); }

@@ -6,59 +6,29 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 残肢碎块缓存——一次切割里【丢弃侧】几何的客户端存储（通用肢体破坏系统）
- *
- * 与 {@link 残缺网格缓存} 是同一次切割的两半，职责严格互补：
- * - 残缺网格缓存：保留侧定型网格 → 活体身上"缺了一块"的观感。
- * - 本缓存：丢弃侧碎块网格 → 掉落的残肢实体画的就是"刀真正切下来的那块"。
- *
- * 为什么残肢必须画碎块、不能画整个部件：
- * 一刀砍到"头 + 一小块身体"时，身体部件是【被剖】的——它的丢弃侧只有薄薄一层。
- * 若残肢渲染读原始部件网格，掉下来的会是一整个身体，与刀口完全不符（反直觉）。
- *
- * 键 = (被切实体网络ID, cutId)：
- * - 每个跟踪客户端都会各自对同一份破坏切面切一次，所以每个客户端都能自行填充本缓存，
- *   不需要网络传输网格（端划分铁律：mesh 是客户端产物）。
- * - 残肢实体只需带上 (来源实体ID, cutId, 部件名单) 就能反查到自己的几何。
- *
- * 坐标保留切中瞬间的姿势与朝向，相对于来源实体的脚底世界位置。后续仅复用渲染层材质。
- */
+/** 一刀一次冻结。每个碎块有独立标识，重绘时再按原模型部件汇集，复用对应的材质。 */
 public final class 残肢碎块缓存 {
     private 残肢碎块缓存() {}
+    private static final Map<Long, Map<String,切割结构.碎块>> 碎块表 = new ConcurrentHashMap<>();
 
-    /** (来源实体ID, cutId) → (部件名 → 该部件在这一刀丢弃侧的碎块网格) */
-    private static final Map<Long, Map<String, List<残缺多边形>>> 碎块表 = new ConcurrentHashMap<>();
-
-    /** 把 (实体ID, cutId) 压成一个 long 键（高32位实体ID，低32位 cutId）。 */
-    private static long 键(int 来源实体ID, int cutId) {
-        return ((long) 来源实体ID << 32) | (cutId & 0xFFFFFFFFL);
+    private static long 键(int id, int cut) {
+        return ((long) id << 32) | (cut & 0xFFFFFFFFL);
     }
 
-    /**
-     * 写入某部件在某次切割丢弃侧的碎块网格（几何捕获时调用）。
-     *
-     * 【写一次即冻结】：同一 (实体, cutId, 部件) 只接受第一次写入。
-     * 碎块是"刀落下那一刻切下来的那块"，它已经离体、由残肢实体自己带着走。
-     * 而本系统每次新破坏都会对全部切面重跑捕获（活体定型网格必须含所有刀口），
-     * 那时目标的动画姿态早已不同，重算出的旧碎块形状会略有出入——
-     * 若允许覆盖，已经掉在地上的残肢会凭空变形。冻结是"切一次只搬不切"在碎块上的同一条原则。
-     */
-    public static void 设置(int 来源实体ID, int cutId, String 部件名, List<残缺多边形> 网格) {
-        if (网格 == null || 网格.isEmpty()) {
-            return;
+    static void 设置(int id,int cut,切割结构.碎块 block) {
+        碎块表.computeIfAbsent(键(id,cut),k -> new ConcurrentHashMap<>()).putIfAbsent(block.标识(),block);
+    }
+
+    static Map<String,List<残缺多边形>> 汇集(int id,int cut,List<String> identifiers) {
+        var all=碎块表.get(键(id,cut));
+        if (all==null) return Map.of();
+        Map<String,List<残缺多边形>> result=new java.util.LinkedHashMap<>();
+        for (String key:identifiers) {
+            var block=all.get(key);
+            if (block!=null)
+                result.computeIfAbsent(block.来源().部件(),k -> new java.util.ArrayList<>()).addAll(block.网格());
         }
-        碎块表.computeIfAbsent(键(来源实体ID, cutId), k -> new ConcurrentHashMap<>())
-                .putIfAbsent(部件名, 网格);
-    }
-
-    /**
-     * 取某次切割的全部丢弃侧碎块（残肢渲染时调用）。
-     *
-     * @return 部件名 → 碎块网格；本客户端没参与过这次切割（或已清理）时返回 null
-     */
-    public static Map<String, List<残缺多边形>> 获取(int 来源实体ID, int cutId) {
-        return 碎块表.get(键(来源实体ID, cutId));
+        return result;
     }
 
     /** 清除某实体的全部碎块（该实体移除/破坏恢复时）。 */

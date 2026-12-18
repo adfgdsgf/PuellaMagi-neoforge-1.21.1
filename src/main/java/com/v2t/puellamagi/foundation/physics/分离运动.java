@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.foundation.physics;
 
+import com.v2t.puellamagi.foundation.geometry.接触面;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -12,7 +13,11 @@ public record 分离运动(Vec3 平移, Vec3 角速度, Vec3 前向, Vec3 波源
 
     public Vec3 分离(盒体运动 body, AABB box, Vec3 plane, Vec3 normal, double speed) {
         Vec3 center=box.getCenter();
-        Vec3 face=center.add(normal.scale(plane.subtract(center).dot(normal)));
+        // 支撑消失会解除约束，只有实际碰到切面的部分才会再受切割冲量。
+        double distance=plane.subtract(center).dot(normal);
+        double radius=接触面.投影半径(box,normal);
+        if (Math.abs(distance)>radius+1e-6) return 点速度(center);
+        Vec3 face=center.add(normal.scale(distance));
         Vec3 point=new Vec3(Math.clamp(face.x,box.minX,box.maxX),
                 Math.clamp(face.y,box.minY,box.maxY), Math.clamp(face.z,box.minZ,box.maxZ));
         Vec3 tangent=前向;

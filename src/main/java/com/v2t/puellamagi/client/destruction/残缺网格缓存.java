@@ -7,27 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * 残缺网格缓存——客户端「定型网格」存储（通用肢体破坏系统）
- *
- * 这是"切一次只搬不切"的承载处，是新视觉的核心数据结构：
- * - 每个实体的每个部件，被破坏切面切一次后的定型多边形（部件本地空间）存在这里。
- * - 渲染层（ModelPart Mixin，步骤4）每帧只从这里取出来画，绝不重切。
- *
- * 与旧 {@code 裁剪模型缓存} 的根本区别：
- * - 旧的每帧 compile 重切（缓存失效就重算，且矩阵带视角）→ 飘。
- * - 新的只在「切面变化」时标脏，下一次渲染切一次后清脏，之后纯搬。
- *
- * 脏标记（dirty）机制——「只切一次」的关键：
- * - 残缺客户端缓存收到新切面快照时，对该实体标脏。
- * - 渲染层发现某实体为脏 → 执行一次几何捕获（逐部件切）→ 写入本缓存 → 清脏。
- * - 非脏时渲染层直接取本缓存的定型网格，不进入任何切割计算。
- *
- * 坐标空间：存储的多边形顶点均在【部件本地空间】（不含视角/动画），
- * 渲染时由 MC 的部件姿态矩阵自动套上去，残缺随动画跟随。
- *
- * 线程：写入/读取都在客户端渲染线程，用 ConcurrentHashMap 防御跨线程清理。
- */
+/** 实体的本地定型网格。整套姿态采集完成后一次发布，后续动画直接沿用。 */
 public final class 残缺网格缓存 {
     private 残缺网格缓存() {}
 
@@ -63,16 +43,11 @@ public final class 残缺网格缓存 {
 
     // ==================== 定型网格存取 ====================
 
-    /**
-     * 写入某实体某部件的定型网格（几何捕获一次后调用）。
-     *
-     * @param entityId 实体网络ID
-     * @param 部件名   ModelPart 名称
-     * @param 多边形列表 该部件被切后保留的定型多边形（部件本地空间）
-     */
-    public static void 设置部件网格(int entityId, String 部件名, List<残缺多边形> 多边形列表) {
-        网格表.computeIfAbsent(entityId, k -> new ConcurrentHashMap<>())
-                .put(部件名, 多边形列表);
+    /** 一次更换整版网格，直到所有部件收齐前仍使用上一版。 */
+    static void 提交(int id, Map<String,List<残缺多边形>> meshes) {
+        if (meshes.isEmpty()) 网格表.remove(id);
+        else 网格表.put(id,Map.copyOf(meshes));
+        脏标记.remove(id);
     }
 
     /**

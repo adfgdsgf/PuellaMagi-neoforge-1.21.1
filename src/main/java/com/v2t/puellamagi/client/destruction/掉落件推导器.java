@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.destruction;
 
 import com.v2t.puellamagi.foundation.geometry.凸体;
+import com.v2t.puellamagi.foundation.geometry.连通结构;
 import net.minecraft.world.phys.AABB;
 import java.util.*;
 
@@ -23,20 +24,7 @@ final class 掉落件推导器 {
 
     List<掉落件> 分组() {
         var result = new ArrayList<掉落件>();
-        var remaining = new LinkedHashSet<>(parts.keySet());
-        while (!remaining.isEmpty()) {
-            var group = new ArrayList<String>();
-            group.add(remaining.removeFirst());
-            for (int i=0;i<group.size();i++) {
-                String part = group.get(i);
-                for (var it=remaining.iterator();it.hasNext();) {
-                    String candidate = it.next();
-                    if (相连(part,candidate)) {
-                        group.add(candidate);
-                        it.remove();
-                    }
-                }
-            }
+        for (var group : 连通结构.分组(parts.keySet(),this::相连)) {
             var box = group.stream().flatMap(name -> parts.get(name).stream())
                     .map(凸体::包围盒).reduce(AABB::minmax).orElseThrow();
             // 独立覆盖层参与接触和外形，不会把同一块实体再称一遍。
