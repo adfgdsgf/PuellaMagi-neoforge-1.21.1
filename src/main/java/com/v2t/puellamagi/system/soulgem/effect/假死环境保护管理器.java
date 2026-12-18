@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.soulgem.effect;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.config.假死环境保护配置;
 import com.v2t.puellamagi.system.soulgem.data.假死环境保护数据;
 import net.minecraft.resources.ResourceKey;
@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class 假死环境保护管理器 {
 
-    private static final Logger LOGGER = PuellaMagi.LOGGER;
+    private static final Logger LOGGER = 魔法少女模组.LOGGER;
     private static final Map<UUID, Map<ResourceKey<DamageType>, 假死环境保护数据>> 玩家数据 = new ConcurrentHashMap<>();
 
     private 假死环境保护管理器() {}

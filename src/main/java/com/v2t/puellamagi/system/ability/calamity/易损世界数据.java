@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -37,7 +37,7 @@ import java.util.UUID;
  * 仅作纯数据容器 + 持久化，对外增删查语义封装在 {@link 易损管理器}。
  * 存储位置：save/data/puellamagi_fragility.dat
  */
-public class 易损世界数据 extends ModWorldData {
+public class 易损世界数据 extends 模组世界数据 {
 
     private static final String DATA_ID = "puellamagi_fragility";
 

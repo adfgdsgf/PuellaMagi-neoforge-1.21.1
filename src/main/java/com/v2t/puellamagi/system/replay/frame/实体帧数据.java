@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.replay.frame;
 
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I活体访问;
 import com.v2t.puellamagi.mixin.timestop.WalkAnimationStateAccessor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -95,7 +95,7 @@ public class 实体帧数据 {
 
     // ==================== 构造器 ====================
 
-    private 实体帧数据(Builder builder) {
+    private 实体帧数据(构建器 builder) {
         this.实体UUID = builder.实体UUID;
         this.x = builder.x;
         this.y = builder.y;
@@ -167,7 +167,7 @@ public class 实体帧数据 {
      * NBT包含一切持久状态；瞬态动作动画单独采集（供分身用）
      */
     public static 实体帧数据 从实体采集(LivingEntity entity) {
-        return new Builder(entity.getUUID())
+        return new 构建器(entity.getUUID())
                 .位置(entity.getX(), entity.getY(), entity.getZ())
                 .朝向(entity.getYRot(), entity.getXRot())
                 .身体朝向(entity.yBodyRot, entity.yHeadRot)
@@ -184,7 +184,7 @@ public class 实体帧数据 {
      * 只记录位置/朝向/速度 + NBT
      */
     public static 实体帧数据 从普通实体采集(Entity entity) {
-        return new Builder(entity.getUUID())
+        return new 构建器(entity.getUUID())
                 .位置(entity.getX(), entity.getY(), entity.getZ())
                 .朝向(entity.getYRot(), entity.getXRot())
                 .身体朝向(entity.getYRot(), entity.getYRot())
@@ -276,7 +276,7 @@ public class 实体帧数据 {
     public static 实体帧数据 decode(FriendlyByteBuf buf) {
         UUID uuid = buf.readUUID();
 
-        Builder builder = new Builder(uuid)
+        构建器 builder = new 构建器(uuid)
                 .位置(buf.readDouble(), buf.readDouble(), buf.readDouble())
                 .朝向(buf.readFloat(), buf.readFloat())
                 .身体朝向(buf.readFloat(), buf.readFloat())
@@ -399,7 +399,7 @@ public class 实体帧数据 {
         // WalkAnimationState：MC1.20.1中真正驱动走路动画的系统
         // cancel tick后MC不会调用WalkAnimationState.update()
         // 需要手动更新speed和position，否则腿不会动
-        if (entity instanceof ILivingEntityAccess access) {
+        if (entity instanceof I活体访问 access) {
             WalkAnimationState walkAnim = access.puellamagi$getWalkAnimation();
             WalkAnimationStateAccessor walkAccessor = (WalkAnimationStateAccessor) (Object) walkAnim;
             // speedOld = 上一帧的speed（用于插值）
@@ -638,7 +638,7 @@ public class 实体帧数据 {
         本体.walkDist += Math.min(horizontalDist * 0.6f, 1.0f);
 
         // WalkAnimationState：MC1.20.1 真正驱动走路动画的系统，需手动推进 speed/position
-        if (本体 instanceof ILivingEntityAccess access) {
+        if (本体 instanceof I活体访问 access) {
             WalkAnimationState walkAnim = access.puellamagi$getWalkAnimation();
             WalkAnimationStateAccessor walkAccessor = (WalkAnimationStateAccessor) (Object) walkAnim;
             walkAccessor.setSpeedOld(walkAccessor.getSpeed());
@@ -699,7 +699,7 @@ public class 实体帧数据 {
         //    deserializeAttachments 会遍历本玩家所有已注册 capability、逐个 deserializeNBT → 不需知道是哪个 mod，
         //    装多少 mod 全自动覆盖。只反序列化数据、不重建实体、不碰 attributes/abilities/FOV → 不闪。
         //    这是回放"通用兼容"的核心，区别于 entity.load（重建实体=对本体相机=闪源）。
-        if (状态NBT.contains(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY, 10) && 玩家 instanceof ILivingEntityAccess access) {  // 10=TAG_COMPOUND
+        if (状态NBT.contains(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY, 10) && 玩家 instanceof I活体访问 access) {  // 10=TAG_COMPOUND
             access.puellamagi$restoreAttachments(状态NBT.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY));
         }
     }
@@ -761,7 +761,7 @@ public class 实体帧数据 {
             InteractionHand 挥手 = e.swingingArm;
             boolean 用物品 = e.isUsingItem();
             InteractionHand 用手 = e.getUsedItemHand();
-            int 用物品剩余 = (e instanceof ILivingEntityAccess access)
+            int 用物品剩余 = (e instanceof I活体访问 access)
                     ? access.puellamagi$getUseItemRemaining() : 0;
 
             return new 动作动画(
@@ -888,7 +888,7 @@ public class 实体帧数据 {
                     本体.startUsingItem(用物品手);
                 }
                 // 每帧强制对齐剩余 tick：覆盖原版 updateUsingItem 的递减/提前停止 → 蓄力/进食不中断
-                if (本体 instanceof ILivingEntityAccess access) {
+                if (本体 instanceof I活体访问 access) {
                     access.puellamagi$setUseItemRemaining(使用物品剩余);
                 }
             } else {
@@ -909,9 +909,9 @@ public class 实体帧数据 {
         }
     }
 
-    // ==================== Builder ====================
+    // ==================== 构建器 ====================
 
-    public static class Builder {
+    public static class 构建器 {
         private final UUID 实体UUID;
 
         // 插值提示
@@ -933,37 +933,37 @@ public class 实体帧数据 {
         @Nullable
         private 姿态语义 姿态;
 
-        public Builder(UUID uuid) {
+        public 构建器(UUID uuid) {
             this.实体UUID = uuid;
         }
 
-        public Builder 位置(double x, double y, double z) {
+        public 构建器 位置(double x, double y, double z) {
             this.x = x;
             this.y = y;
             this.z = z;
             return this;
         }
 
-        public Builder 朝向(float yRot, float xRot) {
+        public 构建器 朝向(float yRot, float xRot) {
             this.yRot = yRot;
             this.xRot = xRot;
             return this;
         }
 
-        public Builder 身体朝向(float yBodyRot, float yHeadRot) {
+        public 构建器 身体朝向(float yBodyRot, float yHeadRot) {
             this.yBodyRot = yBodyRot;
             this.yHeadRot = yHeadRot;
             return this;
         }
 
-        public Builder 速度(Vec3 vel) {
+        public 构建器 速度(Vec3 vel) {
             this.velX = vel.x;
             this.velY = vel.y;
             this.velZ = vel.z;
             return this;
         }
 
-        public Builder 在地面(boolean onGround) {
+        public 构建器 在地面(boolean onGround) {
             this.在地面上 = onGround;
             return this;
         }
@@ -972,7 +972,7 @@ public class 实体帧数据 {
          * 设置状态NBT
          * 精简后每帧都传入完整NBT，不再差分
          */
-        public Builder 状态NBT(@Nullable CompoundTag nbt) {
+        public 构建器 状态NBT(@Nullable CompoundTag nbt) {
             this.状态NBT = nbt;
             return this;
         }
@@ -980,7 +980,7 @@ public class 实体帧数据 {
         /**
          * 设置瞬态动作动画（§17 分身用）
          */
-        public Builder 动作(@Nullable 动作动画 动作) {
+        public 构建器 动作(@Nullable 动作动画 动作) {
             this.动作 = 动作;
             return this;
         }
@@ -988,7 +988,7 @@ public class 实体帧数据 {
         /**
          * 设置本帧姿态语义（潜行/冲刺/姿态）
          */
-        public Builder 姿态(@Nullable 姿态语义 姿态) {
+        public 构建器 姿态(@Nullable 姿态语义 姿态) {
             this.姿态 = 姿态;
             return this;
         }

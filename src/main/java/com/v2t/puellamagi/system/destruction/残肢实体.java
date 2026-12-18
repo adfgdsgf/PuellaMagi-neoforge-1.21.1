@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.destruction;
 
 import com.v2t.puellamagi.api.destruction.破坏切面;
-import com.v2t.puellamagi.core.registry.ModEntities;
+import com.v2t.puellamagi.core.registry.模组实体;
 import com.v2t.puellamagi.foundation.physics.分离运动;
 import com.v2t.puellamagi.foundation.physics.弹性碰撞;
 import com.v2t.puellamagi.foundation.physics.盒体运动;
@@ -75,7 +75,7 @@ public class 残肢实体 extends Entity implements IEntityWithComplexSpawn, 世
     private Quaternionf previous = new Quaternionf(), current = new Quaternionf();
 
     public 残肢实体(LivingEntity source, 破坏切面 cut, List<String> names, AABB box, 分离运动 motion, 质量属性 mass) {
-        this(ModEntities.残肢.get(), source.level());
+        this(模组实体.残肢.get(), source.level());
         来源类型 = source.getType();
         来源实体ID = source.getId();
         cutId = cut.cutId();

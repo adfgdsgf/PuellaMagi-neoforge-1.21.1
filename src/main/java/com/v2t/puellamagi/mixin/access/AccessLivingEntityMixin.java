@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.mixin.access;
 
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I活体访问;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.Unique;
  * 通过继承方式访问 protected字段
  */
 @Mixin(LivingEntity.class)
-public abstract class AccessLivingEntityMixin extends Entity implements ILivingEntityAccess {
+public abstract class AccessLivingEntityMixin extends Entity implements I活体访问 {
 
     public AccessLivingEntityMixin(EntityType<?> type, Level level) {
         super(type, level);

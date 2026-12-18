@@ -3,7 +3,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.v2t.puellamagi.core.event.核心事件;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import net.minecraft.network.chat.Component;
@@ -45,7 +45,7 @@ public final class 丝线开发 {
     }
 
     public static 丝线开发 读取(Player p) {
-        return p.getExistingData(ModCapabilities.丝线开发记录).orElse(空);
+        return p.getExistingData(模组附件.丝线开发记录).orElse(空);
     }
 
     public Map<ResourceLocation,String> 名册() { return 名册; }
@@ -92,10 +92,10 @@ public final class 丝线开发 {
             return;
         }
         if (data.isEmpty()) {
-            for (var preset : p.getData(ModCapabilities.技能能力).获取所有预设())
+            for (var preset : p.getData(模组附件.技能能力).获取所有预设())
                 for (var slot : preset.获取槽位列表()) if (id.equals(slot.获取技能ID())) slot.清空();
             核心事件.同步技能能力(p);
         }
-        p.setData(ModCapabilities.丝线开发记录,next);
+        p.setData(模组附件.丝线开发记录,next);
     }
 }

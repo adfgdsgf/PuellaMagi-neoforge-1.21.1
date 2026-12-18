@@ -4,7 +4,7 @@ package com.v2t.puellamagi.system.skill;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.foundation.input.划动;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.api.I技能;
@@ -57,11 +57,11 @@ public final class 技能管理器 {
         if (数量 == 0) return true;
         var 资源 = 技能.获取施法资源(玩家);
         if (资源.isEmpty()) {
-            PuellaMagi.LOGGER.warn("技能支付失败：skill={} 未声明资源，cost={}", 技能.获取ID(), 数量);
+            魔法少女模组.LOGGER.warn("技能支付失败：skill={} 未声明资源，cost={}", 技能.获取ID(), 数量);
             return false;
         }
         if (!com.v2t.puellamagi.system.resource.资源管理器.尝试消耗(玩家, 资源.get(), 数量)) {
-            PuellaMagi.LOGGER.warn("技能支付失败：player={}, skill={}, resource={}, exists={}, current={}, limit={}, cost={}",
+            魔法少女模组.LOGGER.warn("技能支付失败：player={}, skill={}, resource={}, exists={}, current={}, limit={}, cost={}",
                     玩家.getGameProfile().getName(), 技能.获取ID(), 资源.get(),
                     com.v2t.puellamagi.system.resource.资源管理器.是否拥有资源(玩家, 资源.get()),
                     com.v2t.puellamagi.system.resource.资源管理器.获取当前值(玩家, 资源.get()),
@@ -151,7 +151,7 @@ public final class 技能管理器 {
         if (!player.isAlive() || player.isSpectator()) return;
         // ===== 行动限制检查 =====
         if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
-            PuellaMagi.LOGGER.debug("玩家 {} 被限制释放技能", player.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 被限制释放技能", player.getName().getString());
             return;
         }
 
@@ -165,7 +165,7 @@ public final class 技能管理器 {
         if (skillId == null) return;
         Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
         if (optSkill.isEmpty()) {
-            PuellaMagi.LOGGER.warn("技能不存在: {}", skillId);
+            魔法少女模组.LOGGER.warn("技能不存在: {}", skillId);
             return;
         }
 
@@ -173,7 +173,7 @@ public final class 技能管理器 {
 
         // 不响应按键的技能直接返回（如被动技能）
         if (!skill.响应按键按下()) {
-            PuellaMagi.LOGGER.debug("技能不响应按键: {}", skillId);
+            魔法少女模组.LOGGER.debug("技能不响应按键: {}", skillId);
             return;
         }
 
@@ -184,7 +184,7 @@ public final class 技能管理器 {
         // 这里只【读】预知的复刻状态，不改预知系统任何内部逻辑。
         if (skill.回放重演时跳过执行()
                 && 预知状态管理.是否复刻中(player.getUUID())) {
-            PuellaMagi.LOGGER.debug("回放重演中跳过技能执行: {}", skillId);
+            魔法少女模组.LOGGER.debug("回放重演中跳过技能执行: {}", skillId);
             return;
         }
 
@@ -296,7 +296,7 @@ public final class 技能管理器 {
         if (!支付(player, skill, 激活费用(player, skill))) return;
         skill.执行(player, level);
         应用冷却(player, skill);
-        PuellaMagi.LOGGER.debug("玩家 {} 释放技能: {}",
+        魔法少女模组.LOGGER.debug("玩家 {} 释放技能: {}",
                 player.getName().getString(), skillId);
     }
 
@@ -337,7 +337,7 @@ public final class 技能管理器 {
             应用冷却(serverPlayer, skill);
         }
 
-        PuellaMagi.LOGGER.debug("玩家 {} 松开技能: {}，按住: {}tick",
+        魔法少女模组.LOGGER.debug("玩家 {} 松开技能: {}，按住: {}tick",
                 player.getName().getString(), skillId, holdTime);
     }
 
@@ -363,7 +363,7 @@ public final class 技能管理器 {
         按键状态表.computeIfAbsent(player.getUUID(), k -> new HashMap<>())
                 .put(skill.获取ID(), new 按住状态());
         skill.按下时(player, player.level());
-        PuellaMagi.LOGGER.debug("玩家 {} 开始蓄力/引导: {}",
+        魔法少女模组.LOGGER.debug("玩家 {} 开始蓄力/引导: {}",
                 player.getName().getString(), skill.获取ID());
     }
 
@@ -401,7 +401,7 @@ public final class 技能管理器 {
                     else skill.引导打断时(player, player.level());
                     停止持续消耗(player, skill);
                 });
-                PuellaMagi.LOGGER.debug("玩家 {} 被限制，取消蓄力: {}",
+                魔法少女模组.LOGGER.debug("玩家 {} 被限制，取消蓄力: {}",
                         player.getName().getString(), skillId);
             }
             playerStates.clear();
@@ -442,7 +442,7 @@ public final class 技能管理器 {
                 if (!skill.请求关闭(player, level, com.v2t.puellamagi.api.技能关闭原因.玩家主动)) return true;
                 停止持续消耗(player, skill);
                 应用冷却(player, skill);
-                PuellaMagi.LOGGER.debug("玩家 {} 关闭蓄力切换技能: {}",
+                魔法少女模组.LOGGER.debug("玩家 {} 关闭蓄力切换技能: {}",
                         player.getName().getString(), skill.获取ID());
                 return true;
             }
@@ -465,7 +465,7 @@ public final class 技能管理器 {
             skill.执行(player, level);
             if (skill.是否开启(player) && skill.需要持续支付(player)) 开始持续消耗(player, skill);
         }
-        PuellaMagi.LOGGER.debug("玩家 {} 切换技能: {}",
+        魔法少女模组.LOGGER.debug("玩家 {} 切换技能: {}",
                 player.getName().getString(), skill.获取ID());
         return true;
     }
@@ -483,7 +483,7 @@ public final class 技能管理器 {
                     player, 资源.orElse(null), 费用, () -> skill.消耗充能(player))) return;
             if (费用 > 0) com.v2t.puellamagi.system.resource.资源管理器.同步(player);
             skill.执行(player, level);
-            PuellaMagi.LOGGER.debug("玩家 {} 释放充能技能: {}",
+            魔法少女模组.LOGGER.debug("玩家 {} 释放充能技能: {}",
                     player.getName().getString(), skill.获取ID());
         } else {
             player.displayClientMessage(本地化工具.消息("skill_fail_no_charge"), true);
@@ -548,7 +548,7 @@ public final class 技能管理器 {
                 }
                 skill.进入保护期(player);
                 开始持续消耗(player, skill);
-                PuellaMagi.LOGGER.debug("玩家 {} 蓄力切换技能蓄满激活: {}",
+                魔法少女模组.LOGGER.debug("玩家 {} 蓄力切换技能蓄满激活: {}",
                         player.getName().getString(), skill.获取ID());
             }
         } else {
@@ -561,7 +561,7 @@ public final class 技能管理器 {
             skill.执行(player, level);
             应用冷却(player, skill);
             iterator.remove();
-            PuellaMagi.LOGGER.debug("玩家 {} 蓄力技能蓄满释放: {}",
+            魔法少女模组.LOGGER.debug("玩家 {} 蓄力技能蓄满释放: {}",
                     player.getName().getString(), skill.获取ID());
         }
     }
@@ -850,7 +850,7 @@ public final class 技能管理器 {
         skillTimes.put(skillId, 当前时间);
         ResourceLocation 语音 = 语音列表[player.getRandom().nextInt(语音列表.length)];
         // TODO: 播放语音
-        PuellaMagi.LOGGER.debug("播放蓄力语音: {}", 语音);
+        魔法少女模组.LOGGER.debug("播放蓄力语音: {}", 语音);
     }
 
     // ==================== 清理 ====================

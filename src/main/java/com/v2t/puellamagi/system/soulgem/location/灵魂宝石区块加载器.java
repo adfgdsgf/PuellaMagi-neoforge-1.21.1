@@ -44,14 +44,14 @@ public final class 灵魂宝石区块加载器 {
      * 当前加载的区块记录
      *玩家UUID → (维度, 区块坐标)
      */
-    private static final Map<UUID, LoadedChunkInfo> 加载记录 = new ConcurrentHashMap<>();
+    private static final Map<UUID, 已加载区块> 加载记录 = new ConcurrentHashMap<>();
 
     private 灵魂宝石区块加载器() {}
 
     /**
      * 区块加载信息
      */
-    private record LoadedChunkInfo(ResourceKey<Level> 维度, ChunkPos 区块坐标) {}
+    private record 已加载区块(ResourceKey<Level> 维度, ChunkPos 区块坐标) {}
 
     // ==================== 心跳更新 ====================
 
@@ -110,7 +110,7 @@ public final class 灵魂宝石区块加载器 {
         }
 
         ChunkPos newChunkPos = new ChunkPos(BlockPos.containing(坐标));
-        LoadedChunkInfo currentInfo = 加载记录.get(playerUUID);
+        已加载区块 currentInfo = 加载记录.get(playerUUID);
 
         // 检查是否需要更新
         if (currentInfo != null) {
@@ -132,7 +132,7 @@ public final class 灵魂宝石区块加载器 {
         );
 
         if (success) {
-            加载记录.put(playerUUID, new LoadedChunkInfo(目标维度, newChunkPos));
+            加载记录.put(playerUUID, new 已加载区块(目标维度, newChunkPos));
             LOGGER.debug("加载区块: 玩家={}, 维度={}, 区块={}",
                     playerUUID, 目标维度.location(), newChunkPos);
         } else {
@@ -145,7 +145,7 @@ public final class 灵魂宝石区块加载器 {
      * 释放区块加载
      */
     public static void 释放区块加载(MinecraftServer server, UUID playerUUID) {
-        LoadedChunkInfo info = 加载记录.remove(playerUUID);
+        已加载区块 info = 加载记录.remove(playerUUID);
         if (info != null) {
             释放区块加载内部(server, playerUUID, info);
         }
@@ -154,7 +154,7 @@ public final class 灵魂宝石区块加载器 {
     /**
      * 释放区块加载（内部方法）
      */
-    private static void 释放区块加载内部(MinecraftServer server, UUID playerUUID, LoadedChunkInfo info) {
+    private static void 释放区块加载内部(MinecraftServer server, UUID playerUUID, 已加载区块 info) {
         ServerLevel level = server.getLevel(info.维度());
         if (level == null) return;
 

@@ -3,10 +3,10 @@
 package com.v2t.puellamagi.core.event;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.command.命令注册器;
 import com.v2t.puellamagi.core.network.packets.s2c.技能能力同步包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
 import com.v2t.puellamagi.system.contract.契约能力;
@@ -54,7 +54,7 @@ public class 核心事件 {
     @SubscribeEvent
     public static void 注册命令(RegisterCommandsEvent event) {
         命令注册器.register(event.getDispatcher());
-        PuellaMagi.LOGGER.info("Puella Magi 命令注册完成");
+        魔法少女模组.LOGGER.info("Puella Magi 命令注册完成");
     }
 
     @SubscribeEvent
@@ -71,20 +71,20 @@ public class 核心事件 {
         // 死亡重生仅迁移以下五项，保留原有技能冷却与资源重置规则。
         if (!event.isWasDeath()) return;
 
-        var 变身 = 新玩家.getData(ModCapabilities.变身能力);
-        变身.复制自(原玩家.getData(ModCapabilities.变身能力));
+        var 变身 = 新玩家.getData(模组附件.变身能力);
+        变身.复制自(原玩家.getData(模组附件.变身能力));
         变身.设置变身状态(false);
         能力管理器.失效能力(原玩家);
         时停管理器.玩家下线(原玩家);
 
-        var 技能 = 新玩家.getData(ModCapabilities.技能能力);
-        技能.复制自(原玩家.getData(ModCapabilities.技能能力));
+        var 技能 = 新玩家.getData(模组附件.技能能力);
+        技能.复制自(原玩家.getData(模组附件.技能能力));
         技能.清除所有冷却();
-        新玩家.getData(ModCapabilities.契约能力).复制自(原玩家.getData(ModCapabilities.契约能力));
-        新玩家.getData(ModCapabilities.玩家设置能力).复制自(原玩家.getData(ModCapabilities.玩家设置能力));
+        新玩家.getData(模组附件.契约能力).复制自(原玩家.getData(模组附件.契约能力));
+        新玩家.getData(模组附件.玩家设置能力).复制自(原玩家.getData(模组附件.玩家设置能力));
 
-        var 资源池 = 新玩家.getData(ModCapabilities.资源池能力);
-        资源池.复制自(原玩家.getData(ModCapabilities.资源池能力));
+        var 资源池 = 新玩家.getData(模组附件.资源池能力);
+        资源池.复制自(原玩家.getData(模组附件.资源池能力));
         资源池.重生重置();
         污浊度管理器.玩家死亡(新玩家);
 
@@ -118,12 +118,12 @@ public class 核心事件 {
 
         if (被跟踪 instanceof ServerPlayer target) {
             网络工具.发送给玩家(玩家, new com.v2t.puellamagi.core.network.packets.s2c.变身同步包(
-                    target.getUUID(), target.getData(ModCapabilities.变身能力).写入NBT()));
+                    target.getUUID(), target.getData(模组附件.变身能力).写入NBT()));
         }
 
         // 残缺能力（通用肢体破坏系统）：新跟踪者补发当前残缺快照，保证后进入者也能正确渲染。
-        if (被跟踪 instanceof LivingEntity && 被跟踪.hasData(ModCapabilities.残缺能力)) {
-            var 能力 = 被跟踪.getData(ModCapabilities.残缺能力);
+        if (被跟踪 instanceof LivingEntity && 被跟踪.hasData(模组附件.残缺能力)) {
+            var 能力 = 被跟踪.getData(模组附件.残缺能力);
             if (能力.是否被破坏()) {
                 网络工具.发送给玩家(玩家,
                         new com.v2t.puellamagi.core.network.packets.s2c.残缺数据同步包(
@@ -150,7 +150,7 @@ public class 核心事件 {
         // 队伍邀请清理（非持久化数据）
         队伍邀请管理器.clearAll();
 
-        PuellaMagi.LOGGER.info("服务器关闭，已清理所有缓存");
+        魔法少女模组.LOGGER.info("服务器关闭，已清理所有缓存");
     }
 
     // ==================== 公共工具方法 ====================

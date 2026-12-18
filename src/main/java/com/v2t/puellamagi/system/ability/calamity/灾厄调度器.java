@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.calamity.I灾厄事件;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -109,7 +109,7 @@ public final class 灾厄调度器 {
         try {
             灾厄.执行(目标, level, 最强强度);
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("灾厄执行出错: {}", 灾厄.获取ID(), e);
+            魔法少女模组.LOGGER.error("灾厄执行出错: {}", 灾厄.获取ID(), e);
         }
 
         // 更新该标记的发作时间（即使未命中也算一次发作节拍）

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.传送面;
 import com.v2t.puellamagi.kekkai.结界常量;
 import net.minecraft.world.phys.Vec3;
@@ -177,7 +177,7 @@ public final class 穿越检测器 {
             // 中途换维度是面集摆放错误（同一组面不该混两种目标维度），
             // 继续迭代只会产出错误坐标，故停下并留下痕迹。
             if (!下一次.面().是同维度()) {
-                PuellaMagi.LOGGER.warn("[结界] 同维度链式穿越中遇到跨维度面，已停止迭代");
+                魔法少女模组.LOGGER.warn("[结界] 同维度链式穿越中遇到跨维度面，已停止迭代");
                 当前终点 = 下一次.面().映射点(当前终点);
                 次数++;
                 break;
@@ -190,7 +190,7 @@ public final class 穿越检测器 {
         if (次数 >= 最大链式穿越次数) {
             // 触到上限几乎一定是面摆错了（正常移动用不到第二次）。
             // 记下来而不是静默：静默的话症状会是"偶尔卡在边界"，无从下手。
-            PuellaMagi.LOGGER.warn("[结界] 一步之内穿越达到上限 {} 次，可能是面阵列摆放有误",
+            魔法少女模组.LOGGER.warn("[结界] 一步之内穿越达到上限 {} 次，可能是面阵列摆放有误",
                     最大链式穿越次数);
         }
 

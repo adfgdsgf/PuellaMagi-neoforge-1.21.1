@@ -5,7 +5,7 @@ import com.v2t.puellamagi.foundation.physics.拉伸曲线;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.丝线断裂包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.foundation.rope.弧长路径;
@@ -50,14 +50,14 @@ public final class 实线 {
         主人 = owner;
         股数 = material.股数();
         线 = new 承力线(path,material.物性(),tension,形变);
-        世界.getData(ModCapabilities.在场丝线).设置(this, 线);
+        世界.getData(模组附件.在场丝线).设置(this, 线);
     }
 
     承力线 线体() { return 线; }
 
     void 击断(随动接触 hit,Vec3 point,double radius) {
         击断(new 路径扫掠.命中(hit.时刻(),hit.里程(),point,hit.法向(),point),radius);
-        世界.getExistingData(ModCapabilities.在场丝线).ifPresent(field -> {
+        世界.getExistingData(模组附件.在场丝线).ifPresent(field -> {
             field.移除(this);
             清空检查(世界,field);
         });
@@ -100,7 +100,7 @@ public final class 实线 {
 
     void 释放() {
         if (世界 != null) {
-            世界.getExistingData(ModCapabilities.在场丝线).ifPresent(field -> {
+            世界.getExistingData(模组附件.在场丝线).ifPresent(field -> {
                 field.移除(this);
                 清空检查(世界,field);
             });
@@ -112,11 +112,11 @@ public final class 实线 {
     }
 
     private static void 清空检查(ServerLevel world, 拦截场<实线> field) {
-        if (field.空()) world.removeData(ModCapabilities.在场丝线);
+        if (field.空()) world.removeData(模组附件.在场丝线);
     }
 
     public static void 离场(ServerLevel world, ServerPlayer owner) {
-        world.getExistingData(ModCapabilities.在场丝线).ifPresent(field -> {
+        world.getExistingData(模组附件.在场丝线).ifPresent(field -> {
             field.移除若(line -> line.主人 == owner);
             清空检查(world,field);
         });
@@ -124,7 +124,7 @@ public final class 实线 {
 
     public static java.util.Optional<拦截场.飞行结果> 碰撞(ServerLevel world, Vec3 start, Vec3 until,
                                                        Vec3 v, double radius, double mass) {
-        var field = world.getExistingData(ModCapabilities.在场丝线).orElse(null);
+        var field = world.getExistingData(模组附件.在场丝线).orElse(null);
         if (field == null) return java.util.Optional.empty();
         var batch = new 断裂批次(radius);
         var result = field.碰撞(start,until,v,radius,mass,batch);
@@ -133,7 +133,7 @@ public final class 实线 {
     }
 
     public static 拦截场.结果 扫过(ServerLevel world, Vec3 start, Vec3 end, double radius, double damage) {
-        var field = world.getExistingData(ModCapabilities.在场丝线).orElse(null);
+        var field = world.getExistingData(模组附件.在场丝线).orElse(null);
         if (field == null || damage <= 0) return new 拦截场.结果(damage,end);
         var batch = new 断裂批次(radius);
         var result = field.扫过(start,end,radius,damage,心之种配置.承伤换算.get(),batch);

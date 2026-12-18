@@ -4,7 +4,7 @@ import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.death.I死亡抑制源;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.destruction.破坏服务;
 import com.v2t.puellamagi.system.resource.impl.出力占用;
 import com.v2t.puellamagi.system.resource.impl.本相;
@@ -26,7 +26,7 @@ public enum 魔力身 implements I死亡抑制源 {
     private static final int 修复间隔 = 5;
 
     private static CompoundTag 契约数据(ServerPlayer p) {
-        return p.getData(ModCapabilities.契约能力).获取额外数据();
+        return p.getData(模组附件.契约能力).获取额外数据();
     }
 
     public static boolean 生效中(ServerPlayer p) {
@@ -44,7 +44,7 @@ public enum 魔力身 implements I死亡抑制源 {
 
     private static CompoundTag 快照(ServerPlayer p) {
         var tag = new CompoundTag();
-        tag.put("Cuts", p.getData(ModCapabilities.残缺能力).获取残缺数据().写入NBT());
+        tag.put("Cuts", p.getData(模组附件.残缺能力).获取残缺数据().写入NBT());
         return tag;
     }
 
@@ -118,7 +118,7 @@ public enum 魔力身 implements I死亡抑制源 {
             p.setHealth(p.getHealth() + repair.生命());
             资源管理器.同步(p);
         }
-        if (p.getHealth() >= p.getMaxHealth() && p.hasData(ModCapabilities.残缺能力)
-                && !p.getData(ModCapabilities.残缺能力).获取残缺数据().是否为空()) 破坏服务.清除破坏(p);
+        if (p.getHealth() >= p.getMaxHealth() && p.hasData(模组附件.残缺能力)
+                && !p.getData(模组附件.残缺能力).获取残缺数据().是否为空()) 破坏服务.清除破坏(p);
     }
 }

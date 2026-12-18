@@ -5,7 +5,7 @@ import com.v2t.puellamagi.system.heartseed.开华阶段;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.system.heartseed.魔力身;
 import com.v2t.puellamagi.system.resource.impl.本相;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.resource.impl.出力占用;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.资源管理器;
@@ -46,7 +46,7 @@ public final class 心之种系列 implements I系列 {
     @Override public void 加入系列时(Player player) {
         if (player instanceof ServerPlayer p) {
             准备资源(p);
-            p.getData(ModCapabilities.技能能力).获取当前预设()
+            p.getData(模组附件.技能能力).获取当前预设()
                     .补齐空位(技能管理器.获取可用技能(p));
             资源管理器.同步(p);
         }

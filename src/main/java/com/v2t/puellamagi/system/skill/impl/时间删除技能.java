@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.skill.impl;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.ability.time.epitaph.时删触发器;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
@@ -146,6 +146,6 @@ public class 时间删除技能 implements I技能 {
         // 由结束复刻流程中处理
         预知状态管理.结束(player.getUUID());
 
-        PuellaMagi.LOGGER.info("玩家 {} 触发时间删除结束（全局跳到结尾）", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 触发时间删除结束（全局跳到结尾）", player.getName().getString());
     }
 }

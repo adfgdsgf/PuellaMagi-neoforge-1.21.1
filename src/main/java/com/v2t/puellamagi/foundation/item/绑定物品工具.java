@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.foundation.item;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.item.I绑定物品;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -28,15 +28,15 @@ public final class 绑定物品工具 {
 
     // ==================== 死亡保留缓存 ====================
 
-    private static final Map<UUID, List<SlotItem>> 死亡保留缓存 = new HashMap<>();
+    private static final Map<UUID, List<槽位物品>> 死亡保留缓存 = new HashMap<>();
 
-    private record SlotItem(int slot, ItemStack stack) {}
+    private record 槽位物品(int slot, ItemStack stack) {}
 
     // ==================== 死亡保留流程 ====================
 
     public static void 提取死亡保留物品(Player player) {
         UUID playerId = player.getUUID();
-        List<SlotItem> 保留列表 = new ArrayList<>();
+        List<槽位物品> 保留列表 = new ArrayList<>();
         Inventory inv = player.getInventory();
 
         for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -47,11 +47,11 @@ public final class 绑定物品工具 {
                 UUID 所有者 = item.获取所有者UUID(stack);
 
                 if (所有者 != null && 所有者.equals(playerId)) {
-                    保留列表.add(new SlotItem(i, stack.copy()));
+                    保留列表.add(new 槽位物品(i, stack.copy()));
                     inv.setItem(i, ItemStack.EMPTY);
-                    PuellaMagi.LOGGER.debug("死亡保留: {} (槽位 {})",stack.getDisplayName().getString(), i);
+                    魔法少女模组.LOGGER.debug("死亡保留: {} (槽位 {})",stack.getDisplayName().getString(), i);
                 } else {
-                    PuellaMagi.LOGGER.debug("死亡不保留(非本人): {} (所有者: {})",
+                    魔法少女模组.LOGGER.debug("死亡不保留(非本人): {} (所有者: {})",
                             stack.getDisplayName().getString(),
                             所有者 != null ? 所有者.toString().substring(0, 8) : "null");
                 }
@@ -60,31 +60,31 @@ public final class 绑定物品工具 {
 
         if (!保留列表.isEmpty()) {
             死亡保留缓存.put(playerId, 保留列表);
-            PuellaMagi.LOGGER.debug("玩家 {} 死亡，提取 {} 个保留物品",
+            魔法少女模组.LOGGER.debug("玩家 {} 死亡，提取 {} 个保留物品",
                     player.getName().getString(), 保留列表.size());
         }
     }
 
     public static void 恢复到原背包(Player player) {
         UUID playerId = player.getUUID();
-        List<SlotItem> 保留列表 = 死亡保留缓存.get(playerId);
+        List<槽位物品> 保留列表 = 死亡保留缓存.get(playerId);
         if (保留列表 == null ||保留列表.isEmpty()) return;
 
         Inventory inv = player.getInventory();
-        for (SlotItem item : 保留列表) {
+        for (槽位物品 item : 保留列表) {
             inv.setItem(item.slot(), item.stack());
         }}
 
     public static void 同步到新玩家(Player 原玩家, Player 新玩家) {
         UUID playerId = 原玩家.getUUID();
 
-        List<SlotItem> 保留列表 = 死亡保留缓存.remove(playerId);
+        List<槽位物品> 保留列表 = 死亡保留缓存.remove(playerId);
 
         if (保留列表 != null && !保留列表.isEmpty()) {
             Inventory 新背包 = 新玩家.getInventory();
-            for (SlotItem item : 保留列表) {
+            for (槽位物品 item : 保留列表) {
                 新背包.setItem(item.slot(), item.stack().copy());
-                PuellaMagi.LOGGER.debug("死亡保留同步(缓存): {} ->槽位 {}",
+                魔法少女模组.LOGGER.debug("死亡保留同步(缓存): {} ->槽位 {}",
                         item.stack().getDisplayName().getString(), item.slot());
             }
         } else {
@@ -107,14 +107,14 @@ public final class 绑定物品工具 {
                 if (所有者 != null && 所有者.equals(playerId)) {
                     新背包.setItem(i, stack.copy());
                     同步数量++;
-                    PuellaMagi.LOGGER.debug("死亡保留同步(备用): {} -> 槽位 {}",
+                    魔法少女模组.LOGGER.debug("死亡保留同步(备用): {} -> 槽位 {}",
                             stack.getDisplayName().getString(), i);
                 }
             }
         }
 
         if (同步数量 > 0) {
-            PuellaMagi.LOGGER.debug("玩家 {} 死亡保留同步完成，共 {} 个物品",
+            魔法少女模组.LOGGER.debug("玩家 {} 死亡保留同步完成，共 {} 个物品",
                     新玩家.getName().getString(), 同步数量);
         }
     }
@@ -142,7 +142,7 @@ public final class 绑定物品工具 {
         // 获取绑定者（可能在线或离线）
         ServerPlayer 绑定者 = 操作者.getServer().getPlayerList().getPlayer(绑定者UUID);
 
-        PuellaMagi.LOGGER.info("创造模式删除绑定物品: 类型={}, 操作者={}, 绑定者={}",
+        魔法少女模组.LOGGER.info("创造模式删除绑定物品: 类型={}, 操作者={}, 绑定者={}",
                 物品类型.获取绑定类型(),
                 操作者.getName().getString(),
                 绑定者 != null ? 绑定者.getName().getString() : 绑定者UUID.toString().substring(0, 8));
@@ -210,14 +210,14 @@ public final class 绑定物品工具 {
 
         // KILLED（/kill 命令）：阻止
         if (reason == Entity.RemovalReason.KILLED) {
-            PuellaMagi.LOGGER.debug("阻止绑定物品被kill 命令删除: {}",
+            魔法少女模组.LOGGER.debug("阻止绑定物品被kill 命令删除: {}",
                     stack.getDisplayName().getString());
             return true;
         }
 
         // DISCARDED 且不在合法流程中：阻止
         if (reason == Entity.RemovalReason.DISCARDED) {
-            PuellaMagi.LOGGER.debug("阻止绑定物品被非法删除: {}",
+            魔法少女模组.LOGGER.debug("阻止绑定物品被非法删除: {}",
                     stack.getDisplayName().getString());
             return true;
         }
@@ -240,7 +240,7 @@ public final class 绑定物品工具 {
         死亡保留缓存.clear();
         合法移除标记.clear();
         合法拾取中.remove();
-        PuellaMagi.LOGGER.debug("绑定物品缓存已清理");
+        魔法少女模组.LOGGER.debug("绑定物品缓存已清理");
     }
 
     // ==================== 检测方法 ====================

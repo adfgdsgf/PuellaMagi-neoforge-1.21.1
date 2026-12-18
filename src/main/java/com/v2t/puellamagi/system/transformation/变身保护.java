@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.transformation;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.常量;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -17,7 +17,7 @@ public final class 变身保护 {
             -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private static boolean 生效(Player p) {
-        return p.isAlive() && p.getData(ModCapabilities.变身能力).当前演出(p.level().getGameTime()) != null;
+        return p.isAlive() && p.getData(模组附件.变身能力).当前演出(p.level().getGameTime()) != null;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

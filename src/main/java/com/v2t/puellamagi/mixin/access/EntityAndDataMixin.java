@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.access;
 
-import com.v2t.puellamagi.api.access.IEntityAndData;
+import com.v2t.puellamagi.api.access.I实体快照访问;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Unique;
  * 参考 Roundabout 的 EntityAndData
  */
 @Mixin(Entity.class)
-public abstract class EntityAndDataMixin implements IEntityAndData {
+public abstract class EntityAndDataMixin implements I实体快照访问 {
 
     // ==================== 位置快照 ====================
 

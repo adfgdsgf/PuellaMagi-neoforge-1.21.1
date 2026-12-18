@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.config.结界配置;
 import com.v2t.puellamagi.kekkai.net.就绪询问包;
 import com.v2t.puellamagi.kekkai.net.无缝切换包;
@@ -178,7 +178,7 @@ public final class 无缝传送服务 {
                 序号, 目标世界, 目标位置, 清除速度, 目标朝向,
                 玩家.serverLevel().getGameTime()));
 
-        PuellaMagi.LOGGER.debug("[结界] 发起无缝切换 玩家={} 目标={} 区块数={} 序号={}",
+        魔法少女模组.LOGGER.debug("[结界] 发起无缝切换 玩家={} 目标={} 区块数={} 序号={}",
                 玩家.getName().getString(), 目标世界.dimension().location(), 已推, 序号);
     }
 
@@ -195,7 +195,7 @@ public final class 无缝传送服务 {
             return;
         }
         if (切换.序号() != 序号) {
-            PuellaMagi.LOGGER.debug("[结界] 丢弃过期就绪回报 玩家={} 收到={} 期待={}",
+            魔法少女模组.LOGGER.debug("[结界] 丢弃过期就绪回报 玩家={} 收到={} 期待={}",
                     玩家.getName().getString(), 序号, 切换.序号());
             return;
         }
@@ -238,11 +238,11 @@ public final class 无缝传送服务 {
 
             进行中.remove(uuid);
             if (仍切换) {
-                PuellaMagi.LOGGER.warn("[结界] 握手超时仍切换 玩家={} 已等={}tick",
+                魔法少女模组.LOGGER.warn("[结界] 握手超时仍切换 玩家={} 已等={}tick",
                         玩家.getName().getString(), 已过);
                 执行切换(玩家, 切换);
             } else {
-                PuellaMagi.LOGGER.warn("[结界] 握手超时放弃切换 玩家={}",
+                魔法少女模组.LOGGER.warn("[结界] 握手超时放弃切换 玩家={}",
                         玩家.getName().getString());
             }
         }
@@ -307,7 +307,7 @@ public final class 无缝传送服务 {
         // 移动校验产生一次修正包，症状同样是被拉一下。
         搬运玩家(玩家, 目标世界, 目标位置, false, 目标朝向);
 
-        PuellaMagi.LOGGER.debug("[结界] 立即切换（客户端已自切，不回写位置）玩家={} 目标={}",
+        魔法少女模组.LOGGER.debug("[结界] 立即切换（客户端已自切，不回写位置）玩家={} 目标={}",
                 玩家.getName().getString(), 目标世界.dimension().location());
     }
 
@@ -364,7 +364,7 @@ public final class 无缝传送服务 {
         // ---- 服务端侧 ----
         搬运玩家(玩家, 目标, 位置, 切换.清除速度(), 切换.目标朝向());
 
-        PuellaMagi.LOGGER.debug("[结界] 无缝切换完成 玩家={} 维度={} 位置={}",
+        魔法少女模组.LOGGER.debug("[结界] 无缝切换完成 玩家={} 维度={} 位置={}",
                 玩家.getName().getString(), 目标.dimension().location(), 位置);
     }
 

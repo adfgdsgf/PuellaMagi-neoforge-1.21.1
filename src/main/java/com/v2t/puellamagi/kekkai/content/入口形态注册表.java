@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.content;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.I入口形态;
 import com.v2t.puellamagi.kekkai.api.entry.内罩盒形态;
 import com.v2t.puellamagi.kekkai.api.entry.环绕盒形态;
@@ -58,7 +58,7 @@ public final class 入口形态注册表 {
     public static void 注册(I入口形态 形态) {
         I入口形态 旧 = 表.put(形态.获取ID(), 形态);
         if (旧 != null) {
-            PuellaMagi.LOGGER.warn("[结界] 入口形态 {} 被重复注册，后者生效", 形态.获取ID());
+            魔法少女模组.LOGGER.warn("[结界] 入口形态 {} 被重复注册，后者生效", 形态.获取ID());
         }
     }
 
@@ -75,7 +75,7 @@ public final class 入口形态注册表 {
                 return 形态;
             }
             if (已警告.putIfAbsent(id, Boolean.TRUE) == null) {
-                PuellaMagi.LOGGER.error("[结界] 入口形态 {} 未注册，回落为 {}",
+                魔法少女模组.LOGGER.error("[结界] 入口形态 {} 未注册，回落为 {}",
                         id, 默认形态().获取ID());
             }
         }
@@ -102,6 +102,6 @@ public final class 入口形态注册表 {
         注册(环绕盒形态.实例);
         注册(内罩盒形态.实例);
         注册(正面门形态.实例);
-        PuellaMagi.LOGGER.info("[结界] 已注册 {} 种入口形态", 表.size());
+        魔法少女模组.LOGGER.info("[结界] 已注册 {} 种入口形态", 表.size());
     }
 }

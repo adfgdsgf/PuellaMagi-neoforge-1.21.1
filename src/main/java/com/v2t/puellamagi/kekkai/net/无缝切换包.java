@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.kekkai.net;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.client.客户端世界池;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -145,7 +145,7 @@ public class 无缝切换包 implements CustomPacketPayload {
             // 现建等于把"建世界 + 首次区块编译"塞进这一帧，那就是卡顿 + 空地形，
             // 恰好是本系统要消灭的现象。服务端的握手超时逻辑会兜住这种情况。
             if (!客户端世界池.含有(维度)) {
-                PuellaMagi.LOGGER.warn("[结界] 收到切换包但世界 {} 未预热，已放弃切换",
+                魔法少女模组.LOGGER.warn("[结界] 收到切换包但世界 {} 未预热，已放弃切换",
                         packet.维度ID);
                 return;
             }

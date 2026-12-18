@@ -2,7 +2,7 @@ package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.client.transformation.model.悬物渲染;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -72,7 +72,7 @@ public record 丝线挂点(Player player, int side, boolean floating) {
     }
 
     public static Optional<丝线挂点> 接续(Player p, int targetId) {
-        return p.getExistingData(ModCapabilities.丝线显现)
+        return p.getExistingData(模组附件.丝线显现)
                 .flatMap(group -> group.各线().stream().map(entry -> entry.轨迹())
                         .filter(state -> state.目标实体() == targetId && state.手持()).findFirst())
                 .map(state -> {

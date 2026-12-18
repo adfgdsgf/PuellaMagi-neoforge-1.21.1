@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.常量;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +27,7 @@ public final class 布线结算 {
     private final Map<布线控制,任务> 待办 = new LinkedHashMap<>();
 
     static void 登记(ServerPlayer p, 布线控制 control, 丝线 state, BooleanSupplier valid, Consumer<丝线> done) {
-        p.serverLevel().getData(ModCapabilities.待算布线).待办.put(control,new 任务(p,state,valid,done));
+        p.serverLevel().getData(模组附件.待算布线).待办.put(control,new 任务(p,state,valid,done));
     }
 
     // ServerPlayer.doTick 在世界更新之后的连接阶段才运行，必须等本刻所有玩家都完成登记。
@@ -37,9 +37,9 @@ public final class 布线结算 {
     }
 
     private static void 结算(ServerLevel level) {
-        var queue = level.getExistingData(ModCapabilities.待算布线).orElse(null);
+        var queue = level.getExistingData(模组附件.待算布线).orElse(null);
         if (queue == null) return;
-        level.removeData(ModCapabilities.待算布线);
+        level.removeData(模组附件.待算布线);
         var batch = new 联合张力();
         var finishes = new ArrayList<Runnable>();
         queue.待办.forEach((control, task) -> {

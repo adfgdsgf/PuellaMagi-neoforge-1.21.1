@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -21,7 +21,7 @@ import java.util.UUID;
  * 仅作纯数据容器 + 持久化，对外的增删查语义封装在 灾厄标记管理器。
  * 存储位置：save/data/puellamagi_calamity.dat
  */
-public class 灾厄标记世界数据 extends ModWorldData {
+public class 灾厄标记世界数据 extends 模组世界数据 {
 
     private static final String DATA_ID = "puellamagi_calamity";
 

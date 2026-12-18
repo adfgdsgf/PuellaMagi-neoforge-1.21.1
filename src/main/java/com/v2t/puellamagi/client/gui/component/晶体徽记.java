@@ -2,7 +2,7 @@ package com.v2t.puellamagi.client.gui.component;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.foundation.client.ui.界面外观.图块;
 import com.v2t.puellamagi.常量;
 import net.minecraft.resources.ResourceLocation;
@@ -32,7 +32,7 @@ record 晶体徽记(图块 图像, 增色 色彩) {
         try {
             return new 晶体徽记(image, resource.metadata().getSection(增色.配置).orElse(增色.原色));
         } catch (IOException | RuntimeException error) {
-            PuellaMagi.LOGGER.warn("读取 {} 的晶体增色失败，保留原色", id, error);
+            魔法少女模组.LOGGER.warn("读取 {} 的晶体增色失败，保留原色", id, error);
             return new 晶体徽记(image, 增色.原色);
         }
     }

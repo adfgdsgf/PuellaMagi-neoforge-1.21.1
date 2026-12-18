@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.series;
 
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.series.I系列;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,12 +33,12 @@ public final class 系列注册表 {
 
         ResourceLocation id = series.获取ID();
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("系列 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("系列 {} 已存在，将被覆盖", id);
         }
 
         注册表.put(id, series);
         系列ID缓存 = null;
-        PuellaMagi.LOGGER.info("注册魔法少女系列: {}", id);
+        魔法少女模组.LOGGER.info("注册魔法少女系列: {}", id);
     }
 
     /**

@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.core.network.packets.s2c;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.timestop.时停;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
@@ -87,7 +87,7 @@ public class 时停状态同步包 implements CustomPacketPayload {
     }
 
     public static void handle(时停状态同步包 packet, IPayloadContext ctx) {
-        ClientPacketHandler.handleTimestop(packet);
+        客户端处理器.handleTimestop(packet);
     }
 
     //==================== 工厂方法 ====================
@@ -107,14 +107,14 @@ public class 时停状态同步包 implements CustomPacketPayload {
     /**
      * 客户端包处理器
      */
-    public static class ClientPacketHandler {
+    public static class 客户端处理器 {
         public static void handleTimestop(时停状态同步包 packet) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
 
             时停 时停 = (时停) mc.level;
 
-            PuellaMagi.LOGGER.info("[S2C] 收到时停同步: {} - 实体ID={}", packet.类型, packet.实体ID);
+            魔法少女模组.LOGGER.info("[S2C] 收到时停同步: {} - 实体ID={}", packet.类型, packet.实体ID);
 
             switch (packet.类型) {
                 case 开始时停 -> 时停.puellamagi$addTimeStopperClient(packet.实体ID, packet.x, packet.y, packet.z, packet.范围);

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.time.timestop;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.foundation.data.资源工具;
@@ -78,12 +78,12 @@ public final class 时停管理器 {
         时停 时停 = (时停) player.level();
 
         if (时停.puellamagi$isTimeStopper(player)) {
-            PuellaMagi.LOGGER.warn("玩家 {} 已经在时停中", player.getName().getString());
+            魔法少女模组.LOGGER.warn("玩家 {} 已经在时停中", player.getName().getString());
             return;
         }
 
         时停.puellamagi$addTimeStopper(player);
-        PuellaMagi.LOGGER.info("时停管理器:玩家 {} 开始时停", player.getName().getString());
+        魔法少女模组.LOGGER.info("时停管理器:玩家 {} 开始时停", player.getName().getString());
     }
 
     /**
@@ -101,7 +101,7 @@ public final class 时停管理器 {
         }
 
         时停.puellamagi$removeTimeStopper(player);
-        PuellaMagi.LOGGER.info("时停管理器: 玩家 {} 结束时停", player.getName().getString());
+        魔法少女模组.LOGGER.info("时停管理器: 玩家 {} 结束时停", player.getName().getString());
     }
 
     /**
@@ -110,7 +110,7 @@ public final class 时停管理器 {
     public static void 强制结束所有() {
         累计伤害表.clear();
         蓄力中玩家.clear();
-        PuellaMagi.LOGGER.info("已强制结束所有时停");
+        魔法少女模组.LOGGER.info("已强制结束所有时停");
     }
 
     // ==================== 伤害累计与释放 ====================
@@ -274,7 +274,7 @@ public final class 时停管理器 {
 
             if (时停.puellamagi$isTimeStopper(serverPlayer)) {
                 时停.puellamagi$removeTimeStopper(serverPlayer);
-                PuellaMagi.LOGGER.info("时停者 {} 下线，时停结束", player.getName().getString());
+                魔法少女模组.LOGGER.info("时停者 {} 下线，时停结束", player.getName().getString());
             }
         }
         蓄力中玩家.remove(player.getUUID());

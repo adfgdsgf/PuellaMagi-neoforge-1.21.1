@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.cost;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.资源管理器;
@@ -65,6 +65,6 @@ public final class 持续投入 {
     }
 
     public void 释放(ServerPlayer p) {
-        if (p.hasData(ModCapabilities.出力分配表)) 出力管理器.分配(p).释放(来源);
+        if (p.hasData(模组附件.出力分配表)) 出力管理器.分配(p).释放(来源);
     }
 }

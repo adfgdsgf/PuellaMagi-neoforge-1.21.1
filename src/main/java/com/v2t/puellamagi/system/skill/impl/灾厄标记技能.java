@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.skill.impl;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.ability.calamity.灾厄标记管理器;
 import com.v2t.puellamagi.foundation.skill.抽象基类技能;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -84,13 +84,13 @@ public class 灾厄标记技能 extends 抽象基类技能 {
             灾厄标记管理器.清除(目标, player);
             player.displayClientMessage(
                     本地化工具.消息("calamity_mark_removed", 目标.getDisplayName()), true);
-            PuellaMagi.LOGGER.debug("灾厄标记取消 - 使用者: {} 目标: {}",
+            魔法少女模组.LOGGER.debug("灾厄标记取消 - 使用者: {} 目标: {}",
                     player.getName().getString(), 目标.getName().getString());
         } else {
             灾厄标记管理器.标记(目标, player, false);
             player.displayClientMessage(
                     本地化工具.消息("calamity_mark_added", 目标.getDisplayName()), true);
-            PuellaMagi.LOGGER.debug("灾厄标记建立 - 使用者: {} 目标: {}",
+            魔法少女模组.LOGGER.debug("灾厄标记建立 - 使用者: {} 目标: {}",
                     player.getName().getString(), 目标.getName().getString());
         }
     }

@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
@@ -21,7 +21,7 @@ final class 布线编辑 {
     private record 选段(连线 线, 线端 近端, 线端 远端) {}
 
     private Optional<选段> 选取(ServerPlayer p, 丝线 state) {
-        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备);
+        var group = p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
         var ray = 交互工具.准星(p,丝线.最长(),e -> true);
         var pick = 牵引选取.选取(p,group,frame -> !frame.手持(),ray);
         return state.连接().stream().filter(line -> line.编号() == pick.编号()).findFirst().map(line -> {
@@ -76,7 +76,7 @@ final class 布线编辑 {
     }
 
     private Optional<连线> 操作对象(ServerPlayer p, 丝线 state, boolean heldOnly) {
-        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备);
+        var group = p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
         var pick = 牵引选取.选择(p,group,frame -> !heldOnly || frame.手持());
         return state.连接().stream().filter(line -> line.编号() == pick.编号()).findFirst();
     }

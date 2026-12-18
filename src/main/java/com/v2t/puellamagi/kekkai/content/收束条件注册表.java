@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.content;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.收束条件类型;
 import com.v2t.puellamagi.kekkai.api.collapse.存活状态条件;
 import com.v2t.puellamagi.kekkai.api.collapse.持续时间条件;
@@ -55,7 +55,7 @@ public final class 收束条件注册表 {
     public static void 注册(收束条件类型 类型) {
         收束条件类型 旧 = 表.put(类型.ID(), 类型);
         if (旧 != null) {
-            PuellaMagi.LOGGER.warn("[结界] 收束条件类型 {} 被重复注册，后者生效", 类型.ID());
+            魔法少女模组.LOGGER.warn("[结界] 收束条件类型 {} 被重复注册，后者生效", 类型.ID());
         }
     }
 
@@ -71,7 +71,7 @@ public final class 收束条件注册表 {
         }
         收束条件类型 类型 = 表.get(id);
         if (类型 == null && 已警告.putIfAbsent(id, Boolean.TRUE) == null) {
-            PuellaMagi.LOGGER.error("[结界] 收束条件类型 {} 未注册，该条判据被丢弃", id);
+            魔法少女模组.LOGGER.error("[结界] 收束条件类型 {} 未注册，该条判据被丢弃", id);
         }
         return 类型;
     }
@@ -97,6 +97,6 @@ public final class 收束条件注册表 {
         注册(持续时间条件.类型);
         注册(存活状态条件.类型);
         注册(离线状态条件.类型);
-        PuellaMagi.LOGGER.info("[结界] 已注册 {} 种收束条件", 表.size());
+        魔法少女模组.LOGGER.info("[结界] 已注册 {} 种收束条件", 表.size());
     }
 }

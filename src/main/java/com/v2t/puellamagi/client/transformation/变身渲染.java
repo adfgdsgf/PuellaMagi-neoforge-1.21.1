@@ -6,7 +6,7 @@ import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.client.transformation.model.悬物动作;
 import com.v2t.puellamagi.client.transformation.model.悬物渲染;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
 import com.v2t.puellamagi.system.transformation.变身演出;
@@ -36,8 +36,8 @@ public final class 变身渲染 {
     /** 只影响客户端脚边扬尘，移动速度和地面判定仍由原版处理。 */
     public static boolean 悬浮疾跑(AbstractClientPlayer player) {
         var owner = 外观来源(player);
-        if (!owner.hasData(ModCapabilities.变身能力)) return false;
-        var cap = owner.getData(ModCapabilities.变身能力);
+        if (!owner.hasData(模组附件.变身能力)) return false;
+        var cap = owner.getData(模组附件.变身能力);
         if (!cap.是否已变身() || cap.当前演出(player.level().getGameTime()) != null) return false;
         var actor = 外观目录.获取(cap.获取模型());
         return actor != null && actor.gait != null && actor.gait.runInFlight();
@@ -45,9 +45,9 @@ public final class 变身渲染 {
 
     public static boolean render(AbstractClientPlayer p,float partial,PoseStack stack,MultiBufferSource buffers,int light) {
         var owner = 外观来源(p);
-        if (!owner.hasData(ModCapabilities.变身能力) || p.isInvisible() || p.isSpectator() || !p.isAlive()) return false;
+        if (!owner.hasData(模组附件.变身能力) || p.isInvisible() || p.isSpectator() || !p.isAlive()) return false;
         if (客户端复刻管理器.是否分身回放模式() && p==Minecraft.getInstance().player) return false;
-        var cap=owner.getData(ModCapabilities.变身能力);
+        var cap=owner.getData(模组附件.变身能力);
         var fade=cap.是否已变身()?null:解除余光.current(owner);
         if (fade==null && !cap.是否已变身()) return false;
         var actor=外观目录.获取(fade==null?cap.获取模型():fade.model());
@@ -81,8 +81,8 @@ public final class 变身渲染 {
     public static void pose(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         var owner = 外观来源(player);
-        if (owner.hasData(ModCapabilities.变身能力)) {
-            var cap = owner.getData(ModCapabilities.变身能力);
+        if (owner.hasData(模组附件.变身能力)) {
+            var cap = owner.getData(模组附件.变身能力);
             var actor = cap.是否已变身() ? 外观目录.获取(cap.获取模型()) : null;
             if (actor != null && actor.gait != null && actor.gait.suspension() != null) {
                 悬物动作.tick(player);
@@ -93,8 +93,8 @@ public final class 变身渲染 {
     }
 
     private static 外观目录.外观 firstPerson(AbstractClientPlayer player) {
-        if (player.isInvisible() || player.isSpectator() || !player.hasData(ModCapabilities.变身能力)) return null;
-        var cap=player.getData(ModCapabilities.变身能力);
+        if (player.isInvisible() || player.isSpectator() || !player.hasData(模组附件.变身能力)) return null;
+        var cap=player.getData(模组附件.变身能力);
         if (!cap.是否已变身()) return null;
         var show=cap.当前演出(player.level().getGameTime());
         if (show!=null) {
@@ -146,7 +146,7 @@ public final class 变身渲染 {
         var mc=Minecraft.getInstance();
         var p=mc.player;
         if (p==null || !p.isAlive()) { stop(mc); return; }
-        var cap=p.getData(ModCapabilities.变身能力);
+        var cap=p.getData(模组附件.变身能力);
         long now=p.level().getGameTime();
         var timeline=cap.当前演出(now);
         if (timeline==null || !外观目录.可用(cap.获取模型())) {
@@ -197,7 +197,7 @@ public final class 变身渲染 {
     public static 取景 shot(float partial) {
         var mc=Minecraft.getInstance();
         if (!directing() || backdrop()) return null;
-        var id=mc.player.getData(ModCapabilities.变身能力).获取模型();
+        var id=mc.player.getData(模组附件.变身能力).获取模型();
         var scene=外观目录.场景(id);
         var actor=外观目录.获取(id);
         if (scene==null || actor==null) return null;
@@ -211,7 +211,7 @@ public final class 变身渲染 {
         if (!directing() || mc.screen!=null) return;
         event.setCanceled(true);
         if (!backdrop()) return;
-        var id=player.getData(ModCapabilities.变身能力).获取模型();
+        var id=player.getData(模组附件.变身能力).获取模型();
         var scene=外观目录.场景(id);
         var actor=外观目录.获取(id);
         if (actor==null || scene==null) return;

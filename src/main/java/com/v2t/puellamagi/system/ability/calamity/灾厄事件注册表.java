@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.calamity.I灾厄事件;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -40,10 +40,10 @@ public final class 灾厄事件注册表 {
         if (灾厄 == null) return;
         ResourceLocation id = 灾厄.获取ID();
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("灾厄事件 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("灾厄事件 {} 已存在，将被覆盖", id);
         }
         注册表.put(id, 灾厄);
-        PuellaMagi.LOGGER.debug("注册灾厄事件: {}", id);
+        魔法少女模组.LOGGER.debug("注册灾厄事件: {}", id);
     }
 
     public static int 获取数量() {

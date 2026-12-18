@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.core.event;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.projectile.投射物碰线;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -30,7 +30,7 @@ public final class 线体碰撞事件 {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void 近战(LivingIncomingDamageEvent event) {
         var target = event.getEntity();
-        if (!(target.level() instanceof ServerLevel world) || !world.hasData(ModCapabilities.在场丝线)) return;
+        if (!(target.level() instanceof ServerLevel world) || !world.hasData(模组附件.在场丝线)) return;
         var source = event.getSource();
         // 刀面与线已经按真实接触结算，不能再从施术者眼位补做一次近战扫掠。
         if (source.is(com.v2t.puellamagi.system.destruction.切割结算.类型)) return;
@@ -49,7 +49,7 @@ public final class 线体碰撞事件 {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void 飞行(EntityTickEvent.Pre event) {
         if (!(event.getEntity() instanceof Projectile shot) || !(shot.level() instanceof ServerLevel world)
-                || !world.hasData(ModCapabilities.在场丝线)) return;
+                || !world.hasData(模组附件.在场丝线)) return;
         if (投射物碰线.推进(world,shot)) event.setCanceled(true);
     }
 }

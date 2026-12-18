@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.timestop;
 
-import com.v2t.puellamagi.api.access.IProjectileAccess;
+import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
 import net.minecraft.world.damagesource.DamageSource;
@@ -41,7 +41,7 @@ public abstract class TimestopLivingEntityMixin {
         // ===== 时停投射物无视无敌帧（使用计时器判断）=====
         Entity directEntity = source.getDirectEntity();
         if (directEntity instanceof Projectile) {
-            IProjectileAccess access = (IProjectileAccess) directEntity;
+            I投射物访问 access = (I投射物访问) directEntity;
             // 计时器大于0时清除无敌帧
             if (access.puellamagi$getInvincibilityBypassTicks() > 0) {
                 self.invulnerableTime = 0;}

@@ -4,7 +4,7 @@ package com.v2t.puellamagi.core.network.packets.c2s;
 
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.api.destruction.残缺数据;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.destruction.残肢实体;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -87,7 +87,7 @@ public class 残肢物化请求包 implements CustomPacketPayload {
         if (!(目标 instanceof LivingEntity 生物) || !生物.isAlive()) {
             return;
         }
-        残缺数据 数据 = 生物.getData(ModCapabilities.残缺能力).获取残缺数据();
+        残缺数据 数据 = 生物.getData(模组附件.残缺能力).获取残缺数据();
         var cut=数据.获取所有切面().stream().filter(c->c.cutId()==msg.cutId).findFirst().orElse(null);
         var motion = 数据.获取运动(msg.cutId);
         if (cut == null || motion == null || msg.部件名s.isEmpty()) return;

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.soulgem.damage.active.impl;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.damage.强度判定;
 import com.v2t.puellamagi.system.soulgem.damage.损坏上下文;
 import com.v2t.puellamagi.system.soulgem.damage.损坏强度;
@@ -101,7 +101,7 @@ public class 撞击方块方式 implements I主动损坏方式 {
      * 检查物品是否为有效的灵魂宝石（且不是自己的）
      */
     private boolean 是有效灵魂宝石(ItemStack stack, ServerPlayer player) {
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return false;
         }
 

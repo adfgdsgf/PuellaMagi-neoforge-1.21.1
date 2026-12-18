@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.resource;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.resource.impl.出力占用;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 public final class 出力管理器 {
     private 出力管理器() {}
     public static 出力分配 分配(Player p) {
-        var pool = p.getData(ModCapabilities.出力分配表);
+        var pool = p.getData(模组附件.出力分配表);
         pool.设置免耗(资源管理器.是否豁免资源消耗(p,出力占用.ID));
         return pool;
     }
@@ -18,7 +18,7 @@ public final class 出力管理器 {
     }
 
     public static void 更新(ServerPlayer p) {
-        if (!p.hasData(ModCapabilities.出力分配表) || !资源管理器.是否拥有资源(p, 出力占用.ID)) return;
+        if (!p.hasData(模组附件.出力分配表) || !资源管理器.是否拥有资源(p, 出力占用.ID)) return;
         var table = 分配(p);
         long now = p.level().getGameTime();
         table.收缩(上限(p), now);
@@ -30,9 +30,9 @@ public final class 出力管理器 {
     }
 
     public static void 清理(Player p) {
-        if (!p.hasData(ModCapabilities.出力分配表)) return;
+        if (!p.hasData(模组附件.出力分配表)) return;
         分配(p).清空();
-        p.removeData(ModCapabilities.出力分配表);
+        p.removeData(模组附件.出力分配表);
         if (p instanceof ServerPlayer server && 资源管理器.强制设置(server, 出力占用.ID, 0)) 资源管理器.同步(server);
     }
 }

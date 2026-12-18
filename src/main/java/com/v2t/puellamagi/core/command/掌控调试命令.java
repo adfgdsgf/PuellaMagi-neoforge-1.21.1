@@ -2,7 +2,7 @@ package com.v2t.puellamagi.core.command;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.energy.能量掌控;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
@@ -33,7 +33,7 @@ final class 掌控调试命令 {
                 }))
                 .then(Commands.literal("save").executes(ctx -> {
                     var p = ctx.getSource().getPlayerOrException();
-                    if (!p.hasData(ModCapabilities.掌控试用)) {
+                    if (!p.hasData(模组附件.掌控试用)) {
                         ctx.getSource().sendFailure(Component.literal("当前没有试用中的掌控设置"));
                         return 0;
                     }
@@ -71,7 +71,7 @@ final class 掌控调试命令 {
 
     private static int 显示(ServerPlayer p) {
         var profile = 魔力掌控.读取(p);
-        var text = new StringBuilder(p.hasData(ModCapabilities.掌控试用) ? "试用中" : "存档值");
+        var text = new StringBuilder(p.hasData(模组附件.掌控试用) ? "试用中" : "存档值");
         profile.专项().forEach((key,value) -> text.append(" · ").append(key).append(" ").append(value).append("%"));
         p.sendSystemMessage(Component.literal(text.toString()));
         对比(p,"当前",profile);

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.client.destruction;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.mixin.access.ModelPartAccessor;
 import com.v2t.puellamagi.mixin.access.ModelPartVertexAccessor;
 import net.minecraft.client.model.geom.ModelPart;
@@ -117,7 +117,7 @@ public final class 模型部件读取器 {
             }
         } catch (Throwable e) {
             反射失败 = true;
-            PuellaMagi.LOGGER.error("[模型部件读取器] 反射读取模型几何失败，本系统视觉将退化为不裁剪", e);
+            魔法少女模组.LOGGER.error("[模型部件读取器] 反射读取模型几何失败，本系统视觉将退化为不裁剪", e);
             return new ArrayList<>();
         }
         return 结果;

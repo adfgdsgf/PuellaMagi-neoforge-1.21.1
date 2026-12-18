@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.client.pickup;
 
-import com.v2t.puellamagi.api.access.IProjectileAccess;
+import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.api.projectile.I受控投射物;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.core.config.时停配置;
@@ -91,7 +91,7 @@ public final class 客户端冻结拾取判据 {
         if (!时停.puellamagi$isTimeStopper(玩家) || !时停.puellamagi$hasActiveTimeStop()) {
             return false;
         }
-        if (!(投射物 instanceof IProjectileAccess access)) {
+        if (!(投射物 instanceof I投射物访问 access)) {
             return false;
         }
         return access.puellamagi$getSpeedMultiplier() <= 时停配置.获取静止阈值()

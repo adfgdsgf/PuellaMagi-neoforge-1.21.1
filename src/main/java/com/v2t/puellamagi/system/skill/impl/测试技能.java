@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.skill.impl;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.data.本地化工具;
@@ -59,6 +59,6 @@ public class 测试技能 implements I技能 {
         // 简单效果：发送消息 + 治疗2点
         player.displayClientMessage(本地化工具.消息("skill_test_executed"), true);
         player.heal(2.0f);
-        PuellaMagi.LOGGER.debug("测试技能执行 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.debug("测试技能执行 - 玩家: {}", player.getName().getString());
     }
 }

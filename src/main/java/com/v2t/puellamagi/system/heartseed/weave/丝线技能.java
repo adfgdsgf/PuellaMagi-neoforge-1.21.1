@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.拖动轴;
@@ -30,7 +30,7 @@ public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puell
     @Override public void 选用(ServerPlayer p, ResourceLocation key) {
         var old = 丝线开发.读取(p);
         var next = old.选用(key);
-        if (old != next) p.setData(ModCapabilities.丝线开发记录,next);
+        if (old != next) p.setData(模组附件.丝线开发记录,next);
     }
 
     @Override public ResourceLocation 获取ID() { return id; }
@@ -50,14 +50,14 @@ public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puell
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 接收交互(Player p, 技能交互 input) {
         if (input == 技能交互.中键)
-            return p.getExistingData(ModCapabilities.丝线显现).map(group -> group.各线().stream().anyMatch(l -> l.轨迹().手持())).orElse(false);
+            return p.getExistingData(模组附件.丝线显现).map(group -> group.各线().stream().anyMatch(l -> l.轨迹().手持())).orElse(false);
         return 可开发技能.super.接收交互(p,input);
     }
     @Override public OptionalInt 拖动目标(Player p) {
-        return 牵引选取.瞄准(p, p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备));
+        return 牵引选取.瞄准(p, p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备));
     }
     @Override public double 平移行程(Player p,int handle) {
-        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(线组快照.准备);
+        var group = p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
         for (var entry : group.各线()) {
             if (entry.编号() == handle && entry.多支点())
                 return 心之种配置.摆动限速.get();
@@ -67,7 +67,7 @@ public enum 丝线技能 implements 可开发技能, 投入选择, com.v2t.puell
 
     @Override public Vec3 读取拖动(拖动轴 axis, double interval) { return axis.取平面甩速(interval); }
     @Override public OptionalInt 跟拍实体(Player p, int handle) {
-        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(null);
+        var group = p.getExistingData(模组附件.丝线显现).orElse(null);
         if (group != null && group.操纵中()) {
             for (var line : group.各线()) {
                 if (line.编号() == handle && line.甩动中() && line.轨迹().目标实体() != 0)

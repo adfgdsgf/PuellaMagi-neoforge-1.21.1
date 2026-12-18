@@ -5,7 +5,7 @@ package com.v2t.puellamagi.client.timestop;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.mixin.access.GuiAccessor;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
@@ -123,14 +123,14 @@ public class 时停冻结帧 {
             isFrozen = true;
             needCapture = true;
             mc.getToasts().clear();
-            PuellaMagi.LOGGER.info("[冻结帧] 进入冻结状态");
+            魔法少女模组.LOGGER.info("[冻结帧] 进入冻结状态");
         } else if (shouldFreeze && wasCreative && !isCreative) {
             needCapture = true;
             mc.getToasts().clear();
-            PuellaMagi.LOGGER.info("[冻结帧] 创造切生存，重新截图");
+            魔法少女模组.LOGGER.info("[冻结帧] 创造切生存，重新截图");
         } else if (!shouldFreeze && isFrozen) {
             reset();
-            PuellaMagi.LOGGER.info("[冻结帧] 退出冻结状态");
+            魔法少女模组.LOGGER.info("[冻结帧] 退出冻结状态");
         }
 
         wasCreative = isCreative;
@@ -160,7 +160,7 @@ public class 时停冻结帧 {
         captureFrame(mc);
         needCapture = false;
 
-        PuellaMagi.LOGGER.info("[冻结帧] 截图完成");
+        魔法少女模组.LOGGER.info("[冻结帧] 截图完成");
     }
 
     /**

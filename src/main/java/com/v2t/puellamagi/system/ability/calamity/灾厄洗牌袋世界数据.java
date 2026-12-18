@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -31,7 +31,7 @@ import java.util.UUID;
  * 本类<b>仅是数据容器 + 持久化</b>，不含任何"抽哪个/何时重置"的业务逻辑——那些在
  * {@link 灾厄洗牌袋}（算法）里。本类只提供"读袋/记一笔/移除若干/清空袋子"的原子操作。
  */
-public class 灾厄洗牌袋世界数据 extends ModWorldData {
+public class 灾厄洗牌袋世界数据 extends 模组世界数据 {
 
     private static final String DATA_ID = "puellamagi_calamity_bag";
 

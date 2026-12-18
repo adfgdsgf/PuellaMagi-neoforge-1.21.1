@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.client.destruction;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.mixin.access.ModelPartAccessor;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -147,7 +147,7 @@ public final class 模型部件映射器 {
                 return 列表;
             }
         } catch (Throwable e) {
-            PuellaMagi.LOGGER.error("[模型部件映射器] 取渲染层列表失败，层模型将不参与破坏", e);
+            魔法少女模组.LOGGER.error("[模型部件映射器] 取渲染层列表失败，层模型将不参与破坏", e);
         }
         return java.util.Collections.emptyList();
     }
@@ -243,7 +243,7 @@ public final class 模型部件映射器 {
                 类 = 类.getSuperclass();
             }
         } catch (Throwable e) {
-            PuellaMagi.LOGGER.error("[模型部件映射器] 反射扫描模型部件失败，该模型将不支持肢体破坏", e);
+            魔法少女模组.LOGGER.error("[模型部件映射器] 反射扫描模型部件失败，该模型将不支持肢体破坏", e);
         }
     }
 

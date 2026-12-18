@@ -4,7 +4,7 @@ import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.client.gui.component.心之种仪表;
 import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
 import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.心之种读数;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
 import com.v2t.puellamagi.foundation.client.render.渲染工具;
@@ -35,8 +35,8 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
         var mc = Minecraft.getInstance();
         var p = mc.player;
         if (!当前是否显示(p) || (mc.options.hideGui && !编辑中)) return;
-        var data = 预览 != null ? 预览 : 心之种读数.读取(p.getData(ModCapabilities.变身能力).获取当前阶段索引(),
-                p.getData(ModCapabilities.资源池能力));
+        var data = 预览 != null ? 预览 : 心之种读数.读取(p.getData(模组附件.变身能力).获取当前阶段索引(),
+                p.getData(模组附件.资源池能力));
         int[] pos = 获取当前位置();
         var pose = g.pose();
         pose.pushPose();

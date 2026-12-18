@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.mixin.timestop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.v2t.puellamagi.api.access.IEntityAndData;
+import com.v2t.puellamagi.api.access.I实体快照访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.ability.time.timestop.时停豁免系统;
 import net.minecraft.client.Camera;
@@ -58,7 +58,7 @@ public abstract class TimestopGameRendererMixin {
 
         if (puellamagi$shouldFreezePlayerRendering()) {
             if (minecraft.getCameraEntity() instanceof LivingEntity living) {
-                float frozenTick = ((IEntityAndData) living).puellamagi$getPreTSTick();
+                float frozenTick = ((I实体快照访问) living).puellamagi$getPreTSTick();
 
                 puellamagi$cleared = true;
                 this.bobHurt(poseStack, frozenTick);
@@ -77,7 +77,7 @@ public abstract class TimestopGameRendererMixin {
 
         if (puellamagi$shouldFreezePlayerRendering()) {
             if (minecraft.getCameraEntity() instanceof Player player) {
-                float frozenTick = ((IEntityAndData) player).puellamagi$getPreTSTick();
+                float frozenTick = ((I实体快照访问) player).puellamagi$getPreTSTick();
 
                 puellamagi$cleared = true;
                 this.bobView(poseStack, frozenTick);
@@ -97,7 +97,7 @@ public abstract class TimestopGameRendererMixin {
         if (puellamagi$shouldFreezePlayerRendering()) {
             if (minecraft.getCameraEntity() != null) {
                 Entity entity = minecraft.getCameraEntity();
-                float frozenTick = ((IEntityAndData) entity).puellamagi$getPreTSTick();
+                float frozenTick = ((I实体快照访问) entity).puellamagi$getPreTSTick();
 
                 puellamagi$cleared = true;
                 this.renderItemInHand(camera, frozenTick, projection);

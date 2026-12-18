@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.replay.input;
 
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I活体访问;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -227,7 +227,7 @@ public class 玩家输入帧 {
         return new 玩家输入帧(
                 player.zza,
                 player.xxa,
-                ((ILivingEntityAccess) player).puellamagi$isJumping(),
+                ((I活体访问) player).puellamagi$isJumping(),
                 player.isShiftKeyDown(),
                 player.isSprinting(),
                 player.getYRot(),
@@ -243,7 +243,7 @@ public class 玩家输入帧 {
         player.xxa = 左右输入;
         player.setShiftKeyDown(潜行);
         player.setSprinting(冲刺);
-        ((ILivingEntityAccess) player).puellamagi$setJumping(跳跃);
+        ((I活体访问) player).puellamagi$setJumping(跳跃);
         player.setYRot(yRot);
         player.setXRot(xRot);
         player.yRotO = yRot;

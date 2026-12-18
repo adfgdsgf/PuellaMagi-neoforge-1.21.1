@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.client.timestop;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.client.Minecraft;
@@ -88,7 +88,7 @@ public class 时停灰度效果 {
             }
             effectActive = true;
         } catch (IOException e) {
-            PuellaMagi.LOGGER.error("无法加载时停灰度shader", e);
+            魔法少女模组.LOGGER.error("无法加载时停灰度shader", e);
             grayscaleEffect = null;
         }
     }

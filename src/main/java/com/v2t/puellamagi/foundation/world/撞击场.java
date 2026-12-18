@@ -4,7 +4,7 @@ import com.v2t.puellamagi.foundation.physics.外力余速;
 import com.v2t.puellamagi.foundation.physics.地面支撑;
 import com.v2t.puellamagi.foundation.physics.撞击结算;
 import com.v2t.puellamagi.core.config.通用配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.api.access.I受力移动;
 import com.v2t.puellamagi.常量;
 import net.minecraft.core.BlockPos;
@@ -41,7 +41,7 @@ public final class 撞击场 {
     static void 记录(ServerPlayer owner, Entity target, Vec3 delta, BooleanSupplier permission, 运动体冲撞.许可 contact) {
         if (target instanceof Player || target.isPassenger() || target.isVehicle() || target.level() != owner.level()) return;
         var level = owner.serverLevel();
-        var field = level.getData(ModCapabilities.外力撞击);
+        var field = level.getData(模组附件.外力撞击);
         var source = new 来源(owner.getUUID(), permission);
         var last = field.在途.get(target);
         var prev = last != null && last.来源.equals(source) ? last.余速 : 外力余速.静止;
@@ -58,8 +58,8 @@ public final class 撞击场 {
     /** 只替换能力造成的水平滑动。自身行走仍乘原版地面系数，两者都保留原版空气阻力。 */
     public static Vec3 地面移动(LivingEntity body, Vec3 moved, float slip) {
         if (slip <= 0 || moved.horizontalDistanceSqr() == 0 || !(body.level() instanceof ServerLevel level)
-                || !level.hasData(ModCapabilities.外力撞击)) return moved;
-        var field = level.getData(ModCapabilities.外力撞击);
+                || !level.hasData(模组附件.外力撞击)) return moved;
+        var field = level.getData(模组附件.外力撞击);
         var tag = field.在途.get(body);
         if (tag == null || body.shouldDiscardFriction()) return moved;
         var external = tag.余速.跟随(moved).速度();
@@ -96,8 +96,8 @@ public final class 撞击场 {
 
     @SubscribeEvent
     public static void 结算(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !level.hasData(ModCapabilities.外力撞击)) return;
-        var field = level.getData(ModCapabilities.外力撞击);
+        if (!(event.getLevel() instanceof ServerLevel level) || !level.hasData(模组附件.外力撞击)) return;
+        var field = level.getData(模组附件.外力撞击);
         field.在途.entrySet().removeIf(entry -> {
             var e = entry.getKey();
             var tag = entry.getValue();
@@ -114,7 +114,7 @@ public final class 撞击场 {
                 运动体冲撞.扫过(owner,body,move.起点,move.位移,move.余速,tag.许可,tag.来源.允许破坏);
         }
         for (int count = field.待处理.size(); count > 0; count--) field.处理(level, field.待处理.removeFirst());
-        if (field.在途.isEmpty() && field.移动.isEmpty() && field.待处理.isEmpty() && field.损伤.为空()) level.removeData(ModCapabilities.外力撞击);
+        if (field.在途.isEmpty() && field.移动.isEmpty() && field.待处理.isEmpty() && field.损伤.为空()) level.removeData(模组附件.外力撞击);
     }
 
     private void 处理(ServerLevel level, 撞击 hit) {

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.death;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.death.I死亡抑制源;
 import net.minecraft.resources.ResourceLocation;
 
@@ -27,11 +27,11 @@ public final class 死亡抑制注册表 {
 
         ResourceLocation id = 源.获取ID();
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("死亡抑制源 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("死亡抑制源 {} 已存在，将被覆盖", id);
         }
 
         注册表.put(id, 源);
-        PuellaMagi.LOGGER.debug("注册死亡抑制源: {}", id);
+        魔法少女模组.LOGGER.debug("注册死亡抑制源: {}", id);
     }
 
     /**

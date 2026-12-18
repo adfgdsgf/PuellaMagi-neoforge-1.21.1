@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.mixin.epitaph.client;
 
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I活体访问;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.client.clone.分身驱动器;
 import com.v2t.puellamagi.client.phantom.客户端命运虚影缓存;
@@ -131,7 +131,7 @@ public abstract class EpitaphReplayClientLevelMixin {
             // 故本分支不再在 tick 前设位置/朝向，只负责：不 cancel（让 ③走路动画跑）+ 清 lerp 残留（防干扰）。
             // travel(重力/碰撞)由 EpitaphReplayTravelMixin 挡掉，动作/精确位置由 aiStep TAIL 的 Mixin 接管。
             if (客户端复刻管理器.是否本体纯帧实验() && 客户端复刻管理器.实体是否被控制(entity.getUUID())) {
-                if (localPlayer instanceof ILivingEntityAccess access) {
+                if (localPlayer instanceof I活体访问 access) {
                     access.puellamagi$setLerpSteps(0);
                 }
                 // 不 ci.cancel()：tick 原生运行 → calculateEntityAnimation 自算走路动画 → 不顿。
@@ -142,7 +142,7 @@ public abstract class EpitaphReplayClientLevelMixin {
             if (客户端复刻管理器.本地玩家是否输入回放中()
                     || 客户端复刻管理器.是否时间删除自由()
                     || 客户端复刻管理器.是否分身回放模式()) {
-                if (localPlayer instanceof ILivingEntityAccess access) {
+                if (localPlayer instanceof I活体访问 access) {
                     access.puellamagi$setLerpSteps(0);
                 }
                 return;
@@ -219,7 +219,7 @@ public abstract class EpitaphReplayClientLevelMixin {
             //     travel 当成真实输入消费 → 结束瞬间自己迈一步再被服务端拉回（坐骑同理，马读骑手分量）。
             // ⇒ 对怪物这些字段不是纯展示信息，写入即越界。详见 移动语义还原器 的"适用范围"。
             当前帧.应用到活体(living, 上一帧);
-            if (living instanceof ILivingEntityAccess access) {
+            if (living instanceof I活体访问 access) {
                 access.puellamagi$setLerpSteps(0);  // 清 lerp 残留，纯帧驱动
             }
             return true;

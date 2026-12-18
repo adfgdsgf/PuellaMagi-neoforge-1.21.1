@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.replay.recording.合并录制数据;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
 import com.v2t.puellamagi.system.replay.recording.录制管理器;
@@ -80,7 +80,7 @@ public class 预知录制事件 {
                         预知状态管理.结束(录制者);
                     }
                 }
-                PuellaMagi.LOGGER.info("录制组 {} 复刻自然播放完毕", groupID);
+                魔法少女模组.LOGGER.info("录制组 {} 复刻自然播放完毕", groupID);
             }
         }
 
@@ -110,7 +110,7 @@ public class 预知录制事件 {
             // 从录制组管理器中移除已关闭的录制组（数据已交给复刻引擎）
             录制组管理器.移除录制组(group.获取组ID());
 
-            PuellaMagi.LOGGER.info("录制组 {} 触发回放（{} 帧，{} 个录制者）",
+            魔法少女模组.LOGGER.info("录制组 {} 触发回放（{} 帧，{} 个录制者）",
                     group.获取组ID(), totalFrames, group.获取录制者集合().size());
         }
     }

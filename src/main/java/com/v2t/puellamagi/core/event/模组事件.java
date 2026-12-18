@@ -2,11 +2,11 @@
 
 package com.v2t.puellamagi.core.event;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.interaction.impl.队友搜身来源;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.api.类型定义.魔法少女类型;
-import com.v2t.puellamagi.core.network.ModNetwork;
+import com.v2t.puellamagi.core.network.模组网络;
 import com.v2t.puellamagi.system.ability.能力注册表;
 import com.v2t.puellamagi.system.ability.测试能力;
 import com.v2t.puellamagi.system.ability.time.时间操控能力;
@@ -65,7 +65,7 @@ public class 模组事件 {
 
     @SubscribeEvent
     public static void 注册网络(RegisterPayloadHandlersEvent event) {
-        ModNetwork.register(event);
+        模组网络.register(event);
     }
 
     /**
@@ -84,7 +84,7 @@ public class 模组事件 {
             注册所有技能();
             注册所有魔法少女类型();
 
-            PuellaMagi.LOGGER.info("Puella Magi 通用初始化完成");
+            魔法少女模组.LOGGER.info("Puella Magi 通用初始化完成");
         });
     }
 
@@ -95,11 +95,11 @@ public class 模组事件 {
 
         //灵魂宝石损坏系统初始化
         主动损坏注册表.初始化();
-        PuellaMagi.LOGGER.info("灵魂宝石损坏系统初始化完成");
+        魔法少女模组.LOGGER.info("灵魂宝石损坏系统初始化完成");
 
         // 行动限制系统初始化
         行动限制管理器.初始化();
-        PuellaMagi.LOGGER.info("行动限制系统初始化完成");
+        魔法少女模组.LOGGER.info("行动限制系统初始化完成");
 
         // 死亡抑制系统：登记全部"血归零但不许死"的成因。
         // 成因可无限增加，落地手段永远只有 死亡抑制管理器 里的那三处（见其类注释）。
@@ -107,15 +107,15 @@ public class 模组事件 {
 
         // 搜身系统初始化
         初始化搜身系统();
-        PuellaMagi.LOGGER.info("搜身系统初始化完成");
+        魔法少女模组.LOGGER.info("搜身系统初始化完成");
 
         // 冻结投射物拾取：登记全部"能让投射物停下、于是可被取走"的成因。
         // 与搜身来源同构——新增一种冻结能力只在此加一行，拾取执行处不必认识它。
         初始化冻结投射物拾取();
-        PuellaMagi.LOGGER.info("冻结投射物拾取系统初始化完成");
+        魔法少女模组.LOGGER.info("冻结投射物拾取系统初始化完成");
 
         // 通用肢体破坏系统（重建）：默认对全部生物生效，无初始化登记项。
-        PuellaMagi.LOGGER.info("通用肢体破坏系统初始化完成");
+        魔法少女模组.LOGGER.info("通用肢体破坏系统初始化完成");
 
         // 灾厄系统：注册灾厄事件
         初始化灾厄系统();
@@ -123,12 +123,12 @@ public class 模组事件 {
         // 适应系统：注册内置现象内容
         适应内容初始化.注册内置();
 
-        PuellaMagi.LOGGER.info("灾厄系统初始化完成");
+        魔法少女模组.LOGGER.info("灾厄系统初始化完成");
 
         // 通用资源系统：登记全部资源类型定义（魔力值等）。
         // 必须早于任何"申请使用某资源"的逻辑，否则资源池建不出条目。
         com.v2t.puellamagi.system.resource.资源类型注册表.初始化();
-        PuellaMagi.LOGGER.info("通用资源系统初始化完成");
+        魔法少女模组.LOGGER.info("通用资源系统初始化完成");
 
         // 结界款式与内容：登记「有哪些结界」以及「每种里面长什么样」。
         // 内容会被区块生成器在<b>工作线程</b>上查询，故必须在任何区块生成
@@ -164,7 +164,7 @@ public class 模组事件 {
         // 落雷：原版闪电实体（纯表演），头顶露天时劈，伤害走统一公式，时停中不可发生
         灾厄事件注册表.注册(new 落雷灾厄());
 
-        PuellaMagi.LOGGER.info("灾厄事件注册完成，共 {} 个", 灾厄事件注册表.获取数量());
+        魔法少女模组.LOGGER.info("灾厄事件注册完成，共 {} 个", 灾厄事件注册表.获取数量());
     }
 
     /**
@@ -206,34 +206,34 @@ public class 模组事件 {
      * 注册所有系列
      */
     private static void 注册所有系列() {
-        PuellaMagi.LOGGER.debug("开始注册魔法少女系列...");
+        魔法少女模组.LOGGER.debug("开始注册魔法少女系列...");
 
         系列注册表.注册(灵魂宝石系列.INSTANCE);
         系列注册表.注册(心之种系列.INSTANCE);
         系列注册表.注册(测试系列.INSTANCE);
 
-        PuellaMagi.LOGGER.info("系列注册完成，共 {} 个", 系列注册表.获取系列数量());
+        魔法少女模组.LOGGER.info("系列注册完成，共 {} 个", 系列注册表.获取系列数量());
     }
 
     /**
      * 注册所有能力
      */
     private static void 注册所有能力() {
-        PuellaMagi.LOGGER.debug("开始注册能力...");
+        魔法少女模组.LOGGER.debug("开始注册能力...");
 
         能力注册表.注册(织命能力.ID, 织命能力::new);
         能力注册表.注册(资源工具.本mod("test"), 测试能力::new);
         能力注册表.注册(资源工具.本mod("time_control"), 时间操控能力::new);
         能力注册表.注册(资源工具.本mod("calamity"), 灾厄能力::new);
 
-        PuellaMagi.LOGGER.info("能力注册完成，共 {} 个", 能力注册表.获取能力数量());
+        魔法少女模组.LOGGER.info("能力注册完成，共 {} 个", 能力注册表.获取能力数量());
     }
 
     /**
      * 注册所有技能
      */
     private static void 注册所有技能() {
-        PuellaMagi.LOGGER.debug("开始注册技能...");
+        魔法少女模组.LOGGER.debug("开始注册技能...");
 
         基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
         技能注册表.注册(丝线技能.INSTANCE.获取ID(), () -> 丝线技能.INSTANCE);
@@ -250,14 +250,14 @@ public class 模组事件 {
         // 适应只注册为独立技能，不绑定任何能力；测试能力会自动读取技能注册表。
         技能注册表.注册(资源工具.本mod(适应技能.注册名), 适应技能::new);
 
-        PuellaMagi.LOGGER.info("技能注册完成，共 {} 个", 技能注册表.获取技能数量());
+        魔法少女模组.LOGGER.info("技能注册完成，共 {} 个", 技能注册表.获取技能数量());
     }
 
     /**
      * 注册所有魔法少女类型
      */
     private static void 注册所有魔法少女类型() {
-        PuellaMagi.LOGGER.debug("开始注册魔法少女类型...");
+        魔法少女模组.LOGGER.debug("开始注册魔法少女类型...");
 
         魔法少女类型注册表.注册(new 魔法少女类型(织命能力.ID, 心之种系列.ID, 织命能力.ID, null));
 
@@ -281,7 +281,7 @@ public class 模组事件 {
         魔法少女类型注册表.注册(时间操控者);
         灵魂宝石系列.INSTANCE.添加可用类型(时间操控者.获取ID());
 
-        PuellaMagi.LOGGER.info("魔法少女类型注册完成，共 {} 个", 魔法少女类型注册表.获取类型数量());
+        魔法少女模组.LOGGER.info("魔法少女类型注册完成，共 {} 个", 魔法少女类型注册表.获取类型数量());
     }
 
 }

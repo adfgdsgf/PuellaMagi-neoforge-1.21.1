@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.skill.impl;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.ability.barrier.护盾管理器;
 import com.v2t.puellamagi.system.ability.barrier.护盾同步器;
 import com.v2t.puellamagi.foundation.skill.抽象基类技能;
@@ -147,7 +147,7 @@ public class 力场护盾技能 extends 抽象基类技能 {
         if (player instanceof ServerPlayer serverPlayer) {
             护盾同步器.同步(serverPlayer);
         }
-        PuellaMagi.LOGGER.debug("力场护盾开启 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.debug("力场护盾开启 - 玩家: {}", player.getName().getString());
     }
 
     @Override
@@ -159,7 +159,7 @@ public class 力场护盾技能 extends 抽象基类技能 {
         if (player instanceof ServerPlayer serverPlayer) {
             护盾同步器.同步(serverPlayer);
         }
-        PuellaMagi.LOGGER.debug("力场护盾关闭 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.debug("力场护盾关闭 - 玩家: {}", player.getName().getString());
     }
 
     // ==================== 出力档位（待实现的接口位置）====================

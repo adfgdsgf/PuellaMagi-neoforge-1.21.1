@@ -3,7 +3,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.变身同步包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,7 +22,7 @@ public record 环绕方案(int 选中, List<环绕图> 图稿) {
     public 环绕图 当前() { return 图稿.get(选中); }
 
     public static 环绕方案 读取(Player player) {
-        var tag = player.getData(ModCapabilities.变身能力).获取能力数据().getCompound(键);
+        var tag = player.getData(模组附件.变身能力).获取能力数据().getCompound(键);
         var plans = new java.util.ArrayList<环绕图>();
         for (int i = 0; i < 数量; i++) {
             try { plans.add(环绕图.解码(tag.getIntArray(String.valueOf(i)))); }
@@ -50,15 +50,15 @@ public record 环绕方案(int 选中, List<环绕图> 图稿) {
         var id = com.v2t.puellamagi.system.resource.impl.出力占用.ID;
         if (com.v2t.puellamagi.system.resource.资源管理器.是否豁免资源消耗(p,id)) return 布线余量.无限;
         var material = 注入(p);
-        int current = p.getExistingData(ModCapabilities.环绕显现).map(环绕线组::净占用).orElse(0);
-        var pool = p.getData(ModCapabilities.资源池能力);
+        int current = p.getExistingData(模组附件.环绕显现).map(环绕线组::净占用).orElse(0);
+        var pool = p.getData(模组附件.资源池能力);
         return 布线余量.计算(pool.获取有效上限(id),pool.获取当前值(id),current,material.占用(1),
                 心之种配置.每段长度.get(),魔力掌控.效率(p,魔力掌控.织命));
     }
 
     public void 保存(ServerPlayer p) {
         if (!技能管理器.获取可用技能(p).contains(环绕技能.INSTANCE.获取ID())) return;
-        var cap = p.getData(ModCapabilities.变身能力);
+        var cap = p.getData(模组附件.变身能力);
         var tag = new net.minecraft.nbt.CompoundTag();
         tag.putInt("selected",选中);
         for (int i = 0; i < 数量; i++) tag.putIntArray(String.valueOf(i),图稿.get(i).编码());

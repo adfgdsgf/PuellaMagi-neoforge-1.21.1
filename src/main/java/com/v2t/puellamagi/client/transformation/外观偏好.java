@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.transformation;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.transformation.变身演出;
 import net.minecraft.resources.ResourceLocation;
 
@@ -22,7 +22,7 @@ record 外观偏好(Path directory) {
             var model = ResourceLocation.parse(data.getProperty("model"));
             return new 变身演出(model, 变身演出.动画.valueOf(data.getProperty("motion")));
         } catch (IOException | RuntimeException e) {
-            PuellaMagi.LOGGER.warn("读取变身偏好失败", e);
+            魔法少女模组.LOGGER.warn("读取变身偏好失败", e);
             return 变身演出.无;
         }
     }
@@ -43,7 +43,7 @@ record 外观偏好(Path directory) {
             }
             return true;
         } catch (IOException e) {
-            PuellaMagi.LOGGER.warn("保存变身偏好失败", e);
+            魔法少女模组.LOGGER.warn("保存变身偏好失败", e);
             return false;
         }
     }

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.api;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.content.收束条件注册表;
 import com.v2t.puellamagi.kekkai.结界常量;
 import net.minecraft.nbt.CompoundTag;
@@ -166,7 +166,7 @@ public record 收束判据(List<I收束条件> 条件表, int 所需满足数) {
             }
             I收束条件 条件 = 类型.从NBT读取().apply(项);
             if (条件 == null) {
-                PuellaMagi.LOGGER.error("[结界] 收束条件 {} 的参数无效，该条被丢弃", 类型ID);
+                魔法少女模组.LOGGER.error("[结界] 收束条件 {} 的参数无效，该条被丢弃", 类型ID);
                 continue;
             }
             条件表.add(条件);

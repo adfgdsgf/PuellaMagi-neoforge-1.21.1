@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.ability;
 
-import com.v2t.puellamagi.PuellaMagi;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.魔法少女模组;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.system.development.运用入口;
 import net.minecraft.resources.ResourceLocation;
@@ -49,7 +49,7 @@ public final class 能力管理器 {
         // 创建新能力实例
         Optional<I能力> optAbility = 能力注册表.创建实例(abilityId);
         if (optAbility.isEmpty()) {
-            PuellaMagi.LOGGER.warn("玩家 {} 尝试激活不存在的能力: {}",
+            魔法少女模组.LOGGER.warn("玩家 {} 尝试激活不存在的能力: {}",
                     player.getName().getString(), abilityId);
             return false;
         }
@@ -61,11 +61,11 @@ public final class 能力管理器 {
             ability.激活时(player);
             激活能力表.put(uuid, ability);
             同步免耗(player,ability);
-            PuellaMagi.LOGGER.debug("玩家 {} 激活能力: {}",
+            魔法少女模组.LOGGER.debug("玩家 {} 激活能力: {}",
                     player.getName().getString(), abilityId);
             return true;
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("激活能力时发生错误: {}", abilityId, e);
+            魔法少女模组.LOGGER.error("激活能力时发生错误: {}", abilityId, e);
             return false;
         }
     }
@@ -79,7 +79,7 @@ public final class 能力管理器 {
 
         UUID uuid = player.getUUID();
         I能力 ability = 激活能力表.remove(uuid);
-        player.removeData(ModCapabilities.能力免耗);
+        player.removeData(模组附件.能力免耗);
 
         if (ability != null) {
             try {
@@ -88,10 +88,10 @@ public final class 能力管理器 {
                 } finally {
                     ability.失效时(player);
                 }
-                PuellaMagi.LOGGER.debug("玩家 {} 能力已失效: {}",
+                魔法少女模组.LOGGER.debug("玩家 {} 能力已失效: {}",
                         player.getName().getString(), ability.获取ID());
             } catch (Exception e) {
-                PuellaMagi.LOGGER.error("失效能力时发生错误: {}", ability.获取ID(), e);
+                魔法少女模组.LOGGER.error("失效能力时发生错误: {}", ability.获取ID(), e);
             }
         }
     }
@@ -105,8 +105,8 @@ public final class 能力管理器 {
     }
 
     private static void 同步免耗(Player player, I能力 ability) {
-        if (ability.是否激活() && ability.豁免施法资源()) player.setData(ModCapabilities.能力免耗,true);
-        else player.removeData(ModCapabilities.能力免耗);
+        if (ability.是否激活() && ability.豁免施法资源()) player.setData(模组附件.能力免耗,true);
+        else player.removeData(模组附件.能力免耗);
     }
 
     /** 登录时从已保存的变身类型恢复运行实例，不重新执行变身或修改资源余额。 */
@@ -140,7 +140,7 @@ public final class 能力管理器 {
             try {
                 ability.tick(player);
             } catch (Exception e) {
-                PuellaMagi.LOGGER.error("能力tick时发生错误: {}", ability.获取ID(), e);
+                魔法少女模组.LOGGER.error("能力tick时发生错误: {}", ability.获取ID(), e);
             }
         }
     }

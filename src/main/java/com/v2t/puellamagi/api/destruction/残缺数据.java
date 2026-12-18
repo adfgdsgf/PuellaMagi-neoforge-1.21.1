@@ -183,12 +183,12 @@ public class 残缺数据 {
                 if (切面.是否几何合理()) {
                     切面列表.add(切面);
                 } else {
-                    com.v2t.puellamagi.PuellaMagi.LOGGER.warn(
+                    com.v2t.puellamagi.魔法少女模组.LOGGER.warn(
                             "[残缺数据] 丢弃几何不合理的破坏切面（历史坏数据）：{}", 切面);
                 }
             } catch (Exception e) {
                 // 旧版本存档的切面格式不含 存储偏航，解析失败时跳过该条而非整份崩溃。
-                com.v2t.puellamagi.PuellaMagi.LOGGER.warn(
+                com.v2t.puellamagi.魔法少女模组.LOGGER.warn(
                         "[残缺数据] 跳过无法解析的旧格式破坏切面（存档升级后会自动消失）", e);
             } finally {
                 buf.release();

@@ -70,7 +70,7 @@ public final class 角色骨架 {
         var matrices=matrices(pose,equipment && !item(player,true).isEmpty(),equipment && !item(player,false).isEmpty());
         drawFrame(player,stack,buffers,light,matrices,cut,before,null);
         if (equipment) {
-            if (player.hasData(com.v2t.puellamagi.core.registry.ModCapabilities.丝线显现)) {
+            if (player.hasData(com.v2t.puellamagi.core.registry.模组附件.丝线显现)) {
                 缠丝(player, stack, buffers, matrices, true);
                 缠丝(player, stack, buffers, matrices, false);
             }

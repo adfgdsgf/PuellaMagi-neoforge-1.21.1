@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
@@ -63,7 +63,7 @@ public class 灾厄能力 implements I能力 {
     @Override
     public void 激活时(Player player) {
         已激活 = true;
-        PuellaMagi.LOGGER.info("灾厄之理能力激活 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.info("灾厄之理能力激活 - 玩家: {}", player.getName().getString());
     }
 
     @Override
@@ -72,7 +72,7 @@ public class 灾厄能力 implements I能力 {
         // 注意：解除变身时不清除标记，只"暂停发作"。
         // 暂停由 灾厄调度器 在发作前检查"来源使用者是否仍在变身中"实现，
         // 标记本身持续到目标死亡才移除（见设计文档 §⑦ 标记生命周期）。
-        PuellaMagi.LOGGER.info("灾厄之理能力失效 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.info("灾厄之理能力失效 - 玩家: {}", player.getName().getString());
     }
 
     @Override
@@ -104,7 +104,7 @@ public class 灾厄能力 implements I能力 {
     private void 添加派生技能(String 技能注册名) {
         技能注册表.创建实例(资源工具.本mod(技能注册名)).ifPresentOrElse(
                 派生技能缓存::add,
-                () -> PuellaMagi.LOGGER.warn("灾厄能力无法加载派生技能: {}", 技能注册名)
+                () -> 魔法少女模组.LOGGER.warn("灾厄能力无法加载派生技能: {}", 技能注册名)
         );
     }
 

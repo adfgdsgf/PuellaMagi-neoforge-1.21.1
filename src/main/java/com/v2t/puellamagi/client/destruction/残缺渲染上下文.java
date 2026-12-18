@@ -15,10 +15,10 @@ import java.util.List;
 public final class 残缺渲染上下文 {
     private 残缺渲染上下文() {}
 
-    private record Frame(LivingEntity entity, float partial, Matrix4f inverse,
-                         模型部件映射器.映射结果 mapping, 残缺数据 data, Frame outer, 几何捕获器 capture) {}
+    private record 渲染帧(LivingEntity entity, float partial, Matrix4f inverse,
+                         模型部件映射器.映射结果 mapping, 残缺数据 data, 渲染帧 outer, 几何捕获器 capture) {}
 
-    private static final ThreadLocal<Frame> 当前 = new ThreadLocal<>();
+    private static final ThreadLocal<渲染帧> 当前 = new ThreadLocal<>();
 
     public static void 进入(LivingEntity entity, LivingEntityRenderer<?, ?> renderer,
                           Matrix4f base, float partial) {
@@ -29,12 +29,12 @@ public final class 残缺渲染上下文 {
         boolean damaged = data != null && !data.是否为空();
         if (!inspect && !damaged && outer == null) return;
         var mapping = inspect || damaged ? 模型部件映射器.获取渲染器映射(renderer) : null;
-        当前.set(new Frame(entity, partial, base == null ? null : new Matrix4f(base).invert(),
+        当前.set(new 渲染帧(entity, partial, base == null ? null : new Matrix4f(base).invert(),
                 mapping, damaged ? data : null, outer, null));
     }
 
     public static void 记录模型矩阵(PoseStack stack) {
-        Frame frame = 当前.get();
+        渲染帧 frame = 当前.get();
         if (frame == null || frame.mapping == null || frame.inverse == null) return;
         var entity = frame.entity;
         if (entity.deathTime > 0 || entity.isAutoSpinAttack()) return;
@@ -53,17 +53,17 @@ public final class 残缺渲染上下文 {
             NeoForge.EVENT_BUS.post(new 残缺姿态事件(entity,frame.partial,mapping,local,stack));
         }
         var capture=几何捕获器.开始(id,frame.data.获取所有切面());
-        当前.set(new Frame(entity,frame.partial,frame.inverse,mapping,frame.data,frame.outer,capture));
+        当前.set(new 渲染帧(entity,frame.partial,frame.inverse,mapping,frame.data,frame.outer,capture));
     }
 
     public static void 记录部件(ModelPart part,Matrix4f pose) {
-        Frame frame=当前.get();
+        渲染帧 frame=当前.get();
         if (frame!=null && frame.capture!=null)
             frame.capture.读取(part,frame.mapping,frame.inverse,pose);
     }
 
     public static void 离开() {
-        Frame frame = 当前.get();
+        渲染帧 frame = 当前.get();
         if (frame == null || frame.outer == null) 当前.remove();
         else 当前.set(frame.outer);
         if (frame!=null && frame.capture!=null) frame.capture.完成();
@@ -74,12 +74,12 @@ public final class 残缺渲染上下文 {
     }
 
     public static boolean 是否接管中() {
-        Frame frame = 当前.get();
+        渲染帧 frame = 当前.get();
         return frame != null && frame.data != null;
     }
 
     public static List<残缺多边形> 查定型网格(ModelPart part) {
-        Frame frame = 当前.get();
+        渲染帧 frame = 当前.get();
         if (frame == null || frame.data == null) return null;
         String key = frame.mapping.名字映射().get(part);
         return key == null ? null : 残缺网格缓存.获取部件网格(frame.entity.getId(), key);

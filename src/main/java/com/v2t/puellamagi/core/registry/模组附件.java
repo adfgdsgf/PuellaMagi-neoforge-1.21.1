@@ -1,0 +1,83 @@
+package com.v2t.puellamagi.core.registry;
+
+import com.v2t.puellamagi.foundation.energy.能量掌控;
+import com.v2t.puellamagi.常量;
+import com.v2t.puellamagi.system.heartseed.weave.布线结算;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import java.util.function.Supplier;
+import com.v2t.puellamagi.system.transformation.变身能力;
+import com.v2t.puellamagi.system.skill.技能能力;
+import com.v2t.puellamagi.system.contract.契约能力;
+import com.v2t.puellamagi.system.destruction.残缺能力;
+import com.v2t.puellamagi.system.settings.玩家设置能力;
+import com.v2t.puellamagi.system.resource.资源池能力;
+import com.v2t.puellamagi.system.resource.出力分配;
+import com.v2t.puellamagi.system.heartseed.魔力弹场;
+import com.v2t.puellamagi.foundation.world.撞击场;
+import com.v2t.puellamagi.system.heartseed.weave.线组快照;
+import com.v2t.puellamagi.foundation.rope.拦截场;
+import com.v2t.puellamagi.system.heartseed.weave.实线;
+import com.v2t.puellamagi.system.heartseed.weave.环绕线组;
+import com.v2t.puellamagi.system.heartseed.weave.丝线开发;
+import com.v2t.puellamagi.system.heartseed.weave.悬丝;
+import com.v2t.puellamagi.system.development.runtime.运用会话表;
+
+/** 附件按需创建，死亡和跨维度的差异化复制统一交给核心事件。 */
+public final class 模组附件 {
+    public static final DeferredRegister<AttachmentType<?>> TYPES =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, 常量.MOD_ID);
+
+    public static final Supplier<AttachmentType<变身能力>> 变身能力 =
+            TYPES.register("transformation", () -> AttachmentType.serializable(变身能力::new).build());
+    public static final Supplier<AttachmentType<技能能力>> 技能能力 =
+            TYPES.register("skill", () -> AttachmentType.serializable(技能能力::new).build());
+    public static final Supplier<AttachmentType<契约能力>> 契约能力 =
+            TYPES.register("contract", () -> AttachmentType.serializable(契约能力::new).build());
+    public static final Supplier<AttachmentType<残缺能力>> 残缺能力 =
+            TYPES.register("destruction", () -> AttachmentType.serializable(残缺能力::new).build());
+    public static final Supplier<AttachmentType<玩家设置能力>> 玩家设置能力 =
+            TYPES.register("player_settings", () -> AttachmentType.serializable(玩家设置能力::new).build());
+    // 激活能力声明的消费策略，客户端画板读取同一份同步结果。
+    public static final Supplier<AttachmentType<Boolean>> 能力免耗 =
+            TYPES.register("cast_exemption", () -> AttachmentType.builder(() -> false).sync(ByteBufCodecs.BOOL).build());
+    public static final Supplier<AttachmentType<运用会话表>> 技能运用 =
+            TYPES.register("skill_operations", () -> AttachmentType.builder(运用会话表::new).build());
+    public static final Supplier<AttachmentType<布线结算>> 待算布线 =
+            TYPES.register("thread_constraints", () -> AttachmentType.builder(布线结算::new).build());
+    public static final Supplier<AttachmentType<拦截场<实线>>> 在场丝线 =
+            TYPES.register("thread_field", () -> AttachmentType.builder(() -> new 拦截场<实线>()).build());
+    public static final Supplier<AttachmentType<悬丝.集合>> 环绕悬丝 =
+            TYPES.register("coil_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
+    public static final Supplier<AttachmentType<悬丝.集合>> 连线悬丝 =
+            TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
+    public static final Supplier<AttachmentType<环绕线组>> 环绕显现 =
+            TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕线组.空).sync(环绕线组.CODEC).build());
+    public static final Supplier<AttachmentType<能量掌控>> 心之种掌控 =
+            TYPES.register("heart_control", () -> AttachmentType.builder(() -> 能量掌控.默认)
+                    .serialize(能量掌控.CODEC).copyOnDeath()
+                    .sync((holder,recipient) -> holder == recipient,ByteBufCodecs.fromCodec(能量掌控.CODEC)).build());
+    public static final Supplier<AttachmentType<能量掌控>> 掌控试用 =
+            TYPES.register("heart_control_preview", () -> AttachmentType.builder(() -> 能量掌控.默认)
+                    .sync((holder,recipient) -> holder == recipient,ByteBufCodecs.fromCodec(能量掌控.CODEC)).build());
+    public static final Supplier<AttachmentType<丝线开发>> 丝线开发记录 =
+            TYPES.register("thread_designs", () -> AttachmentType.builder(() -> 丝线开发.空)
+                    .serialize(丝线开发.CODEC).copyOnDeath()
+                    .sync((holder,recipient) -> holder == recipient,ByteBufCodecs.fromCodec(丝线开发.CODEC)).build());
+    public static final Supplier<AttachmentType<线组快照>> 丝线显现 =
+            TYPES.register("thread_visual", () -> AttachmentType.builder(() -> 线组快照.准备)
+                    .sync(线组快照.CODEC).build());
+    // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
+    public static final Supplier<AttachmentType<Integer>> 强化显现 =
+            TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
+            TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
+    public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
+            TYPES.register("mana_bolts", () -> AttachmentType.builder(魔力弹场::new).build());
+    public static final Supplier<AttachmentType<出力分配>> 出力分配表 =
+            TYPES.register("output_allocations", () -> AttachmentType.builder(出力分配::new).build());
+    public static final Supplier<AttachmentType<资源池能力>> 资源池能力 =
+            TYPES.register("resource_pool", () -> AttachmentType.serializable(资源池能力::new).build());
+}

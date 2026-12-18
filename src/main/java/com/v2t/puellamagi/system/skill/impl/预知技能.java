@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.skill.impl;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.replay.recording.录制管理器;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
@@ -217,7 +217,7 @@ public class 预知技能 implements I技能 {
             return;
         }
 
-        PuellaMagi.LOGGER.info("玩家 {} 开始预知录制", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 开始预知录制", player.getName().getString());
     }
 
     /**
@@ -258,7 +258,7 @@ public class 预知技能 implements I技能 {
             预知状态管理.结束(player.getUUID());
         }
 
-        PuellaMagi.LOGGER.info("玩家 {} 结束预知能力", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 结束预知能力", player.getName().getString());
     }
 
     /**
@@ -271,7 +271,7 @@ public class 预知技能 implements I技能 {
         // 否则下一次录制会莫名一开始就进时删（登记跨会话残留）。
         时删触发器.清理(player.getUUID());
 
-        PuellaMagi.LOGGER.info("玩家 {} 取消预知录制", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 取消预知录制", player.getName().getString());
     }
 
     // ==================== Tick ====================
@@ -305,7 +305,7 @@ public class 预知技能 implements I技能 {
         录制管理器.录制会话 session = 录制管理器.获取会话(player.getUUID());
         if (session != null && session.帧数据.已满()) {
             // 录制已满，自动进入复刻
-            PuellaMagi.LOGGER.info("玩家 {} 录制已满，自动进入复刻",
+            魔法少女模组.LOGGER.info("玩家 {} 录制已满，自动进入复刻",
                     player.getName().getString());
             处理_结束录制并复刻(player);
         }

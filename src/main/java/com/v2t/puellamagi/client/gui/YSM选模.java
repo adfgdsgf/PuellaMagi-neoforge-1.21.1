@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.常量;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -19,7 +19,7 @@ public final class YSM选模 {
     private static final String MOD="yes_steve_model";
     private static Screen origin;
     private static String menuPackage;
-    private static final class Runtime { static final boolean available=probe(); }
+    private static final class 运行环境 { static final boolean available=probe(); }
 
     private static boolean probe() {
         if (!ModList.get().isLoaded(MOD)) return false;
@@ -27,11 +27,11 @@ public final class YSM选模 {
             return Boolean.TRUE.equals(Class.forName("com.elfmcys.yesstevemodel.YesSteveModel")
                     .getMethod("isAvailable").invoke(null));
         } catch (ReflectiveOperationException | LinkageError e) {
-            PuellaMagi.LOGGER.warn("YSM 运行时不可用",e);
+            魔法少女模组.LOGGER.warn("YSM 运行时不可用",e);
             return false;
         }
     }
-    static boolean 可用() { return Runtime.available; }
+    static boolean 可用() { return 运行环境.available; }
 
     static boolean 打开(Screen parent) {
         var mc=Minecraft.getInstance();
@@ -50,7 +50,7 @@ public final class YSM选模 {
                 return true;
             }
         } catch (RuntimeException | LinkageError e) {
-            PuellaMagi.LOGGER.warn("YSM 选模入口不可用",e);
+            魔法少女模组.LOGGER.warn("YSM 选模入口不可用",e);
         }
         return false;
     }

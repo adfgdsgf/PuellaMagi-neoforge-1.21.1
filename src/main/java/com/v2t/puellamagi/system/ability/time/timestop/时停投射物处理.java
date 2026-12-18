@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.system.ability.time.timestop;
 
-import com.v2t.puellamagi.api.access.IAbstractArrowAccess;
-import com.v2t.puellamagi.api.access.IProjectileAccess;
+import com.v2t.puellamagi.api.access.I箭矢访问;
+import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.core.config.时停配置;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -62,8 +62,8 @@ public final class 时停投射物处理 {
                 for (AABB aabb : shape.toAabbs()) {
                     if (aabb.move(blockPos).contains(pos)) {
                         if (projectile instanceof AbstractArrow) {
-                            ((IAbstractArrowAccess) projectile).puellamagi$setInGround(true);
-                            ((IProjectileAccess) projectile).puellamagi$setTimeStopCreated(false);
+                            ((I箭矢访问) projectile).puellamagi$setInGround(true);
+                            ((I投射物访问) projectile).puellamagi$setTimeStopCreated(false);
                         }
                         break;
                     }
@@ -73,7 +73,7 @@ public final class 时停投射物处理 {
 
         // ThrowableProjectile 检查方块内部
         if (projectile instanceof ThrowableProjectile) {
-            ((IProjectileAccess) projectile).puellamagi$checkInsideBlocks();
+            ((I投射物访问) projectile).puellamagi$checkInsideBlocks();
         }
 
         //箭的震动时间
@@ -89,11 +89,11 @@ public final class 时停投射物处理 {
         }
 
         // 如果箭已经插在地上，不再处理
-        if (projectile instanceof AbstractArrow && ((IAbstractArrowAccess) projectile).puellamagi$isInGround()) {
+        if (projectile instanceof AbstractArrow && ((I箭矢访问) projectile).puellamagi$isInGround()) {
             return;
         }
 
-        IProjectileAccess access = (IProjectileAccess) projectile;
+        I投射物访问 access = (I投射物访问) projectile;
         float speedMod = access.puellamagi$getSpeedMultiplier();
         Vec3 position = projectile.position();
 
@@ -201,7 +201,7 @@ public final class 时停投射物处理 {
         return ProjectileUtil.getEntityHitResult(
                 projectile.level(), projectile, start, end,
                 projectile.getBoundingBox().expandTowards(delta).inflate(1.0),
-                ((IProjectileAccess) projectile)::puellamagi$canHitEntity
+                ((I投射物访问) projectile)::puellamagi$canHitEntity
         );
     }
 }

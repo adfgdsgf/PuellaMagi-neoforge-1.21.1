@@ -4,7 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.client.gui.component.斜端进度条.轮廓;
 import com.v2t.puellamagi.foundation.client.ui.界面外观.图块;
@@ -33,7 +33,7 @@ enum 晶体着色器 {
                 event.registerShader(new ShaderInstance(event.getResourceProvider(), shader.id,
                         DefaultVertexFormat.POSITION_TEX), loaded -> shader.program = loaded);
             } catch (IOException error) {
-                PuellaMagi.LOGGER.error("无法加载 {}，使用原始纹理", shader.id, error);
+                魔法少女模组.LOGGER.error("无法加载 {}，使用原始纹理", shader.id, error);
             }
         }
     }

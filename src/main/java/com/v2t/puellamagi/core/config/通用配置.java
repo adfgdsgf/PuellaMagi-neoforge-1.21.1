@@ -8,7 +8,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * 通用配置（跨能力的全局规则）
  *
  * 存放不属于任何单一能力、而是影响全模组的全局开关。
- * 与 {@link 时停配置} 等"单能力配置"并列，由 {@link ModConfig} 统一注册。
+ * 与 {@link 时停配置} 等"单能力配置"并列，由 {@link 模组配置} 统一注册。
  *
  * 翻译键格式: config.puellamagi.general.xxx
  * 用于支持游戏内配置编辑器（如 Configured mod）。

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.content;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.结界模板;
 import com.v2t.puellamagi.kekkai.api.结界重置策略;
 import com.v2t.puellamagi.kekkai.api.entry.环绕盒形态;
@@ -71,7 +71,7 @@ public final class 结界模板注册表 {
     public static void 注册(结界模板 模板) {
         结界模板 旧 = 表.put(模板.ID(), 模板);
         if (旧 != null) {
-            PuellaMagi.LOGGER.warn("[结界] 模板 {} 被重复注册，后者生效", 模板.ID());
+            魔法少女模组.LOGGER.warn("[结界] 模板 {} 被重复注册，后者生效", 模板.ID());
         }
         // 覆盖注册时不从集合里摘掉旧维度：那个维度可能仍被别的模板使用，
         // 而「还有谁在用」需要反向索引才能知道。多留一个条目的代价只是
@@ -80,13 +80,13 @@ public final class 结界模板注册表 {
         if (!结界内容注册表.含有(模板.内容ID())) {
             // 只警告不拒绝：注册顺序可能是模板先于内容。真正的缺失会在
             // 生成区块时由内容注册表再次兜底，那时才是不可逆的时点。
-            PuellaMagi.LOGGER.warn("[结界] 模板 {} 引用了尚未注册的内容 {}",
+            魔法少女模组.LOGGER.warn("[结界] 模板 {} 引用了尚未注册的内容 {}",
                     模板.ID(), 模板.内容ID());
         }
         if (!入口形态注册表.含有(模板.入口形态ID())) {
             // 同上，只警告。回落发生在取形态那一刻（见 入口形态注册表#获取或默认），
             // 后果是"进入方式变成了环绕盒"，可见且不致命。
-            PuellaMagi.LOGGER.warn("[结界] 模板 {} 引用了尚未注册的入口形态 {}",
+            魔法少女模组.LOGGER.warn("[结界] 模板 {} 引用了尚未注册的入口形态 {}",
                     模板.ID(), 模板.入口形态ID());
         }
     }
@@ -103,7 +103,7 @@ public final class 结界模板注册表 {
                 return 模板;
             }
             if (已警告.putIfAbsent(id, Boolean.TRUE) == null) {
-                PuellaMagi.LOGGER.error("[结界] 模板 {} 未注册，回落为默认模板", id);
+                魔法少女模组.LOGGER.error("[结界] 模板 {} 未注册，回落为默认模板", id);
             }
         }
         结界模板 默认 = 表.get(默认模板ID);
@@ -113,7 +113,7 @@ public final class 结界模板注册表 {
         // 连默认模板都没注册：只可能是 注册内置 从未被调用。就地造一个，
         // 让结界系统仍然可用——否则展开会一路失败，而根因（漏了一次初始化调用）
         // 完全不会出现在症状里。
-        PuellaMagi.LOGGER.error("[结界] 默认模板缺失，请检查 结界模板注册表#注册内置 是否被调用");
+        魔法少女模组.LOGGER.error("[结界] 默认模板缺失，请检查 结界模板注册表#注册内置 是否被调用");
         return 应急模板();
     }
 
@@ -223,7 +223,7 @@ public final class 结界模板注册表 {
                 true,
                 结界重置策略.保留状态));
 
-        PuellaMagi.LOGGER.info("[结界] 已注册 {} 个模板", 表.size());
+        魔法少女模组.LOGGER.info("[结界] 已注册 {} 个模板", 表.size());
     }
 
     /**

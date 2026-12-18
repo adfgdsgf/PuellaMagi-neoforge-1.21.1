@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
@@ -50,13 +50,13 @@ public class 测试能力 implements I能力 {
     public void 激活时(Player player) {
         已激活 = true;
         tick计数 = 0;
-        PuellaMagi.LOGGER.info("测试能力激活 -玩家: {}（已解锁所有技能）", player.getName().getString());
+        魔法少女模组.LOGGER.info("测试能力激活 -玩家: {}（已解锁所有技能）", player.getName().getString());
     }
 
     @Override
     public void 失效时(Player player) {
         已激活 = false;
-        PuellaMagi.LOGGER.info("测试能力失效 - 玩家: {}, 持续tick: {}", player.getName().getString(), tick计数);
+        魔法少女模组.LOGGER.info("测试能力失效 - 玩家: {}, 持续tick: {}", player.getName().getString(), tick计数);
     }
 
     @Override
@@ -65,7 +65,7 @@ public class 测试能力 implements I能力 {
 
         // 每100tick（5秒）输出一次日志
         if (tick计数 % 100 == 0) {
-            PuellaMagi.LOGGER.debug("测试能力tick - 玩家: {}, 计数: {}",
+            魔法少女模组.LOGGER.debug("测试能力tick - 玩家: {}, 计数: {}",
                     player.getName().getString(), tick计数);
         }
     }

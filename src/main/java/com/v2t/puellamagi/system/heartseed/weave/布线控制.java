@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.foundation.world.实体动力;
@@ -49,8 +49,8 @@ final class 布线控制 {
         }
         发布(p,state);
         var tails = new 悬丝.集合(state.连接().stream().flatMap(line -> line.垂线().stream()).toList());
-        if (tails.各段().isEmpty()) p.removeData(ModCapabilities.连线悬丝);
-        else if (!tails.equals(p.getExistingData(ModCapabilities.连线悬丝).orElse(null))) p.setData(ModCapabilities.连线悬丝,tails);
+        if (tails.各段().isEmpty()) p.removeData(模组附件.连线悬丝);
+        else if (!tails.equals(p.getExistingData(模组附件.连线悬丝).orElse(null))) p.setData(模组附件.连线悬丝,tails);
     }
 
     private void 发布(ServerPlayer p, 丝线 state) {
@@ -62,7 +62,7 @@ final class 布线控制 {
         if (state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));
         var image = new 线组快照(frames,state.在场(),阻力);
-        if (!image.equals(p.getExistingData(ModCapabilities.丝线显现).orElse(null))) p.setData(ModCapabilities.丝线显现,image);
+        if (!image.equals(p.getExistingData(模组附件.丝线显现).orElse(null))) p.setData(模组附件.丝线显现,image);
     }
 
     double 实际长度(ServerPlayer p, 连线 line) {
@@ -119,7 +119,7 @@ final class 布线控制 {
         弹射.清空();
         多支点 = Set.of();
         阻力 = Vec3.ZERO;
-        p.removeData(ModCapabilities.丝线显现);
-        p.removeData(ModCapabilities.连线悬丝);
+        p.removeData(模组附件.丝线显现);
+        p.removeData(模组附件.连线悬丝);
     }
 }

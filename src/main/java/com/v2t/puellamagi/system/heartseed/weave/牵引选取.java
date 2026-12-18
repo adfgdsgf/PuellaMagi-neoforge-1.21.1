@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.rope.弧长路径;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -19,7 +19,7 @@ public final class 牵引选取 {
     private 牵引选取() {}
 
     public static double 距离(Player p) {
-        return p.getExistingData(ModCapabilities.丝线显现).filter(线组快照::操纵中).isPresent() ? 丝线.最长() : 0;
+        return p.getExistingData(模组附件.丝线显现).filter(线组快照::操纵中).isPresent() ? 丝线.最长() : 0;
     }
 
     public static int 高亮(Player p, 线组快照 group, 交互工具.视线 ray) {

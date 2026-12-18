@@ -6,7 +6,7 @@ import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.client.transformation.effect.辉光;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.选中目标追踪器;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.client.render.出线轨迹;
 import com.v2t.puellamagi.foundation.client.render.并行线束;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
@@ -39,13 +39,13 @@ import java.util.Map;
 public final class 丝线光绘 {
     private 丝线光绘() {}
     static int 色彩(Player p) {
-        var actor = 外观目录.获取(p.getData(ModCapabilities.变身能力).获取模型());
+        var actor = 外观目录.获取(p.getData(模组附件.变身能力).获取模型());
         return actor != null && actor.gait != null && actor.gait.suspension() != null
                 ? actor.gait.suspension().color() : 0x77cfff;
     }
 
     static boolean 可见(Player p) {
-        return 玩家可见(p) && p.getExistingData(ModCapabilities.丝线显现)
+        return 玩家可见(p) && p.getExistingData(模组附件.丝线显现)
                 .map(线组快照::操纵中).orElse(false);
     }
 
@@ -60,19 +60,19 @@ public final class 丝线光绘 {
         var buffer = mc.renderBuffers().bufferSource();
         boolean used = false;
         for (var player : mc.level.players()) {
-            boolean active = player.hasData(ModCapabilities.丝线显现);
+            boolean active = player.hasData(模组附件.丝线显现);
             if (!active) 丝线贴合.清除(player);
-            if (!active || !player.getData(ModCapabilities.丝线显现).操纵中()) {
+            if (!active || !player.getData(模组附件.丝线显现).操纵中()) {
                 丝线过渡.清除(player);
                 丝线挂点.清除(player);
             }
             if (!玩家可见(player)) continue;
-            var wrap = player.getExistingData(ModCapabilities.环绕显现).orElse(环绕线组.空);
+            var wrap = player.getExistingData(模组附件.环绕显现).orElse(环绕线组.空);
             if (!active && wrap.各笔().isEmpty() && !断丝回弹.存在(player)) continue;
-            var tails = player.getExistingData(ModCapabilities.环绕悬丝).orElse(悬丝.集合.空);
+            var tails = player.getExistingData(模组附件.环绕悬丝).orElse(悬丝.集合.空);
             if (!wrap.各笔().isEmpty() || !tails.各段().isEmpty()) 贴身(buffer,player,event,wrap,tails);
             if (active) {
-                var group = player.getData(ModCapabilities.丝线显现);
+                var group = player.getData(模组附件.丝线显现);
                 丝线贴合.保留(player,group);
                 int selected = 0;
                 if (player == mc.player && mc.getCameraEntity() == player && mc.screen == null && group.操纵中()) {

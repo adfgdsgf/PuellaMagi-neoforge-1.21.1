@@ -4,7 +4,7 @@ package com.v2t.puellamagi.mixin.timestop.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.v2t.puellamagi.api.access.IEntityAndData;
+import com.v2t.puellamagi.api.access.I实体快照访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -58,7 +58,7 @@ public abstract class TimestopEntityRenderDispatcherMixin {
 
         // 只处理被冻结的生物实体
         if (时停.puellamagi$shouldFreezeEntity(entity) && entity instanceof LivingEntity) {
-            IEntityAndData data = (IEntityAndData) entity;
+            I实体快照访问 data = (I实体快照访问) entity;
 
             // 使用固定的 partialTick（当前帧时间，但用存储的位置）
             float fixedPartialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);

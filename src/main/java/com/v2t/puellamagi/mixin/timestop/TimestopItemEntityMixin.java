@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.timestop;
 
-import com.v2t.puellamagi.api.access.IItemEntityAccess;
+import com.v2t.puellamagi.api.access.I物品实体访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.ability.time.timestop.时停掉落物处理;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.UUID;
 
 @Mixin(ItemEntity.class)
-public abstract class TimestopItemEntityMixin extends Entity implements IItemEntityAccess {
+public abstract class TimestopItemEntityMixin extends Entity implements I物品实体访问 {
 
     //==================== EntityData 定义（自动同步）====================
 
@@ -45,7 +45,7 @@ public abstract class TimestopItemEntityMixin extends Entity implements IItemEnt
         builder.define(PUELLAMAGI_SPEED_MULTIPLIER, 0.75f);
     }
 
-    // ==================== IItemEntityAccess 实现 ====================
+    // ==================== I物品实体访问 实现 ====================
 
     @Override
     public float puellamagi$getSpeedMultiplier() {

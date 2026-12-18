@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import com.v2t.puellamagi.kekkai.api.结界模板;
 import com.v2t.puellamagi.kekkai.结界常量;
 import net.minecraft.core.Direction;
@@ -50,7 +50,7 @@ import java.util.UUID;
  *       <b>同一块地方被展开两次</b>——旧结构下这件事无人可挡（见其注释）。</li>
  * </ul>
  */
-public final class 结界世界数据 extends ModWorldData {
+public final class 结界世界数据 extends 模组世界数据 {
 
     /** 结界ID → 实例（主表，唯一真相）。 */
     private final Map<UUID, 结界实例> 结界表 = new HashMap<>();
@@ -101,7 +101,7 @@ public final class 结界世界数据 extends ModWorldData {
     /**
      * 取本存档的结界数据。
      *
-     * <p>挂在 overworld 的 DataStorage 上（{@code ModWorldData} 的既有约定），
+     * <p>挂在 overworld 的 DataStorage 上（{@code 模组世界数据} 的既有约定），
      * 而<b>不是</b>挂在结界维度上。理由：结界维度可能因为没人访问而未加载，
      * 而"有哪些结界"这个问题在任何维度都可能被问到。数据的存放位置不该
      * 依赖于它所描述的那个维度是否活着。</p>

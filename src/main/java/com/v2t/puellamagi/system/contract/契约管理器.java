@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.contract;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.contract.I契约;
 import com.v2t.puellamagi.api.series.I系列;
 import com.v2t.puellamagi.api.类型定义.魔法少女类型;
@@ -11,7 +11,7 @@ import com.v2t.puellamagi.core.config.契约配置;
 import com.v2t.puellamagi.core.network.packets.s2c.契约能力同步包;
 import com.v2t.puellamagi.core.network.packets.s2c.假死状态同步包;
 import com.v2t.puellamagi.core.network.packets.s2c.技能能力同步包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
@@ -47,7 +47,7 @@ public final class 契约管理器 {
 
     public static Optional<契约能力> 获取契约能力(Player player) {
         if (player == null) return Optional.empty();
-        return Optional.of(player.getData(ModCapabilities.契约能力));
+        return Optional.of(player.getData(模组附件.契约能力));
     }
 
     public static boolean 是否已契约(Player player) {
@@ -125,38 +125,38 @@ public final class 契约管理器 {
                             .withStyle(ChatFormatting.RED),
                     false
             );
-            PuellaMagi.LOGGER.info("玩家 {} 签订契约失败：冷却中",
+            魔法少女模组.LOGGER.info("玩家 {} 签订契约失败：冷却中",
                     player.getName().getString());
             return false;
         }
 
         Optional<I系列> seriesOpt = 系列注册表.获取(seriesId);
         if (seriesOpt.isEmpty()) {
-            PuellaMagi.LOGGER.warn("签订契约失败：系列 {} 不存在", seriesId);
+            魔法少女模组.LOGGER.warn("签订契约失败：系列 {} 不存在", seriesId);
             return false;
         }
 
         Optional<魔法少女类型> typeOpt = 魔法少女类型注册表.获取(typeId);
         if (typeOpt.isEmpty()) {
-            PuellaMagi.LOGGER.warn("签订契约失败：类型 {} 不存在", typeId);
+            魔法少女模组.LOGGER.warn("签订契约失败：类型 {} 不存在", typeId);
             return false;
         }
         魔法少女类型 type = typeOpt.get();
         if (!type.获取所属系列().equals(seriesId)) {
-            PuellaMagi.LOGGER.warn("签订契约失败：类型 {} 不属于系列 {}", typeId, seriesId);
+            魔法少女模组.LOGGER.warn("签订契约失败：类型 {} 不属于系列 {}", typeId, seriesId);
             return false;
         }
 
         Optional<I契约> contractOpt = 获取契约(player);
         if (contractOpt.isEmpty()) {
-            PuellaMagi.LOGGER.error("签订契约失败：玩家 {} 没有契约能力", player.getName().getString());
+            魔法少女模组.LOGGER.error("签订契约失败：玩家 {} 没有契约能力", player.getName().getString());
             return false;
         }
 
         I契约 contract = contractOpt.get();
 
         if (contract.是否已契约()) {
-            PuellaMagi.LOGGER.info("玩家 {} 已有契约，将被覆盖", player.getName().getString());
+            魔法少女模组.LOGGER.info("玩家 {} 已有契约，将被覆盖", player.getName().getString());
             解除契约内部(player, false, false);  // 覆盖时不设置冷却
         }
 
@@ -171,7 +171,7 @@ public final class 契约管理器 {
         I系列 series = seriesOpt.get();
         series.加入系列时(player);
 
-        PuellaMagi.LOGGER.info("玩家 {} 签订契约：系列={}, 类型={}",
+        魔法少女模组.LOGGER.info("玩家 {} 签订契约：系列={}, 类型={}",
                 player.getName().getString(), seriesId, typeId);
 
         // 同步契约状态和技能状态到客户端
@@ -255,10 +255,10 @@ public final class 契约管理器 {
         if (setCooldown && 契约配置.是否启用重签冷却()) {
             long gameTime = player.level().getGameTime();
             contract.设置重签冷却(gameTime);
-            PuellaMagi.LOGGER.info("玩家 {} 设置重签冷却", player.getName().getString());
+            魔法少女模组.LOGGER.info("玩家 {} 设置重签冷却", player.getName().getString());
         }
 
-        PuellaMagi.LOGGER.info("玩家 {} 解除契约", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 解除契约", player.getName().getString());
 
         // 同步状态到客户端
         if (sendSync) {

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.timestop;
 
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I活体访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
 import net.minecraft.core.BlockPos;
@@ -66,7 +66,7 @@ public abstract class TimestopServerLevelMixin {
                 if (entity instanceof LivingEntity living) {
                     living.hurtTime = 0;
                     entity.invulnerableTime = 0;
-                    ((ILivingEntityAccess) living).puellamagi$pushEntities();
+                    ((I活体访问) living).puellamagi$pushEntities();
                 } else if (entity instanceof FishingHook) {
                     // 钓鱼钩特殊处理
                 } else if (entity instanceof Boat) {
@@ -102,7 +102,7 @@ public abstract class TimestopServerLevelMixin {
                 if (passenger instanceof LivingEntity living) {
                     passenger.invulnerableTime = 0;
                     living.hurtTime = 0;
-                    ((ILivingEntityAccess) living).puellamagi$pushEntities();
+                    ((I活体访问) living).puellamagi$pushEntities();
                 } else if (passenger instanceof FishingHook) {
                     // 钓鱼钩特殊处理
                 }
@@ -154,7 +154,7 @@ public abstract class TimestopServerLevelMixin {
             if (passenger instanceof LivingEntity living) {
                 passenger.invulnerableTime = 0;
                 living.hurtTime = 0;
-                ((ILivingEntityAccess) living).puellamagi$pushEntities();
+                ((I活体访问) living).puellamagi$pushEntities();
             }
 
             for (Entity subPassenger : passenger.getPassengers()) {

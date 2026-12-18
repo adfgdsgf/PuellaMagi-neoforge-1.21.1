@@ -5,7 +5,7 @@ package com.v2t.puellamagi.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import net.neoforged.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
@@ -56,13 +56,13 @@ public final class 客户端状态管理 {
                 if (状态数据 == null) {
                     状态数据 = new JsonObject();
                 }
-                PuellaMagi.LOGGER.debug("客户端状态加载成功");
+                魔法少女模组.LOGGER.debug("客户端状态加载成功");
             } else {
                 状态数据 = new JsonObject();
-                PuellaMagi.LOGGER.debug("客户端状态文件不存在，使用默认值");
+                魔法少女模组.LOGGER.debug("客户端状态文件不存在，使用默认值");
             }
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("加载客户端状态失败", e);
+            魔法少女模组.LOGGER.error("加载客户端状态失败", e);
             状态数据 = new JsonObject();}
 
         已加载 = true;
@@ -79,7 +79,7 @@ public final class 客户端状态管理 {
             String json = GSON.toJson(状态数据);
             Files.writeString(配置文件, json);
         } catch (IOException e) {
-            PuellaMagi.LOGGER.error("保存客户端状态失败", e);
+            魔法少女模组.LOGGER.error("保存客户端状态失败", e);
         }
     }
 
@@ -251,6 +251,6 @@ public final class 客户端状态管理 {
     public static void 重置() {
         状态数据 = new JsonObject();
         保存到文件();
-        PuellaMagi.LOGGER.info("客户端状态已重置");
+        魔法少女模组.LOGGER.info("客户端状态已重置");
     }
 }

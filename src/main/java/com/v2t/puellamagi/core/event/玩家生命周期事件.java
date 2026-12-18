@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.core.event;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.ability.barrier.护盾管理器;
 import com.v2t.puellamagi.system.ability.能力管理器;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
@@ -65,7 +65,7 @@ public class 玩家生命周期事件 {
             资源管理器.同步(serverPlayer);
             能力管理器.恢复已变身能力(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 登录，已同步数据", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 登录，已同步数据", serverPlayer.getName().getString());
         }
     }
 
@@ -109,7 +109,7 @@ public class 玩家生命周期事件 {
             // 系列专属处理（分发到对应系列）
             系列注册表.onPlayerLogout(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 登出，已清理缓存", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 登出，已清理缓存", serverPlayer.getName().getString());
         }
     }
 
@@ -132,7 +132,7 @@ public class 玩家生命周期事件 {
             系列注册表.onPlayerRespawn(serverPlayer);
             资源管理器.同步(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 重生，已同步数据", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 重生，已同步数据", serverPlayer.getName().getString());
         }
     }
 
@@ -144,7 +144,7 @@ public class 玩家生命周期事件 {
             // 通用处理：时停结束
             if (时停管理器.是否时停者(serverPlayer)) {
                 时停管理器.结束时停(serverPlayer);
-                PuellaMagi.LOGGER.debug("时停者 {} 切换维度，时停结束", serverPlayer.getName().getString());
+                魔法少女模组.LOGGER.debug("时停者 {} 切换维度，时停结束", serverPlayer.getName().getString());
             }
 
             // 预知能力终止
@@ -169,7 +169,7 @@ public class 玩家生命周期事件 {
             系列注册表.onDimensionChange(serverPlayer);
             资源管理器.同步(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 切换维度，已同步数据", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 切换维度，已同步数据", serverPlayer.getName().getString());
         }
     }
 

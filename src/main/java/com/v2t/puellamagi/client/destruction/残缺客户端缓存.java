@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.client.destruction;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.destruction.残缺数据;
 
 import java.util.Map;
@@ -25,14 +25,14 @@ public final class 残缺客户端缓存 {
         if (数据 == null || 数据.是否为空()) {
             清除(entityId);
             残肢碎块缓存.清除实体(entityId);
-            PuellaMagi.LOGGER.debug("[残缺客户端缓存·清除] entityId={}", entityId);
+            魔法少女模组.LOGGER.debug("[残缺客户端缓存·清除] entityId={}", entityId);
             return;
         }
         缓存.put(entityId, 数据);
         // 切面变化（新破坏/同步快照）：标脏，强制下一次渲染基于最新切面重新捕获几何（切一次）。
         // 这是"只切一次"的触发点——非脏时渲染层纯搬不切。
         残缺网格缓存.标脏(entityId);
-        PuellaMagi.LOGGER.debug("[残缺客户端缓存·更新] entityId={}, 切面数={}",
+        魔法少女模组.LOGGER.debug("[残缺客户端缓存·更新] entityId={}, 切面数={}",
                 entityId, 数据.数量());
     }
 

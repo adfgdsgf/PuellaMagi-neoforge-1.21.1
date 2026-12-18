@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.config.结界配置;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -123,7 +123,7 @@ public final class 结界空间回收器 {
         待删清单.clear();
 
         if (!是否可按文件回收()) {
-            PuellaMagi.LOGGER.warn(
+            魔法少女模组.LOGGER.warn(
                     "[结界] 格间距 {} / 半间距 {} 未与 region 边界（{}）对齐，跳过空间回收。"
                             + "调回 512 的倍数即可恢复自动清理。",
                     结界配置.获取格间距(), 结界配置.获取格间距() / 2, REGION边长);
@@ -158,7 +158,7 @@ public final class 结界空间回收器 {
 
         if (!可回收.isEmpty()) {
             数据.标记已修改();
-            PuellaMagi.LOGGER.info("[结界] 标记 {} 块无主空间待回收（关服后删除）", 可回收.size());
+            魔法少女模组.LOGGER.info("[结界] 标记 {} 块无主空间待回收（关服后删除）", 可回收.size());
         }
         return 可回收.size();
     }
@@ -179,7 +179,7 @@ public final class 结界空间回收器 {
         for (待删方阵 方阵 : 待删清单) {
             已删 += 删一格(方阵);
         }
-        PuellaMagi.LOGGER.info("[结界] 空间回收完成：{} 块地方，共删除 {} 个 region 文件",
+        魔法少女模组.LOGGER.info("[结界] 空间回收完成：{} 块地方，共删除 {} 个 region 文件",
                 待删清单.size(), 已删);
         待删清单.clear();
     }
@@ -203,7 +203,7 @@ public final class 结界空间回收器 {
         try {
             return Files.deleteIfExists(文件) ? 1 : 0;
         } catch (IOException e) {
-            PuellaMagi.LOGGER.warn("[结界] 删除 {} 失败：{}", 文件, e.getMessage());
+            魔法少女模组.LOGGER.warn("[结界] 删除 {} 失败：{}", 文件, e.getMessage());
             return 0;
         }
     }
@@ -262,7 +262,7 @@ public final class 结界空间回收器 {
         // 绝不碰原版三维度：结界不该住在那儿，而万一住了，删它的 region
         // 就是删玩家的主世界。这道判断是本类唯一的不可逆操作前的最后一关。
         if (维度.equals(Level.OVERWORLD) || 维度.equals(Level.NETHER) || 维度.equals(Level.END)) {
-            PuellaMagi.LOGGER.error("[结界] 拒绝回收原版维度 {} 的区块文件", 维度.location());
+            魔法少女模组.LOGGER.error("[结界] 拒绝回收原版维度 {} 的区块文件", 维度.location());
             return null;
         }
 

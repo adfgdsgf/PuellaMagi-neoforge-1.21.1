@@ -2,17 +2,17 @@
 
 package com.v2t.puellamagi.mixin.access;
 
-import com.v2t.puellamagi.api.access.IParticleAccess;
+import com.v2t.puellamagi.api.access.I粒子访问;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 /**
- * 粒子数据扩展 - 实现 IParticleAccess
+ * 粒子数据扩展 - 实现 I粒子访问
  */
 @Mixin(Particle.class)
-public class ParticleDataMixin implements IParticleAccess {
+public class ParticleDataMixin implements I粒子访问 {
 
     @Unique
     private boolean puellamagi$timeStopCreated = false;

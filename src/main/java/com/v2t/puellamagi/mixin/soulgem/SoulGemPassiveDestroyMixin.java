@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.soulgem;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.damage.强度判定;
 import com.v2t.puellamagi.system.soulgem.damage.损坏上下文;
 import com.v2t.puellamagi.system.soulgem.damage.损坏强度;
@@ -132,6 +132,6 @@ public abstract class SoulGemPassiveDestroyMixin {
 
     @Unique
     private static boolean puellamagi$是灵魂宝石(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModItems.SOUL_GEM.get());
+        return !stack.isEmpty() && stack.is(模组物品.SOUL_GEM.get());
     }
 }

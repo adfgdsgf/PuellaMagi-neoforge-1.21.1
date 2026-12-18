@@ -64,7 +64,7 @@ public class 悲叹之种物品 extends Item {
             }
 
             // 播放音效（后续添加）
-            // level.playSound(null, player.blockPosition(), ModSounds.GRIEF_SEED_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
+            // level.playSound(null, player.blockPosition(), 模组音效.GRIEF_SEED_USE, SoundSource.PLAYERS, 1.0f, 1.0f);
 
             return InteractionResultHolder.consume(stack);
         }

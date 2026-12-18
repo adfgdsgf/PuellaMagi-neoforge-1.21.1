@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.core.network.packets.c2s;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.config.配置目录;
 import com.v2t.puellamagi.core.network.packets.s2c.配置响应包;
 import com.v2t.puellamagi.foundation.data.资源工具;
@@ -51,7 +51,7 @@ public record 配置请求包(UUID 请求, Map<String,String> 原值, Map<String
                     : 目录.提交(data.原值, data.修改) ? 配置响应包.结果.保存 : 配置响应包.结果.冲突;
             ctx.reply(new 配置响应包(data.请求, 状态, 目录.快照()));
         } catch (RuntimeException e) {
-            PuellaMagi.LOGGER.error("处理配置请求失败", e);
+            魔法少女模组.LOGGER.error("处理配置请求失败", e);
             ctx.reply(new 配置响应包(data.请求, 配置响应包.结果.失败, Map.of()));
         }
     }

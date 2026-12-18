@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.series.impl;
 
 import com.v2t.puellamagi.system.contract.契约管理器;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.series.I系列;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
@@ -77,7 +77,7 @@ public class 灵魂宝石系列 implements I系列 {
 
     @Override
     public void 加入系列时(Player player) {
-        PuellaMagi.LOGGER.info("玩家 {} 加入灵魂宝石系列", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 加入灵魂宝石系列", player.getName().getString());
         // 灵魂宝石发放由契约管理器调用 灵魂宝石管理器.尝试发放灵魂宝石() 处理
 
         // 污浊度资源条目在此建立。
@@ -99,7 +99,7 @@ public class 灵魂宝石系列 implements I系列 {
 
     @Override
     public void 离开系列时(Player player) {
-        PuellaMagi.LOGGER.info("玩家 {} 离开灵魂宝石系列", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 离开灵魂宝石系列", player.getName().getString());
 
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
@@ -108,7 +108,7 @@ public class 灵魂宝石系列 implements I系列 {
         if (server != null) {
             灵魂宝石世界数据 worldData = 灵魂宝石世界数据.获取(server);
             worldData.移除登记(player.getUUID());
-            PuellaMagi.LOGGER.debug("已清除玩家 {} 的灵魂宝石登记", player.getName().getString());
+            魔法少女模组.LOGGER.debug("已清除玩家 {} 的灵魂宝石登记", player.getName().getString());
         }
 
         // 强制退出假死状态
@@ -142,7 +142,7 @@ public class 灵魂宝石系列 implements I系列 {
         // 检查旧存档灵魂宝石问题
         检查并发放灵魂宝石(player);
 
-        PuellaMagi.LOGGER.debug("灵魂宝石系玩家 {} 登录处理完成", player.getName().getString());
+        魔法少女模组.LOGGER.debug("灵魂宝石系玩家 {} 登录处理完成", player.getName().getString());
     }
 
     @Override
@@ -155,7 +155,7 @@ public class 灵魂宝石系列 implements I系列 {
         // 清理距离效果缓存
         距离效果处理器.onPlayerLogout(player.getUUID());
 
-        PuellaMagi.LOGGER.debug("灵魂宝石系玩家 {} 登出处理完成", player.getName().getString());
+        魔法少女模组.LOGGER.debug("灵魂宝石系玩家 {} 登出处理完成", player.getName().getString());
     }
 
     @Override
@@ -239,7 +239,7 @@ public class 灵魂宝石系列 implements I系列 {
         }
 
         // 没有登记但是灵魂宝石系 =旧存档问题，自动发放
-        PuellaMagi.LOGGER.info("检测到旧存档玩家 {} 缺少灵魂宝石登记，自动发放",player.getName().getString());
+        魔法少女模组.LOGGER.info("检测到旧存档玩家 {} 缺少灵魂宝石登记，自动发放",player.getName().getString());
         灵魂宝石管理器.尝试发放灵魂宝石(player);
     }
 }

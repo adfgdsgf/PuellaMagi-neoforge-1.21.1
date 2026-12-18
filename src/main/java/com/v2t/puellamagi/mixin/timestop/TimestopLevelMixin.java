@@ -4,7 +4,7 @@ package com.v2t.puellamagi.mixin.timestop;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.api.timestop.时停实例;
 import com.v2t.puellamagi.core.network.packets.s2c.时停状态同步包;
@@ -75,7 +75,7 @@ public abstract class TimestopLevelMixin implements 时停 {
             list.add(entity);
             puellamagi$timeStoppers = ImmutableList.copyOf(list);
 
-            PuellaMagi.LOGGER.info("[服务端] 添加时停者: {}", entity.getName().getString());
+            魔法少女模组.LOGGER.info("[服务端] 添加时停者: {}", entity.getName().getString());
 
             puellamagi$syncToClients();
         }
@@ -92,7 +92,7 @@ public abstract class TimestopLevelMixin implements 时停 {
             list.remove(entity);
             puellamagi$timeStoppers = ImmutableList.copyOf(list);
 
-            PuellaMagi.LOGGER.info("[服务端] 移除时停者: {}", entity.getName().getString());
+            魔法少女模组.LOGGER.info("[服务端] 移除时停者: {}", entity.getName().getString());
 
             puellamagi$syncRemovalToClients(entity);
         }
@@ -163,8 +163,8 @@ public abstract class TimestopLevelMixin implements 时停 {
 
         // 投射物豁免（时停中释放的）
         if (entity instanceof net.minecraft.world.entity.projectile.Projectile) {
-            com.v2t.puellamagi.api.access.IProjectileAccess access =
-                    (com.v2t.puellamagi.api.access.IProjectileAccess) entity;
+            com.v2t.puellamagi.api.access.I投射物访问 access =
+                    (com.v2t.puellamagi.api.access.I投射物访问) entity;
             if (access.puellamagi$isTimeStopCreated()) {
                 return false;
             }
@@ -172,8 +172,8 @@ public abstract class TimestopLevelMixin implements 时停 {
 
         // 掉落物豁免（时停中产生的）
         if (entity instanceof net.minecraft.world.entity.item.ItemEntity) {
-            com.v2t.puellamagi.api.access.IItemEntityAccess access =
-                    (com.v2t.puellamagi.api.access.IItemEntityAccess) entity;
+            com.v2t.puellamagi.api.access.I物品实体访问 access =
+                    (com.v2t.puellamagi.api.access.I物品实体访问) entity;
             if (access.puellamagi$isTimeStopCreated()) {
                 return false;
             }
@@ -312,7 +312,7 @@ public abstract class TimestopLevelMixin implements 时停 {
         list.add(new 时停实例(entityId, x, y, z, range));
         puellamagi$timeStoppersClient = ImmutableList.copyOf(list);
 
-        PuellaMagi.LOGGER.info("[客户端] 添加时停者: ID={}", entityId);}
+        魔法少女模组.LOGGER.info("[客户端] 添加时停者: ID={}", entityId);}
 
     @Override
     public void puellamagi$removeTimeStopperClient(int entityId) {
@@ -323,7 +323,7 @@ public abstract class TimestopLevelMixin implements 时停 {
         list.removeIf(instance -> instance.实体ID == entityId);
         puellamagi$timeStoppersClient = ImmutableList.copyOf(list);
 
-        PuellaMagi.LOGGER.info("[客户端] 移除时停者: ID={}", entityId);
+        魔法少女模组.LOGGER.info("[客户端] 移除时停者: ID={}", entityId);
     }
 
     @Override

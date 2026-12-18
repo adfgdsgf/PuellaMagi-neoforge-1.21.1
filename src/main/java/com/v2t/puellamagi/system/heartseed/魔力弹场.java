@@ -3,7 +3,7 @@ package com.v2t.puellamagi.system.heartseed;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.network.packets.s2c.魔力弹事件包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.team.队伍管理器;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.常量;
@@ -32,7 +32,7 @@ public final class 魔力弹场 {
 
     public static void 放出(ServerPlayer p, int level) {
         var world = p.serverLevel();
-        var field = world.getData(ModCapabilities.魔力弹队列);
+        var field = world.getData(模组附件.魔力弹队列);
         var path = new 魔力弹道(p.getEyePosition(), p.getLookAngle(), 心之种配置.射程.get(),
                 心之种配置.弹速.get(), level, p.getMainArm() == HumanoidArm.LEFT);
         int id = ++field.序号;
@@ -43,8 +43,8 @@ public final class 魔力弹场 {
 
     @SubscribeEvent
     public static void 推进(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel world) || !world.hasData(ModCapabilities.魔力弹队列)) return;
-        var queue = world.getData(ModCapabilities.魔力弹队列).飞行中;
+        if (!(event.getLevel() instanceof ServerLevel world) || !world.hasData(模组附件.魔力弹队列)) return;
+        var queue = world.getData(模组附件.魔力弹队列).飞行中;
         // 命中事件可能触发新的放出，留到下一刻再处理。
         for (int count = queue.size(); count > 0; count--) {
             var bolt = queue.removeFirst();

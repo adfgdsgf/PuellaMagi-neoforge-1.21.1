@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.结界模板;
 import com.v2t.puellamagi.kekkai.content.结界模板注册表;
 import com.v2t.puellamagi.kekkai.结界常量;
@@ -131,7 +131,7 @@ public final class 结界空间册 {
         结界空间 新的 = 结界空间.开辟(格号, 模板, 朝向, 请求半边长, 请求竖直循环);
         结界空间 旧的 = 主表.putIfAbsent(格号, 新的);
         if (旧的 != null) {
-            PuellaMagi.LOGGER.warn("[结界] 格 {} 已是 {}，忽略新的 {}",
+            魔法少女模组.LOGGER.warn("[结界] 格 {} 已是 {}，忽略新的 {}",
                     格号, 旧的.获取模板ID(), 模板.ID());
             return 旧的;
         }
@@ -294,7 +294,7 @@ public final class 结界空间册 {
             // 一个「款式没了」的问题写死进存档；查表时的兜底已经处理了它，
             // 且那条路径会留下明确日志。
             if (!结界模板注册表.含有(空间.获取模板ID())) {
-                PuellaMagi.LOGGER.warn("[结界] 格 {} 引用的款式 {} 已不存在，将按兜底款式生成",
+                魔法少女模组.LOGGER.warn("[结界] 格 {} 引用的款式 {} 已不存在，将按兜底款式生成",
                         空间.获取格号(), 空间.获取模板ID());
             }
             主表.put(空间.获取格号(), 空间);
@@ -314,13 +314,13 @@ public final class 结界空间册 {
             // 指向不存在的空间就丢弃这条指针：留着会让驻留款查到 null 之后
             // 反复开辟新地方，而每次都以为自己是第一次进。
             if (!主表.containsKey(格号)) {
-                PuellaMagi.LOGGER.warn("[结界] 驻留指针指向不存在的格 {}，已丢弃", 格号);
+                魔法少女模组.LOGGER.warn("[结界] 驻留指针指向不存在的格 {}，已丢弃", 格号);
                 continue;
             }
             驻留索引.put(new 驻留键(条.getUUID(结界常量.NBT_拥有者), 模板ID), 格号);
         }
 
-        PuellaMagi.LOGGER.info("[结界] 空间册载入 {} 块地方，其中 {} 块有主",
+        魔法少女模组.LOGGER.info("[结界] 空间册载入 {} 块地方，其中 {} 块有主",
                 主表.size(), 驻留索引.size());
     }
 }

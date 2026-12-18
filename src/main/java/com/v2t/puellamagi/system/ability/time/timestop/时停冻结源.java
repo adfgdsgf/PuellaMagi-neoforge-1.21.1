@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.time.timestop;
 
-import com.v2t.puellamagi.api.access.IProjectileAccess;
+import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.api.pickup.I冻结投射物源;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.core.config.时停配置;
@@ -57,7 +57,7 @@ public final class 时停冻结源 implements I冻结投射物源 {
         }
 
         // 时停内生成的箭有一段惯性飞行期，那期间它在运动，不该能被捡
-        if (投射物 instanceof IProjectileAccess access
+        if (投射物 instanceof I投射物访问 access
                 && access.puellamagi$isTimeStopCreated()
                 && access.puellamagi$getSpeedMultiplier() > 时停配置.获取静止阈值()) {
             return false;

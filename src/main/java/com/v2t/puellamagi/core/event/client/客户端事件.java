@@ -5,7 +5,7 @@ package com.v2t.puellamagi.core.event.client;
 import com.v2t.puellamagi.client.input.方案选择;
 import com.v2t.puellamagi.client.input.槽位组合输入;
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.client.gui.hud.队友头像HUD;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.client.客户端队伍缓存;
@@ -18,8 +18,8 @@ import com.v2t.puellamagi.client.gui.搜身界面;
 import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.api.input.划动技能;
 import com.v2t.puellamagi.client.slash.斩击波渲染器;
-import com.v2t.puellamagi.core.registry.ModEntities;
-import com.v2t.puellamagi.core.registry.ModMenuTypes;
+import com.v2t.puellamagi.core.registry.模组实体;
+import com.v2t.puellamagi.core.registry.模组菜单类型;
 import com.v2t.puellamagi.system.replay.input.玩家输入帧;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.常量;
@@ -68,14 +68,14 @@ public class 客户端事件 {
      * MOD总线事件（客户端）
      */
     @EventBusSubscriber(modid = 常量.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
-    public static class ModBus {
+    public static class 模组事件总线 {
 
         @SubscribeEvent
         public static void 注册按键(RegisterKeyMappingsEvent event) {
             for (var key : 按键绑定.获取所有按键()) {
                 event.register(key);
             }
-            PuellaMagi.LOGGER.info("Puella Magi 按键绑定注册完成");
+            魔法少女模组.LOGGER.info("Puella Magi 按键绑定注册完成");
         }
 
         @SubscribeEvent
@@ -117,7 +117,7 @@ public class 客户端事件 {
                     com.v2t.puellamagi.client.destruction.破坏诊断HUD.INSTANCE
             );
 
-            PuellaMagi.LOGGER.info("Puella Magi HUD注册完成");
+            魔法少女模组.LOGGER.info("Puella Magi HUD注册完成");
         }
 
         /**
@@ -137,23 +137,23 @@ public class 客户端事件 {
         public static void 注册实体渲染器(EntityRenderersEvent.RegisterRenderers event) {
             // 斩击波使用空渲染器：满足"必须有渲染器"的引擎约束，但默认不绘制任何内容
             // （斩击波默认不可见，可见性白名单在后续步骤实现）。
-            event.registerEntityRenderer(ModEntities.SLASH_WAVE.get(), 斩击波渲染器::new);
-            event.registerEntityRenderer(ModEntities.残肢.get(),
+            event.registerEntityRenderer(模组实体.SLASH_WAVE.get(), 斩击波渲染器::new);
+            event.registerEntityRenderer(模组实体.残肢.get(),
                     com.v2t.puellamagi.client.destruction.残肢实体渲染器::new);
 
             // 导向坠物直接复用原版下落方块渲染器：
             // 它本质就是一个会移动的下落方块，外观与原版铁砧/沙子等完全一致，
             // 无需自定义渲染逻辑，导向行为只发生在服务端的 tick 里。
-            event.registerEntityRenderer(ModEntities.GUIDED_FALLING_BLOCK.get(), FallingBlockRenderer::new);
-            event.registerEntityRenderer(ModEntities.LOOSE_BLOCK.get(), FallingBlockRenderer::new);
+            event.registerEntityRenderer(模组实体.GUIDED_FALLING_BLOCK.get(), FallingBlockRenderer::new);
+            event.registerEntityRenderer(模组实体.LOOSE_BLOCK.get(), FallingBlockRenderer::new);
 
-            PuellaMagi.LOGGER.info("Puella Magi 实体渲染器注册完成");
+            魔法少女模组.LOGGER.info("Puella Magi 实体渲染器注册完成");
         }
 
 
         @SubscribeEvent
         public static void 注册菜单界面(RegisterMenuScreensEvent event) {
-            event.register(ModMenuTypes.搜身菜单类型.get(), 搜身界面::new);
+            event.register(模组菜单类型.搜身菜单类型.get(), 搜身界面::new);
         }
 
         @SubscribeEvent
@@ -167,7 +167,7 @@ public class 客户端事件 {
                 // 注册可编辑HUD
                 注册可编辑HUD();
 
-                PuellaMagi.LOGGER.info("Puella Magi 客户端初始化完成");
+                魔法少女模组.LOGGER.info("Puella Magi 客户端初始化完成");
             });
         }
 
@@ -182,7 +182,7 @@ public class 客户端事件 {
             可编辑HUD注册表.注册(污浊度HUD.INSTANCE);
             可编辑HUD注册表.注册(心之种HUD.INSTANCE);
 
-            PuellaMagi.LOGGER.info("可编辑HUD注册完成，共 {} 个",
+            魔法少女模组.LOGGER.info("可编辑HUD注册完成，共 {} 个",
                     可编辑HUD注册表.获取所有().size());
         }
     }
@@ -191,7 +191,7 @@ public class 客户端事件 {
      * Forge总线事件（客户端）
      */
     @EventBusSubscriber(modid = 常量.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
-    public static class ForgeBus {
+    public static class 游戏事件总线 {
 
 
         @SubscribeEvent
@@ -384,7 +384,7 @@ public class 客户端事件 {
             com.v2t.puellamagi.client.客户端技能开启缓存.清除全部();
             // 通用肢体破坏系统：客户端缓存随断连清理（防止换服后上一局状态残留）。
             com.v2t.puellamagi.client.destruction.残缺客户端缓存.清除全部();
-            PuellaMagi.LOGGER.debug("客户端断开连接，已清除全部缓存");
+            魔法少女模组.LOGGER.debug("客户端断开连接，已清除全部缓存");
         }
 
         private static void 处理技能管理界面按键(Minecraft mc, Player player) {
@@ -428,7 +428,7 @@ public class 客户端事件 {
                     if (蓄力状态管理.获取槽位技能信息(player, i).orElse(null) instanceof 划动技能 stroke)
                         指向输入.按下(i, stroke);
 
-                    PuellaMagi.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
+                    魔法少女模组.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
                 } else if (!当前按住 && 之前按住) {
                     技能键按住状态[i] = false;
                     if (槽位组合输入.松开(player,i) || 方案选择.松开(player,i)) continue;
@@ -437,7 +437,7 @@ public class 客户端事件 {
                     蓄力状态管理.结束槽位蓄力(i);
 
 
-                    PuellaMagi.LOGGER.debug("技能键 {} 松开", i);
+                    魔法少女模组.LOGGER.debug("技能键 {} 松开", i);
                 }
             }
         }
@@ -463,7 +463,7 @@ public class 客户端事件 {
                 if (技能键按住状态[i]) {
                     技能键按住状态[i] = false;
                     网络工具.发送到服务端(new 技能松开请求包(i));
-                    PuellaMagi.LOGGER.debug("技能键 {} 强制松开", i);
+                    魔法少女模组.LOGGER.debug("技能键 {} 强制松开", i);
                 }
             }
             蓄力状态管理.清除所有状态();
@@ -484,7 +484,7 @@ public class 客户端事件 {
             }
             boolean current = 客户端状态管理.技能栏是否折叠();
             客户端状态管理.设置技能栏折叠(!current);
-            PuellaMagi.LOGGER.debug("技能栏折叠状态: {}", !current);
+            魔法少女模组.LOGGER.debug("技能栏折叠状态: {}", !current);
         }
     }
 }

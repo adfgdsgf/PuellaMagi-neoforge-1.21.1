@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.foundation.world;
 
-import com.v2t.puellamagi.core.registry.ModEntities;
+import com.v2t.puellamagi.core.registry.模组实体;
 import com.v2t.puellamagi.foundation.physics.地面支撑;
 import com.v2t.puellamagi.mixin.access.FallingBlockEntityAccessor;
 import net.minecraft.core.BlockPos;
@@ -33,7 +33,7 @@ public final class 游离方块 extends FallingBlockEntity implements 质量属�
     public static Optional<游离方块> 拔起(ServerPlayer owner, BlockPos pos, BlockState state, boolean enabled) {
         var level = owner.serverLevel();
         if (!可移动(level,pos,state) || !方块破坏工具.能力破坏(owner,pos,state,enabled,false)) return Optional.empty();
-        var block = new 游离方块(ModEntities.LOOSE_BLOCK.get(),level);
+        var block = new 游离方块(模组实体.LOOSE_BLOCK.get(),level);
         ((FallingBlockEntityAccessor)(FallingBlockEntity)block).puellamagi$setBlockState(state);
         block.setStartPos(pos);
         block.moveTo(Vec3.atBottomCenterOf(pos));

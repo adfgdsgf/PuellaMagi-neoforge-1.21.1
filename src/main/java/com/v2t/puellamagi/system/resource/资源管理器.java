@@ -11,7 +11,7 @@ import java.util.List;
 import com.v2t.puellamagi.api.resource.I资源池;
 import com.v2t.puellamagi.api.resource.资源极性;
 import com.v2t.puellamagi.api.resource.I资源类型;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -490,7 +490,7 @@ public final class 资源管理器 {
     public static boolean 是否豁免资源消耗(Player player, ResourceLocation id) {
         if (player == null || id == null) return false;
         return 资源类型注册表.获取(id).map(type -> 免耗(type,player.isCreative(),
-                player.getExistingData(ModCapabilities.能力免耗).orElse(false))).orElse(false);
+                player.getExistingData(模组附件.能力免耗).orElse(false))).orElse(false);
     }
 
     static boolean 免耗(I资源类型 type, boolean creative, boolean abilityExempt) {

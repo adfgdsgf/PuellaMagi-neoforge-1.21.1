@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.soulgem.damage.active.impl;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.damage.强度判定;
 import com.v2t.puellamagi.system.soulgem.damage.损坏上下文;
 import com.v2t.puellamagi.system.soulgem.damage.损坏强度;
@@ -54,7 +54,7 @@ public class 掉落物攻击方式 implements I主动损坏方式 {
         ItemStack targetStack = target.getItem();
 
         // 验证是灵魂宝石
-        if (targetStack.isEmpty() || !targetStack.is(ModItems.SOUL_GEM.get())) {
+        if (targetStack.isEmpty() || !targetStack.is(模组物品.SOUL_GEM.get())) {
             return Optional.empty();
         }
 

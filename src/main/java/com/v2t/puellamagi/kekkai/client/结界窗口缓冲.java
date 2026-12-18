@@ -4,7 +4,7 @@ package com.v2t.puellamagi.kekkai.client;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import net.minecraft.client.Minecraft;
 import org.jetbrains.annotations.Nullable;
 
@@ -109,16 +109,16 @@ public final class 结界窗口缓冲 {
                 // true = 带深度附件（理由见类注释）
                 缓冲 = new TextureTarget(宽, 高, true, Minecraft.ON_OSX);
                 缓冲.setClearColor(清屏色[0], 清屏色[1], 清屏色[2], 1.0F);
-                PuellaMagi.LOGGER.info("[结界] 窗口缓冲已建立 {}x{}", 宽, 高);
+                魔法少女模组.LOGGER.info("[结界] 窗口缓冲已建立 {}x{}", 宽, 高);
             } else if (缓冲.width != 宽 || 缓冲.height != 高) {
                 // 尺寸必须跟着主画布走，否则按屏幕坐标取样会整体错位
                 // （表现为窗口里的景象平移/缩放了一截）。
                 缓冲.resize(宽, 高, Minecraft.ON_OSX);
-                PuellaMagi.LOGGER.debug("[结界] 窗口缓冲已改尺寸 {}x{}", 宽, 高);
+                魔法少女模组.LOGGER.debug("[结界] 窗口缓冲已改尺寸 {}x{}", 宽, 高);
             }
         } catch (Exception e) {
             // 显存不足或驱动拒绝。宁可不画窗口，也不要让整帧渲染崩掉。
-            PuellaMagi.LOGGER.error("[结界] 窗口缓冲准备失败，本帧不画窗口", e);
+            魔法少女模组.LOGGER.error("[结界] 窗口缓冲准备失败，本帧不画窗口", e);
             释放();
             return null;
         }
@@ -138,9 +138,9 @@ public final class 结界窗口缓冲 {
         try {
             缓冲.destroyBuffers();
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 释放窗口缓冲失败", e);
+            魔法少女模组.LOGGER.error("[结界] 释放窗口缓冲失败", e);
         }
         缓冲 = null;
-        PuellaMagi.LOGGER.info("[结界] 窗口缓冲已释放");
+        魔法少女模组.LOGGER.info("[结界] 窗口缓冲已释放");
     }
 }

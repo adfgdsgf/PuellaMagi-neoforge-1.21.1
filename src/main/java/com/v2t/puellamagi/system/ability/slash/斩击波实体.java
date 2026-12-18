@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.ability.slash;
 
-import com.v2t.puellamagi.core.registry.ModEntities;
+import com.v2t.puellamagi.core.registry.模组实体;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +28,7 @@ public final class 斩击波实体 extends Projectile {
     }
 
     public 斩击波实体(ServerPlayer owner, 斩击体积 volume, double speed, double range, float damage) {
-        this(ModEntities.SLASH_WAVE.get(), owner.level());
+        this(模组实体.SLASH_WAVE.get(), owner.level());
         setOwner(owner);
         setPos(volume.起点());
         体积 = volume;

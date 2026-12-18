@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.timestop.client;
 
-import com.v2t.puellamagi.api.access.IParticleAccess;
+import com.v2t.puellamagi.api.access.I粒子访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.mixin.access.AccessParticleMixin;
 import net.minecraft.client.Camera;
@@ -42,7 +42,7 @@ public class TimestopParticleEngineMixin {
             );
 
             if (((时停) level).puellamagi$inTimeStopRange(pos)) {
-                ((IParticleAccess) particle).puellamagi$setTimeStopCreated(true);}
+                ((I粒子访问) particle).puellamagi$setTimeStopCreated(true);}
         }
         return particle;
     }
@@ -56,7 +56,7 @@ public class TimestopParticleEngineMixin {
         }
 
         AccessParticleMixin access = (AccessParticleMixin) particle;
-        IParticleAccess particleAccess = (IParticleAccess) particle;
+        I粒子访问 particleAccess = (I粒子访问) particle;
 
         if (access == null) {
             return;
@@ -91,7 +91,7 @@ public class TimestopParticleEngineMixin {
                                           Camera camera, float partialTick) {
         if (level != null && !(particle instanceof ItemPickupParticle)
                 && !((时停) level).puellamagi$getTimeStoppers().isEmpty()) {
-            IParticleAccess data = (IParticleAccess) particle;
+            I粒子访问 data = (I粒子访问) particle;
             AccessParticleMixin pos = (AccessParticleMixin) particle;
             if (!data.puellamagi$isTimeStopCreated()) {
                 if (((时停) level).puellamagi$inTimeStopRange(net.minecraft.core.BlockPos.containing(

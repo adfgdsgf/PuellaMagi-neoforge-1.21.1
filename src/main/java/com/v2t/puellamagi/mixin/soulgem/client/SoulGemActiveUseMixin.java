@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.mixin.soulgem.client;
 
 import com.v2t.puellamagi.core.network.packets.c2s.灵魂宝石损坏请求包;
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.damage.active.主动损坏触发类型;
 import com.v2t.puellamagi.system.soulgem.effect.假死状态处理器;
 import com.v2t.puellamagi.foundation.network.网络工具;
@@ -123,7 +123,7 @@ public class SoulGemActiveUseMixin {
      */
     @Unique
     private boolean puellamagi$是灵魂宝石(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(ModItems.SOUL_GEM.get());
+        return !stack.isEmpty() && stack.is(模组物品.SOUL_GEM.get());
     }
 
     /**

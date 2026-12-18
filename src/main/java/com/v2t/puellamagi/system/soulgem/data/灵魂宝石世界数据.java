@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.soulgem.data;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石状态;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -25,7 +25,7 @@ import java.util.UUID;
  * 2. 追踪宝石位置（由物品主动汇报）
  * 3. 提供唯一性校验（时间戳机制）
  */
-public class 灵魂宝石世界数据 extends ModWorldData {
+public class 灵魂宝石世界数据 extends 模组世界数据 {
 
     private static final String DATA_ID = "puellamagi_soulgem";
     private static final String KEY_ENTRIES = "Entries";

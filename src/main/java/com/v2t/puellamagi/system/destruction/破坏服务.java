@@ -2,13 +2,13 @@
 
 package com.v2t.puellamagi.system.destruction;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.destruction.残缺数据;
 import com.v2t.puellamagi.api.destruction.破坏切面;
 import com.v2t.puellamagi.api.destruction.破坏意图;
 import com.v2t.puellamagi.api.destruction.精简部位档案;
 import com.v2t.puellamagi.core.network.packets.s2c.残缺数据同步包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.foundation.physics.分离运动;
 import net.minecraft.world.entity.LivingEntity;
@@ -122,12 +122,12 @@ public final class 破坏服务 {
     public static void 清除破坏(LivingEntity 目标) {
         if (目标 == null || 目标.level().isClientSide()) return;
         恢复快照(目标, new net.minecraft.nbt.CompoundTag());
-        PuellaMagi.LOGGER.debug("[破坏服务·清除] 目标={}", 目标.getName().getString());
+        魔法少女模组.LOGGER.debug("[破坏服务·清除] 目标={}", 目标.getName().getString());
     }
 
     public static void 恢复快照(LivingEntity 目标, net.minecraft.nbt.CompoundTag snapshot) {
         if (目标.level().isClientSide()) return;
-        var data = 目标.getData(ModCapabilities.残缺能力).获取残缺数据();
+        var data = 目标.getData(模组附件.残缺能力).获取残缺数据();
         data.从NBT读取(snapshot);
         网络工具.发送给追踪者和自己(目标, new 残缺数据同步包(目标.getId(), data));
     }
@@ -139,13 +139,13 @@ public final class 破坏服务 {
      * @param 切面 已在实体本地空间的破坏切面
      */
     private static void 写入并同步(LivingEntity 目标, 破坏切面 切面, 分离运动 分离) {
-        var 能力 = 目标.getData(ModCapabilities.残缺能力);
+        var 能力 = 目标.getData(模组附件.残缺能力);
         能力.添加破坏切面(切面);
         残缺数据 数据 = 能力.获取残缺数据();
         数据.记录运动(切面.cutId(), 分离 != null ? 分离 : new 分离运动(目标.getDeltaMovement(), Vec3.ZERO, Vec3.ZERO, null));
         // 服务端权威：每次变化整体推送一份快照，客户端整体覆盖（镜像一致）。
         网络工具.发送给追踪者(目标, new 残缺数据同步包(目标.getId(), 数据));
-        PuellaMagi.LOGGER.debug("[破坏服务·写入] {}", 切面);
+        魔法少女模组.LOGGER.debug("[破坏服务·写入] {}", 切面);
     }
 
     // ==================== 世界 → 本地 换算 ====================

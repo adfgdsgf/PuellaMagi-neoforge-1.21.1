@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.soulgem;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.config.灵魂宝石配置;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 import com.v2t.puellamagi.system.resource.资源管理器;
@@ -103,9 +103,9 @@ public final class 污浊度管理器 {
 
         if (资源管理器.是否耗尽(player, 资源ID)) {
             // 逆向资源"耗尽" = 数值抵达上限 = 污浊度满 = 魔女化边缘
-            PuellaMagi.LOGGER.warn("玩家 {} 污浊度已满！", player.getName().getString());
+            魔法少女模组.LOGGER.warn("玩家 {} 污浊度已满！", player.getName().getString());
         } else {
-            PuellaMagi.LOGGER.debug("玩家 {} 污浊度增加 {}（{}），当前 {}/{}",
+            魔法少女模组.LOGGER.debug("玩家 {} 污浊度增加 {}（{}），当前 {}/{}",
                     player.getName().getString(), amount, reason,
                     资源管理器.获取当前值(player, 资源ID),
                     资源管理器.获取有效上限(player, 资源ID));
@@ -150,7 +150,7 @@ public final class 污浊度管理器 {
         }
         资源管理器.强制设置(player, 资源ID, 0f);
         资源管理器.同步(player);
-        PuellaMagi.LOGGER.debug("玩家 {} 污浊度已重置", player.getName().getString());
+        魔法少女模组.LOGGER.debug("玩家 {} 污浊度已重置", player.getName().getString());
     }
 
     // ==================== 规则：恢复与惩罚 ====================
@@ -187,7 +187,7 @@ public final class 污浊度管理器 {
 
         float 实际 = 减少污浊度(player, 睡眠恢复量);
         if (实际 > 0f) {
-            PuellaMagi.LOGGER.debug("玩家 {} 睡觉恢复，污浊度减少 {}",
+            魔法少女模组.LOGGER.debug("玩家 {} 睡觉恢复，污浊度减少 {}",
                     player.getName().getString(), 实际);
         }
     }

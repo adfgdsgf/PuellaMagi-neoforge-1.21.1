@@ -74,7 +74,7 @@ public class 录制初始状态 {
     public void 恢复到服务端(ServerPlayer player) {
         if (正在使用物品 && 使用的手 != null) {
             player.startUsingItem(使用的手);
-            if (player instanceof com.v2t.puellamagi.api.access.ILivingEntityAccess access) {
+            if (player instanceof com.v2t.puellamagi.api.access.I活体访问 access) {
                 access.puellamagi$setUseItemRemaining(使用剩余时间);
             }
             LOGGER.info("服务端恢复使用物品：手={}, 剩余={}tick", 使用的手, 使用剩余时间);

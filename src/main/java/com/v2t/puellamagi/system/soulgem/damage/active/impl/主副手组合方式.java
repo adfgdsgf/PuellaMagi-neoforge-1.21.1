@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.soulgem.damage.active.impl;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.damage.强度判定;
 import com.v2t.puellamagi.system.soulgem.damage.损坏上下文;
 import com.v2t.puellamagi.system.soulgem.damage.损坏强度;
@@ -74,7 +74,7 @@ public class 主副手组合方式 implements I主动损坏方式 {
      */
     private 检测结果 检测组合(ServerPlayer player, ItemStack 潜在宝石, ItemStack 潜在武器) {
         // 检查是否为灵魂宝石
-        if (潜在宝石.isEmpty() || !潜在宝石.is(ModItems.SOUL_GEM.get())) {
+        if (潜在宝石.isEmpty() || !潜在宝石.is(模组物品.SOUL_GEM.get())) {
             return null;
         }
 

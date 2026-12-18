@@ -2,7 +2,7 @@ package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.foundation.rope.松弛线;
@@ -42,14 +42,14 @@ public final class 断丝回弹 {
     }
 
     static boolean 存在(Player p) {
-        return 播放中.containsKey(p) || p.hasData(ModCapabilities.连线悬丝) || p.hasData(ModCapabilities.环绕悬丝);
+        return 播放中.containsKey(p) || p.hasData(模组附件.连线悬丝) || p.hasData(模组附件.环绕悬丝);
     }
 
     static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event) {
         if (!存在(p)) return;
         var cache = 播放中.computeIfAbsent(p,k -> new 断丝回弹());
-        cache.同步(p.getExistingData(ModCapabilities.环绕悬丝).orElse(悬丝.集合.空),
-                p.getExistingData(ModCapabilities.连线悬丝).orElse(悬丝.集合.空));
+        cache.同步(p.getExistingData(模组附件.环绕悬丝).orElse(悬丝.集合.空),
+                p.getExistingData(模组附件.连线悬丝).orElse(悬丝.集合.空));
         cache.脱落.removeIf(line -> p.level().getGameTime() - line.消散开始 >= 消散刻数);
         if (cache.脱落.isEmpty() && cache.挂住.isEmpty()) {
             播放中.remove(p);

@@ -2,7 +2,7 @@ package com.v2t.puellamagi.client.transformation.model;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.transformation.变身演出;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -30,7 +30,7 @@ public final class 玩家姿态 {
             try (var in=Minecraft.getInstance().getResourceManager().openAsReader(id)) {
                 return parse(JsonParser.parseReader(in).getAsJsonObject());
             } catch (Exception ex) {
-                PuellaMagi.LOGGER.warn("无法读取移动动作 {}",id,ex);
+                魔法少女模组.LOGGER.warn("无法读取移动动作 {}",id,ex);
                 return null;
             }
         }

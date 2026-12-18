@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.client;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -129,7 +129,7 @@ public class 结界区块存储 extends ClientChunkCache {
         if (Thread.currentThread() != 主线程) {
             // 不抛异常而是记错并照样执行：抛出会打断收包流程，
             // 而此时数据已经反序列化完毕，丢掉它比表暂时不一致更糟。
-            PuellaMagi.LOGGER.error("[结界] 区块表在非主线程被写入，线程={}",
+            魔法少女模组.LOGGER.error("[结界] 区块表在非主线程被写入，线程={}",
                     Thread.currentThread().getName());
         }
         逻辑.accept(主线程表);
@@ -199,7 +199,7 @@ public class 结界区块存储 extends ClientChunkCache {
         try {
             区块.replaceWithPacketData(缓冲, 附加, 回调);
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 区块反序列化失败 维度={} 区块={}",
+            魔法少女模组.LOGGER.error("[结界] 区块反序列化失败 维度={} 区块={}",
                     世界.dimension().location(), 区块.getPos(), e);
             throw e;
         }
@@ -209,7 +209,7 @@ public class 结界区块存储 extends ClientChunkCache {
     public void replaceBiomes(int x, int z, FriendlyByteBuf 缓冲) {
         LevelChunk 区块 = 主线程表.get(ChunkPos.asLong(x, z));
         if (区块 == null) {
-            PuellaMagi.LOGGER.warn("[结界] 收到不存在区块的群系更新 维度={} {},{}",
+            魔法少女模组.LOGGER.warn("[结界] 收到不存在区块的群系更新 维度={} {},{}",
                     世界.dimension().location(), x, z);
             return;
         }

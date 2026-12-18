@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.system;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.传送面;
 import com.v2t.puellamagi.kekkai.api.侵蚀图样;
 import com.v2t.puellamagi.kekkai.api.收束上下文;
@@ -198,7 +198,7 @@ public final class 结界管理器 {
         if (结界世界 == null) {
             // 维度 JSON 缺失或数据包未加载。此时绝不能"退化成同维度结界"——
             // 那等于把人锁在真实世界的一个循环盒里，既破坏观感也无法收束。
-            PuellaMagi.LOGGER.error("[结界] 结界维度 {} 不存在（模板 {} 指定），展开失败",
+            魔法少女模组.LOGGER.error("[结界] 结界维度 {} 不存在（模板 {} 指定），展开失败",
                     结界维度.location(), 模板.ID());
             return null;
         }
@@ -224,7 +224,7 @@ public final class 结界管理器 {
         // 都写一遍「先查有没有、没有才开」，而漏写的那个就会造出重影。
         结界实例 已开着 = 数据.查询占用(地方.获取格号());
         if (已开着 != null) {
-            PuellaMagi.LOGGER.debug("[结界] 格 {} 已被 {} 展开着，复用该实例",
+            魔法少女模组.LOGGER.debug("[结界] 格 {} 已被 {} 展开着，复用该实例",
                     地方.获取格号(), 已开着.获取ID());
             return 已开着;
         }
@@ -238,7 +238,7 @@ public final class 结界管理器 {
                 宿主世界.dimension(), 中心, 此刻, 判据);
 
         if (!数据.登记(实例)) {
-            PuellaMagi.LOGGER.error("[结界] 登记失败（ID 冲突），展开中止");
+            魔法少女模组.LOGGER.error("[结界] 登记失败（ID 冲突），展开中止");
             return null;
         }
 
@@ -263,7 +263,7 @@ public final class 结界管理器 {
         // 而这看起来像渲染坏了，实际上是数据从未到达。
         为窥视预热(server, 实例, 结界世界);
 
-        PuellaMagi.LOGGER.info("[结界] 展开 id={} 格号={} 模板={} 朝向={} 维度={} 中心={} 半边长={} 竖直循环={} 判据={}",
+        魔法少女模组.LOGGER.info("[结界] 展开 id={} 格号={} 模板={} 朝向={} 维度={} 中心={} 半边长={} 竖直循环={} 判据={}",
                 实例.获取ID(), 地方.获取格号(), 实例.获取模板ID(), 实例.获取朝向(),
                 宿主世界.dimension().location(),
                 中心, 实例.获取半边长(), 实例.是否竖直循环(), 判据.描述());
@@ -304,7 +304,7 @@ public final class 结界管理器 {
                 + 实例.获取半边长() * Math.sqrt(3.0D);
         double 有效半径平方 = 有效半径 * 有效半径;
 
-        com.v2t.puellamagi.PuellaMagi.LOGGER.info("[结界] 为窥视预热：结界中心={}, 宿主中心={}, 有效半径={}, 区块半径={}",
+        com.v2t.puellamagi.魔法少女模组.LOGGER.info("[结界] 为窥视预热：结界中心={}, 宿主中心={}, 有效半径={}, 区块半径={}",
                 结界中心, 实例.获取宿主中心(), 有效半径, 区块半径);
 
         ChunkPos 中心区块 = new ChunkPos(BlockPos.containing(结界中心));
@@ -313,13 +313,13 @@ public final class 结界管理器 {
             // 只管宿主维度里的人。已经在结界维度里的人不需要窥视窗口
             // （他就在里面），而别的维度看不到这个结界。
             if (!玩家.level().dimension().equals(实例.获取宿主维度())) {
-                com.v2t.puellamagi.PuellaMagi.LOGGER.info("[结界] 玩家 {} 不在宿主维度（当前={}，宿主={}），跳过",
+                com.v2t.puellamagi.魔法少女模组.LOGGER.info("[结界] 玩家 {} 不在宿主维度（当前={}，宿主={}），跳过",
                         玩家.getName().getString(), 玩家.level().dimension().location(), 实例.获取宿主维度().location());
                 continue;
             }
             double 距离平方 = 玩家.position().distanceToSqr(实例.获取宿主中心());
             if (距离平方 > 有效半径平方) {
-                com.v2t.puellamagi.PuellaMagi.LOGGER.info("[结界] 玩家 {} 距离过远（距离平方={}, 阈值={}），跳过",
+                com.v2t.puellamagi.魔法少女模组.LOGGER.info("[结界] 玩家 {} 距离过远（距离平方={}, 阈值={}），跳过",
                         玩家.getName().getString(), 距离平方, 有效半径平方);
                 continue;
             }
@@ -327,7 +327,7 @@ public final class 结界管理器 {
             // 顺序不可颠倒：世界必须先于区块（见 跨维度区块推送器#预热世界）
             跨维度区块推送器.预热世界(玩家, 结界世界);
             int 已推数量 = 跨维度区块推送器.推送区块(玩家, 结界世界, 中心区块, 区块半径);
-            com.v2t.puellamagi.PuellaMagi.LOGGER.info("[结界] 为玩家 {} 推送 {} 个区块（半径={}）",
+            com.v2t.puellamagi.魔法少女模组.LOGGER.info("[结界] 为玩家 {} 推送 {} 个区块（半径={}）",
                     玩家.getName().getString(), 已推数量, 区块半径);
         }
     }
@@ -465,7 +465,7 @@ public final class 结界管理器 {
         // 若有人（调试传送、遗留实体）再次访问它，生成器还得知道它该长什么样。
         // 删掉会让边缘未生成的区块变成虚空，在旧格里留下一圈空洞。
         // （只摘驻留指针，见 结界空间册#弃用驻留。）
-        PuellaMagi.LOGGER.info("[结界] 重置驻留 拥有者={} 款式={} 弃用格号={}",
+        魔法少女模组.LOGGER.info("[结界] 重置驻留 拥有者={} 款式={} 弃用格号={}",
                 拥有者, 模板.ID(), 旧格号);
         return true;
     }
@@ -617,7 +617,7 @@ public final class 结界管理器 {
         }
         网络工具.发送给玩家(玩家, new 结界归属包(结界.获取ID()));
 
-        PuellaMagi.LOGGER.debug("[结界] 卷入 玩家={} 结界={} 落点={} 朝向={} 方式={}",
+        魔法少女模组.LOGGER.debug("[结界] 卷入 玩家={} 结界={} 落点={} 朝向={} 方式={}",
                 玩家.getName().getString(), 结界.获取ID(), 落点, 落地朝向, 方式);
         return true;
     }
@@ -670,7 +670,7 @@ public final class 结界管理器 {
             // 留下会让他永久待在一个已无归属的 cell 中。
             目标 = server.overworld();
             落点 = Vec3.atBottomCenterOf(目标.getSharedSpawnPos());
-            PuellaMagi.LOGGER.warn("[结界] 玩家 {} 的归还维度 {} 已不存在，改送主世界",
+            魔法少女模组.LOGGER.warn("[结界] 玩家 {} 的归还维度 {} 已不存在，改送主世界",
                     玩家.getName().getString(), 归还.维度().location());
         }
 
@@ -683,7 +683,7 @@ public final class 结界管理器 {
         // 清掉客户端的"我在结界里"标记，否则他出来后仍不画那个结界的窥视窗口
         网络工具.发送给玩家(玩家, 结界归属包.已离开());
 
-        PuellaMagi.LOGGER.debug("[结界] 送出 玩家={} 回到={}（登记位置={}）",
+        魔法少女模组.LOGGER.debug("[结界] 送出 玩家={} 回到={}（登记位置={}）",
                 玩家.getName().getString(), 落点, 归还.坐标());
         return true;
     }
@@ -787,7 +787,7 @@ public final class 结界管理器 {
         结界世界数据.获取(server).标记已修改();
         网络工具.发送给所有玩家(结界同步包.由结界(结界));
 
-        PuellaMagi.LOGGER.info("[结界] 开始收束 id={}", 结界.获取ID());
+        魔法少女模组.LOGGER.info("[结界] 开始收束 id={}", 结界.获取ID());
     }
 
     /**
@@ -861,7 +861,7 @@ public final class 结界管理器 {
         数据.注销(结界ID);
         网络工具.发送给所有玩家(new 结界移除包(结界ID));
 
-        PuellaMagi.LOGGER.info("[结界] 抹除 id={}", 结界ID);
+        魔法少女模组.LOGGER.info("[结界] 抹除 id={}", 结界ID);
         return true;
     }
 
@@ -929,7 +929,7 @@ public final class 结界管理器 {
         }
 
         for (结界实例 结界 : 待收束) {
-            PuellaMagi.LOGGER.info("[结界] 判据满足，自动收束 id={} 判据={}",
+            魔法少女模组.LOGGER.info("[结界] 判据满足，自动收束 id={} 判据={}",
                     结界.获取ID(), 结界.获取收束判据().描述());
             收束(server, 结界);
         }
@@ -937,7 +937,7 @@ public final class 结界管理器 {
         for (UUID id : 待回收) {
             数据.注销(id);
             网络工具.发送给所有玩家(new 结界移除包(id));
-            PuellaMagi.LOGGER.debug("[结界] 回收 id={}", id);
+            魔法少女模组.LOGGER.debug("[结界] 回收 id={}", id);
         }
 
         // 无缝传送的握手超时检查搭在同一个 tick 上：它与结界强相关，
@@ -986,7 +986,7 @@ public final class 结界管理器 {
             网络工具.发送给所有玩家(结界同步包.由结界(结界));
         }
 
-        PuellaMagi.LOGGER.debug("[结界] 阶段推进 id={} {} → {}",
+        魔法少女模组.LOGGER.debug("[结界] 阶段推进 id={} {} → {}",
                 结界.获取ID(), 旧阶段.获取序列化名(), 新阶段.获取序列化名());
     }
 
@@ -1234,7 +1234,7 @@ public final class 结界管理器 {
         // 用眼睛位置比：上报的是眼位，与 getEyePosition 同一口径。
         double 偏差平方 = 玩家.getEyePosition().distanceToSqr(上一帧眼位);
         if (偏差平方 > 结界常量.穿越上报最大偏差平方) {
-            PuellaMagi.LOGGER.warn(
+            魔法少女模组.LOGGER.warn(
                     "[结界] 拒绝穿越上报：起点离玩家太远 玩家={} 偏差={}格",
                     玩家.getName().getString(), Math.sqrt(偏差平方));
             return;
@@ -1247,7 +1247,7 @@ public final class 结界管理器 {
         if (结论 == null) {
             // 客户端说穿了、服务端算不出来。成因通常是这一 tick 阶段刚推过
             // （窗口关了），也可能是客户端在作弊。两者都按"不算"处理。
-            PuellaMagi.LOGGER.debug(
+            魔法少女模组.LOGGER.debug(
                     "[结界] 穿越上报未通过求交 玩家={} 结界={}",
                     玩家.getName().getString(), 结界ID);
             return;
@@ -1303,7 +1303,7 @@ public final class 结界管理器 {
         // 记下"这个客户端还没有宿主世界"。第一次送出必须走原版换维度（见集合注释）。
         客户端缺宿主世界.add(玩家.getUUID());
 
-        PuellaMagi.LOGGER.info("[结界] 玩家 {} 在结界内登录，已重建客户端状态 结界={}",
+        魔法少女模组.LOGGER.info("[结界] 玩家 {} 在结界内登录，已重建客户端状态 结界={}",
                 玩家.getName().getString(), 结界.获取ID());
     }
 
@@ -1350,7 +1350,7 @@ public final class 结界管理器 {
         // 这一次之后客户端就有宿主世界了，此后必须恢复无缝（见集合注释末段）。
         客户端缺宿主世界.remove(玩家.getUUID());
 
-        PuellaMagi.LOGGER.info(
+        魔法少女模组.LOGGER.info(
                 "[结界] 玩家 {} 走原版换维度退出结界（客户端此前没有宿主世界数据）",
                 玩家.getName().getString());
     }
@@ -1390,7 +1390,7 @@ public final class 结界管理器 {
         // 不清的话他的渲染会继续按结界内的规则走，表现为看不见本该看见的窗口。
         网络工具.发送给玩家(玩家, 结界归属包.已离开());
 
-        PuellaMagi.LOGGER.info("[结界] 玩家 {} 在无归属的结界空间中登录，已送回主世界出生点",
+        魔法少女模组.LOGGER.info("[结界] 玩家 {} 在无归属的结界空间中登录，已送回主世界出生点",
                 玩家.getName().getString());
     }
 

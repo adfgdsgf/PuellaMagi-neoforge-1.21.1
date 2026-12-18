@@ -22,7 +22,7 @@ public final class 法轮客户端生命周期 {
                 var 实体 = 世界.getPlayerByUUID(ID);
                 if (实体 != null) {
                     世界.playLocalSound(实体.getX(), 实体.getEyeY(), 实体.getZ(),
-                            com.v2t.puellamagi.core.registry.ModSounds.法轮旋转.get(),
+                            com.v2t.puellamagi.core.registry.模组音效.法轮旋转.get(),
                             net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F, false);
                 }
             });

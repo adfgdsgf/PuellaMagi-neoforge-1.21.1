@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.calamity.entity;
 
-import com.v2t.puellamagi.core.registry.ModEntities;
+import com.v2t.puellamagi.core.registry.模组实体;
 import com.v2t.puellamagi.system.ability.calamity.灾厄伤害归属;
 import com.v2t.puellamagi.foundation.world.原版坠落伤害工具;
 import com.v2t.puellamagi.foundation.world.方块破坏工具;
@@ -472,7 +472,7 @@ public class 导向坠物实体 extends FallingBlockEntity {
 
     @Override
     public EntityType<?> getType() {
-        return ModEntities.GUIDED_FALLING_BLOCK.get();
+        return 模组实体.GUIDED_FALLING_BLOCK.get();
     }
 
     // ==================== 静态工厂 ====================
@@ -491,7 +491,7 @@ public class 导向坠物实体 extends FallingBlockEntity {
     public static 导向坠物实体 生成(ServerLevel level,
                                   Vec3 位置,
                                   net.minecraft.world.level.block.state.BlockState 方块状态) {
-        导向坠物实体 坠物 = new 导向坠物实体(ModEntities.GUIDED_FALLING_BLOCK.get(), level);
+        导向坠物实体 坠物 = new 导向坠物实体(模组实体.GUIDED_FALLING_BLOCK.get(), level);
 
         // 设置外观方块（私有字段，经 Accessor 写入，保证客户端正确渲染）
         ((com.v2t.puellamagi.mixin.access.FallingBlockEntityAccessor) 坠物)

@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.mixin.timestop;
 
-import com.v2t.puellamagi.api.access.IProjectileAccess;
+import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -22,11 +22,11 @@ import javax.annotation.Nullable;
 /**
  * 投射物 Mixin
  *
- * 实现 IProjectileAccess，处理时停中的投射物标记
+ * 实现 I投射物访问，处理时停中的投射物标记
  * 对标 Roundabout 的 TimeStopProjectile
  */
 @Mixin(Projectile.class)
-public abstract class TimestopProjectileMixin extends Entity implements IProjectileAccess {
+public abstract class TimestopProjectileMixin extends Entity implements I投射物访问 {
 
     public TimestopProjectileMixin(EntityType<?> type, Level level) {
         super(type, level);
@@ -60,7 +60,7 @@ public abstract class TimestopProjectileMixin extends Entity implements IProject
     @Unique
     private int puellamagi$invincibilityBypassTicks = 0;
 
-    // ==================== IProjectileAccess 实现 ====================
+    // ==================== I投射物访问 实现 ====================
 
     @Override
     public float puellamagi$getSpeedMultiplier() {

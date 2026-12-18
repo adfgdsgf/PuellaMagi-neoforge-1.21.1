@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.soulgem.util;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.mixin.access.ChunkMapAccessor;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石数据;
 import net.minecraft.server.MinecraftServer;
@@ -180,7 +180,7 @@ public final class 宝石清理工具 {
      * 判断是否为目标宝石
      */
     private static boolean 是目标宝石(ItemStack stack, UUID ownerUUID, long timestamp) {
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return false;
         }
 
@@ -197,7 +197,7 @@ public final class 宝石清理工具 {
      * 判断是否为指定所有者的灵魂宝石（不检查时间戳）
      */
     public static boolean 是玩家的宝石(ItemStack stack, UUID ownerUUID) {
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return false;
         }
         UUID gemOwner = 灵魂宝石数据.获取所有者UUID(stack);

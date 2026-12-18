@@ -2,8 +2,8 @@
 
 package com.v2t.puellamagi.mixin.timestop.client;
 
-import com.v2t.puellamagi.api.access.IEntityAndData;
-import com.v2t.puellamagi.api.access.ILivingEntityAccess;
+import com.v2t.puellamagi.api.access.I实体快照访问;
+import com.v2t.puellamagi.api.access.I活体访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.mixin.timestop.WalkAnimationStateAccessor;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -76,7 +76,7 @@ public abstract class TimestopClientLevelMixin {
 
     @Unique
     private void puellamagi$storeOldPositionsForTS(Entity entity) {
-        IEntityAndData data = (IEntityAndData) entity;
+        I实体快照访问 data = (I实体快照访问) entity;
         data.puellamagi$setPrevX(entity.getX());
         data.puellamagi$setPrevY(entity.getY());
         data.puellamagi$setPrevZ(entity.getZ());
@@ -125,7 +125,7 @@ public abstract class TimestopClientLevelMixin {
      */
     @Unique
     private void puellamagi$tickLivingEntityTS(LivingEntity living) {
-        ILivingEntityAccess accessor = (ILivingEntityAccess) living;
+        I活体访问 accessor = (I活体访问) living;
 
         // ========== 1. 同步动画步进 ==========
         accessor.puellamagi$setAnimStepO(accessor.puellamagi$getAnimStep());

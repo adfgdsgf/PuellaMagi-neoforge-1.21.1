@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.content;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.I结界内容;
 import net.minecraft.resources.ResourceLocation;
 
@@ -53,7 +53,7 @@ public final class 结界内容注册表 {
     public static void 注册(I结界内容 内容) {
         I结界内容 旧 = 表.put(内容.获取ID(), 内容);
         if (旧 != null) {
-            PuellaMagi.LOGGER.warn("[结界] 内容 {} 被重复注册，后者生效", 内容.获取ID());
+            魔法少女模组.LOGGER.warn("[结界] 内容 {} 被重复注册，后者生效", 内容.获取ID());
         }
     }
 
@@ -70,7 +70,7 @@ public final class 结界内容注册表 {
                 return 内容;
             }
             if (已警告.putIfAbsent(id, Boolean.TRUE) == null) {
-                PuellaMagi.LOGGER.error("[结界] 内容 {} 未注册，该格回落为默认内容", id);
+                魔法少女模组.LOGGER.error("[结界] 内容 {} 未注册，该格回落为默认内容", id);
             }
         }
         return 黑石平原内容.实例;
@@ -95,6 +95,6 @@ public final class 结界内容注册表 {
     public static void 注册内置() {
         注册(黑石平原内容.实例);
         注册(试炼场内容.实例);
-        PuellaMagi.LOGGER.info("[结界] 已注册 {} 份内容", 表.size());
+        魔法少女模组.LOGGER.info("[结界] 已注册 {} 份内容", 表.size());
     }
 }

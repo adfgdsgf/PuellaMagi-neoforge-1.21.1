@@ -3,9 +3,9 @@
 package com.v2t.puellamagi.system.transformation;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.core.config.契约配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.api.类型定义.魔法少女类型;
 import com.v2t.puellamagi.core.network.packets.s2c.变身同步包;
 import com.v2t.puellamagi.system.ability.能力管理器;
@@ -29,7 +29,7 @@ public final class 变身管理器 {
     private 变身管理器() {}
 
     public static long 剩余冷却(ServerPlayer player) {
-        return player.isCreative() ? 0 : player.getData(ModCapabilities.变身能力).剩余冷却(player.level().getGameTime());
+        return player.isCreative() ? 0 : player.getData(模组附件.变身能力).剩余冷却(player.level().getGameTime());
     }
 
     /** 按键请求保持幂等，客户端状态过期时只向本人回传实际状态。 */
@@ -66,33 +66,33 @@ public final class 变身管理器 {
 
     private static boolean 尝试变身(Player player, ResourceLocation girlTypeId, 变身演出 style) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
-            PuellaMagi.LOGGER.warn("尝试在客户端调用变身，已忽略");
+            魔法少女模组.LOGGER.warn("尝试在客户端调用变身，已忽略");
             return false;
         }
 
         if (剩余冷却(serverPlayer) > 0) return false;
         // ===== 检查契约 =====
         if (!契约管理器.可以变身(serverPlayer)) {
-            PuellaMagi.LOGGER.debug("玩家 {} 未签订契约，无法变身", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 未签订契约，无法变身", serverPlayer.getName().getString());
             return false;
         }
 
         // ===== 验证类型与契约匹配 =====
         var contractTypeOpt = 契约管理器.获取类型(serverPlayer);
         if (contractTypeOpt.isEmpty() || !contractTypeOpt.get().获取ID().equals(girlTypeId)) {
-            PuellaMagi.LOGGER.warn("玩家 {} 请求变身类型 {} 与契约不匹配",serverPlayer.getName().getString(), girlTypeId);
+            魔法少女模组.LOGGER.warn("玩家 {} 请求变身类型 {} 与契约不匹配",serverPlayer.getName().getString(), girlTypeId);
             return false;
         }
 
         // ===== 查询类型定义 =====
         魔法少女类型 type = 魔法少女类型注册表.获取(girlTypeId).orElse(null);
         if (type == null) {
-            PuellaMagi.LOGGER.warn("未知的魔法少女类型: {}", girlTypeId);
+            魔法少女模组.LOGGER.warn("未知的魔法少女类型: {}", girlTypeId);
             return false;
         }
 
         if (!type.满足变身条件(serverPlayer)) {
-            PuellaMagi.LOGGER.debug("玩家 {} 未满足类型 {} 的变身物品条件",
+            魔法少女模组.LOGGER.debug("玩家 {} 未满足类型 {} 的变身物品条件",
                     serverPlayer.getName().getString(), girlTypeId);
             return false;
         }
@@ -128,7 +128,7 @@ public final class 变身管理器 {
             com.v2t.puellamagi.system.adaptation.适应管理器.变身状态变化(serverPlayer);
             同步变身数据(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 变身为 {}，能力:{}",
+            魔法少女模组.LOGGER.debug("玩家 {} 变身为 {}，能力:{}",
                     serverPlayer.getName().getString(), girlTypeId, abilityId);
 
             return true;
@@ -142,7 +142,7 @@ public final class 变身管理器 {
      */
     public static boolean 解除变身(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
-            PuellaMagi.LOGGER.warn("尝试在客户端调用解除变身，已忽略");
+            魔法少女模组.LOGGER.warn("尝试在客户端调用解除变身，已忽略");
             return false;
         }
 
@@ -171,7 +171,7 @@ public final class 变身管理器 {
             com.v2t.puellamagi.system.adaptation.适应管理器.变身状态变化(serverPlayer);
             同步变身数据(serverPlayer);
 
-            PuellaMagi.LOGGER.debug("玩家 {} 解除变身", serverPlayer.getName().getString());
+            魔法少女模组.LOGGER.debug("玩家 {} 解除变身", serverPlayer.getName().getString());
 
             return true;
         }).orElse(false);
@@ -204,7 +204,7 @@ public final class 变身管理器 {
     private static void 激活能力(ServerPlayer player, ResourceLocation abilityId) {
         boolean success = 能力管理器.激活能力(player, abilityId);
         if (!success) {
-            PuellaMagi.LOGGER.warn("玩家 {} 激活能力失败: {}", player.getName().getString(), abilityId);
+            魔法少女模组.LOGGER.warn("玩家 {} 激活能力失败: {}", player.getName().getString(), abilityId);
         }
     }
 

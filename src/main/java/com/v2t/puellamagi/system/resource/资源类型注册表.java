@@ -6,7 +6,7 @@ import com.v2t.puellamagi.system.resource.impl.魔力值;
 import com.v2t.puellamagi.system.resource.impl.出力占用;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.resource.I资源类型;
 import net.minecraft.resources.ResourceLocation;
 
@@ -56,10 +56,10 @@ public final class 资源类型注册表 {
         }
         ResourceLocation id = 类型.获取ID();
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("资源类型 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("资源类型 {} 已存在，将被覆盖", id);
         }
         注册表.put(id, 类型);
-        PuellaMagi.LOGGER.debug("注册资源类型: {}", id);
+        魔法少女模组.LOGGER.debug("注册资源类型: {}", id);
     }
 
     /**
@@ -73,7 +73,7 @@ public final class 资源类型注册表 {
         // 注册在此而非"灵魂宝石系列初始化"里——注册表登记的是"世上存在这种资源"，
         // 与"谁拥有它"无关；拥有关系由惰性创建决定。
         注册(污浊度资源.INSTANCE);
-        PuellaMagi.LOGGER.info("资源类型注册完成，共 {} 种", 注册表.size());
+        魔法少女模组.LOGGER.info("资源类型注册完成，共 {} 种", 注册表.size());
     }
 
     // ==================== 查询 ====================

@@ -4,7 +4,7 @@ import com.v2t.puellamagi.client.input.gesture.划动拖影;
 import com.v2t.puellamagi.client.input.gesture.甩动镜头;
 import com.v2t.puellamagi.client.timestop.时停灰度效果;
 import com.v2t.puellamagi.client.选中目标追踪器;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.client.render.投影工具;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
 import com.v2t.puellamagi.kekkai.client.传送面渲染器;
@@ -35,7 +35,7 @@ public class 客户端渲染事件 {
     public static void 移动输入(MovementInputUpdateEvent event) {
         var p = event.getEntity();
         var input = event.getInput();
-        var group = p.getExistingData(ModCapabilities.丝线显现).orElse(null);
+        var group = p.getExistingData(模组附件.丝线显现).orElse(null);
         if (group == null || group.拉弓阻力().lengthSqr() == 0) return;
         var front = Vec3.directionFromRotation(0,p.getYRot());
         var left = new Vec3(front.z,0,-front.x);

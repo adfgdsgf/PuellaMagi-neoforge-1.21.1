@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.mixin.soulgem;
 
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.data.存储类型;
 import com.v2t.puellamagi.system.soulgem.item.灵魂宝石数据;
@@ -35,7 +35,7 @@ public abstract class SoulGemSlotMixin {
     @Inject(method = "set", at = @At("HEAD"))
     private void onSet(ItemStack stack, CallbackInfo ci) {
         // 只处理灵魂宝石
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return;
         }
 

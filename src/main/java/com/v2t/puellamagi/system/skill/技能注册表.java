@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.skill;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I技能;
 import net.minecraft.resources.ResourceLocation;
 
@@ -27,12 +27,12 @@ public final class 技能注册表 {
      */
     public static void 注册(ResourceLocation id, Supplier<? extends I技能> factory) {
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("技能 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("技能 {} 已存在，将被覆盖", id);
         }
         注册表.put(id, factory);
         实例缓存.remove(id);
         技能ID缓存 = null;
-        PuellaMagi.LOGGER.debug("注册技能: {}", id);
+        魔法少女模组.LOGGER.debug("注册技能: {}", id);
     }
 
     // 技能ID -> 缓存的单例实例（供只读查询使用）
@@ -45,13 +45,13 @@ public final class 技能注册表 {
     public static Optional<I技能> 创建实例(ResourceLocation id) {
         Supplier<? extends I技能> factory = 注册表.get(id);
         if (factory == null) {
-            PuellaMagi.LOGGER.warn("尝试创建不存在的技能: {}", id);
+            魔法少女模组.LOGGER.warn("尝试创建不存在的技能: {}", id);
             return Optional.empty();
         }
         try {
             return Optional.of(factory.get());
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("创建技能实例失败: {}", id, e);
+            魔法少女模组.LOGGER.error("创建技能实例失败: {}", id, e);
             return Optional.empty();
         }
     }

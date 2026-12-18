@@ -7,7 +7,7 @@ import com.v2t.puellamagi.client.heartseed.丝线挂点;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,8 +37,8 @@ public final class 丝线拾取 extends ItemPickupParticle {
 
     public static ItemPickupParticle create(EntityRenderDispatcher dispatcher, RenderBuffers buffers,
             ClientLevel level, ItemEntity drop, AbstractClientPlayer player, int amount) {
-        if (amount <= 0 || drop.getItem().isEmpty() || !player.hasData(ModCapabilities.变身能力)) return null;
-        var cap = player.getData(ModCapabilities.变身能力);
+        if (amount <= 0 || drop.getItem().isEmpty() || !player.hasData(模组附件.变身能力)) return null;
+        var cap = player.getData(模组附件.变身能力);
         if (!cap.是否已变身()) return null;
         var actor = 外观目录.获取(cap.获取模型());
         if (actor == null || actor.gait == null || actor.gait.suspension() == null) return null;

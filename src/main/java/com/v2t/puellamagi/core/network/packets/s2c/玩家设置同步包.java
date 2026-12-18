@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.core.network.packets.s2c;
 
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -51,7 +51,7 @@ public class 玩家设置同步包 implements CustomPacketPayload {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null) return;
             // 个人设置只发给本人，直接写回本地玩家的设置能力镜像
-            mc.player.getData(ModCapabilities.玩家设置能力).从NBT读取(packet.数据);
+            mc.player.getData(模组附件.玩家设置能力).从NBT读取(packet.数据);
         }
     }
 }

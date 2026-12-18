@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.core.command;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.开华阶段;
 import com.v2t.puellamagi.system.series.impl.心之种系列;
 import com.v2t.puellamagi.system.transformation.变身管理器;
@@ -17,7 +17,7 @@ final class 心之种阶段命令 {
         for (var stage : 开华阶段.values()) {
             root.then(Commands.literal(stage.标识()).executes(ctx -> {
                 var p = ctx.getSource().getPlayerOrException();
-                var data = p.getData(ModCapabilities.变身能力);
+                var data = p.getData(模组附件.变身能力);
                 if (!data.是否已变身() || !心之种系列.ID.equals(data.获取所属系列())) {
                     ctx.getSource().sendFailure(Component.translatable("heart.stage_required"));
                     return 0;

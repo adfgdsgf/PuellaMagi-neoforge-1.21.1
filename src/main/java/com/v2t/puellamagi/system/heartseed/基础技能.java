@@ -6,7 +6,7 @@ import com.v2t.puellamagi.foundation.energy.转换效率;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
 import com.v2t.puellamagi.system.resource.出力管理器;
 import com.v2t.puellamagi.system.resource.impl.魔力值;
@@ -87,7 +87,7 @@ public enum 基础技能 implements 投入选择 {
     }
 
     @Override public boolean 是否开启(Player p) {
-        return p.hasData(ModCapabilities.出力分配表) && 出力管理器.分配(p).已占用(id);
+        return p.hasData(模组附件.出力分配表) && 出力管理器.分配(p).已占用(id);
     }
 
     private boolean 出力足够(Player p, int level) {

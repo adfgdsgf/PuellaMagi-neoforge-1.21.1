@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.core.config.配置目录;
 import com.v2t.puellamagi.core.network.packets.c2s.玩家设置更新包;
@@ -43,7 +43,7 @@ public final class 个人设置界面 extends 配置界面 {
                 return;
             }
         } catch (RuntimeException e) {
-            PuellaMagi.LOGGER.error("保存本机配置失败", e);
+            魔法少女模组.LOGGER.error("保存本机配置失败", e);
             状态 = 提示("failed");
             return;
         }

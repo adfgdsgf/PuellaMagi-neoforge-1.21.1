@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.transformation;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.类型定义.魔法少女类型;
 import net.minecraft.resources.ResourceLocation;
 
@@ -28,12 +28,12 @@ public final class 魔法少女类型注册表 {
 
         ResourceLocation id = type.获取ID();
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("魔法少女类型 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("魔法少女类型 {} 已存在，将被覆盖", id);
         }
 
         注册表.put(id, type);
         类型ID缓存 = null; // 清除缓存
-        PuellaMagi.LOGGER.debug("注册魔法少女类型: {}", id);
+        魔法少女模组.LOGGER.debug("注册魔法少女类型: {}", id);
     }
 
     /**

@@ -5,7 +5,7 @@ package com.v2t.puellamagi.kekkai.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.mixin.kekkai.access.KekkaiCameraInvoker;
 import com.v2t.puellamagi.mixin.kekkai.access.KekkaiClientPlayerAccessor;
 import com.v2t.puellamagi.mixin.kekkai.access.KekkaiConnectionAccessor;
@@ -189,14 +189,14 @@ public final class 客户端世界池 {
 
         Holder<DimensionType> 类型 = 解析维度类型(连接, 维度类型ID);
         if (类型 == null) {
-            PuellaMagi.LOGGER.warn("[结界] 客户端找不到维度类型 {}，无法建立世界 {}",
+            魔法少女模组.LOGGER.warn("[结界] 客户端找不到维度类型 {}，无法建立世界 {}",
                     维度类型ID, 维度.location());
             return null;
         }
 
         世界条目 条目 = 新建世界(mc, 连接, 维度, 类型, 是平坦, 生物群系种子);
         池.put(维度, 条目);
-        PuellaMagi.LOGGER.info("[结界] 客户端已建立常驻世界 {}（池内共 {} 个）",
+        魔法少女模组.LOGGER.info("[结界] 客户端已建立常驻世界 {}（池内共 {} 个）",
                 维度.location(), 池.size());
         return 条目.世界();
     }
@@ -324,7 +324,7 @@ public final class 客户端世界池 {
         try {
             渲染器.onResourceManagerReload(mc.getResourceManager());
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 初始化维度 {} 的渲染器失败", 维度.location(), e);
+            魔法少女模组.LOGGER.error("[结界] 初始化维度 {} 的渲染器失败", 维度.location(), e);
         }
 
         // 专属光照表（理由见 世界条目#光照表）。
@@ -401,7 +401,7 @@ public final class 客户端世界池 {
     public static boolean 切换到(ResourceKey<Level> 维度) {
         世界条目 条目 = 池.get(维度);
         if (条目 == null) {
-            PuellaMagi.LOGGER.warn("[结界] 试图切换到未建立的世界 {}，已忽略", 维度.location());
+            魔法少女模组.LOGGER.warn("[结界] 试图切换到未建立的世界 {}，已忽略", 维度.location());
             return false;
         }
 
@@ -485,7 +485,7 @@ public final class 客户端世界池 {
             // updateLightTexture）。代价是一次 16×16 纹理上传。
             mc.gameRenderer.lightTexture().tick();
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 切换到 {} 失败，正在回滚", 维度.location(), e);
+            魔法少女模组.LOGGER.error("[结界] 切换到 {} 失败，正在回滚", 维度.location(), e);
             回滚到(mc, 旧世界, 旧渲染器);
             return false;
         }
@@ -514,7 +514,7 @@ public final class 客户端世界池 {
         // （详细因果与 IP 的对应机制见 切换后地形接管 类注释）。
         切换后地形接管.请求接管(条目.渲染器());
 
-        PuellaMagi.LOGGER.debug("[结界] 客户端世界指针已切至 {}", 维度.location());
+        魔法少女模组.LOGGER.debug("[结界] 客户端世界指针已切至 {}", 维度.location());
         return true;
     }
 
@@ -541,14 +541,14 @@ public final class 客户端世界池 {
                 ((KekkaiConnectionAccessor) 连接).puellamagi$setLevel(旧世界);
             }
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 回滚世界指针失败", e);
+            魔法少女模组.LOGGER.error("[结界] 回滚世界指针失败", e);
         }
         try {
             mc.getEntityRenderDispatcher().setLevel(旧世界);
             mc.getBlockEntityRenderDispatcher().setLevel(旧世界);
             mc.particleEngine.setLevel(旧世界);
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 回滚渲染分发器失败", e);
+            魔法少女模组.LOGGER.error("[结界] 回滚渲染分发器失败", e);
         }
         // 玩家实体要放回旧世界的实体表。他可能已经被摘掉、也可能已被加进目标世界，
         // 两种情况下这一段都是对的：先无条件清 removed 标记，再指回旧世界并加入。
@@ -561,7 +561,7 @@ public final class 客户端世界池 {
                 ((KekkaiClientPlayerAccessor) mc.player).puellamagi$setClientLevel(旧世界);
             }
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 回滚玩家实体归属失败", e);
+            魔法少女模组.LOGGER.error("[结界] 回滚玩家实体归属失败", e);
         }
     }
 
@@ -624,7 +624,7 @@ public final class 客户端世界池 {
         try {
             逻辑.run();
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 在维度 {} 上下文中执行失败", 维度.location(), e);
+            魔法少女模组.LOGGER.error("[结界] 在维度 {} 上下文中执行失败", 维度.location(), e);
         } finally {
             // 三样一起还，顺序无所谓，一样都不能少
             if (连接 != null) {
@@ -735,7 +735,7 @@ public final class 客户端世界池 {
             return;
         }
         已报离屏异常 = true;
-        PuellaMagi.LOGGER.error("[结界] 离屏渲染维度 {} 失败（后续同类异常不再重复打印）",
+        魔法少女模组.LOGGER.error("[结界] 离屏渲染维度 {} 失败（后续同类异常不再重复打印）",
                 维度.location(), e);
     }
 
@@ -804,7 +804,7 @@ public final class 客户端世界池 {
                     视图,
                     RenderSystem.getProjectionMatrix());
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("[结界] 借用渲染维度 {} 失败", 维度.location(), e);
+            魔法少女模组.LOGGER.error("[结界] 借用渲染维度 {} 失败", 维度.location(), e);
         } finally {
             // 三样一起还。顺序无所谓，但一样都不能少。
             ((KekkaiCameraInvoker) 摄像机).puellamagi$setPosition(原相机位);
@@ -1054,7 +1054,7 @@ public final class 客户端世界池 {
             return;
         }
         if (mc.level == 条目.世界()) {
-            PuellaMagi.LOGGER.warn("[结界] 拒绝丢弃当前正在显示的世界 {}", 维度.location());
+            魔法少女模组.LOGGER.warn("[结界] 拒绝丢弃当前正在显示的世界 {}", 维度.location());
             return;
         }
         池.remove(维度);
@@ -1068,7 +1068,7 @@ public final class 客户端世界池 {
         if (条目.光照表() != null) {
             条目.光照表().close();
         }
-        PuellaMagi.LOGGER.info("[结界] 已丢弃客户端世界 {}", 维度.location());
+        魔法少女模组.LOGGER.info("[结界] 已丢弃客户端世界 {}", 维度.location());
     }
 
     /**
@@ -1096,20 +1096,20 @@ public final class 客户端世界池 {
                     条目.渲染器().close();
                 } catch (Exception e) {
                     // 关一个失败不该阻止清理其余条目：漏掉一个会一直泄漏显存
-                    PuellaMagi.LOGGER.error("[结界] 关闭渲染器失败", e);
+                    魔法少女模组.LOGGER.error("[结界] 关闭渲染器失败", e);
                 }
             }
             if (条目.光照表() != null) {
                 try {
                     条目.光照表().close();
                 } catch (Exception e) {
-                    PuellaMagi.LOGGER.error("[结界] 关闭光照表失败", e);
+                    魔法少女模组.LOGGER.error("[结界] 关闭光照表失败", e);
                 }
             }
         }
         int 数量 = 池.size();
         池.clear();
-        PuellaMagi.LOGGER.info("[结界] 已清空客户端世界池（{} 个）", 数量);
+        魔法少女模组.LOGGER.info("[结界] 已清空客户端世界池（{} 个）", 数量);
     }
 
     /**
@@ -1168,14 +1168,14 @@ public final class 客户端世界池 {
             // 理论上到不了这里：能切到自建渲染器，说明切换发起方已经先
             // 登记过当前世界（见 登记当前世界 那条不变式）。真到了就说明
             // 那条不变式在某条新路径上被破坏了，记一笔以便定位。
-            PuellaMagi.LOGGER.error(
+            魔法少女模组.LOGGER.error(
                     "[结界] 池内找不到原版渲染器，无法还原 mc.levelRenderer；"
                             + "为避免悬垂引用，将保留当前渲染器不予关闭");
             return;
         }
 
         ((KekkaiMinecraftAccessor) mc).puellamagi$setLevelRenderer(原版的);
-        PuellaMagi.LOGGER.info("[结界] 已把 mc.levelRenderer 还原为原版那一份");
+        魔法少女模组.LOGGER.info("[结界] 已把 mc.levelRenderer 还原为原版那一份");
     }
 
     // ==================== 内部 ====================

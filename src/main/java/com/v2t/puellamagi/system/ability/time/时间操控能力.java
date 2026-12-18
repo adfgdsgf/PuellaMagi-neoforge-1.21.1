@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.time;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
@@ -56,7 +56,7 @@ public class 时间操控能力 implements I能力 {
     @Override
     public void 激活时(Player player) {
         已激活 = true;
-        PuellaMagi.LOGGER.info("时间停止能力激活 - 玩家: {}", player.getName().getString());
+        魔法少女模组.LOGGER.info("时间停止能力激活 - 玩家: {}", player.getName().getString());
     }
 
     @Override
@@ -74,7 +74,7 @@ public class 时间操控能力 implements I能力 {
             }
         }
 
-        PuellaMagi.LOGGER.info("时间停止能力失效 - 玩家: {}, 累计时停: {} tick",
+        魔法少女模组.LOGGER.info("时间停止能力失效 - 玩家: {}, 累计时停: {} tick",
                 player.getName().getString(), 累计时停时长);
     }
 

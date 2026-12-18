@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
@@ -15,14 +15,14 @@ final class 强化流光 {
     private 强化流光() {}
 
     static int 可见强度(Player player, RenderLevelStageEvent event) {
-        if (!player.hasData(ModCapabilities.强化显现) || !player.isAlive() || player.isInvisible()
+        if (!player.hasData(模组附件.强化显现) || !player.isAlive() || player.isInvisible()
                 || player.isSpectator() || player.isSleeping()) return 0;
         var camera = event.getCamera();
         if (camera.getEntity() == player && !camera.isDetached()) return 0;
         if (player == Minecraft.getInstance().player && 客户端复刻管理器.是否分身回放模式()) return 0;
         if (player.distanceToSqr(camera.getPosition()) > 40 * 40
                 || !event.getFrustum().isVisible(player.getBoundingBox().inflate(.6))) return 0;
-        return player.getData(ModCapabilities.强化显现);
+        return player.getData(模组附件.强化显现);
     }
 
     static void 绘制(魔力光绘 draw, Player player, int level, float partial) {

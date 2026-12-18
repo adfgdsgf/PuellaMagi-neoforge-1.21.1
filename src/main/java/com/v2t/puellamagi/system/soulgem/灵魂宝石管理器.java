@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.soulgem;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.core.config.灵魂宝石配置;
-import com.v2t.puellamagi.core.registry.ModItems;
+import com.v2t.puellamagi.core.registry.模组物品;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.soulgem.damage.灵魂宝石损坏处理器;
 import com.v2t.puellamagi.system.soulgem.data.宝石登记信息;
@@ -174,7 +174,7 @@ public final class 灵魂宝石管理器 {
      * 创建一个新的灵魂宝石物品
      */
     public static ItemStack 创建灵魂宝石(ServerPlayer player, long timestamp) {
-        ItemStack stack = new ItemStack(ModItems.SOUL_GEM.get());
+        ItemStack stack = new ItemStack(模组物品.SOUL_GEM.get());
         灵魂宝石数据.初始化(stack, player, timestamp);
         return stack;
     }
@@ -194,7 +194,7 @@ public final class 灵魂宝石管理器 {
      * 验证灵魂宝石是否为玩家当前有效的宝石
      */
     public static boolean 是有效灵魂宝石(ItemStack stack, ServerPlayer player) {
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return false;
         }
 
@@ -217,7 +217,7 @@ public final class 灵魂宝石管理器 {
      */
     @Nullable
     public static 灵魂宝石状态 获取状态(ItemStack stack) {
-        if (stack.isEmpty() || !stack.is(ModItems.SOUL_GEM.get())) {
+        if (stack.isEmpty() || !stack.is(模组物品.SOUL_GEM.get())) {
             return null;
         }
         return 灵魂宝石数据.获取状态(stack);

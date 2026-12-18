@@ -3,7 +3,7 @@ package com.v2t.puellamagi.core.command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.system.series.系列注册表;
 import com.v2t.puellamagi.system.transformation.魔法少女类型注册表;
@@ -126,7 +126,7 @@ public class 契约命令 {
                 return 0;
             }
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("执行契约命令时发生异常: series={}, type={}", series, type, e);
+            魔法少女模组.LOGGER.error("执行契约命令时发生异常: series={}, type={}", series, type, e);
             // NPE的getMessage()返回null，所以显示异常类名+消息
             String errorDetail = e.getClass().getSimpleName();
             if (e.getMessage() != null) {
@@ -158,7 +158,7 @@ public class 契约命令 {
                 return 0;
             }
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("解除契约命令时发生异常", e);
+            魔法少女模组.LOGGER.error("解除契约命令时发生异常", e);
             String errorDetail = e.getClass().getSimpleName();
             if (e.getMessage() != null) {
                 errorDetail += ": " + e.getMessage();

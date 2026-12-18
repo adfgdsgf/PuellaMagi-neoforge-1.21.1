@@ -6,7 +6,7 @@ import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.api.settings.I玩家设置;
 import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.core.network.packets.s2c.玩家设置同步包;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import net.minecraft.nbt.CompoundTag;
@@ -64,7 +64,7 @@ public final class 玩家设置管理器 {
         if (player == null) {
             return 求默认选项(key);
         }
-        String value = player.getData(ModCapabilities.玩家设置能力).获取选项(key);
+        String value = player.getData(模组附件.玩家设置能力).获取选项(key);
         return value == null ? 求默认选项(key) : value;
     }
 
@@ -76,7 +76,7 @@ public final class 玩家设置管理器 {
             玩家设置项 项 = 玩家设置项.按key查找(key);
             return 项 != null && 项.获取默认布尔();
         }
-        return player.getData(ModCapabilities.玩家设置能力).获取布尔(key);
+        return player.getData(模组附件.玩家设置能力).获取布尔(key);
     }
 
     @Nullable
@@ -105,14 +105,14 @@ public final class 玩家设置管理器 {
             玩家设置项 项 = 玩家设置项.按key查找(entry.getKey());
             if (项 == null || !项.是否合法选项(entry.getValue()) || !是否可见(player, 项)) return false;
         }
-        修改.forEach(player.getData(ModCapabilities.玩家设置能力)::设置选项);
+        修改.forEach(player.getData(模组附件.玩家设置能力)::设置选项);
         同步给玩家(player);
         return true;
     }
 
     public static void 同步给玩家(ServerPlayer player) {
         if (player == null) return;
-        CompoundTag 数据 = player.getData(ModCapabilities.玩家设置能力).写入NBT();
+        CompoundTag 数据 = player.getData(模组附件.玩家设置能力).写入NBT();
         网络工具.发送给玩家(player, new 玩家设置同步包(数据));
     }
 
@@ -160,6 +160,6 @@ public final class 玩家设置管理器 {
      */
     public static I玩家设置 获取能力(Player player) {
         if (player == null) return null;
-        return player.getData(ModCapabilities.玩家设置能力);
+        return player.getData(模组附件.玩家设置能力);
     }
 }

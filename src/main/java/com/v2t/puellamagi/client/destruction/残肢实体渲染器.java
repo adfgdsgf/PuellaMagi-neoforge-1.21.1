@@ -4,7 +4,7 @@ package com.v2t.puellamagi.client.destruction;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.system.destruction.残肢实体;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -121,7 +121,7 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
         Map<String, List<残缺多边形>> 碎块 = 取本件碎块(残肢);
         if (碎块.isEmpty()) {
             if (已报告无几何.add(残肢.getId())) {
-                PuellaMagi.LOGGER.info(
+                魔法少女模组.LOGGER.info(
                         "[残肢渲染] 无碎块几何，跳过绘制 id={} 来源实体={} cutId={} 部件={}",
                         残肢.getId(), 残肢.获取来源实体ID(), 残肢.获取cutId(), 残肢.获取部件名s());
             }
@@ -164,7 +164,7 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
             LivingEntityRenderer raw渲染器 = (LivingEntityRenderer) 活体渲染器;
             raw渲染器.render(绘制替身, 0.0f, partialTick, new PoseStack(), 捕获源, 0);
         } catch (Throwable e) {
-            PuellaMagi.LOGGER.error("[残肢渲染] 来源渲染器绘制失败 来源={}",
+            魔法少女模组.LOGGER.error("[残肢渲染] 来源渲染器绘制失败 来源={}",
                     来源类型.getDescriptionId(), e);
             return null;
         } finally {
@@ -174,7 +174,7 @@ public class 残肢实体渲染器 extends EntityRenderer<残肢实体> {
         Map<RenderType, List<顶点捕获缓冲源.捕获顶点>> 录像 = 捕获源.取录像();
         if (录像.isEmpty()) {
             if (已报告无几何.add(残肢.getId())) {
-                PuellaMagi.LOGGER.info("[残肢渲染] 来源渲染器未画出任何顶点 id={} 部件={}",
+                魔法少女模组.LOGGER.info("[残肢渲染] 来源渲染器未画出任何顶点 id={} 部件={}",
                         残肢.getId(), 残肢.获取部件名s());
             }
             return null;

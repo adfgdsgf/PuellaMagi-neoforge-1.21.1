@@ -6,7 +6,7 @@ import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.foundation.operation.运用规则;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.core.config.心之种配置;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -78,9 +78,9 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         previous.values().forEach(实线::释放);
         上次 = null;
         布设(p,state);
-        p.setData(ModCapabilities.环绕显现,new 环绕线组(state.各笔.stream().map(笔::轨迹).toList(),state.占用()));
-        if (state.残段.isEmpty()) p.removeData(ModCapabilities.环绕悬丝);
-        else p.setData(ModCapabilities.环绕悬丝,new 悬丝.集合(state.残段.stream().map(残丝::轨迹).toList()));
+        p.setData(模组附件.环绕显现,new 环绕线组(state.各笔.stream().map(笔::轨迹).toList(),state.占用()));
+        if (state.残段.isEmpty()) p.removeData(模组附件.环绕悬丝);
+        else p.setData(模组附件.环绕悬丝,new 悬丝.集合(state.残段.stream().map(残丝::轨迹).toList()));
     }
 
     private void 布设(ServerPlayer p, 状态 state) {
@@ -127,7 +127,7 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
     @Override public void 结束(ServerPlayer p, 状态 previous) {
         释放();
         费用.释放(p);
-        p.removeData(ModCapabilities.环绕显现);
-        p.removeData(ModCapabilities.环绕悬丝);
+        p.removeData(模组附件.环绕显现);
+        p.removeData(模组附件.环绕悬丝);
     }
 }

@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.adaptation;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.client.adaptation.客户端适应界面缓存;
 import com.v2t.puellamagi.api.adaptation.I适应内容;
 import com.v2t.puellamagi.api.adaptation.I适应证据;
@@ -299,7 +299,7 @@ public final class 适应管理器 {
         boolean 现象轮次完成 = 新状态.已完成总轮数() > 原现象轮数;
 
         if (路线完成) {
-            PuellaMagi.LOGGER.info("适应路线完成: player={}, phenomenon={}, route={}, dps={}",
+            魔法少女模组.LOGGER.info("适应路线完成: player={}, phenomenon={}, route={}, dps={}",
                     玩家.getGameProfile().getName(), 内容.获取现象ID(), 路线ID, 新状态.已提交最高DPS());
         }
         if (现象轮次完成) {

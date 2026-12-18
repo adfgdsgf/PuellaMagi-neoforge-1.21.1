@@ -6,7 +6,7 @@ import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import net.minecraft.resources.ResourceLocation;
 import com.v2t.puellamagi.api.restriction.限制类型;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.ability.time.epitaph.复刻引擎;
 import com.v2t.puellamagi.system.ability.time.epitaph.预知状态管理;
 import com.v2t.puellamagi.foundation.operation.运用会话;
@@ -30,32 +30,32 @@ public final class 运用入口 {
     }
 
     public static 运用会话<ServerPlayer, ?> 会话(ServerPlayer p, 可开发技能 skill) {
-        return p.getData(ModCapabilities.技能运用).获取(skill);
+        return p.getData(模组附件.技能运用).获取(skill);
     }
 
     public static 起手设置 设置(ServerPlayer p, 可开发技能 skill) {
-        return new 起手设置(p.getData(ModCapabilities.变身能力).获取能力数据(), skill.获取ID());
+        return new 起手设置(p.getData(模组附件.变身能力).获取能力数据(), skill.获取ID());
     }
 
     static boolean 使用中(ServerPlayer p, 可开发技能 skill) {
-        return p.hasData(ModCapabilities.技能运用) && p.getData(ModCapabilities.技能运用).使用中(skill.获取ID());
+        return p.hasData(模组附件.技能运用) && p.getData(模组附件.技能运用).使用中(skill.获取ID());
     }
 
     static void 结束(ServerPlayer p, 可开发技能 skill) {
-        if (p.hasData(ModCapabilities.技能运用)) p.getData(ModCapabilities.技能运用).结束(p, skill.获取ID());
+        if (p.hasData(模组附件.技能运用)) p.getData(模组附件.技能运用).结束(p, skill.获取ID());
     }
 
     public static void 结束(ServerPlayer p) {
-        if (p.hasData(ModCapabilities.技能运用)) {
-            p.getData(ModCapabilities.技能运用).清空(p);
-            p.removeData(ModCapabilities.技能运用);
+        if (p.hasData(模组附件.技能运用)) {
+            p.getData(模组附件.技能运用).清空(p);
+            p.removeData(模组附件.技能运用);
         }
     }
 
     public static void 维持后台(ServerPlayer p) {
-        if (!p.hasData(ModCapabilities.技能运用)) return;
+        if (!p.hasData(模组附件.技能运用)) return;
         if (!p.isAlive() || p.isSpectator() || p.isRemoved() || !玩家能力.是否已变身(p)) 结束(p);
-        else p.getData(ModCapabilities.技能运用).维持后台(p);
+        else p.getData(模组附件.技能运用).维持后台(p);
     }
 
     private static boolean 可操作(ServerPlayer p, 可开发技能 skill) {

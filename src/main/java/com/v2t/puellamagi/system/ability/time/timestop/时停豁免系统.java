@@ -4,7 +4,7 @@ package com.v2t.puellamagi.system.ability.time.timestop;
 
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.api.timestop.时停豁免级别;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.client.客户端队伍缓存;
 import com.v2t.puellamagi.core.config.时停配置;
 import com.v2t.puellamagi.system.contract.契约管理器;
@@ -319,7 +319,7 @@ public final class 时停豁免系统 {
                     mc.player.displayClientMessage(Component.literal(msg), false);
                 }
             } else {
-                PuellaMagi.LOGGER.debug("[时停豁免调试] {}", msg);
+                魔法少女模组.LOGGER.debug("[时停豁免调试] {}", msg);
             }
         } catch (Exception ignored) {
         }

@@ -5,7 +5,7 @@ package com.v2t.puellamagi.system.interaction.menu;
 import com.v2t.puellamagi.api.interaction.I搜身槽位提供者.区域类型;
 import com.v2t.puellamagi.api.interaction.I搜身槽位提供者.搜身容器信息;
 import com.v2t.puellamagi.api.interaction.I搜身槽位提供者.槽位限制;
-import com.v2t.puellamagi.core.registry.ModMenuTypes;
+import com.v2t.puellamagi.core.registry.模组菜单类型;
 import com.v2t.puellamagi.mixin.access.AbstractContainerMenuAccessor;
 import com.v2t.puellamagi.system.interaction.搜身槽位注册表;
 import com.v2t.puellamagi.system.interaction.搜身管理器;
@@ -61,7 +61,7 @@ public class 搜身菜单 extends AbstractContainerMenu {
      * 服务端构造
      */
     public 搜身菜单(int containerId, Inventory 搜身者背包, Player 目标玩家) {
-        super(ModMenuTypes.搜身菜单类型.get(), containerId);
+        super(模组菜单类型.搜身菜单类型.get(), containerId);
         this.搜身者 = 搜身者背包.player;
         this.搜身者背包 = 搜身者背包;
         this.目标玩家 = 目标玩家;

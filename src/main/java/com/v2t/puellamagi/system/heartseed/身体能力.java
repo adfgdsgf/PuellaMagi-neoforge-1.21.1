@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,8 +28,8 @@ final class 身体能力 {
         修正(p, Attributes.JUMP_STRENGTH, id, level * 心之种配置.跳跃.get(), ADD_MULTIPLIED_BASE);
         修正(p, Attributes.ATTACK_DAMAGE, id, level * 心之种配置.攻击.get(), ADD_VALUE);
         修正(p, Attributes.ARMOR, id, level * 心之种配置.护甲.get(), ADD_VALUE);
-        if (level > 0) p.setData(ModCapabilities.强化显现, level);
-        else p.removeData(ModCapabilities.强化显现);
+        if (level > 0) p.setData(模组附件.强化显现, level);
+        else p.removeData(模组附件.强化显现);
     }
 
     static void 修正(ServerPlayer p, Holder<Attribute> attribute, ResourceLocation id, double amount,

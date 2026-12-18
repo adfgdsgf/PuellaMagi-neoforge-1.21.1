@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.ability.time.timestop;
 
-import com.v2t.puellamagi.api.access.IItemEntityAccess;
+import com.v2t.puellamagi.api.access.I物品实体访问;
 import com.v2t.puellamagi.core.config.时停配置;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -36,7 +36,7 @@ public final class 时停掉落物处理 {
                 for (AABB aabb : shape.toAabbs()) {
                     if (aabb.move(blockPos).contains(pos)) {
                         // 在方块内，停止
-                        IItemEntityAccess access = (IItemEntityAccess) item;
+                        I物品实体访问 access = (I物品实体访问) item;
                         access.puellamagi$setTimeStopCreated(false);
                         return;
                     }
@@ -49,7 +49,7 @@ public final class 时停掉落物处理 {
             item.clearFire();
         }
 
-        IItemEntityAccess access = (IItemEntityAccess) item;
+        I物品实体访问 access = (I物品实体访问) item;
         float speedMod = access.puellamagi$getSpeedMultiplier();
         Vec3 position = item.position();
 

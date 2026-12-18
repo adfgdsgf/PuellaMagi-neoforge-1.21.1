@@ -2,7 +2,7 @@ package com.v2t.puellamagi.client.transformation;
 
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.client.transformation.model.原版骨架;
 import com.v2t.puellamagi.client.transformation.model.方块模型;
 import com.v2t.puellamagi.client.transformation.model.玩家姿态;
@@ -89,7 +89,7 @@ public final class 外观目录 {
         return cache.computeIfAbsent(id,key->{
             try { return Optional.of(entry.source.load(key)); }
             catch (Exception e) {
-                PuellaMagi.LOGGER.warn("变身模型无法加载 {}",key,e);
+                魔法少女模组.LOGGER.warn("变身模型无法加载 {}",key,e);
                 return Optional.empty();
             }
         }).orElse(null);
@@ -118,7 +118,7 @@ public final class 外观目录 {
         for (var entry : 变身演出.外观.values()) {
             if (!scenes.containsKey(entry.scene)) {
                 try { scenes.put(entry.scene,new 演出场景(entry)); }
-                catch (Exception e) { PuellaMagi.LOGGER.error("演出资源加载失败 {}",entry.scene,e); }
+                catch (Exception e) { 魔法少女模组.LOGGER.error("演出资源加载失败 {}",entry.scene,e); }
             }
             entries.put(entry.model,new 条目(label(entry.name()), id->{
                 var manager=Minecraft.getInstance().getResourceManager();
@@ -167,7 +167,7 @@ public final class 外观目录 {
                     return external(key,name->Files.newInputStream(dir.resolve(name)),type.equals("geo")?file:null,title+".png",null);
                 }));
             }
-        } catch (IOException e) { PuellaMagi.LOGGER.warn("变身目录读取失败 {}",dir,e); }
+        } catch (IOException e) { 魔法少女模组.LOGGER.warn("变身目录读取失败 {}",dir,e); }
     }
     private static JsonObject read(文件集 files,String path) throws IOException {
         try (var in=files.open(path)) {
@@ -200,7 +200,7 @@ public final class 外观目录 {
         if (arm!=null) try {
             return new 外观(main,方块模型.bake(read(files,arm),main.texture));
         } catch (IOException | RuntimeException e) {
-            PuellaMagi.LOGGER.warn("独立手臂加载失败，改用原版手臂 {}",arm,e);
+            魔法少女模组.LOGGER.warn("独立手臂加载失败，改用原版手臂 {}",arm,e);
         }
         return new 外观(main,null);
     }

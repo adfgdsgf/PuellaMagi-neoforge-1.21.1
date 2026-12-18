@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.system.skill.impl;
 
 import com.v2t.puellamagi.system.ability.玩家能力;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.core.config.时停配置;
 import com.v2t.puellamagi.system.ability.time.timestop.时停管理器;
@@ -182,7 +182,7 @@ public class 时间停止技能 implements I技能 {
         时停管理器.结束时停(serverPlayer);
         保护期玩家.remove(player.getUUID());
 
-        PuellaMagi.LOGGER.debug("玩家 {} 关闭时停", player.getName().getString());
+        魔法少女模组.LOGGER.debug("玩家 {} 关闭时停", player.getName().getString());
     }
 
     // ==================== 蓄力切换类方法 ====================
@@ -196,7 +196,7 @@ public class 时间停止技能 implements I技能 {
         时停管理器.结束蓄力(player);
         时停管理器.开始时停(serverPlayer);
 
-        PuellaMagi.LOGGER.info("玩家 {} 激活时停", player.getName().getString());
+        魔法少女模组.LOGGER.info("玩家 {} 激活时停", player.getName().getString());
     }
 
     @Override
@@ -207,13 +207,13 @@ public class 时间停止技能 implements I技能 {
     @Override
     public void 进入保护期(Player player) {
         保护期玩家.add(player.getUUID());
-        PuellaMagi.LOGGER.debug("玩家 {} 进入时停保护期", player.getName().getString());
+        魔法少女模组.LOGGER.debug("玩家 {} 进入时停保护期", player.getName().getString());
     }
 
     @Override
     public void 退出保护期(Player player) {
         保护期玩家.remove(player.getUUID());
-        PuellaMagi.LOGGER.debug("玩家 {} 退出时停保护期，进入正常时停状态",
+        魔法少女模组.LOGGER.debug("玩家 {} 退出时停保护期，进入正常时停状态",
                 player.getName().getString());
     }
 
@@ -246,7 +246,7 @@ public class 时间停止技能 implements I技能 {
         }
 
         时停管理器.结束蓄力(player);
-        PuellaMagi.LOGGER.debug("玩家 {} 取消时停蓄力", player.getName().getString());
+        魔法少女模组.LOGGER.debug("玩家 {} 取消时停蓄力", player.getName().getString());
     }
 
     // ==================== 清理 ====================

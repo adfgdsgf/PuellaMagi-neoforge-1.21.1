@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.kekkai.client;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.传送面;
 import com.v2t.puellamagi.kekkai.api.结界快照;
 import com.v2t.puellamagi.kekkai.net.穿越上报包;
@@ -244,7 +244,7 @@ public final class 客户端穿越管理器 {
         if (!客户端世界池.切换到(目标维度)) {
             // 切不过去（世界没预热好）。什么都不做，让服务端那条路兜底——
             // 玩家会晚几十 tick 进去，但不会卡在半途。
-            PuellaMagi.LOGGER.warn("[结界] 客户端穿越：切换世界失败，交由服务端处理");
+            魔法少女模组.LOGGER.warn("[结界] 客户端穿越：切换世界失败，交由服务端处理");
             return;
         }
 
@@ -284,7 +284,7 @@ public final class 客户端穿越管理器 {
         // 它发来的位置同步包会把人拉回去——与原版处理"移动预测失败"同一个机制。
         网络工具.发送到服务端(new 穿越上报包(快照.id(), 起点, 终点));
 
-        PuellaMagi.LOGGER.debug("[结界] 客户端当帧穿越 结界={} 落点={}",
+        魔法少女模组.LOGGER.debug("[结界] 客户端当帧穿越 结界={} 落点={}",
                 快照.id(), 脚底落点);
     }
 

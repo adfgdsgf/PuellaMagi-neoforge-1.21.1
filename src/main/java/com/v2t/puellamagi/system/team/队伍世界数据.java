@@ -2,7 +2,7 @@
 
 package com.v2t.puellamagi.system.team;
 
-import com.v2t.puellamagi.core.data.ModWorldData;
+import com.v2t.puellamagi.core.data.模组世界数据;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * - 队伍ID → 队伍数据（主索引）
  * - 玩家UUID → 队伍ID（反向索引，快速查询玩家所在队伍）
  */
-public class 队伍世界数据 extends ModWorldData {
+public class 队伍世界数据 extends 模组世界数据 {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("PuellaMagi/TeamData");
     private static final String DATA_NAME = "puellamagi_teams";

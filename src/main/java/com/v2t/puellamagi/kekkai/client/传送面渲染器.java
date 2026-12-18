@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.kekkai.api.传送面;
 import com.v2t.puellamagi.kekkai.api.结界快照;
 import com.v2t.puellamagi.kekkai.config.结界配置;
@@ -292,7 +292,7 @@ public final class 传送面渲染器 {
             BufferUploader.drawWithShader(缓冲.buildOrThrow());
         } catch (Exception e) {
             // 渲染异常绝不能向上冒：那会打断整帧渲染，表现为画面卡死。
-            PuellaMagi.LOGGER.error("[结界] 合成窗口片失败", e);
+            魔法少女模组.LOGGER.error("[结界] 合成窗口片失败", e);
         } finally {
             // 采样器绑定必须解掉：着色器实例是复用的，留着一个已失效的纹理 ID
             // 会在下次 apply 时绑到别的东西上。

@@ -3,7 +3,7 @@
 package com.v2t.puellamagi.kekkai.client;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
@@ -67,7 +67,7 @@ public final class 结界窗口着色器 {
                             DefaultVertexFormat.POSITION),
                     着色器 -> 实例 = 着色器);
         } catch (IOException e) {
-            PuellaMagi.LOGGER.error("[结界] 窗口着色器 {} 注册失败，窗口透视将不可用", 名称, e);
+            魔法少女模组.LOGGER.error("[结界] 窗口着色器 {} 注册失败，窗口透视将不可用", 名称, e);
         }
     }
 

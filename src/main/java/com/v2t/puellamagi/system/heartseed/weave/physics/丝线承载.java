@@ -3,7 +3,7 @@ package com.v2t.puellamagi.system.heartseed.weave.physics;
 import com.v2t.puellamagi.foundation.rope.绳材;
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.ModCapabilities;
+import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.server.level.ServerLevel;
 import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.rope.线体接触;
@@ -55,16 +55,16 @@ public record 丝线承载(受载路径 路径, List<横向接触> 接触, Map<I
     }
 
     public static void 记录位移(Entity e, Vec3 actual) {
-        if (!(e.level() instanceof ServerLevel level) || !level.hasData(ModCapabilities.在场丝线)) return;
+        if (!(e.level() instanceof ServerLevel level) || !level.hasData(模组附件.在场丝线)) return;
         double reach = 心之种配置.接触扫掠距离.get();
         if (actual.lengthSqr() <= reach*reach || !可承载(e)) return;
-        level.getData(ModCapabilities.在场丝线).扫掠().登记(level.getGameTime(),e.getId(),e.position(),e.getBoundingBox(),actual);
+        level.getData(模组附件.在场丝线).扫掠().登记(level.getGameTime(),e.getId(),e.position(),e.getBoundingBox(),actual);
     }
 
     /** 远距离移动只采用原版裁剪后登记的实际行程，传送不参与扫掠。 */
     public static void 快速经过(ServerLevel level,net.minecraft.world.phys.AABB bounds,
                             java.util.function.BiConsumer<Entity,Vec3> visitor) {
-        var field=level.getExistingData(ModCapabilities.在场丝线).orElse(null);
+        var field=level.getExistingData(模组附件.在场丝线).orElse(null);
         if (field==null) return;
         long tick=level.getGameTime();
         field.扫掠().查询(tick,bounds,id -> {

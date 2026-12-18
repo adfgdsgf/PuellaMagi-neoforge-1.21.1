@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.system.ability;
 
-import com.v2t.puellamagi.PuellaMagi;
+import com.v2t.puellamagi.魔法少女模组;
 import com.v2t.puellamagi.api.I能力;
 import net.minecraft.resources.ResourceLocation;
 
@@ -31,12 +31,12 @@ public final class 能力注册表 {
      */
     public static void 注册(ResourceLocation id, Supplier<? extends I能力> factory) {
         if (注册表.containsKey(id)) {
-            PuellaMagi.LOGGER.warn("能力 {} 已存在，将被覆盖", id);
+            魔法少女模组.LOGGER.warn("能力 {} 已存在，将被覆盖", id);
         }
         注册表.put(id, factory);
         // 清除缓存
         能力ID缓存 = null;
-        PuellaMagi.LOGGER.debug("注册能力: {}", id);
+        魔法少女模组.LOGGER.debug("注册能力: {}", id);
     }
 
     /**
@@ -47,13 +47,13 @@ public final class 能力注册表 {
     public static Optional<I能力> 创建实例(ResourceLocation id) {
         Supplier<? extends I能力> factory = 注册表.get(id);
         if (factory == null) {
-            PuellaMagi.LOGGER.warn("尝试创建不存在的能力: {}", id);
+            魔法少女模组.LOGGER.warn("尝试创建不存在的能力: {}", id);
             return Optional.empty();
         }
         try {
             return Optional.of(factory.get());
         } catch (Exception e) {
-            PuellaMagi.LOGGER.error("创建能力实例失败: {}", id, e);
+            魔法少女模组.LOGGER.error("创建能力实例失败: {}", id, e);
             return Optional.empty();
         }
     }

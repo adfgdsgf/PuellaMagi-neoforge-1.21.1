@@ -11,7 +11,7 @@ import com.v2t.puellamagi.api.adaptation.适应推进结果;
 import com.v2t.puellamagi.api.adaptation.适应现象描述;
 import com.v2t.puellamagi.api.adaptation.适应结果判定;
 import com.v2t.puellamagi.api.adaptation.适应结算上下文;
-import com.v2t.puellamagi.core.registry.ModSounds;
+import com.v2t.puellamagi.core.registry.模组音效;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.sounds.SoundSource;
