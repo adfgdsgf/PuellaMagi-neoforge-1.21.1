@@ -31,8 +31,8 @@ final class 飞行试样 {
     }
 
     void 绘制(GuiGraphics g, Font 字体, int x, int y, int w, int h, 飞行供给 供给, 飞行调配 方案,
-            boolean 疾飞, double 质量, double 重力) {
-        var 新值 = new 条件(供给.分配(疾飞,方案),供给.分配(疾飞,飞行调配.默认),质量,重力);
+            double 质量, double 重力) {
+        var 新值 = new 条件(供给.分配(false,方案),供给.分配(false,飞行调配.默认),质量,重力);
         if (!新值.equals(上次)) {
             当前 = 模拟(新值.当前,质量,重力);
             默认 = 模拟(新值.默认,质量,重力);

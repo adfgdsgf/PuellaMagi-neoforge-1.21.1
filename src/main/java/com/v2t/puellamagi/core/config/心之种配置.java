@@ -42,10 +42,10 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 单位推力 = builder.translation("config.puellamagi.heartSeed.impulsePerOutput")
             .comment("每点有效飞行出力每刻提供的冲量，含托举。")
             .defineInRange("impulsePerOutput", .011, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue 巡航推进 = builder.translation("config.puellamagi.heartSeed.cruiseShare")
+    public static final ModConfigSpec.DoubleValue 普通推进 = builder.translation("config.puellamagi.heartSeed.cruiseShare")
             .comment("普通飞行时，托举后用于推进的比例，余下用于制动和转向。")
             .defineInRange("cruiseShare", .25, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue 疾飞推进 = builder.translation("config.puellamagi.heartSeed.sprintShare")
+    public static final ModConfigSpec.DoubleValue 疾跑推进 = builder.translation("config.puellamagi.heartSeed.sprintShare")
             .comment("疾跑飞行时，托举后用于推进的比例。")
             .defineInRange("sprintShare", .65, 0.0, 1.0);
     static { builder.pop(); }

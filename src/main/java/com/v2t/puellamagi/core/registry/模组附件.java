@@ -89,7 +89,7 @@ public final class 模组附件 {
             TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
     public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =
             TYPES.register("flight_preference", () -> AttachmentType.builder(() -> 飞行调配.默认)
-                    .serialize(飞行调配.编码).copyOnDeath()
+                    .serialize(飞行调配.存档).copyOnDeath()
                     .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(飞行调配.编码)).build());
     public static final Supplier<AttachmentType<飞行供给>> 飞行动力 =
             TYPES.register("flight_drive", () -> AttachmentType.builder(飞行供给::读取)

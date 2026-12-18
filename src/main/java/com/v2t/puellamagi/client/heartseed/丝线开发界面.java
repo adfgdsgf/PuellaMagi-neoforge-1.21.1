@@ -13,7 +13,6 @@ import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.system.heartseed.weave.丝线参数;
 import com.v2t.puellamagi.system.heartseed.weave.丝线参数.项;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -36,7 +35,8 @@ public final class 丝线开发界面 extends 编辑界面 {
     private final EnumMap<项,丝线参数.范围> 范围表 = new EnumMap<>(项.class);
     private GUI输入框 名称;
     private int x,y,w,h,分栏,左,右,行距;
-    private record 参数行(数值编辑器 编辑器, Button 重置键) {
+    private 重置按钮 全部重置;
+    private record 参数行(数值编辑器 编辑器, 重置按钮 重置键) {
         boolean 有效() { return 编辑器.输入.内容有效(); }
         void 启用(boolean enabled) { 编辑器.active = 编辑器.输入.active = 重置键.active = enabled; }
     }
@@ -65,9 +65,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         y = (height-h)/2;
         分栏 = x+w/3;
         左 = 分栏+50;
-        var resetLabel = Component.translatable("gui.puellamagi.button.reset");
-        int resetWidth = Math.max(29,font.width(resetLabel)+8);
-        int resetX = x+w-18-resetWidth;
+        int resetX = x+w-18-重置按钮.尺寸;
         右 = resetX-13;
         行距 = (h-76)/项.values().length;
         var existing = 丝线开发.读取(minecraft.player).查找(id);
@@ -97,12 +95,12 @@ public final class 丝线开发界面 extends 编辑界面 {
                 return bounds.解析(key,row.输入.getValue()).isPresent() && bounds.包含(参数.值(key));
             },() -> 参数.值(key)!=0);
             addRenderableWidget(row.输入);
-            var reset = addRenderableWidget(Button.builder(resetLabel,b -> 重置(key))
-                    .bounds(resetX,row.getY(),resetWidth,high).build(GUI按钮::new));
+            var reset = addRenderableWidget(重置按钮.单项(resetX,行中(key),() -> 重置(key)));
             reset.setTooltip(Tooltip.create(Component.translatable("gui.puellamagi.settings.default",
                     range.显示(0)+key.单位())));
             各项.put(key,new 参数行(row,reset));
         }
+        全部重置 = addRenderableWidget(重置按钮.全部(x+14, y+h-29, () -> 各项.keySet().forEach(this::重置)));
         布局();
     }
 
@@ -122,6 +120,7 @@ public final class 丝线开发界面 extends 编辑界面 {
     private void 布局() {
         按钮组.clear();
         名称.active = !确认;
+        全部重置.active = 全部重置.visible = !确认;
         各项.values().forEach(row -> row.启用(!确认));
         if (确认) {
             int cx = width/2, by = height/2+10;
@@ -131,8 +130,7 @@ public final class 丝线开发界面 extends 编辑界面 {
         }
         int by = y+h-29;
         int bw = Math.max(48,(分栏-x-22)/2);
-        if (!新建) 按钮组.add(new 按钮(x+13,by,bw,"delete",true,() -> 确认(true)));
-        按钮组.add(new 按钮(x+18+bw,by,bw,"reset",false,() -> 各项.keySet().forEach(this::重置)));
+        if (!新建) 按钮组.add(new 按钮(分栏-10-bw,by,bw,"delete",true,() -> 确认(true)));
         按钮组.add(new 按钮(x+w-146,by,62,"cancel",false,this::onClose));
         按钮组.add(new 按钮(x+w-79,by,65,"save",false,() -> 提交(Optional.of(参数))));
     }
@@ -209,6 +207,7 @@ public final class 丝线开发界面 extends 编辑界面 {
             var name = 丝线开发.读取(minecraft.player).查找(id).map(丝线开发.记录::名称).orElse("");
             g.drawCenteredString(font,文本("remove",name),width/2,height/2-20,亮);
         }
+        全部重置.render(g,mx,my,partial);
         for (var b : 按钮组) {
             boolean enabled = !b.key.equals("save") || 可保存();
             GUI按钮.绘制(g,font,b.x,b.y,b.w,17,文本(b.key),mx,my,b.危险,enabled);
