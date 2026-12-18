@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed;
 
+import com.v2t.puellamagi.api.实时开关;
 import com.v2t.puellamagi.api.可定制技能;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.data.资源工具;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.Level;
 import java.util.Optional;
 
 /** 只负责开关、资源和施放生命周期。 */
-public enum 魔力技能 implements 可定制技能 {
+public enum 魔力技能 implements 可定制技能, 实时开关 {
     INSTANCE;
     private final ResourceLocation id = 资源工具.本mod("mana_flow");
 
@@ -55,6 +56,13 @@ public enum 魔力技能 implements 可定制技能 {
     @Override public 消耗时机 获取消耗时机() { return 消耗时机.持续_每秒; }
     @Override public boolean 回放重演时跳过执行() { return true; }
     @Override public void 执行(Player 玩家, Level 世界) {}
+
+    @Override public boolean 运行中重按(ServerPlayer 玩家) {
+        return 玩家.getData(模组附件.魔力运行).map(星光运转::重按).orElse(false);
+    }
+    @Override public void 运行中松开(ServerPlayer 玩家) {
+        玩家.getData(模组附件.魔力运行).ifPresent(星光运转::松开);
+    }
 
     @Override public boolean 是否开启(Player 玩家) {
         return 玩家.hasData(模组附件.魔力显现);

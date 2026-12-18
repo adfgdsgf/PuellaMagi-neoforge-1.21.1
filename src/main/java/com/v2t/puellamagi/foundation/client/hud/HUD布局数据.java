@@ -17,7 +17,7 @@ public class HUD布局数据 {
     private final String hudId;
     private final boolean 支持方向;
     private final boolean 支持缩放;
-    private final float 最小缩放, 最大缩放;
+    private final float 最小缩放, 最大缩放, 默认倍率;
 
     // 默认位置计算器：(屏幕宽, 屏幕高) -> [x, y]
     private final BiFunction<Integer, Integer, int[]> 默认位置计算器;
@@ -56,6 +56,13 @@ public class HUD布局数据 {
     public HUD布局数据(String hudId, BiFunction<Integer, Integer, int[]> defaultPosCalculator,
                        boolean supportDirection, boolean supportScale,
                        float minScale, float maxScale) {
+        this(hudId,defaultPosCalculator,supportDirection,supportScale,minScale,maxScale,1);
+    }
+
+    public HUD布局数据(String hudId, BiFunction<Integer,Integer,int[]> defaultPosCalculator,
+                     boolean supportDirection, boolean supportScale, float minScale,float maxScale,float 默认倍率) {
+        if (!Float.isFinite(默认倍率) || 默认倍率<=0) throw new IllegalArgumentException("Invalid HUD scale");
+        this.默认倍率 = 默认倍率;
         this.hudId = hudId;
         this.默认位置计算器 = defaultPosCalculator;
         this.支持方向 = supportDirection;
@@ -143,7 +150,7 @@ public class HUD布局数据 {
     }
 
     /** 编辑器只读写个人倍率，所有绘制和命中共用最终倍率。 */
-    public float 显示倍率() { return 仪表画幅.当前().显示倍率(获取缩放()); }
+    public float 显示倍率() { return 仪表画幅.当前().显示倍率(默认倍率 * 获取缩放()); }
 
     public float 获取缩放() {
         确保已加载();
@@ -204,8 +211,11 @@ public class HUD布局数据 {
         }
 
         if (支持缩放) {
-            缩放 = 客户端状态管理.获取浮点("hud." + hudId + ".scale", 1.0f);
-            缩放 = Mth.clamp(缩放, 最小缩放, 最大缩放);
+            String 前缀 = "hud." + hudId + ".";
+            float 旧值 = 客户端状态管理.获取浮点(前缀+"scale",1f);
+            float 原基准 = 客户端状态管理.获取浮点(前缀+"scaleBase",1f);
+            // 未调过的 100% 始终跟随默认值。显式调整过的倍率保留其实际尺寸。
+            缩放 = Mth.clamp(换算个人倍率(旧值,原基准,默认倍率),最小缩放,最大缩放);
         }
         String 键 = "hud." + hudId + ".";
         int 版本 = 客户端状态管理.获取整数(键+"positionVersion",0);
@@ -225,6 +235,11 @@ public class HUD布局数据 {
         保存位置();
     }
 
+    static float 换算个人倍率(float 值,float 旧基准,float 新基准) {
+        if (值==1f || !Float.isFinite(值) || !Float.isFinite(旧基准) || 旧基准<=0) return 1;
+        return 值 * 旧基准 / 新基准;
+    }
+
     private void 保存位置() {
         String 键 = "hud." + hudId + ".";
         客户端状态管理.设置浮点(键+"relativeX",偏移.横());
@@ -241,6 +256,7 @@ public class HUD布局数据 {
         }
 
         if (支持缩放) {
+            客户端状态管理.设置浮点("hud." + hudId + ".scaleBase", 默认倍率);
             客户端状态管理.设置浮点("hud." + hudId + ".scale", 缩放);
         }
     }

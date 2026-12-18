@@ -163,12 +163,15 @@ public class 技能管理界面 extends 自适应界面 {
     // ==================== 初始化 ====================
 
     @Override
-    protected void init() {
+    protected float 画幅占比() { return .8f; }
+
+    @Override protected void init() {
         super.init();
 
         this.guiLeft = Math.max(0, Math.min((版宽 - GUI_WIDTH) / 2,
                 版宽 - GUI_WIDTH - SIDE_BTN_OFFSET_X - SIDE_BTN_WIDTH));
         this.guiTop = (版高 - GUI_HEIGHT) / 2;
+        if (操作栏!=null) 操作栏.释放();
         操作栏 = new 技能面板操作栏(guiLeft + DETAIL_X + DETAIL_WIDTH - DETAIL_INSET,
                 guiTop + DETAIL_Y + DETAIL_INSET - 2);
         视角栏缓存.clear();
@@ -654,7 +657,7 @@ public class 技能管理界面 extends 自适应界面 {
                 for (var slot : 网格槽位列表) {
                     if (slot.包含坐标(mouseX, mouseY) && slot.获取内容() instanceof 技能槽位内容 content) {
                         锁定技能 = content;
-                        操作栏.快捷操作(content);
+                        操作栏.快捷操作(content,button);
                         return true;
                     }
                 }
@@ -889,6 +892,7 @@ public class 技能管理界面 extends 自适应界面 {
 
     @Override
     protected boolean 松开页面(double mouseX, double mouseY, int button) {
+        操作栏.松开(button);
         // 滚动条释放
         if (滚动条.mouseReleased(mouseX, mouseY, button)) {
             return true;
@@ -966,6 +970,11 @@ public class 技能管理界面 extends 自适应界面 {
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override public void removed() {
+        if (操作栏!=null) 操作栏.释放();
+        super.removed();
     }
 
     @Override

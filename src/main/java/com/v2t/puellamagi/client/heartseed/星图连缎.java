@@ -30,6 +30,15 @@ final class 星图连缎 implements AutoCloseable {
     }
 
     void 铺(int a,int b,int x,int y,boolean 选, double 相) {
+        铺设(a,b,x,y,选,相,0);
+    }
+
+    // 未搭上时只牵出原图的一缕细丝。固定纹样的世界宽度，避免拖动时整条纹样被压扁拉长。
+    void 牵出(int a,int b,int x,int y,boolean 反接,double 相) {
+        铺设(a,b,x,y,false,相,反接 ? -1 : 1);
+    }
+
+    private void 铺设(int a,int b,int x,int y,boolean 选,double 相,int 游端) {
         double 跨度 = hypot(x-a,y-b);
         if (跨度 < 1) return;
         double 弯 = min(64,跨度*.45);
@@ -51,6 +60,13 @@ final class 星图连缎 implements AutoCloseable {
             float u = (float)(.5+(t-.5)*取宽);
             int 亮度 = 选 ? 255 : 相<0 ? 96 : (int)(235+20*波);
             int 色 = 亮度<<24 | (相<0 && !选 ? 0xcabbe9 : 0xffffff);
+            if (游端!=0) {
+                double 余=游端>0 ? 1-t : t;
+                double 呼吸=.5+.5*cos((余+相)*2*PI);
+                比*=.24+.4*sqrt(余);
+                u=(float)(.065 + .055*min(1,余*总长/110));
+                色=(int)((110+110*sqrt(余)+30*呼吸)*min(1,总长/9))<<24 | 0xe9eeff;
+            }
             float ax=(float)(横[i]+dy*比), ay=(float)(纵[i]-dx*比);
             float bx=(float)(横[i]-dy*比), by=(float)(纵[i]+dx*比);
             if (i>0) {
@@ -62,7 +78,7 @@ final class 星图连缎 implements AutoCloseable {
                 顶点(bx,by,u,.60f,色);
             }
         }
-        if (相 >= 0) {
+        if (相 >= 0 && 游端==0) {
             int i = 1;
             while (i<分段 && 长[i]<总长*相) i++;
             double t = (总长*相-长[i-1])/max(.001,长[i]-长[i-1]);
@@ -78,7 +94,7 @@ final class 星图连缎 implements AutoCloseable {
     }
 
     static void 端星(GuiGraphics g,int x,int y,boolean 选) {
-        int r = 选 ? 5 : 4;
+        int r = 选 ? 7 : 5;
         RenderSystem.enableBlend();
         g.blit(金缎,x-r,y-r,r*2,r*2,91f,330f,60,60,2172,724);
         RenderSystem.disableBlend();

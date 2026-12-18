@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui.component;
 
+import com.v2t.puellamagi.api.实时开关;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
@@ -18,7 +19,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 按钮和网格快捷操作都从当前技能生成，状态只读服务端同步结果。 */
-public record 技能面板操作栏(int 右, int 顶) {
+public final class 技能面板操作栏 {
+    private final int 右, 顶;
+    private final java.util.Map<Integer,net.minecraft.resources.ResourceLocation> 按下中 = new java.util.HashMap<>();
+
+    public 技能面板操作栏(int 右,int 顶) { this.右=右; this.顶=顶; }
+
+    public void 松开(int 键) {
+        var id = 按下中.remove(键);
+        if (id!=null) 网络工具.发送到服务端(new 面板技能请求包(id,面板操作.松开,0));
+    }
+
+    public void 释放() { List.copyOf(按下中.keySet()).forEach(this::松开); }
+
     private static final int 宽 = 32, 高 = 13, 间距 = 3;
     private record 按钮(面板操作 操作, Component 名称, boolean 可用, int 投入, int 上限) {}
 
@@ -118,21 +131,21 @@ public record 技能面板操作栏(int 右, int 顶) {
             int x = 横坐标(i, actions.size());
             if (GUI按钮.命中检测(mx, my, x, 顶, 宽, 高)) {
                 var button = actions.get(i);
-                if (button.上限 > 0) 发送(content, button, new 投入条(x, 宽, button.上限).命中(mx));
-                else if (修饰按下()) 快捷操作(content);
-                else 发送(content, button, 0);
+                if (button.上限 > 0) 发送(0, content, button, new 投入条(x, 宽, button.上限).命中(mx));
+                else if (修饰按下()) 快捷操作(content,0);
+                else 发送(0, content, button, 0);
                 return true;
             }
         }
         return false;
     }
 
-    public void 快捷操作(技能槽位内容 content) {
+    public void 快捷操作(技能槽位内容 content,int 键) {
         boolean modified = 修饰按下();
         var buttons = 按钮组(content);
         for (var button : buttons) {
             if (button.操作 == 面板操作.修饰 ? modified : !modified || buttons.size() == 1) {
-                发送(content, button, 0);
+                发送(键, content, button, 0);
                 return;
             }
         }
@@ -140,9 +153,10 @@ public record 技能面板操作栏(int 右, int 顶) {
 
     private static boolean 修饰按下() { return 物理按键同步器.物理是否按下(按键绑定.技能修饰键); }
 
-    private static void 发送(技能槽位内容 content, 按钮 button, int target) {
+    private void 发送(int 键, 技能槽位内容 content, 按钮 button, int target) {
         if (!button.可用) return;
         var action = target > 0 ? 面板操作.选择投入 : button.操作;
+        if (action==面板操作.开启 && content.获取技能() instanceof 实时开关) 按下中.put(键,content.获取ID());
         网络工具.发送到服务端(new 面板技能请求包(content.获取ID(), action, target));
     }
 }

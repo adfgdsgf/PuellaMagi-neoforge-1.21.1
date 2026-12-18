@@ -55,7 +55,7 @@ public final class 魔力构型界面 extends 自适应界面 {
         纹宽 = Math.min(36, (w - 24) / 10);
         纹高 = (底 - 上 - 5) / Math.ceilDiv(纹样.length, 每排);
         int 左 = x + 15 + 每排 * 纹宽;
-        盘 = new 星图绘制(左, 上-2, x+w-11-左, 底-上-3);
+        if (盘==null) 盘 = new 星图绘制(左, 上-2, x+w-11-左, 底-上-3);
         放下();
         addRenderableWidget(重置按钮.全部(x + 13, 底, () -> 修改(默认)));
     }
@@ -87,7 +87,8 @@ public final class 魔力构型界面 extends 自适应界面 {
         int 格 = 盘.命中(草稿,mx,my);
         int 移位 = 拖动(mx,my) && 接口==0 ? 按下 : -1;
         int 起点 = 接口!=0 ? 按下 : 移位 < 0 ? 选中 : -1;
-        盘.绘制(g,font,草稿,格,起点,接口!=0 ? 接口<0 : 反接,移位,手中,mx,my);
+        盘.绘制(g,font,草稿,格,起点,接口!=0 ? 接口<0 : 反接,移位,手中,
+                移位>=0 ? 盘.移位横(移位,mx-起横) : mx,移位>=0 ? 盘.移位纵(移位,my-起纵) : my);
         for (var 控件 : renderables) 控件.render(g,mx,my,partial);
         GUI按钮.绘制(g,font,x+34,底,每排*纹宽-23,17,文案("undo"),mx,my,false,!历史.isEmpty());
         if (!编号.equals(星图册.基础())) GUI按钮.绘制(g,font,x+w-166,底,48,17,文案("copy"),mx,my);
@@ -103,7 +104,10 @@ public final class 魔力构型界面 extends 自适应界面 {
             setTooltipForNextRenderPass(List.of(文案(键).copy().withColor(星图绘制.色(悬停) & 0xffffff),文案(键+".tip")).stream().map(Component::getVisualOrderText).toList());
         } else if (格 >= 0 && 选中 < 0 && 手中 == null) {
             var 纹 = 草稿.取(格).纹();
-            setTooltipForNextRenderPass(List.of(文案(纹.getSerializedName()+".tip"),文案("help")).stream().map(Component::getVisualOrderText).toList());
+            var 键 = 纹.getSerializedName();
+            setTooltipForNextRenderPass(List.of(文案(键),文案(键+".tip"),
+                    文案(盘.接口(草稿.取(格),mx,my)==0 ? 纹==星纹.数字 ? "edit_number" : "drag" : "connect"))
+                    .stream().map(Component::getVisualOrderText).toList());
         } else if (my >= y+8 && my < 上-5 && Math.abs(mx-x-w/2) < 44)
             setTooltipForNextRenderPass(文案("hint"));
     }
@@ -126,7 +130,11 @@ public final class 魔力构型界面 extends 自适应界面 {
 
     private void 放置(int a,int b) {
         int 位 = 盘.落位(草稿,a,b,-1);
-        if (位 >= 0) 修改(草稿.放置(位,手中));
+        if (位 < 0) return;
+        if (手中==星纹.数字) {
+            放下();
+            输入数字(位,草稿.放置(位,星纹.数字));
+        } else 修改(草稿.放置(位,手中));
     }
 
     @Override protected boolean 点击页面(double a, double b, int button) {
@@ -194,23 +202,35 @@ public final class 魔力构型界面 extends 自适应界面 {
         int 起 = 按下;
         boolean 移位 = 拖动(mx,my) && 接口==0;
         按下 = -1;
+        boolean 从端 = 接口!=0;
         boolean 从左 = 接口 < 0;
         接口 = 0;
         if (移位) {
-            int 位 = 盘.落位(草稿,mx,my,起);
-            if (位 >= 0) 修改(草稿.移动(起,位));
-        } else if (格 < 0 || 格 == 起 && 选中 == 起) 放下();
-        else if (格 == 起 && 选中 < 0) {
-            选中 = 格;
-            反接 = 从左 || 草稿.取(格).纹().类 == 星纹.类别.施力;
-        } else {
-            int 源 = 格 == 起 ? 选中 : 起;
-            boolean 倒接 = 格 == 起 ? 反接 : 从左;
-            var 新图 = 倒接 ? 草稿.连线(格,源) : 草稿.连线(源,格);
-            if (新图 == 草稿) 错至 = Util.getMillis()+1200;
+            int 位 = 盘.落位(草稿,盘.移位横(起,mx-起横),盘.移位纵(起,my-起纵),起);
+            放下();
+            if (位>=0 && 位!=起) 修改(草稿.移动(起,位));
+        } else if (格<0 || 格==选中) 放下();
+        else if (选中>=0 || 格!=起) {
+            int 源=选中>=0 ? 选中 : 起;
+            boolean 倒接=选中>=0 ? 反接 : 从左;
+            var 新图=倒接 ? 草稿.连线(格,源) : 草稿.连线(源,格);
+            if (新图==草稿) 错至=Util.getMillis()+1200;
             else 修改(新图);
-        }
+        } else if (从端) {
+            选中=起;
+            反接=从左;
+        } else if (草稿.取(格).纹()==星纹.数字) 输入数字(格,草稿);
         return true;
+    }
+
+    private void 输入数字(int 格,魔力构型 图) {
+        double 原=图.取(格).数();
+        文本输入对话框.显示(文案("number"),星图绘制.数字文本(原),10,
+                s -> {
+                    if (!s.matches("[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)")) return false;
+                    double 数=Double.parseDouble(s);
+                    return 数==原 || 图.写数(格,数)!=图;
+                }, 文案("invalid_number"), s -> { if (s!=null) 修改(图.写数(格,Double.parseDouble(s))); });
     }
 
     private void 保存(ResourceLocation 目标) {

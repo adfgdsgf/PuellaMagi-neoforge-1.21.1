@@ -22,13 +22,14 @@ public final class 星光运转 {
     private static final double 单位冲量 = .075, 最大冲量 = .24, 速度上限 = 1.4;
     private final ResourceKey<Level> 维度;
     private 星路 路;
+    private 星路运行 运行;
     private final Vec3 初向, 原点;
     private Vec3 位置, 速度 = Vec3.ZERO;
     private long 时刻;
     private boolean 触壁;
 
     public 星光运转(ServerPlayer 玩家, 星路 路) {
-        this.路 = 路;
+        换路(路);
         维度 = 玩家.level().dimension();
         初向 = 玩家.getLookAngle();
         var 眼 = 玩家.getEyePosition();
@@ -37,7 +38,18 @@ public final class 星光运转 {
         同步(玩家, 位置);
     }
 
-    public void 换路(星路 新路) { 路 = 新路; }
+    public void 换路(星路 新路) {
+        路 = 新路;
+        运行 = 新路.启动();
+    }
+
+    public boolean 重按() {
+        if (!路.需要(星纹.按住) && !路.需要(星纹.切换)) return false;
+        运行.按下();
+        return true;
+    }
+
+    public void 松开() { 运行.松开(); }
 
     private static BlockHitResult 遮挡(ServerPlayer 玩家, Vec3 从, Vec3 到) {
         return 玩家.level().clip(new ClipContext(从, 到, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 玩家));
@@ -64,14 +76,14 @@ public final class 星光运转 {
         var 落点 = 路.需要(星纹.落点) ? 交互工具.准星(玩家, 最远, null).终点().subtract(位置) : Vec3.ZERO;
         var 环境 = new 星纹.景象(玩家.getLookAngle(), 初向, 玩家.getEyePosition().subtract(位置),
                 原点.subtract(位置), 落点, 速度, I玩家位移.读取(玩家), 近物, 时刻++, 玩家.isShiftKeyDown(), 触壁);
-        var 合力 = 路.推演(环境).分配(单位冲量, 最大冲量);
+        var 合力 = 运行.推演(环境).分配(单位冲量, 最大冲量);
         推动(玩家, 玩家, 合力.推身());
         if (!周围.isEmpty() && 合力.拂物().lengthSqr() > 0) {
             var 每份 = 合力.拂物().scale(1d / 周围.size());
             for (var 目标 : 周围) 推动(玩家, 目标, 每份);
         }
         移动(玩家, 合力.移星());
-        return true;
+        return 运行.仍在运行();
     }
 
     private static void 推动(ServerPlayer 玩家, Entity 目标, Vec3 冲量) {

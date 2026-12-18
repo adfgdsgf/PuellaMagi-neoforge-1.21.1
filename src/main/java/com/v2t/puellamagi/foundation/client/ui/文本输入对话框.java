@@ -46,6 +46,7 @@ public class 文本输入对话框 extends 自适应界面 {
     private final int 最大长度;
     @Nullable
     private Predicate<String> 验证器 = null;
+    private Component 错误提示 = Component.translatable("gui.puellamagi.invalid_input");
 
     private GUI输入框 输入框;
     private Button 确认按钮;
@@ -89,9 +90,14 @@ public class 文本输入对话框 extends 自适应界面 {
      * 显示输入对话框（带验证器）
      */
     public static void 显示(String title, String defaultValue, int maxLength, Predicate<String> validator, Consumer<String> callback) {
+        显示(Component.literal(title),defaultValue,maxLength,validator,
+                Component.translatable("gui.puellamagi.invalid_input"),callback);
+    }
+
+    public static void 显示(Component 标题,String 默认值,int 上限,Predicate<String> validator,Component 错误,Consumer<String> 回调) {
         Minecraft mc = Minecraft.getInstance();
-        Screen parent = mc.screen;
-        文本输入对话框 dialog = new 文本输入对话框(Component.literal(title), parent, defaultValue, maxLength, callback);
+        文本输入对话框 dialog = new 文本输入对话框(标题,mc.screen,默认值,上限,回调);
+        dialog.错误提示 = 错误;
         dialog.验证器 = validator;
         mc.setScreen(dialog);
     }
@@ -119,7 +125,6 @@ public class 文本输入对话框 extends 自适应界面 {
         输入框.状态(() -> 验证器 == null || 验证器.test(输入框.getValue()), () -> !默认值.equals(输入框.getValue()));
         输入框.setMaxLength(最大长度);
         输入框.setValue(默认值);
-        输入框.setFocused(true);
         addRenderableWidget(输入框);
 
         // 按钮区域
@@ -140,8 +145,13 @@ public class 文本输入对话框 extends 自适应界面 {
                 .build(GUI按钮::new);
         addRenderableWidget(取消按钮);
 
-        // 设置焦点到输入框
+    }
+
+    @Override protected void setInitialFocus() {
+        // 由页面分派焦点。单独标记输入框已聚焦会让原版跳过它，键入事件也不会转发。
         setInitialFocus(输入框);
+        输入框.moveCursorToEnd(false);
+        输入框.setHighlightPos(0);
     }
 
     // ==================== 渲染 ====================
@@ -162,7 +172,7 @@ public class 文本输入对话框 extends 自适应界面 {
         if (验证器 != null && !输入框.getValue().isEmpty()) {
             boolean valid = 验证器.test(输入框.getValue());
             if (!valid) {
-                graphics.drawString(this.font, "§c名称无效",
+                graphics.drawString(this.font, 错误提示,
                         对话框X + 边距, 对话框Y + 55, 0xFF5555);
             }
         }

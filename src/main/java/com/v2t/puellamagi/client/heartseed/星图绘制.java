@@ -46,48 +46,63 @@ final class 星图绘制 {
 
     private static final ResourceLocation 底图 = 资源工具.GUI纹理("heart_seed/astral_sky");
     private static final ResourceLocation 纹章 = 资源工具.GUI纹理("heart_seed/astral_seals");
-    private static final int 端距 = 11;
+    private static final int 端距 = 16, 端半径 = 5, 横留白 = 端距+端半径;
 
     boolean 在内(int x, int y) { return GUI按钮.命中检测(x,y,左,上,宽,高); }
-    private int 横(int 格) { return 图左()+15+Math.round((格%横向)*(图宽()-30f)/(横向-1)); }
+    private int 横(int 格) { return 图左()+横留白+Math.round((格%横向)*(图宽()-2f*横留白)/(横向-1)); }
     private int 纵(int 格) { return 图上()+13+Math.round((格/横向)*(图高()-36f)/(纵向-1)); }
 
     int 落位(魔力构型 图, int x, int y, int 原位) {
         if (!在内(x,y)) return -1;
-        int 列 = Math.clamp(Math.round((x-图左()-15f)*(横向-1)/(图宽()-30)),0,横向-1);
+        int 列 = Math.clamp(Math.round((x-图左()-横留白)*(横向-1)/(图宽()-2*横留白)),0,横向-1);
         int 行 = Math.clamp(Math.round((y-图上()-13f)*(纵向-1)/(图高()-36)),0,纵向-1);
         int 格 = 行*横向+列;
         for (var 点 : 图.星图())
-            if (点.格()!=原位 && Math.abs(横(点.格())-横(格))<26 && Math.abs(纵(点.格())-纵(格))<30) return -1;
+            if (点.格()!=原位 && Math.abs(横(点.格())-横(格))<2*横留白 && Math.abs(纵(点.格())-纵(格))<30) return -1;
         return 格;
     }
 
     int 命中(魔力构型 图, int x, int y) {
         if (!在内(x,y)) return -1;
-        for (var 点 : 图.星图())
-            if (Math.abs(横(点.格())-x)<=13 && y>=纵(点.格())-10 && y<=纵(点.格())+20) return 点.格();
+        // 旧图或缩小时端点可能靠近别的圆章，圆章本体与标签拥有移动优先权。
+        for (var 点 : 图.星图()) {
+            int dx=x-横(点.格()),dy=y-纵(点.格());
+            if (dx*dx+dy*dy<=121 || Math.abs(dx)<=12 && dy>=10 && dy<=20) return 点.格();
+        }
+        for (var 点 : 图.星图()) if (接口(点,x,y)!=0) return 点.格();
         return -1;
     }
 
     int 接口(星 点,int x,int y) {
-        if (Math.abs(y-纵(点.格()))>6) return 0;
-        if (点.纹().类 != 星纹.类别.施力 && x >= 横(点.格())+6) return 1;
-        if (点.纹().类 != 星纹.类别.取向 && x <= 横(点.格())-6) return -1;
+        int dx=x-横(点.格()),dy=y-纵(点.格());
+        int 边距=Math.abs(dx)-端距;
+        if (Math.abs(dx)<=11 || 边距*边距+dy*dy>端半径*端半径) return 0;
+        if (点.纹().有出口() && dx>0) return 1;
+        if (点.纹().有入口() && dx<0) return -1;
         return 0;
+    }
+
+    int 移位横(int 格,int 位移) { return 横(格)+位移; }
+    int 移位纵(int 格,int 位移) { return 纵(格)+位移; }
+
+    static String 数字文本(double 值) {
+        return java.math.BigDecimal.valueOf(值).stripTrailingZeros().toPlainString();
     }
 
     static int 色(星纹 纹) {
         return switch (纹.类) {
             case 取向 -> 蓝;
             case 变化 -> 0xffe0baff;
+            case 条件 -> 0xffffb4da;
+            case 数值 -> 0xff9bfde0;
             case 施力 -> 金;
         };
     }
 
     static void 印章(GuiGraphics g, 星纹 纹, int x, int y, int 直径, boolean 亮起) {
-        int i = 纹.ordinal(), d = 直径 + (亮起 ? 4 : 0);
+        int i = 纹.图标, d = 直径 + (亮起 ? 4 : 0);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        g.blit(纹章,x-d/2,y-d/2,d,d,(float)(i%3),(float)(i/3),1,1,3,7);
+        g.blit(纹章,x-d/2,y-d/2,d,d,(float)(i%3),(float)(i/3),1,1,3,8);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
         if (亮起) {
             弧(g,x,y,d*2/5,d*2/5,0,Math.TAU,亮);
@@ -111,24 +126,33 @@ final class 星图绘制 {
                 }
             }
             if (起点>=0 && 在内(mx,my) && 悬停!=起点) {
-                if (反接) 缎.铺(mx,my,横(起点)-端距,纵(起点),true,相);
-                else 缎.铺(横(起点)+端距,纵(起点),mx,my,true,相);
+                boolean 吸附=悬停>=0 && (反接 ? 图.取(悬停).纹().有出口() : 图.取(悬停).纹().有入口());
+                int 端横=吸附 ? 横(悬停)+(反接?端距:-端距) : mx;
+                int 端纵=吸附 ? 纵(悬停) : my;
+                if (反接) 缎.牵出(端横,端纵,横(起点)-端距,纵(起点),true,相);
+                else 缎.牵出(横(起点)+端距,纵(起点),端横,端纵,false,相);
             }
         }
         for (var 星 : 图.星图()) {
             int 格 = 星.格()==移位 && 预览>=0 ? 预览 : 星.格();
-            落印(g,字,格,星.纹(),星.格()==起点 || 星.格()==悬停 || 星.格()==移位);
+            落印(g,字,格,星.纹(),图.数值(星),接口(星,mx,my),星.格()==起点 || 星.格()==悬停 || 星.格()==移位);
         }
-        if (手中 != null && 预览>=0) 落印(g,字,预览,手中,true);
+        if (手中 != null && 预览>=0) 落印(g,字,预览,手中,手中.初值,0,true);
         g.disableScissor();
     }
 
-    private void 落印(GuiGraphics g, Font 字, int 格, 星纹 纹, boolean 选) {
+    private void 落印(GuiGraphics g, Font 字, int 格, 星纹 纹, double 数,int 端,boolean 选) {
         int x=横(格), y=纵(格);
         印章(g,纹,x,y,24,选);
-        if (纹.类 != 星纹.类别.取向) 星图连缎.端星(g,x-端距,y,选);
-        if (纹.类 != 星纹.类别.施力) 星图连缎.端星(g,x+端距,y,选);
-        var 名称 = Component.translatable("flow."+纹.getSerializedName());
+        if (纹.有入口()) 星图连缎.端星(g,x-端距,y,端<0);
+        if (纹.有出口()) 星图连缎.端星(g,x+端距,y,端>0);
+        var 名称 = switch (纹.量纲) {
+            case 数字 -> Component.literal(数字文本(数));
+            case 倍 -> Component.literal("×"+数字文本(数));
+            case 度 -> Component.literal(数字文本(数)+"°");
+            case 秒 -> Component.literal(数字文本(数)+"s");
+            default -> Component.translatable("flow."+纹.getSerializedName());
+        };
         var pose = g.pose();
         pose.pushPose();
         pose.translate(x,y+12,0);

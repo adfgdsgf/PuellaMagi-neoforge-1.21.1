@@ -45,7 +45,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
                 return new int[]{(screenW-尺寸[0])/2, screenH-尺寸[1]-80};
             },
             true, true,
-            0.5f, 2.0f
+            0.5f, 2.0f, 1.5f
     );
 
     // 折叠动画

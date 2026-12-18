@@ -16,11 +16,13 @@ public abstract class 自适应界面 extends Screen {
         版高=高;
     }
 
+    protected float 画幅占比() { return 1; }
+
     protected final 界面画幅 画幅() {
         if (视口==null || 窗宽!=width || 窗高!=height) {
             窗宽=width;
             窗高=height;
-            视口=版宽==0 ? new 界面画幅(width,height,1,0,0) : 界面画幅.适配(width,height,版宽,版高,5);
+            视口=版宽==0 ? new 界面画幅(width,height,1,0,0) : 界面画幅.适配(width,height,版宽,版高,5,画幅占比());
         }
         return 视口;
     }

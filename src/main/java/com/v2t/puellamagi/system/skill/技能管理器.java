@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.system.skill;
 
+import com.v2t.puellamagi.api.实时开关;
 import com.v2t.puellamagi.foundation.energy.预付额度;
 import com.v2t.puellamagi.system.resource.资源管理器;
 import com.v2t.puellamagi.system.ability.玩家能力;
@@ -159,6 +160,11 @@ public final class 技能管理器 {
     }
 
     public static void 面板输入(ServerPlayer player, ResourceLocation id, 面板操作 action, int target) {
+        if (action == 面板操作.松开) {
+            var 技能 = 技能条目.基础(player,id).flatMap(技能注册表::获取实例).orElse(null);
+            if (技能 instanceof 实时开关 && action.允许(技能,技能.是否开启(player),target)) 按键松开(player,id);
+            return;
+        }
         处理输入(player, id, action == 面板操作.修饰, java.util.Objects.requireNonNull(action), target);
     }
 
@@ -213,7 +219,10 @@ public final class 技能管理器 {
         if ((!active || !current || modified || selecting) && !获取可用技能(player).contains(skillId)) return;
 
         if (action == 面板操作.选用变体 && skill instanceof com.v2t.puellamagi.api.可定制技能 variants) {
-            if (variants.可选用(player,entryId)) variants.选用(player,entryId);
+            if (variants.可选用(player,entryId)) {
+                variants.选用(player,entryId);
+                if (active && skill instanceof 实时开关) 按键松开(player,entryId);
+            }
             return;
         }
 
@@ -241,7 +250,7 @@ public final class 技能管理器 {
 
         // 结束已开启技能不需要再次满足释放条件或支付资源。
         if (active) {
-            if (action == null && !skill.槽位可关闭()) return;
+            if (action == null && (!skill.槽位可关闭() || skill instanceof 实时开关 实时 && 实时.运行中重按(player))) return;
             处理开关状态按下(player, skill, player.level());
             return;
         }
@@ -330,6 +339,16 @@ public final class 技能管理器 {
      */
     public static void 按键松开(Player player, ResourceLocation skillId) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
+
+        var 开关 = 技能条目.基础(player,skillId).flatMap(技能注册表::获取实例).orElse(null);
+        if (开关 instanceof 实时开关 实时 && 开关.是否开启(player)
+                && 技能条目.当前(player,开关,skillId)) {
+            // 基础槽和具名槽可能引用同一张图。最后一只手松开才结束，旧图的松开不影响新图。
+            var 余键 = 槽位按键归属.get(player.getUUID());
+            if (余键 == null || 余键.values().stream().noneMatch(id -> 技能条目.匹配(player,开关,id)))
+                实时.运行中松开(serverPlayer);
+            return;
+        }
 
         var playerStates = 按键状态表.get(player.getUUID());
         if (playerStates == null) return;
