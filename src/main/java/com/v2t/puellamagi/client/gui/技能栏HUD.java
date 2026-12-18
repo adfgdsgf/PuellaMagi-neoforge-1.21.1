@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
 import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
@@ -214,7 +215,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
 
         if (player == null) return;
         if (mc.options.hideGui && !编辑模式) return;
-        if (!编辑模式 && !玩家能力.是否已变身(player)) return;
+        if (!编辑模式 && (!玩家能力.是否已变身(player) || 魔力开发空间.操纵中())) return;
 
         if (!编辑模式) com.v2t.puellamagi.client.input.方案选择.绘制(graphics,player);
         更新折叠动画();

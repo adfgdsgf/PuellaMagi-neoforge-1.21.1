@@ -100,7 +100,7 @@ public enum 魔力技能 implements 可定制技能, 实时开关 {
                     玩家.removeData(模组附件.魔力运行);
                     玩家.removeData(模组附件.魔力显现);
                 }), () -> {
-            玩家.setData(模组附件.魔力运行, Optional.of(new 星光运转(玩家, 路)));
+            玩家.setData(模组附件.魔力运行, Optional.of(星光运转.启动(玩家, 路)));
             出力管理器.更新(玩家);
         });
     }

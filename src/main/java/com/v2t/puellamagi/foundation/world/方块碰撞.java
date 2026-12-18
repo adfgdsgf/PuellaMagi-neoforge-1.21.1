@@ -15,6 +15,11 @@ import java.util.Optional;
 public record 方块碰撞(Player 玩家) implements 碰撞场景 {
     private static final double 查询容差 = 1e-5;
 
+    public boolean 已加载(AABB 范围) {
+        return 玩家.level().hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
+                BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ));
+    }
+
     @Override public Optional<AABB> 首个(Vec3 a, Vec3 b) {
         var world = 玩家.level();
         var start = BlockPos.containing(a);
@@ -41,8 +46,7 @@ public record 方块碰撞(Player 玩家) implements 碰撞场景 {
     @Override public boolean 遮挡(三角面 sweep) {
         var level = 玩家.level();
         var area = sweep.包围盒().inflate(查询容差);
-        if (!level.hasChunksAt(BlockPos.containing(area.minX,area.minY,area.minZ),
-                BlockPos.containing(area.maxX,area.maxY,area.maxZ))) return true;
+        if (!已加载(area)) return true;
         for (var shape : level.getBlockCollisions(玩家,area))
             for (var box : shape.toAabbs()) if (sweep.相交(box)) return true;
         return false;

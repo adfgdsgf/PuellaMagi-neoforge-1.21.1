@@ -134,6 +134,18 @@ final class 星图绘制 {
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         g.blit(纹章,x-d/2,y-d/2,d,d,(float)(i%3),(float)(i/3),1,1,3,8);
         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        if (纹 == 星纹.波向) {
+            // 图集最后一格是留空的印框。沿用画板本身的菱形与弧线，跟随印面缩放。
+            int 色 = 色(纹);
+            菱形(g, x, y, Math.max(1, d / 17), 色);
+            for (int 侧 = 0; 侧 < 2; 侧++) {
+                double 中 = 侧 * Math.PI;
+                for (int 层 = 2; 层 <= 3; 层++) {
+                    int 径 = Math.max(2, d * 层 / 14);
+                    弧(g, x, y, 径, 径, 中 - .84, 中 + .84, 色);
+                }
+            }
+        }
         if (亮起) {
             弧(g,x,y,d*2/5,d*2/5,0,Math.TAU,亮);
             菱形(g,x,y-d*2/5,2,亮);

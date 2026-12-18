@@ -87,6 +87,7 @@ public class 客户端渲染事件 {
 
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
             com.v2t.puellamagi.client.heartseed.魔力光绘.绘制(event);
+            com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.绘制(event);
             com.v2t.puellamagi.client.heartseed.丝线光绘.绘制(event);
             // 肢体破坏诊断：把刀面/覆盖盒/身体中轴画进世界（默认关闭，零开销）
             com.v2t.puellamagi.client.destruction.破坏诊断渲染器.渲染(event);

@@ -11,7 +11,8 @@ import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.core.network.packets.s2c.魔力弹事件包;
 import com.v2t.puellamagi.system.team.队伍管理器;
 import com.v2t.puellamagi.foundation.network.网络工具;
-import net.minecraft.server.level.ServerLevel;
+import com.v2t.puellamagi.system.magic.魔力场;
+import com.v2t.puellamagi.foundation.magic.魔力结构;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /** 每一段行程内匀速前进。干涉只替换后半程，剩余时间和射程均不能凭空增加。 */
-final class 魔力弹 implements 脉冲干涉.载体 {
+final class 魔力弹 implements 魔力场.载体 {
     private final int 编号;
     private final ServerPlayer 主人;
     private final long 起飞刻;
@@ -43,12 +44,13 @@ final class 魔力弹 implements 脉冲干涉.载体 {
         this.余时 = 轨迹.行程().耗时(轨迹.射程());
     }
 
-    boolean 来源有效(ServerLevel 世界) { return !主人.isRemoved() && 主人.level() == 世界; }
+    @Override public ServerPlayer 来源() { return 主人; }
     boolean 正在凝聚(ServerPlayer 玩家, long 时刻) { return 主人 == 玩家 && 时刻 < 起飞刻; }
-    boolean 已离手(long 时刻) { return 时刻 > 起飞刻; }
+    @Override public boolean 就绪(long 时刻) { return 时刻 > 起飞刻; }
     @Override public double 余时() { return 余时; }
     @Override public Vec3 位置() { return 轨迹.位置(已行); }
     @Override public Vec3 速度() { return 轨迹.方向().scale(轨迹.行程().速度()); }
+    @Override public 魔力结构 结构() { return 魔力弹道.离体结构(截面); }
     @Override public 能量截面 截面() { return 截面; }
 
     private static boolean 可命中(ServerPlayer p, LivingEntity e) {
@@ -92,7 +94,7 @@ final class 魔力弹 implements 脉冲干涉.载体 {
         消散(命中.球心());
     }
 
-    @Override public void 响应(脉冲干涉.响应 变化) {
+    @Override public void 干涉后(脉冲干涉.响应 变化) {
         if (变化.消散()) {
             消散(位置());
             return;

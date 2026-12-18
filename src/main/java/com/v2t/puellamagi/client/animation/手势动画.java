@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.animation;
 
+import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
 import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.core.config.客户端配置;
 import com.v2t.puellamagi.foundation.animation.手势动作;
@@ -36,7 +37,7 @@ public final class 手势动画 {
             清除();
             return;
         }
-        boolean active = 指向输入.手势中();
+        boolean active = 指向输入.手势中() || 试样操纵.引导中(p);
         boolean pen = 指向输入.划动中();
         if (active) 手 = pen ? p.getMainArm() : 操作手位.优先空手(p);
         boolean focus = active && pen && !mc.options.getCameraType().isMirrored()

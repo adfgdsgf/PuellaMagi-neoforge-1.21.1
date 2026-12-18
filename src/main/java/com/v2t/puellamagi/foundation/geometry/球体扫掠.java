@@ -14,6 +14,41 @@ public record 球体扫掠(Vec3 起点, Vec3 终点, double 半径) {
     public AABB 范围() { return new AABB(起点, 终点).inflate(半径 + 1e-8); }
     public Vec3 球心(double 时刻) { return 起点.lerp(终点, 时刻); }
 
+    /** 合并不同来源的碰撞盒。等时保留先提交的表面，目标可以是方块或实体。 */
+    public final class 最近接触<T> {
+        private double 时刻 = Double.POSITIVE_INFINITY;
+        private T 目标;
+        private AABB 表面;
+
+        public void 检查(AABB 盒, T 对象) {
+            double t = 首次接触(盒);
+            if (t >= 时刻) return;
+            时刻 = t;
+            表面 = 盒;
+            目标 = 对象;
+        }
+
+        public boolean 命中() { return 表面 != null; }
+        public double 时刻() { return 时刻; }
+        public T 目标() { return 目标; }
+        public Vec3 位置() { return 球心(时刻); }
+
+        /** 离球心最近的点给出面、棱、角上各自的法线。 */
+        public Vec3 外法向() {
+            Vec3 点 = 位置();
+            Vec3 方向 = 点.subtract(Math.clamp(点.x, 表面.minX, 表面.maxX),
+                    Math.clamp(点.y, 表面.minY, 表面.maxY), Math.clamp(点.z, 表面.minZ, 表面.maxZ));
+            double 长度 = 方向.length();
+            return 长度 == 0 ? 起点.subtract(终点).normalize() : 方向.scale(1 / 长度);
+        }
+    }
+
+    public <T> 最近接触<T> 扫过(碰撞场景 场景) {
+        var 最近 = new 最近接触<T>();
+        场景.收集(范围(), 盒 -> 最近.检查(盒, null));
+        return 最近;
+    }
+
     /** 球心穿过盒面所在的平面时，最近点可能从面切换到棱或角。每个区间内距离平方都是二次式。 */
     public double 首次接触(AABB 盒) {
         double 半径平方 = 半径 * 半径;

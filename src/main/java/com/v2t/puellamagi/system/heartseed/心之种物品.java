@@ -25,10 +25,22 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import java.util.UUID;
+import com.v2t.puellamagi.system.magic.波动物品;
+import com.v2t.puellamagi.foundation.magic.魔力波动;
+import com.v2t.puellamagi.foundation.magic.波动采样;
 
 /** 每份契约只签发一次。物品只携带归属和外观，不能写回开华阶段或本相。 */
-public final class 心之种物品 extends Item implements I绑定物品 {
+public final class 心之种物品 extends Item implements I绑定物品, 波动物品 {
     private static final String 签发记录 = "HeartSeedIssued";
+
+    @Override public void 发出波动(ServerLevel 世界, ItemEntity 掉落, 波动采样 接收) {
+        var 栈 = 掉落.getItem();
+        var 归属 = 获取所有者UUID(栈);
+        if (归属 == null) return;
+        var 所有者 = 世界.getServer().getPlayerList().getPlayer(归属);
+        if (所有者 != null && 有效(栈, 所有者))
+            接收.接收(new 魔力波动(魔力波动.原生波纹(归属), 掉落.position(), 1));
+    }
 
     public 心之种物品() {
         super(new Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant());

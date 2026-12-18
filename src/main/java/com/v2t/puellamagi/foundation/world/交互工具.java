@@ -134,29 +134,18 @@ public final class 交互工具 {
     public static Optional<阻挡> 截取弹道(Player 来源, 球体扫掠 路径, Predicate<LivingEntity> 过滤条件) {
         var 范围 = 路径.范围();
         var 世界 = 来源.level();
-        if (!世界.hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
-                BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ)))
+        var 地形 = new 方块碰撞(来源);
+        if (!地形.已加载(范围))
             return Optional.of(new 阻挡(路径.起点(), null));
 
-        class 最近接触 {
-            double 时刻 = Double.POSITIVE_INFINITY;
-            LivingEntity 目标;
-            void 检查(AABB 盒, @Nullable LivingEntity 生物) {
-                double 时间 = 路径.首次接触(盒);
-                if (时间 >= 时刻) return;
-                时刻 = 时间;
-                目标 = 生物;
-            }
-        }
-        var 最近 = new 最近接触();
-        new 方块碰撞(来源).收集(范围, 盒 -> 最近.检查(盒, null));
-        if (最近.时刻 > 0) {
+        var 最近 = 路径.<LivingEntity>扫过(地形);
+        if (最近.时刻() > 0) {
             for (var 候选 : 世界.getEntities(来源, 范围, e -> e.isPickable() && !e.isSpectator())) {
                 var 生物 = 可选生物(来源, 候选, 过滤条件);
                 if (生物 != null) 最近.检查(候选.getBoundingBox(), 生物);
             }
         }
-        return Double.isFinite(最近.时刻) ? Optional.of(new 阻挡(路径.球心(最近.时刻), 最近.目标)) : Optional.empty();
+        return 最近.命中() ? Optional.of(new 阻挡(最近.位置(), 最近.目标())) : Optional.empty();
     }
 
     @Nullable

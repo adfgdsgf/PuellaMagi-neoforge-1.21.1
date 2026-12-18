@@ -9,6 +9,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
 import net.minecraft.world.item.MapItem;
 import org.joml.Vector3f;
 
@@ -47,12 +49,15 @@ public final class 手臂动画 {
     }
 
     public static 肩姿 姿态(LivingEntity actor, float yaw, float pitch) {
-        if (!可用(actor)) return null;
-        boolean left = 手势动画.操作侧() == HumanoidArm.LEFT;
+        boolean 旁观 = actor instanceof Player 人 && 人 != Minecraft.getInstance().player
+                && 试样操纵.引导中(人) && !人.isUsingItem() && !人.isSleeping();
+        if (!旁观 && !可用(actor)) return null;
+        var 手 = 旁观 ? 操作手位.优先空手((Player) actor) : 手势动画.操作侧();
+        boolean left = 手 == HumanoidArm.LEFT;
         float side = left ? -1 : 1;
-        手势动作.帧 frame = 手势动画.当前帧();
+        var frame = 旁观 ? 手势动作.帧.静止 : 手势动画.当前帧();
         return new 肩姿(left, 76 - pitch * .75f + 29 * frame.上抬(),
-                yaw * .8f + 42 * frame.横移() - side * 15, -side * 6, frame.抬手());
+                yaw * .8f + 42 * frame.横移() - side * 15, -side * 6, 旁观 ? 1 : frame.抬手());
     }
 
     public static void 原版(LivingEntity actor, PlayerModel<?> model, float yaw, float pitch) {

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.input;
 
+import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.v2t.puellamagi.client.keybind.技能按键授权;
 import com.v2t.puellamagi.client.keybind.技能剧本归属;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
@@ -59,6 +60,8 @@ public final class 输入闸门 {
             return true;
         }
 
+        if (魔力开发空间.键盘(key,action)) return false;
+
         // 戏外输入在录制/回放分叉之前离场：不录、也不拦
         if (输入归属判定器.判定键盘(key, scanCode) == 输入归属.戏外) {
             return true;
@@ -110,6 +113,8 @@ public final class 输入闸门 {
         if (输入归属判定器.判定鼠标(button) == 输入归属.戏外) {
             return true;
         }
+
+        if (魔力开发空间.鼠标(button,action)) return false;
 
         // 已由持续技能接管的点击不能再被录成普通攻击或物品使用。
         if (!客户端复刻管理器.本地玩家是否输入回放中() && 技能交互输入.尝试处理(button, action)) return false;

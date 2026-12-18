@@ -12,6 +12,19 @@ public record 能量截面(double 份量, double 单位半径) {
 
     public double 尺度() { return Math.sqrt(份量); }
     public double 半径() { return 单位半径 * 尺度(); }
+    public double 面积() { return Math.PI * 半径() * 半径(); }
+    public double 面密度() { return 份量 / 面积(); }
+
+    /** 同一份能量改变分布，不影响份量。与损耗、分流的等密度缩小不同。 */
+    public 能量截面 展至(double 新半径) {
+        return new 能量截面(份量, 新半径 / 尺度());
+    }
+
+    /** 汇入给定区域。叠在原处与并排摊开有相同总量、不同面密度。 */
+    public 能量截面 汇入(能量截面 另一份, double 目标半径) {
+        double 总量 = 份量 + 另一份.份量;
+        return new 能量截面(总量, 目标半径 / Math.sqrt(总量));
+    }
 
     /** 比例基于当前剩余量。完全耗尽的脉冲由持有者移除。 */
     public 能量截面 保留(double 比例) {

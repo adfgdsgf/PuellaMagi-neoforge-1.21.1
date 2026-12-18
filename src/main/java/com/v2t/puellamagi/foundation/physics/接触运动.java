@@ -17,4 +17,10 @@ public record 接触运动(double 法向速度, Vec3 切向速度) {
         if (法向速度 <= safeSpeed) return 0;
         return .5 * mass * (法向速度 * 法向速度 - safeSpeed * safeSpeed);
     }
+
+    /** 沿外法向恢复压入的相对速度，保持切向分量。 */
+    public Vec3 离面速度(Vec3 外法向, double 恢复系数) {
+        if (!(恢复系数 >= 0 && 恢复系数 <= 1)) throw new IllegalArgumentException("恢复系数越界");
+        return 切向速度.add(外法向.normalize().scale(法向速度 < 0 ? -法向速度 * 恢复系数 : 法向速度));
+    }
 }

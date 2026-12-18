@@ -18,6 +18,7 @@ public enum 星纹 implements StringRepresentable {
     余势("motion", 6, 景象::余势),
     身势("stride", 7, 景象::身势),
     近物("near", 8, 景象::近物),
+    波向("wave", 23, 景象::波向),
 
     数字("number", 12, 类别.数值, 单位.数字, 1),
     倍率("scale", 13, 类别.变化, 单位.倍, 1),
@@ -36,7 +37,7 @@ public enum 星纹 implements StringRepresentable {
     public enum 单位 { 无, 数字, 倍, 秒, 度 }
 
     public record 景象(Vec3 目光, Vec3 初向, Vec3 归身, Vec3 原点, Vec3 落点,
-                     Vec3 余势, Vec3 身势, Vec3 近物, long 时刻, boolean 潜行, boolean 触壁) {}
+                     Vec3 余势, Vec3 身势, Vec3 近物, Vec3 波向, long 时刻, boolean 潜行, boolean 触壁) {}
 
     private final String 名;
     public final int 图标;

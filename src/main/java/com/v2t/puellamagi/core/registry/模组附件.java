@@ -4,6 +4,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.v2t.puellamagi.system.heartseed.flow.星图册;
 import com.v2t.puellamagi.system.heartseed.flow.星光运转;
 import com.v2t.puellamagi.system.heartseed.flow.星光;
+import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
 import com.v2t.puellamagi.system.heartseed.飞行调配;
 import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
@@ -25,7 +26,7 @@ import com.v2t.puellamagi.system.destruction.残缺能力;
 import com.v2t.puellamagi.system.settings.玩家设置能力;
 import com.v2t.puellamagi.system.resource.资源池能力;
 import com.v2t.puellamagi.system.resource.出力分配;
-import com.v2t.puellamagi.system.heartseed.魔力弹场;
+import com.v2t.puellamagi.system.magic.魔力场;
 import com.v2t.puellamagi.foundation.world.撞击场;
 import com.v2t.puellamagi.system.heartseed.weave.线组快照;
 import com.v2t.puellamagi.foundation.rope.拦截场;
@@ -100,6 +101,8 @@ public final class 模组附件 {
                     .sync((主体, 接收人) -> 主体 == 接收人, ResourceLocation.STREAM_CODEC).build());
     public static final Supplier<AttachmentType<java.util.Optional<星光运转>>> 魔力运行 =
             TYPES.register("active_flow", () -> AttachmentType.builder(java.util.Optional::<星光运转>empty).build());
+    public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
+            TYPES.register("mana_studio", () -> AttachmentType.builder(() -> 魔力试样.空).sync(魔力试样.编码).build());
     public static final Supplier<AttachmentType<星光>> 魔力显现 =
             TYPES.register("flow_light", () -> AttachmentType.builder(() -> 星光.空).sync(星光.编码).build());
     public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =
@@ -111,8 +114,8 @@ public final class 模组附件 {
                     .sync((主体, 接收人) -> 主体 == 接收人, 飞行供给.编码).build());
     public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
             TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
-    public static final Supplier<AttachmentType<魔力弹场>> 魔力弹队列 =
-            TYPES.register("mana_bolts", () -> AttachmentType.builder(魔力弹场::new).build());
+    public static final Supplier<AttachmentType<魔力场>> 世界魔力 =
+            TYPES.register("mana_field", () -> AttachmentType.builder(魔力场::new).build());
     public static final Supplier<AttachmentType<资源观测.会话表>> 观测窗口 =
             TYPES.register("resource_observation", () -> AttachmentType.builder(资源观测.会话表::new).build());
     public static final Supplier<AttachmentType<出力分配>> 出力分配表 =

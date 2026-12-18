@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.system.heartseed;
 
 import com.v2t.puellamagi.system.skill.技能管理器;
+import com.v2t.puellamagi.core.network.packets.s2c.魔力回馈包;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
 import com.v2t.puellamagi.system.heartseed.cost.施法计量;
@@ -48,19 +49,20 @@ public enum 基础技能 implements 投入选择 {
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
         @Override int 供能刻数() { return 魔力弹道.凝聚时间; }
-        @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力弹场.正在凝聚(玩家); }
+        @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力放出器.正在凝聚(玩家); }
 
         @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
             int 档位 = 获取投入档位(玩家);
             return 脉冲(玩家, 标称出力(档位), 供能刻数(), Float.POSITIVE_INFINITY,
-                    比例 -> 魔力弹场.放出(玩家, 档位 * 比例));
+                    比例 -> 魔力放出器.放出(玩家, 档位 * 比例));
         }
     },
     魔力感知("mana_sense", 心之种配置.感知, 按键类型.切换, false) {
-        @Override void 生效(ServerPlayer p, int level) { 魔力运用.感知(p, true); }
+        @Override void 生效(ServerPlayer p, int level) { 魔力感知器.感知(p, true); }
+        @Override void 结束(ServerPlayer p) { 魔力感知器.关闭(p); }
         @Override public boolean 需要开启tick() { return true; }
         @Override public void 开启tick(Player player, Level world) {
-            if (player instanceof ServerPlayer p && p.tickCount % 20 == 0) 魔力运用.感知(p, false);
+            if (player instanceof ServerPlayer p && p.tickCount % 魔力回馈包.感知间隔 == 0) 魔力感知器.感知(p, false);
         }
     };
 

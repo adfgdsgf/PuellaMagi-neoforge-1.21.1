@@ -63,7 +63,6 @@ public final class 魔力弹特效 {
     public static void 生成(int id, 魔力弹道 path) {
         var world = Minecraft.getInstance().level;
         if (world == null) return;
-        if (有光照 && 活跃.isEmpty()) 光子照明.开启(活跃.values());
         活跃.put(id, new 光弹(path, world.getGameTime(), false));
     }
 
@@ -90,15 +89,15 @@ public final class 魔力弹特效 {
 
     @SubscribeEvent
     public static void 清理(ClientTickEvent.Post event) {
-        if (活跃.isEmpty()) return;
+        if (活跃.isEmpty() && !有光照) return;
         var world = Minecraft.getInstance().level;
         活跃.values().removeIf(b -> world == null || world.getGameTime() - b.开始 >= b.结束 + 散逸时间);
-        if (有光照 && 活跃.isEmpty()) 光子照明.关闭();
+        if (有光照) 光子照明.更新(world, 活跃.values());
     }
 
     @SubscribeEvent
     public static void 卸载(LevelEvent.Unload event) {
-        if (!event.getLevel().isClientSide() || 活跃.isEmpty()) return;
+        if (event.getLevel() != Minecraft.getInstance().level) return;
         活跃.clear();
         if (有光照) 光子照明.关闭();
     }

@@ -19,7 +19,8 @@ public final class 脉冲干涉 {
         // 另一侧传来的动量可以改变方向，不能复制其魔力量。
         if (原速.lengthSqr() == 0) return new 响应(新速, 1);
         double 比例 = Math.clamp(原速.dot(新速) / 原速.lengthSqr(), 0, 1);
-        return 比例 < 1e-12 ? new 响应(Vec3.ZERO, 0) : new 响应(新速, 比例);
+        // 传播份额耗尽不等于碰撞后的速度为零，受维持的结构仍需接收完整冲量。
+        return new 响应(新速, 比例 < 1e-12 ? 0 : 比例);
     }
 
     public static 结果 交汇(Vec3 甲速, 能量截面 甲, Vec3 乙速, 能量截面 乙, Vec3 甲指向乙) {

@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.heartseed;
 
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.physics.直线行程;
+import com.v2t.puellamagi.foundation.magic.魔力结构;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,9 +11,14 @@ import java.util.List;
 public record 魔力弹道(直线行程 行程, 能量截面 初始, boolean 左手) {
     public static final int 凝聚时间 = 2;
     private static final double 单位半径 = .097;
+    public static final double 标准面密度 = new 能量截面(1, 单位半径).面密度();
 
     public 魔力弹道(Vec3 起点, Vec3 方向, double 射程, double 弹速, double 投入, boolean 左手) {
         this(new 直线行程(起点, 方向, 射程, 弹速), new 能量截面(投入, 单位半径), 左手);
+    }
+
+    public static 魔力结构 离体结构(能量截面 当前) {
+        return new 魔力结构(当前, 0);
     }
 
     public record 分支(Vec3 方向, int 权重) {}

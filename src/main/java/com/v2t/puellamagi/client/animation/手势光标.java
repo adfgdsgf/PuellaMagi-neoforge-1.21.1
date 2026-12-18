@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.animation;
 
+import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.client.input.指向输入;
@@ -33,7 +34,7 @@ public final class 手势光标 {
 
     private static boolean 显示() {
         var mc=Minecraft.getInstance();
-        return !mc.options.hideGui && 指向输入.手势中() && mc.getCameraEntity()==mc.player;
+        return !mc.options.hideGui && (指向输入.手势中() || 魔力开发空间.操纵中()) && mc.getCameraEntity()==mc.player;
     }
 
     @SubscribeEvent public static void 隐藏准星(RenderGuiLayerEvent.Pre event) {

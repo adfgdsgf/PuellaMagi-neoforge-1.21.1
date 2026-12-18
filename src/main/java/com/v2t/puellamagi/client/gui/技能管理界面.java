@@ -5,6 +5,7 @@ package com.v2t.puellamagi.client.gui;
 import com.v2t.puellamagi.foundation.client.ui.自适应界面;
 import com.v2t.puellamagi.system.heartseed.flow.星图册;
 import com.v2t.puellamagi.client.heartseed.星图库界面;
+import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.v2t.puellamagi.client.heartseed.魔力构型界面;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.飞行调配界面;
@@ -504,11 +505,9 @@ public class 技能管理界面 extends 自适应界面 {
 
         int inset = DETAIL_INSET, w = DETAIL_WIDTH - 2 * inset;
         int cursor = y + inset, bottom = y + DETAIL_HEIGHT - inset;
-        var 编辑 = 编辑入口(skill);
-        if (编辑 != null) {
-            bottom -= 16;
-            GUI按钮.绘制(graphics,font,x+inset,bottom+2,w,15,编辑.名称(),mx,my);
-        }
+        var 入口 = 编辑入口(skill);
+        if (!入口.isEmpty()) bottom -= 16;
+        for (var 键 : 入口) GUI按钮.绘制(graphics,font,键.x(),键.y(),键.宽(),15,键.名称(),mx,my);
         int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
         boolean title = true;
         for (Component line : skill.获取详情()) {
@@ -595,20 +594,28 @@ public class 技能管理界面 extends 自适应界面 {
         return 锁定技能 != null ? 锁定技能 : 最近查看;
     }
 
-    private record 编辑按钮(Component 名称, Runnable 打开) {}
+    private record 编辑按钮(int x, int y, int 宽, Component 名称, Runnable 打开) {
+        boolean 命中(int mx,int my) { return GUI按钮.命中检测(mx,my,x,y,宽,15); }
+    }
 
-    @Nullable private 编辑按钮 编辑入口(技能槽位内容 内容) {
-        if (内容 == null) return null;
+    private List<编辑按钮> 编辑入口(技能槽位内容 内容) {
+        if (内容 == null) return List.of();
+        int x=guiLeft+DETAIL_X+DETAIL_INSET, y=guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14;
+        int w=DETAIL_WIDTH-2*DETAIL_INSET;
         if (内容.获取技能() == 魔力技能.INSTANCE) {
             boolean 图册 = !星图册.读取(minecraft.player).名册().isEmpty();
-            return new 编辑按钮(Component.translatable(图册 ? "flow.library" : "flow.edit"), () -> minecraft.setScreen(
-                    图册 ? new 星图库界面(this,内容.获取ID()) : new 魔力构型界面(this,星图册.基础())));
+            int 左=(w-4)/2;
+            return List.of(
+                    new 编辑按钮(x,y,左,Component.translatable(图册 ? "flow.library" : "flow.edit"),
+                            () -> minecraft.setScreen(图册 ? new 星图库界面(this,内容.获取ID()) : new 魔力构型界面(this,星图册.基础()))),
+                    new 编辑按钮(x+左+4,y,w-左-4,Component.translatable("mana_space.title"),
+                            魔力开发空间::开启));
         }
         if (内容.获取技能() == 基础技能.飞行)
-            return new 编辑按钮(Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this)));
+            return List.of(new 编辑按钮(x,y,w,Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this))));
         if (内容.获取技能() == 环绕技能.INSTANCE)
-            return new 编辑按钮(Component.translatable("coil.edit"), () -> minecraft.setScreen(new 环绕画板(this)));
-        return null;
+            return List.of(new 编辑按钮(x,y,w,Component.translatable("coil.edit"), () -> minecraft.setScreen(new 环绕画板(this))));
+        return List.of();
     }
 
     private void 更新悬停状态(int mouseX, int mouseY) {
@@ -645,11 +652,9 @@ public class 技能管理界面 extends 自适应界面 {
         if (!拖拽.是否鼠标按下中()) {
             var 视角栏=取视角栏();
             if (button == 0 && 视角栏!=null && 视角栏.点击(mx, my)) return true;
-            var 编辑 = 编辑入口(详情目标());
-            if (button == 0 && 编辑 != null
-                    && GUI按钮.命中检测(mx,my,guiLeft+DETAIL_X+DETAIL_INSET,guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14,
-                    DETAIL_WIDTH-2*DETAIL_INSET,15)) {
-                编辑.打开().run();
+            if (button == 0) for (var 键 : 编辑入口(详情目标())) {
+                if (!键.命中(mx,my)) continue;
+                键.打开().run();
                 return true;
             }
             if (button == 0 && 详情目标() != null && 操作栏.点击(详情目标(), mx, my)) return true;
