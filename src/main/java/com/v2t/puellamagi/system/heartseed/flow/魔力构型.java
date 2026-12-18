@@ -130,10 +130,18 @@ public final class 魔力构型 {
                 .map(s -> s.重排(s.格, s.来路.stream().filter(i -> i != 格).toList())).toList()).getOrThrow();
     }
 
-    public 魔力构型 连线(int 从, int 到) {
-        if (从 == 到 || 取(从) == null || 取(到) == null) return this;
+    public boolean 已连接(int 从,int 到) {
+        return 取(到)!=null && 取(到).来路.contains(从);
+    }
+
+    public 魔力构型 连线(int 从,int 到) { return 修改连接(从,到,true); }
+    public 魔力构型 断开(int 从,int 到) { return 修改连接(从,到,false); }
+
+    private 魔力构型 修改连接(int 从,int 到,boolean 接通) {
+        if (从==到 || 取(从)==null || 取(到)==null || 已连接(从,到)==接通) return this;
         var 来路 = new ArrayList<>(取(到).来路);
-        if (!来路.remove(Integer.valueOf(从))) 来路.add(从);
-        return 编排(顺序.stream().map(s -> s.格 == 到 ? s.重排(到, 来路) : s).toList()).result().orElse(this);
+        if (接通) 来路.add(从);
+        else 来路.remove(Integer.valueOf(从));
+        return 编排(顺序.stream().map(s -> s.格==到 ? s.重排(到,来路) : s).toList()).result().orElse(this);
     }
 }

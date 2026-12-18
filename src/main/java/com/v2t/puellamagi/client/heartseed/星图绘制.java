@@ -17,6 +17,16 @@ import static com.v2t.puellamagi.system.heartseed.flow.魔力构型.*;
 /** 坐标转换、命中与绘制共享同一块画布。 */
 final class 星图绘制 {
     private final int 左, 上, 宽, 高;
+    private final 星图曲线 曲线 = new 星图曲线();
+
+    record 指向(int 格,int 源,int 到) {
+        static final 指向 空 = new 指向(-1,-1,-1);
+        boolean 在线上() { return 源>=0; }
+        魔力构型 删除(魔力构型 图) {
+            if (在线上()) return 图.断开(源,到);
+            return 格>=0 ? 图.移除(格) : 图;
+        }
+    }
     private double 倍率 = 1, 偏横, 偏纵;
 
     星图绘制(int 左,int 上,int 宽,int 高) {
@@ -60,6 +70,26 @@ final class 星图绘制 {
         for (var 点 : 图.星图())
             if (点.格()!=原位 && Math.abs(横(点.格())-横(格))<2*横留白 && Math.abs(纵(点.格())-纵(格))<30) return -1;
         return 格;
+    }
+
+    指向 选取(魔力构型 图,int x,int y) {
+        if (!在内(x,y)) return 指向.空;
+        int 格=命中(图,x,y);
+        if (格>=0 && 接口(图.取(格),x,y)==0) return new 指向(格,-1,-1);
+        double 最近=4*4;
+        指向 结果=指向.空;
+        for (var 点 : 图.星图()) {
+            for (int 源 : 点.来路()) {
+                曲线.采样(横(源)+端距,纵(源),横(点.格())-端距,纵(点.格()),上+高/2);
+                double 距离=曲线.距离平方(x,y);
+                // 交叉时选最近的一条，等距离取绘制在上面的那条。
+                if (距离<=最近) {
+                    结果=new 指向(-1,源,点.格());
+                    最近=距离;
+                }
+            }
+        }
+        return 结果;
     }
 
     int 命中(魔力构型 图, int x, int y) {
@@ -110,17 +140,18 @@ final class 星图绘制 {
         }
     }
 
-    void 绘制(GuiGraphics g, Font 字, 魔力构型 图, int 悬停, int 起点, boolean 反接, int 移位, 星纹 手中, int mx, int my) {
+    void 绘制(GuiGraphics g, Font 字, 魔力构型 图, 指向 指针, int 起点, boolean 反接, int 移位, 星纹 手中, int mx, int my) {
         渲染工具.局部裁剪(g,左,上,左+宽,上+高);
         g.blit(底图,图左(),图上(),图宽(),图高(),0f,0f,1,1,1,1);
+        int 悬停=指针.格();
         int 预览 = 落位(图,mx,my,移位);
         double 相 = Util.getMillis()%1400 / 1400d;
-        try (var 缎 = new 星图连缎(g,上+高/2)) {
+        try (var 缎 = new 星图连缎(g,上+高/2,曲线)) {
             for (var 星 : 图.星图()) {
                 int 到 = 星.格(), 终 = 到==移位 && 预览>=0 ? 预览 : 到;
                 for (int 源 : 星.来路()) {
                     int 始 = 源==移位 && 预览>=0 ? 预览 : 源;
-                    boolean 选 = 源==起点 || 源==悬停 || 到==悬停;
+                    boolean 选 = 源==指针.源() && 到==指针.到();
                     boolean 通 = 图.路().已接通(源) && 图.路().已接通(到);
                     缎.铺(横(始)+端距,纵(始),横(终)-端距,纵(终),选,通 ? 相 : -1);
                 }

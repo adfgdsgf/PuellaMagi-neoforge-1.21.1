@@ -106,7 +106,7 @@ public final class 星图库界面 extends 自适应界面 {
             g.fill(145,起,148,起+长,0xffb293cf);
         }
         var 图 = 册.构型(选中);
-        预览.绘制(g,font,图,-1,-1,false,-1,null,-1,-1);
+        预览.绘制(g,font,图,星图绘制.指向.空,-1,false,-1,null,-1,-1);
         var 标题 = 列表.isEmpty() ? 文案("empty") : Component.literal(册.名册().getOrDefault(选中,""));
         g.drawCenteredString(font,标题,294,204,当前.equals(选中) ? 金 : 亮);
         for (var 键 : 操作.values()) {

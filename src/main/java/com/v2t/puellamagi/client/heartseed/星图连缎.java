@@ -16,13 +16,13 @@ import static java.lang.Math.*;
 /** 所有光路共用一张原画和一次提交。横向按弧长取样，纵向随切线转动。 */
 final class 星图连缎 implements AutoCloseable {
     private static final ResourceLocation 金缎 = 资源工具.GUI纹理("heart_seed/astral_thread");
-    private static final int 分段 = 36;
-    private final double[] 横 = new double[分段+1], 纵 = new double[分段+1], 长 = new double[分段+1];
+    private final 星图曲线 曲线;
     private final Matrix4f 变换;
     private final BufferBuilder 网格;
     private final int 中线;
 
-    星图连缎(GuiGraphics g,int 中线) {
+    星图连缎(GuiGraphics g,int 中线,星图曲线 曲线) {
+        this.曲线=曲线;
         g.flush();
         this.中线 = 中线;
         变换 = g.pose().last().pose();
@@ -39,19 +39,15 @@ final class 星图连缎 implements AutoCloseable {
     }
 
     private void 铺设(int a,int b,int x,int y,boolean 选,double 相,int 游端) {
-        double 跨度 = hypot(x-a,y-b);
-        if (跨度 < 1) return;
-        double 弯 = min(64,跨度*.45);
-        double 绕 = x<a && abs(y-b)<35 ? (b<中线 ? 1 : -1)*min(34,跨度) : 0;
-        for (int i=0; i<=分段; i++) {
-            double t = i/(double)分段, s = 1-t;
-            横[i] = a+(x-a)*t*t*(3-2*t)+3*s*t*(s-t)*弯;
-            纵[i] = b+(y-b)*t*t*(3-2*t)+sin(PI*t)*绕;
-            if (i>0) 长[i] = 长[i-1]+hypot(横[i]-横[i-1],纵[i]-纵[i-1]);
-        }
+        曲线.采样(a,b,x,y,中线);
+        var 横=曲线.横;
+        var 纵=曲线.纵;
+        var 长=曲线.长;
+        int 分段=星图曲线.分段;
         double 总长 = 长[分段];
+        if (总长<1) return;
         double 取宽 = min(1,总长/126);
-        double 半宽 = min(7.6,总长*.27)*(选 ? 1.12 : 1);
+        double 半宽 = min(7.6,总长*.27)*(选 ? 1.38 : 1);
         for (int i=0; i<=分段; i++) {
             int 前=max(0,i-1), 后=min(分段,i+1);
             double dx=横[后]-横[前], dy=纵[后]-纵[前], t=长[i]/总长;
@@ -59,7 +55,7 @@ final class 星图连缎 implements AutoCloseable {
             double 比 = 半宽*(1+.12*波)/max(.001,hypot(dx,dy));
             float u = (float)(.5+(t-.5)*取宽);
             int 亮度 = 选 ? 255 : 相<0 ? 96 : (int)(235+20*波);
-            int 色 = 亮度<<24 | (相<0 && !选 ? 0xcabbe9 : 0xffffff);
+            int 色 = 亮度<<24 | (选 ? 0x7efaff : 相<0 ? 0xcabbe9 : 0xffffff);
             if (游端!=0) {
                 double 余=游端>0 ? 1-t : t;
                 double 呼吸=.5+.5*cos((余+相)*2*PI);

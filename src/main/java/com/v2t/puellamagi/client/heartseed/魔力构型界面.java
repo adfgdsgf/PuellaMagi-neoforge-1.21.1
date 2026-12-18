@@ -87,18 +87,19 @@ public final class 魔力构型界面 extends 自适应界面 {
         int 格 = 盘.命中(草稿,mx,my);
         int 移位 = 拖动(mx,my) && 接口==0 ? 按下 : -1;
         int 起点 = 接口!=0 ? 按下 : 移位 < 0 ? 选中 : -1;
-        盘.绘制(g,font,草稿,格,起点,接口!=0 ? 接口<0 : 反接,移位,手中,
+        var 指针 = 空手() ? 盘.选取(草稿,mx,my) : new 星图绘制.指向(格,-1,-1);
+        盘.绘制(g,font,草稿,指针,起点,接口!=0 ? 接口<0 : 反接,移位,手中,
                 移位>=0 ? 盘.移位横(移位,mx-起横) : mx,移位>=0 ? 盘.移位纵(移位,my-起纵) : my);
         for (var 控件 : renderables) 控件.render(g,mx,my,partial);
         GUI按钮.绘制(g,font,x+34,底,每排*纹宽-23,17,文案("undo"),mx,my,false,!历史.isEmpty());
         if (!编号.equals(星图册.基础())) GUI按钮.绘制(g,font,x+w-166,底,48,17,文案("copy"),mx,my);
         GUI按钮.绘制(g,font,x+w-114,底,48,17,Component.translatable("gui.puellamagi.button.cancel"),mx,my);
         GUI按钮.绘制(g,font,x+w-62,底,50,17,Component.translatable("gui.puellamagi.button.save"),mx,my);
-        String 状态 = Util.getMillis() < 错至 ? "invalid" : 手中 != null ? "place" : 起点 >= 0 ? "wire"
+        String 状态 = Util.getMillis() < 错至 ? "invalid" : 指针.在线上() ? "unlink" : 手中 != null ? "place" : 起点 >= 0 ? "wire"
                 : 魔力技能.INSTANCE.是否开启(minecraft.player) ? "next" : 草稿.星图().size() == 容量 ? "full"
                 : 草稿.路().可用() ? "ready" : 草稿.星图().isEmpty() ? "idle" : "hint";
         GUI按钮.绘制标签(g,font,文案(状态),盘.左(),底,x+w-(编号.equals(星图册.基础()) ? 119 : 171)-盘.左(),17,状态.equals("invalid") ? 红 : 0xffd2c2ea);
-        if (拖入 || 按下 >= 0) return;
+        if (拖入 || 按下 >= 0 || 指针.在线上()) return;
         if (悬停 != null) {
             var 键 = 悬停.getSerializedName();
             setTooltipForNextRenderPass(List.of(文案(键).copy().withColor(星图绘制.色(悬停) & 0xffffff),文案(键+".tip")).stream().map(Component::getVisualOrderText).toList());
@@ -111,6 +112,8 @@ public final class 魔力构型界面 extends 自适应界面 {
         } else if (my >= y+8 && my < 上-5 && Math.abs(mx-x-w/2) < 44)
             setTooltipForNextRenderPass(文案("hint"));
     }
+
+    private boolean 空手() { return 手中==null && 选中<0 && 按下<0 && !拖图 && !拖入; }
 
     private void 放下() {
         手中 = null;
@@ -140,7 +143,7 @@ public final class 魔力构型界面 extends 自适应界面 {
     @Override protected boolean 点击页面(double a, double b, int button) {
         int mx=(int)Math.floor(a), my=(int)Math.floor(b), 格=盘.命中(草稿,mx,my);
         if (button == 1) {
-            if (手中 == null && 选中 < 0 && 格 >= 0) 修改(草稿.移除(格));
+            if (空手()) 修改(盘.选取(草稿,mx,my).删除(草稿));
             else 放下();
             return true;
         }
@@ -213,8 +216,9 @@ public final class 魔力构型界面 extends 自适应界面 {
         else if (选中>=0 || 格!=起) {
             int 源=选中>=0 ? 选中 : 起;
             boolean 倒接=选中>=0 ? 反接 : 从左;
-            var 新图=倒接 ? 草稿.连线(格,源) : 草稿.连线(源,格);
-            if (新图==草稿) 错至=Util.getMillis()+1200;
+            int 从=倒接 ? 格 : 源, 到=倒接 ? 源 : 格;
+            var 新图=草稿.连线(从,到);
+            if (新图==草稿 && !草稿.已连接(从,到)) 错至=Util.getMillis()+1200;
             else 修改(新图);
         } else if (从端) {
             选中=起;
