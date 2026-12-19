@@ -1,5 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.workspace;
 
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.*;
@@ -14,10 +17,8 @@ public final class 试样册 {
 
     /** 私有目录只同步当前页的轮廓和笔数，不给旁观者下发个人作品集。 */
     public record 缩影(int 编号,试样构图 轮廓,int 笔数) {
-        static final Codec<缩影> 编码=RecordCodecBuilder.create(i->i.group(
-                Codec.INT.fieldOf("id").forGetter(缩影::编号),
-                试样构图.编码.fieldOf("shape").forGetter(缩影::轮廓),
-                Codec.INT.fieldOf("strokes").forGetter(缩影::笔数)).apply(i,缩影::new));
+        static final StreamCodec<ByteBuf,缩影> 传输=StreamCodec.composite(
+                ByteBufCodecs.VAR_INT,缩影::编号,试样构图.传输,缩影::轮廓,ByteBufCodecs.VAR_INT,缩影::笔数,缩影::new);
         缩影(稿 稿件) {
             this(稿件.编号,稿件.图.光幕().isPresent()?稿件.图:
                     new 试样构图(稿件.图.已展开(),稿件.图.布局(),List.of()),稿件.图.笔迹().size());
@@ -26,11 +27,9 @@ public final class 试样册 {
     public record 目录(int 页码,int 总页,List<缩影> 列表,boolean 可撤回) {
         public static final int 每页=4;
         public static final 目录 空=new 目录(1,1,List.of(),false);
-        public static final Codec<目录> 编码=RecordCodecBuilder.create(i->i.group(
-                Codec.INT.fieldOf("page").forGetter(目录::页码),
-                Codec.INT.fieldOf("pages").forGetter(目录::总页),
-                Codec.list(缩影.编码,0,每页).fieldOf("items").forGetter(目录::列表),
-                Codec.BOOL.fieldOf("undo").forGetter(目录::可撤回)).apply(i,目录::new));
+        public static final StreamCodec<ByteBuf,目录> 传输=StreamCodec.composite(
+                ByteBufCodecs.VAR_INT,目录::页码,ByteBufCodecs.VAR_INT,目录::总页,
+                缩影.传输.apply(ByteBufCodecs.list(每页)),目录::列表,ByteBufCodecs.BOOL,目录::可撤回,目录::new);
     }
 
     public static final Codec<试样册> 编码=RecordCodecBuilder.create(i->i.group(

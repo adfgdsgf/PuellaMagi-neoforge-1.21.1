@@ -3,7 +3,6 @@ package com.v2t.puellamagi.system.heartseed.workspace;
 import com.mojang.serialization.Codec;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.energy.能量截面;
-import com.mojang.serialization.DataResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.function.UnaryOperator;
@@ -16,28 +15,21 @@ import static java.lang.Math.*;
  */
 public record 魔力分布(List<微元> 各份) {
     public static final int 份数=192;
-    // 每个初始采样可细分。整数余数保留在原组，避免反复切分、汇合和读档产生舍入增量。
-    private static final int 单位份额=1<<16;
-    private static final int 总份额=份数*单位份额;
-    // 每点三个整数，给有大小限制的客户端编辑包保留其余构图和协议字段的空间。
-    public static final int 采样容量=2048;
-    private static final int 组号位数=12;
-    private static final int 组号掩码=(1<<组号位数)-1;
+    // 一份原始采样为一个单位。分摊是连续比例，采样数量不消耗份额。
     /** 单点扩散和视角、笔尖、采样个数无关。 */
     public static final double 扩散半径=8;
     private static final 能量截面 单份=new 能量截面(1d/份数,扩散半径*sqrt(份数));
     public static final double 单份峰值=单份.局部面密度(0);
     private static final double 黄金角=PI*(3-sqrt(5));
     public enum 参照 { 空间, 自身 }
-    public record 微元(int 组,参照 所属,Vec3 点,boolean 定形,int 份额) {
+    public record 微元(int 组,参照 所属,Vec3 点,boolean 定形,double 份额) {
         public 微元(int 组,参照 所属,Vec3 点){this(组,所属,点,false);}
-        public 微元(int 组,参照 所属,Vec3 点,boolean 定形){this(组,所属,点,定形,单位份额);}
-        public double 占比() {return 份额/(double)总份额;}
-        public double 相对份量() {return 份额/(double)单位份额;}
+        public 微元(int 组,参照 所属,Vec3 点,boolean 定形){this(组,所属,点,定形,1);}
+        public double 占比() {return 份额/份数;}
         public double 覆盖(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置))/单份峰值;}
-        public double 强度(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置))*相对份量();}
+        public double 强度(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置))*份额;}
         public 微元 移至(Vec3 位置) {return new 微元(组,所属,位置,定形,份额);}
-        微元 分得(int 量) {return new 微元(组,所属,点,true,量);}
+        微元 分得(double 量) {return new 微元(组,所属,点,true,量);}
     }
     public 魔力分布 { 各份=List.copyOf(各份); }
 
@@ -52,16 +44,15 @@ public record 魔力分布(List<微元> 各份) {
     }
 
     public boolean 有效() {
-        if(各份.size()<份数 || 各份.size()>采样容量) return false;
-        long 总和=0;
+        if(各份.size()<份数) return false;
         for(int i=0;i<各份.size();i++) {
             var v=各份.get(i);
-            if(v.份额<=0 || v.份额>单位份额) return false;
-            总和+=v.份额;
+            if(!(v.份额>0 && v.份额<=1)) return false;
             if(v.组<0 || v.组>i || 各份.get(v.组).组!=v.组 || 各份.get(v.组).所属!=v.所属 || 各份.get(v.组).定形!=v.定形
                     || !(v.点.lengthSqr()<=128*128)) return false;
         }
-        return 总和==总份额;
+        // 补偿求和，允许二进制除法带来的舍入误差。
+        return abs(各份.stream().mapToDouble(微元::份额).sum()-份数)<=Math.ulp((double)份数)*8;
     }
 
     public int 数量(int 组) {
@@ -70,13 +61,11 @@ public record 魔力分布(List<微元> 各份) {
         return n;
     }
 
-    int 份额(int 组) {
-        int 和=0;
-        for(var v:各份) if(v.组==组) 和+=v.份额;
-        return 和;
+    double 份额(int 组) {
+        return 各份.stream().filter(v->v.组==组).mapToDouble(微元::份额).sum();
     }
 
-    public double 占比(int 组) {return 份额(组)/(double)总份额;}
+    public double 占比(int 组) {return min(1,份额(组)/份数);}
 
     /** 只计入参与运作的部分。同一团涂过多少笔、在工坊停留多久都不参与计算。 */
     public 能量预算 投入(参照 区,能量预算 整团) {
@@ -84,9 +73,8 @@ public record 魔力分布(List<微元> 各份) {
     }
 
     public double 占比(参照 区) {
-        int n=0;
-        for(var v:各份) if(v.所属==区) n+=v.份额;
-        return n/(double)总份额;
+        double 总量=各份.stream().filter(v->v.所属==区).mapToDouble(微元::份额).sum();
+        return min(1,总量/份数);
     }
 
     /** 给定整团的有效供给，求同一局部位置所有重叠部分的面密度。 */
@@ -98,12 +86,12 @@ public record 魔力分布(List<微元> 各份) {
 
     public Vec3 中心(int 组) {
         Vec3 和=Vec3.ZERO;
-        int 量=0;
+        double 量=0;
         for(var v:各份) if(v.组==组) {
             和=和.add(v.点.scale(v.份额));
             量+=v.份额;
         }
-        return 和.scale(1d/max(量,1));
+        return 量>0?和.scale(1/量):Vec3.ZERO;
     }
 
     public 魔力分布 重排(int 组,参照 去向,UnaryOperator<Vec3> 映射) {
@@ -216,32 +204,5 @@ public record 魔力分布(List<微元> 各份) {
         return new 魔力分布(新).定形(组);
     }
 
-    // 旧稿有固定数量的坐标对。新稿把份额单独写入，坐标精度仍为幕内单位的 1/64。
-    private List<Integer> 打包() {
-        var 数据=new ArrayList<Integer>(各份.size()*3);
-        for(var v:各份) {
-            数据.add(((int)round(v.点.x*64)<<16) | ((int)round(v.点.y*64)&65535));
-            数据.add(((int)round(v.点.z*64)<<16) | (v.所属==参照.自身?256:0) | (v.定形?512:0));
-            数据.add((v.份额<<组号位数) | v.组);
-        }
-        return 数据;
-    }
-
-    private static DataResult<魔力分布> 解包(List<Integer> 数据) {
-        boolean 旧稿=数据.size()==份数*2;
-        int 步=旧稿?2:3;
-        if(数据.size()%步!=0) return DataResult.error(()->"不完整的魔力分布");
-        var 新=new ArrayList<微元>(数据.size()/步);
-        for(int i=0;i<数据.size();i+=步) {
-            int a=数据.get(i),b=数据.get(i+1);
-            int 组=旧稿?b&255:数据.get(i+2)&组号掩码;
-            int 量=旧稿?单位份额:数据.get(i+2)>>>组号位数;
-            新.add(new 微元(组,(b&256)!=0?参照.自身:参照.空间,
-                    new Vec3((a>>16)/64d,(short)a/64d,(b>>16)/64d),(b&512)!=0,量));
-        }
-        var 图=new 魔力分布(新);
-        return 图.有效()?DataResult.success(图):DataResult.error(()->"无效魔力分布");
-    }
-    public static final Codec<魔力分布> 编码=Codec.list(Codec.INT,份数*2,采样容量*3)
-            .comapFlatMap(魔力分布::解包,魔力分布::打包);
+    public static final Codec<魔力分布> 编码=分布编解码.存档;
 }

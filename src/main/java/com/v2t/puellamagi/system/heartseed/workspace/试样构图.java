@@ -1,5 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.workspace;
 
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.phys.Vec3;
@@ -28,8 +31,12 @@ public record 试样构图(boolean 已展开,List<局部> 布局,List<空间笔�
             光幕作品.编码.optionalFieldOf("studio").forGetter(试样构图::光幕)
     ).apply(i,试样构图::new));
 
-    static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf,试样构图> 传输=
-            net.minecraft.network.codec.ByteBufCodecs.fromCodec(编码);
+    private static final StreamCodec<ByteBuf,试样构图> 旧样品=ByteBufCodecs.fromCodec(编码);
+    static final StreamCodec<ByteBuf,试样构图> 传输=StreamCodec.of((b,图)->{
+        b.writeBoolean(图.光幕.isPresent());
+        if(图.光幕.isPresent()) 光幕作品.传输.encode(b,图.光幕.get());
+        else 旧样品.encode(b,图);
+    },b->b.readBoolean()?创作(光幕作品.传输.decode(b)):旧样品.decode(b));
 
     public 试样构图 {
         if (光幕.isPresent()? !布局.isEmpty() || !笔迹.isEmpty() : 布局.size()!=各部.size())

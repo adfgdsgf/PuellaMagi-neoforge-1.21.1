@@ -107,7 +107,7 @@ public final class 模组附件 {
                     .serialize(试样册.编码).copyOnDeath().build());
     public static final Supplier<AttachmentType<试样册.目录>> 空间目录 =
             TYPES.register("mana_sketch_page", () -> AttachmentType.builder(() -> 试样册.目录.空)
-                    .sync((主体,接收人) -> 主体 == 接收人,ByteBufCodecs.fromCodec(试样册.目录.编码)).build());
+                    .sync((主体,接收人) -> 主体 == 接收人,试样册.目录.传输).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
             TYPES.register("mana_studio", () -> AttachmentType.builder(魔力试样::空).sync(魔力试样.编码).build());
     public static final Supplier<AttachmentType<星光>> 魔力显现 =

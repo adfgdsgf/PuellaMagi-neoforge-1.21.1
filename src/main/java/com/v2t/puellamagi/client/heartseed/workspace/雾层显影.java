@@ -9,6 +9,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import java.util.Arrays;
+import com.v2t.puellamagi.foundation.geometry.邻域网格;
 import static java.lang.Math.*;
 
 /** 在当前可见表面累加雾层。取样使用落笔的同一表面，和模型、皮肤或背景的配色无关。 */
@@ -21,8 +22,7 @@ final class 雾层显影 {
     private final int 横,纵,宽;
     private final float[] 范围,场,已到达;
     private final Vec3[] 采样;
-    private final int[] 有面;
-    private int 数量;
+    private final 邻域网格 有面=new 邻域网格(魔力分布.扩散半径);
     private double 近面;
     private boolean 有雾;
 
@@ -33,20 +33,19 @@ final class 雾层显影 {
         范围=new float[场.length];
         已到达=new float[场.length];
         采样=new Vec3[场.length];
-        有面=new int[场.length];
     }
 
     /** 遮挡只决定每条观察射线落在哪一层，不能裁掉被挡住的雾心对邻近位置的贡献。 */
     private void 取表面(操作表面 面,long 版本) {
         if(面==上次表面 && 版本==投影版本) return;
         近面=Double.NEGATIVE_INFINITY;
-        数量=0;
+        有面.清空();
         for(int y=-纵;y<=纵;y++) for(int x=-横;x<=横;x++) {
             var 点=面.落点(new Vec3(x,y,0),0);
             if(点==null) continue;
             int i=(y+纵)*宽+x+横;
             采样[i]=点;
-            有面[数量++]=i;
+            有面.加入(点,i);
             近面=max(近面,面.投影(点).z);
         }
         上次表面=面;
@@ -68,16 +67,15 @@ final class 雾层显影 {
             var 微=图.各份().get(i);
             if(微.所属()!=区) continue;
             double 比=过渡==null?1:过渡.贴合(i);
-            for(int j=0;j<数量;j++) {
-                int k=有面[j];
+            有面.遍历附近(微.点(),k->{
                 double 核=微.覆盖(采样[k]);
-                if(核<=0) continue;
+                if(核<=0) return;
                 范围[k]=max(范围[k],(float)核);
-                float 强度=(float)(核*微.相对份量());
+                float 强度=(float)(核*微.份额());
                 场[k]+=强度;
                 已到达[k]+=(float)(强度*比);
                 有雾=true;
-            }
+            });
         }
         return 有雾;
     }
