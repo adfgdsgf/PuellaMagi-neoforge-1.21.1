@@ -139,12 +139,20 @@ public final class 柔性接触 {
     }
 
     /** 受夹时把不足的空间均摊到截面两侧。挤薄不扣份量，离开障碍才有空间恢复。 */
-    private void 调整厚度(int i,AABB 参照) {
+    private void 调整厚度(int i,AABB 参照,贴面约束 切面) {
         var 自由=期望.各球().get(i);
-        var 点=落点[i];
         double 径=半径[i];
         double 应有=径+(自由.半径()-径)*回复;
         if(自由.半径()-应有<间隙) 应有=自由.半径();
+        if(切面!=null) {
+            var 贴合=切面.受夹(参考点(i),自由.半径(),落点[i],径,应有,地形);
+            if(贴合!=null) {
+                落点[i]=贴合.偏移();
+                半径[i]=贴合.半径();
+                return;
+            }
+        }
+        var 点=落点[i]=约束参照(i,落点[i],参照);
         if(参照!=null && 参照.distanceToSqr(参考点(i))>=自由.半径()*自由.半径()-1e-8) {
             var 外=球体扫掠.离盒向量(点,参照);
             double 距=外.length();
@@ -184,10 +192,10 @@ public final class 柔性接触 {
         if(!变形) return new 结果(到,期望,速度);
         for(int i=0;i<n;i++) 落点[i]=让位(i,流动性.applyAsDouble(i));
         var 弯曲=形变传递.分担(期望,到,落点,流动性,回复);
+        var 切面=参照==null?null:贴面约束.取(参照,参考点(0),参照形.各球().getFirst().半径(),间隙);
         for(int i=0;i<n;i++) {
-            var 点=滑动(i,落点[i],弯曲[i]);
-            落点[i]=约束参照(i,点,参照);
-            调整厚度(i,参照);
+            落点[i]=滑动(i,落点[i],弯曲[i]);
+            调整厚度(i,参照,切面);
             var 差=落点[i].subtract(到.add(期望.各球().get(i).偏移()));
             偏差=偏差.add(差.scale(期望.占比(i)));
         }

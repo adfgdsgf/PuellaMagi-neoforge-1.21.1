@@ -124,8 +124,8 @@ public record 雾团快照(Vec3 位置,操纵意图.方式 模式,int 平移参�
     public 移动表面 表面() {return new 移动表面(位置,轮廓);}
 
     public void 移动至(Level 世界,雾团快照 新) {
-        if(半径()>0 && 新.半径()>0 && !位置.equals(新.位置))
-            表面().平移(世界,新.位置.subtract(位置),魔力表面::参与碰撞,新.平移参照);
+        if(半径()>0 && 新.半径()>0)
+            表面().平移(世界,新.位置,新.轮廓,魔力表面::参与碰撞,新.平移参照);
     }
 
     public static final AttachmentSyncHandler<雾团快照> 同步=new AttachmentSyncHandler<>() {

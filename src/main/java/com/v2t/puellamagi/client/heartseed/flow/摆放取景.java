@@ -2,15 +2,17 @@ package com.v2t.puellamagi.client.heartseed.flow;
 
 import com.v2t.puellamagi.foundation.client.surface.正交取景;
 import com.v2t.puellamagi.foundation.geometry.球形摆放;
+import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.flow.魔力造型;
+import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import static java.lang.Math.*;
 
-/** 摆放只改局部点。转动取景不提交落点，拖动锁定起笔深度，滚轮独立控制深度。 */
+/** 自由拖动保留起笔深度。表面吸附只影响选中结果，不改变拖动坐标系。 */
 public final class 摆放取景 {
     private final 空间参照 基准;
     private double 范围;
@@ -85,12 +87,39 @@ public final class 摆放取景 {
 
     public double 相对深度() { return 屏幕点().z/范围; }
     public boolean 贴面() { return 贴面; }
+    public Vec3 贴面法向() {
+        return 球体扫掠.离盒向量(支点(),基准.局部边界()).normalize();
+    }
     public 相对布置 结果() {return new 相对布置(已选点,随位置,随方向,贴面);}
 
-    private void 放置(Vec3 屏,boolean 自由) {
+    // 拖到轮廓外侧时，从屏幕上可辨认的面心中选最近的一个。端视的面互相遮挡，留给深度控制。
+    private Vec3 靠近面心(Vec3 屏) {
+        var 边=基准.半轴();
+        double 径=造型.半径();
+        if(!基准.局部边界().inflate(2*径).contains(指针)) return 指针;
+        double 最近=球半径()*球半径();
+        var 选中=指针;
+        for(var 向:Direction.values()) {
+            var 轴=向.getAxis();
+            var 法=Vec3.atLowerCornerOf(向.getNormal());
+            var 投影=镜头.投影(法);
+            double 长方=投影.x*投影.x+投影.y*投影.y;
+            if(长方<1e-8 || 屏.x*投影.x+屏.y*投影.y<边.get(轴)*长方) continue;
+            var 点=法.scale(边.get(轴)+径);
+            var 差=镜头.投影(点).subtract(屏);
+            double 距=差.x*差.x+差.y*差.y;
+            if(距<最近) {
+                最近=距;
+                选中=点;
+            }
+        }
+        return 选中;
+    }
+
+    private void 放置(Vec3 屏,boolean 自由,boolean 拖动) {
         指针=镜头.还原(屏);
         var 接触=自由 ? java.util.Optional.<Vec3>empty()
-                : 球形摆放.选取表面(指针,造型.半径(),基准.局部边界());
+                : 球形摆放.选取表面(拖动?靠近面心(屏):指针,造型.半径(),基准.局部边界());
         贴面=接触.isPresent();
         已选点=基准.记录(接触.orElse(指针));
     }
@@ -107,7 +136,7 @@ public final class 摆放取景 {
         var 目标=抓取.add(x,y,0);
         double 最大=sqrt(max(0,范围*范围-目标.z*目标.z));
         double 比=最大/max(1e-8,hypot(目标.x,目标.y));
-        放置(比<1 ? 目标.multiply(比,比,1) : 目标,自由);
+        放置(比<1 ? 目标.multiply(比,比,1) : 目标,自由,true);
     }
 
     public void 松开() {
@@ -119,7 +148,7 @@ public final class 摆放取景 {
         var 点=镜头.投影(指针);
         double 最大=sqrt(max(0,范围*范围-点.x*点.x-点.y*点.y));
         double 深=clamp(点.z+步*球半径()/3,-最大,最大);
-        放置(new Vec3(点.x,点.y,深),自由);
+        放置(new Vec3(点.x,点.y,深),自由,false);
         if(抓取!=null) 抓取=new Vec3(抓取.x,抓取.y,深);
     }
 

@@ -68,6 +68,7 @@ public abstract class 维持体 implements 魔力场.载体 {
     protected int 平移参照() {return 移动表面.无参照;}
     /** 目标和参照碰撞盒必须取自同一运动步；网络更新可能落在驱动和世界结算之间。 */
     protected record 参照帧(Vec3 位置,AABB 边界,Vec3 目标) {
+        public 参照帧(AABB 边界,Vec3 目标) {this(边界.getCenter(),边界,目标);}
         public 参照帧(Entity 来源,Vec3 目标) {this(来源.position(),来源.getBoundingBox(),目标);}
         public Vec3 偏移() {return 目标.subtract(位置);}
     }
@@ -175,7 +176,7 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     @Override public final void 步后() {
         if (前刻.equals(位置) && 已提交轮廓==轮廓) return;
-        表面().平移(主人.serverLevel(),位置.subtract(前刻),魔力表面::参与碰撞,平移参照());
+        表面().平移(主人.serverLevel(),位置,轮廓,魔力表面::参与碰撞,平移参照());
         var 从=前刻;
         前刻=位置;
         已提交轮廓=轮廓;

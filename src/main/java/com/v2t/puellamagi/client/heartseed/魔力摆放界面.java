@@ -116,7 +116,7 @@ final class 魔力摆放界面 extends 星盘页面 {
         居中(g,文("position"),74,96,86,金);
         居中(g,文("direction"),宽-74,96,86,蓝);
         居中(g,标注,74,37,106,白);
-        居中(g,文(图.贴面()?"surface":"free"),宽-74,37,100,图.贴面()?金:蓝);
+        居中(g,接触标注(),宽-74,37,100,图.贴面()?金:蓝);
         显示摆放(g,mx-横,my-纵);
         int 中=宽-74;
         居中(g,文("far"),中-34,204,19,暗);
@@ -135,6 +135,14 @@ final class 魔力摆放界面 extends 星盘页面 {
         var 提示=文(试动?"demo_hint":键);
         for (var b:按键组) if (b.提示()!=null && b.命中(mx,my)) 提示=b.提示();
         居中(g,提示,横,高-27,204,白);
+    }
+
+    private Component 接触标注() {
+        if(!图.贴面()) return 文("free");
+        var 法=图.贴面法向();
+        if(Math.abs(法.y)>1-1e-8) return 文(法.y>0?"surface.top":"surface.bottom");
+        if(Math.abs(法.z)>1-1e-8) return 文(法.z>0?"surface.front":"surface.back");
+        return 文(Math.abs(法.x)>1-1e-8?"surface.side":"surface.edge");
     }
 
     private void 显示摆放(GuiGraphics g,int mx,int my) {

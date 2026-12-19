@@ -31,7 +31,7 @@ final class 在场魔力团 extends 维持体 {
     private boolean 受扰;
     private int 平移参照;
     private final 随动参照 随动=new 随动参照();
-    private 参照帧 随行;
+    private 参照帧 布置帧;
     private 造型姿态 待提交=姿态;
     private 操纵意图.方式 模式;
     private Vec3 偏移=Vec3.ZERO;
@@ -100,11 +100,15 @@ final class 在场魔力团 extends 维持体 {
         }
         本刻移动=Vec3.ZERO;
         var 目标=导向.目标(意图.距离(),偏移);
+        布置帧=null;
         if(意图.接手中() && 平移参照!=0) {
-            随行=new 参照帧(参照.指定().orElse(人),目标);
-            驱动(随动.驱动(推力,随行.位置(),位置(),速度(),目标),推力);
+            布置帧=new 参照帧(参照.指定().orElse(人),目标);
+            驱动(随动.驱动(推力,布置帧.位置(),位置(),速度(),目标),推力);
             return 意图;
         }
+        // 固定布置仍有施放时的贴合边界。它只约束材料形变，不参与平移或实体跟踪。
+        if(意图.接手中() && 参照.方案().布置().filter(v->v.贴面()).isPresent())
+            布置帧=new 参照帧(系.局部边界().move(系.中心()),目标);
         var 步=意图.推进(推力,位置(),速度(),目标,受扰);
         驱动(步.速度(),推力);
         return 步.后续();
@@ -116,7 +120,7 @@ final class 在场魔力团 extends 维持体 {
                 && 魔力接触.可作用(来源(),目标);
     }
 
-    @Override protected 参照帧 参照快照() {return 随行;}
+    @Override protected 参照帧 参照快照() {return 布置帧;}
     @Override protected int 平移参照() { return 平移参照; }
 
     @Override protected 移动表面 接触面(Entity 实体,AABB 盒) {
@@ -148,8 +152,8 @@ final class 在场魔力团 extends 维持体 {
         int 新参照=参照.平移参照(来源(),模式);
         if(新参照!=平移参照) {
             平移参照=新参照;
-            随行=平移参照==0?null:new 参照帧(参照.指定().orElse(来源()),位置());
-            随动.重置(随行==null?null:随行.位置());
+            布置帧=平移参照==0?null:new 参照帧(参照.指定().orElse(来源()),位置());
+            随动.重置(布置帧==null?null:布置帧.位置());
         }
         同步();
         return true;
@@ -159,6 +163,7 @@ final class 在场魔力团 extends 维持体 {
         同步();
     }
     private void 同步() {
+        var 随行=平移参照==0?null:布置帧;
         var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓(),
                 随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
         var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);

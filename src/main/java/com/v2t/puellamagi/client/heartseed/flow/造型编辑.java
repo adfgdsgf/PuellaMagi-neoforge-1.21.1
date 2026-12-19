@@ -1,6 +1,5 @@
 package com.v2t.puellamagi.client.heartseed.flow;
 
-import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.geometry.轮廓采样;
@@ -50,7 +49,7 @@ public final class 造型编辑 {
     public boolean 是面() {return 类别()==种类.面;}
 
     private Vec3 法向() {
-        if(图.贴面()) return 球体扫掠.离盒向量(图.支点(),图.基准().局部边界()).normalize();
+        if(图.贴面()) return 图.贴面法向();
         return 图.镜头().还原(new Vec3(0,0,1)).normalize();
     }
     public void 切换(种类 类型) {

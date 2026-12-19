@@ -155,16 +155,40 @@ public final class 移动表面 {
 
     public static final int 无参照=0;
 
-    public void 平移(Level 世界,Vec3 位移,Predicate<Entity> 可接触,int 平移参照) {
-        if(位移.lengthSqr()==0) return;
+    /** 形变会移动质心。只把足底接触的那一小块材料的位移传给站立者。 */
+    public Vec3 接触位移(AABB 盒,Vec3 新中心,球组 新形) {
+        if(轮廓==null || 各面.length!=新形.各球().size()) return Vec3.ZERO;
+        if(轮廓==新形) return 新中心.subtract(中心);
+        var 从=盒.move(0,探距,0);
+        var 脚下=从.expandTowards(0,-2*探距,0);
+        for(int i=0;i<各面.length;i++) {
+            var 面=取面(i,脚下);
+            if(面==null) continue;
+            double 落差=面.collide(Direction.Axis.Y,从,-2*探距);
+            if(落差>=0 || 落差<=-2*探距) continue;
+            var 旧=轮廓.各球().get(i);
+            var 新=新形.各球().get(i);
+            var 原点=中心.add(旧.偏移());
+            var 位移=新中心.add(新.偏移()).subtract(原点);
+            // 用接触时的单位法向跟踪球面上的同一点，压薄和复原都不应拖动贴住的一侧。
+            var 径向=球体扫掠.离盒向量(原点,从.move(0,落差,0));
+            return 位移.add(径向.scale(1-新.半径()/旧.半径()));
+        }
+        return Vec3.ZERO;
+    }
+
+    public void 平移(Level 世界,Vec3 新中心,球组 新形,Predicate<Entity> 可接触,int 平移参照) {
+        if(中心.equals(新中心) && 轮廓==新形) return;
         for(var e:世界.getEntities((Entity)null,范围.inflate(探距),可接触)) {
             if(!(e instanceof Player 玩家 ? 玩家.isLocalPlayer() : e.isControlledByLocalInstance())) continue;
-            if(!承重(e) || 位移.y < -e.getGravity()) continue;
+            if(!承重(e)) continue;
+            var 盒=e.getBoundingBox();
+            var 位移=接触位移(盒,新中心,新形);
+            if(位移.y < -e.getGravity()) continue;
             // 只接触才能传递切向移动。表面下移时由物体自身重力决定是否跟得上。
             var 步=承载位移(位移,平移参照!=无参照 && e.getId()==平移参照);
-            if(步.lengthSqr()==0) continue;
+            if(步.lengthSqr()<=探距*探距) continue;
             // 表面已经横移出足底时失去接触。墙壁、台阶等仍由原版裁剪位移。
-            var 盒=e.getBoundingBox();
             if(!接住(盒.move(步.x-位移.x,0,步.z-位移.z))) continue;
             Vec3 从=e.position();
             e.move(MoverType.SELF,步);
