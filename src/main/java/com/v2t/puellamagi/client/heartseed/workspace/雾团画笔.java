@@ -22,6 +22,21 @@ final class 雾团画笔 {
         return new 魔力分布.笔点(new Vec3(点.x,点.y,0),半径);
     }
 
+    @FunctionalInterface interface 取样 { void 接收(Vec3 点,double 力度); }
+
+    /** 鼠标在一帧内扫过的整段圆头笔迹。续画与局部加工使用同一个笔尖。 */
+    void 扫过(Vec3 起,Vec3 止,取样 处理) {
+        处理.接收(止,1);
+        double dx=止.x-起.x,dy=止.y-起.y;
+        double 长方=max(1e-9,dx*dx+dy*dy);
+        for(int y=(int)ceil(min(起.y,止.y)-半径);y<=max(起.y,止.y)+半径;y++)
+            for(int x=(int)ceil(min(起.x,止.x)-半径);x<=max(起.x,止.x)+半径;x++) {
+                double t=clamp(((x-起.x)*dx+(y-起.y)*dy)/长方,0,1);
+                double 距离平方=pow(x-起.x-t*dx,2)+pow(y-起.y-t*dy,2);
+                if(距离平方<=半径*半径) 处理.接收(new Vec3(x,y,0),带动(距离平方));
+            }
+    }
+
     double 带动(double 距离平方) {
         double 余=max(0,1-距离平方/(半径*半径));
         return 余*余;

@@ -88,7 +88,7 @@ final class 空间预设面板 {
                 按钮(画,描线,0,手.描线?"mana_space.finish":"mana_space.draw",手.描线,true,手::切换画笔);
                 按钮(画,召回,40,"mana_space.recall",false,true,()->手.发送(动作.召回));
             } else {
-                按钮(画,新建,-40,"flow.new",false,true,()->手.发送(动作.新建));
+                按钮(画,新建,-40,"mana_space.new",false,true,()->手.发送(动作.新建));
                 按钮(画,保存,0,"mana_space.save",false,true,()->{手.发送(动作.保存); 展开=true; 待删=0;});
                 按钮(画,预设,40,"mana_space.presets",展开,true,()->{展开=!展开; 待删=0;});
                 if (展开) 目录(画,册,手);

@@ -80,7 +80,10 @@ public final class 工坊光绘 {
         }
         void 落点(Vec3 位置,double 径,int 序号,double 贴身,boolean 指向,double 亮) {
             var v=位置.subtract(视.眼());
-            if(v.dot(视.前())<.12 || 亮<.01) return;
+            if(v.dot(视.前())<.12 || 亮<=0) return;
+            // 浓度可高于原始点或远低于它。压缩到颜色通道，明暗在片元中还原。
+            int 光=(int)Math.round(255*Math.sqrt(亮/(亮+3)));
+            if(光==0) return;
             double t=时间*1.25+序号*2.399963;
             double r=径*(.91+.12*Math.sin(t*.79));
             double x=Math.cos(t)*r*.105,y=Math.sin(t*1.23)*r*.118;
@@ -88,7 +91,7 @@ public final class 工坊光绘 {
                 int a=i<2?-1:1,b=i==1||i==2?1:-1;
                 var p=v.add(视.右().scale(x+a*r)).add(视.下().scale(y+b*r));
                 图.addVertex(矩阵,(float)p.x,(float)p.y,(float)p.z).setUv(a,b)
-                        .setColor((序号*137)&255,(int)(贴身*120),指向?255:0,(int)(Math.clamp(亮,0,1)*255));
+                        .setColor((序号*137)&255,(int)(贴身*120),指向?255:0,光);
             }
         }
         void 显示(int 色) {

@@ -3,6 +3,7 @@ package com.v2t.puellamagi.system.heartseed.workspace;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import java.util.Optional;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.v2t.puellamagi.foundation.geometry.幕位;
@@ -18,13 +19,32 @@ public record 光幕作品(魔力分布 雾,幕位 塑造,幕位 对象,double �
             Codec.doubleRange(-360,360).fieldOf("angle").forGetter(光幕作品::转角),
             Codec.doubleRange(-90,90).optionalFieldOf("pitch",0d).forGetter(光幕作品::俯仰)).apply(i,光幕作品::new));
 
-    private static final StreamCodec<ByteBuf,幕位> 位置=ByteBufCodecs.fromCodec(幕位.编码);
+    /** 旋转模型或移动面板时，服务端可直接沿用自己保存的魔力分布。 */
+    public record 布局(幕位 塑造,幕位 对象,double 转角,double 俯仰) {
+        private static final StreamCodec<ByteBuf,幕位> 位置=ByteBufCodecs.fromCodec(幕位.编码);
+        public static final StreamCodec<ByteBuf,布局> 传输=StreamCodec.composite(
+                位置,布局::塑造,位置,布局::对象,ByteBufCodecs.DOUBLE,布局::转角,ByteBufCodecs.DOUBLE,布局::俯仰,布局::new);
+        public 光幕作品 配合(魔力分布 雾) {return new 光幕作品(雾,塑造,对象,转角,俯仰);}
+        public boolean 有效() {return 塑造.有效() && 对象.有效() && Math.abs(转角)<=360 && Math.abs(俯仰)<=90;}
+    }
+
+    public 布局 排布() {return new 布局(塑造,对象,转角,俯仰);}
     public static final StreamCodec<ByteBuf,光幕作品> 传输=StreamCodec.composite(
-            分布编解码.传输,光幕作品::雾,位置,光幕作品::塑造,位置,光幕作品::对象,
-            ByteBufCodecs.DOUBLE,光幕作品::转角,ByteBufCodecs.DOUBLE,光幕作品::俯仰,光幕作品::new);
+            分布编解码.传输,光幕作品::雾,布局.传输,光幕作品::排布,(雾,位)->位.配合(雾));
+
+    /** 只依赖已落定的草稿。任意中间预览可被限频丢弃，不需要另一端重放历史。 */
+    public record 编辑(布局 排布,Optional<魔力分布> 替换) {
+        public static final StreamCodec<ByteBuf,编辑> 传输=StreamCodec.composite(
+                布局.传输,编辑::排布,ByteBufCodecs.optional(分布编解码.传输),编辑::替换,编辑::new);
+        public 光幕作品 应用(光幕作品 原稿) {return 排布.配合(替换.orElse(原稿.雾));}
+    }
+
+    public 编辑 相对(光幕作品 原稿) {
+        return new 编辑(排布(),原稿!=null && 雾==原稿.雾?Optional.empty():Optional.of(雾));
+    }
 
     public 光幕作品 加工(魔力分布 新) { return new 光幕作品(新,塑造,对象,转角,俯仰); }
     public 预览视角 视角() {return new 预览视角(转角,俯仰);}
     public 光幕作品 转动(预览视角 角) {return new 光幕作品(雾,塑造,对象,角.横转()%360,角.俯仰());}
-    public boolean 有效() { return 雾.有效() && 塑造.有效() && 对象.有效() && Math.abs(转角)<=360 && Math.abs(俯仰)<=90; }
+    public boolean 有效() { return 雾.有效() && 排布().有效(); }
 }

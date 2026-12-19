@@ -1,7 +1,5 @@
 package com.v2t.puellamagi.client.heartseed;
 
-import com.v2t.puellamagi.core.registry.模组附件;
-import com.v2t.puellamagi.system.heartseed.flow.星光;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -46,11 +44,6 @@ public final class 魔力光绘 {
             感应微光.绘制(draw, draw.eye, world.getGameTime() + event.getCamera().getPartialTickTime());
         }
         for (var player : world.players()) {
-            var 星 = player.getExistingData(模组附件.魔力显现).orElse(null);
-            if (星 != null) {
-                if (draw == null) draw = new 魔力光绘(event);
-                draw.绘制星光(星, world.getGameTime() - 星.时刻() + event.getCamera().getPartialTickTime());
-            }
             int level = 强化流光.可见强度(player, event);
             if (level == 0) continue;
             if (draw == null) draw = new 魔力光绘(event);
@@ -78,20 +71,6 @@ public final class 魔力光绘 {
             RenderSystem.depthMask(true);
             RenderSystem.defaultBlendFunc();
             RenderSystem.disableBlend();
-        }
-    }
-
-    private void 绘制星光(星光 星, double 经过) {
-        Vec3 中 = 星.插值(经过);
-        if (中.distanceToSqr(eye) < .01) return;
-        double 相位 = (星.时刻() % 1200 + 经过) * PI / 20;
-        if (经过 < 2) 尖芒(中, 星.前(), .05, .7 * min(1, 2 - 经过), 冰蓝);
-        星芒(中, .052 + .006 * sin(相位), .92);
-        for (int i = 0; i < 3; i++) {
-            double 角 = 相位 + i * TAU / 3;
-            var 侧 = 中.add(right.scale(星光.结构.截面().半径() * cos(角))).add(up.scale(星光.结构.截面().半径() * sin(角)));
-            晕(侧, .03, .85, 紫, .45, 10);
-            闪光(侧, .029, .92);
         }
     }
 

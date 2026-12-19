@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** 星图读合向，感知读各方向。只在需要分辨来源时收集明细，界面数量限制不参与求和。 */
+/** 合向和各个方向共享同一次采样。只在需要分辨来源时收集明细，界面数量限制不参与求和。 */
 public final class 波动采样 {
     public record 感应(int 波纹, Vec3 来向) {}
     private final Vec3 中心;

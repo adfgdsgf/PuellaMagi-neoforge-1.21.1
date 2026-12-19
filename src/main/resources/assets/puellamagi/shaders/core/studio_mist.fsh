@@ -44,5 +44,5 @@ void main(){
     float pinpoint=exp(-r2*1450.);
     float rays=exp(-z.x*z.y*1800.-r2*71.);
     color+=vec3(.8,.97,1.)*(pinpoint+.34*rays)*glint*.78;
-    fragColor=vec4(color,alpha)*density*dust.w;
+    fragColor=vec4(color,alpha)*density*(4.*dust.w*dust.w);
 }

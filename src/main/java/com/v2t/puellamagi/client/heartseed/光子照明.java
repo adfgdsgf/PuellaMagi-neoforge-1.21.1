@@ -4,8 +4,6 @@ import com.lowdragmc.photon.client.light.LightProvider;
 import com.lowdragmc.photon.client.light.PhotonLights;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import com.v2t.puellamagi.core.registry.模组附件;
-import com.v2t.puellamagi.system.heartseed.flow.星光;
 import com.v2t.puellamagi.system.heartseed.魔力弹道;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 
@@ -17,8 +15,7 @@ final class 光子照明 {
     private 光子照明() {}
 
     static void 更新(ClientLevel 世界, Collection<魔力弹特效.光弹> bolts) {
-        boolean 活跃 = 世界 != null && (!bolts.isEmpty() || 世界.players().stream().anyMatch(p -> p.hasData(模组附件.魔力显现)));
-        if (!活跃) {
+        if (世界 == null || bolts.isEmpty()) {
             关闭();
             return;
         }
@@ -27,14 +24,6 @@ final class 光子照明 {
             var world = Minecraft.getInstance().level;
             if (world == null) return;
             var eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            for (var 人 : world.players()) {
-                var 星 = 人.getExistingData(模组附件.魔力显现).orElse(null);
-                if (星 == null) continue;
-                var pos = 星.插值(world.getGameTime() - 星.时刻() + partialTick);
-                if (pos.distanceToSqr(eye) > 64 * 64) continue;
-                sink.next().at(pos.x, pos.y, pos.z).color(.13f, .52f, 1f)
-                        .range(范围(星光.结构)).intensity(强度(星光.结构, 1)).shadows(false);
-            }
             for (var bolt : bolts) {
                 double age = world.getGameTime() - bolt.开始 + partialTick;
                 var pos = bolt.位置(age);

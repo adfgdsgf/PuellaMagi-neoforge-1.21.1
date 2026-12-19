@@ -33,6 +33,10 @@ public final class 试样操纵 {
         return p.isAlive() && !p.isSpectator() && 技能管理器.获取可用技能(p).contains(魔力技能.INSTANCE.获取ID());
     }
 
+    public static void 开幕(ServerPlayer p) {
+        操作(p,动作.引出,魔力试样.部件.星核);
+    }
+
     public static void 操作(ServerPlayer p,动作 动,魔力试样.部件 件) {
         操作(p,动,件,0,Optional.empty());
     }
@@ -43,13 +47,16 @@ public final class 试样操纵 {
     }
 
     /** 预览只改变追踪中的表现。只有松手的完整动作写一次历史，取消时回到服务端草稿。 */
-    public static void 编辑(ServerPlayer p,long 会话,boolean 落定,Optional<光幕作品> 稿) {
+    public static void 编辑(ServerPlayer p,long 会话,boolean 落定,Optional<光幕作品.编辑> 稿) {
         var 样=读取(p);
         if (样==null || 样.起始()!=会话 || 样.构图().光幕().isEmpty() || !可用(p)) return;
         long 现在=p.level().getGameTime();
-        if (稿.isPresent() && (!稿.get().有效() || !落定 && 现在-样.变动刻()<3)) return;
+        if (稿.isPresent() && (!稿.get().排布().有效() || !落定 && 现在-样.变动刻()<3)) return;
         var 册=p.getData(模组附件.空间作品);
-        var 图=稿.map(试样构图::创作).orElseGet(册::草稿);
+        var 原稿=册.草稿().光幕();
+        if(原稿.isEmpty()) return;
+        // 替换的分布已由网络编解码校验。仅调布局时不重传或重复遍历落点。
+        var 图=稿.map(改动->试样构图.创作(改动.应用(原稿.get()))).orElseGet(册::草稿);
         if (落定 && 稿.isPresent()) {
             册.落笔(图,false);
             刷新目录(p,册);

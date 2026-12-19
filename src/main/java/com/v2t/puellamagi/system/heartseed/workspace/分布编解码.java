@@ -55,7 +55,7 @@ final class 分布编解码 {
         while(点.size()<n) {
             int 长=VarInt.read(b),组=VarInt.read(b),标记=b.readUnsignedByte();
             double 量=b.readDouble();
-            if(长<=0 || 长>n-点.size() || 组<0 || 组>点.size() || 标记>3 || !(量>0 && 量<=1))
+            if(长<=0 || 长>n-点.size() || 组<0 || 组>点.size() || 标记>3 || !微元.份额有效(量))
                 throw new DecoderException("无效的魔力分段");
             for(int i=0;i<长;i++) {
                 Vec3 p=坐标(b.readShort(),b.readShort(),b.readShort());

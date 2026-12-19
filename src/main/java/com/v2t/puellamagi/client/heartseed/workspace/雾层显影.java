@@ -9,6 +9,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import java.util.Arrays;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import com.v2t.puellamagi.foundation.geometry.邻域网格;
 import static java.lang.Math.*;
 
@@ -25,6 +27,51 @@ final class 雾层显影 {
     private final 邻域网格 有面=new 邻域网格(魔力分布.扩散半径);
     private double 近面;
     private boolean 有雾;
+    private final 投影表 映射=new 投影表();
+
+    /** 视角固定并且落点可复用时才记录稀疏的点到像素关系。转动时直接求值。 */
+    private final class 投影表 {
+        private final IntArrayList 像素=new IntArrayList();
+        private final FloatArrayList 系数=new FloatArrayList();
+        private int[] 末尾=new int[0];
+        private 魔力分布 形;
+
+        void 清空() {
+            形=null;
+            像素.clear();
+            系数.clear();
+        }
+
+        void 开始(魔力分布 图) {
+            清空();
+            if(末尾.length<图.各份().size()) 末尾=new int[图.各份().size()];
+            形=图;
+        }
+
+        void 记录(int k,float 核) {
+            // 限制的只是可选缓存的内存，超出后本帧及后续所有落点仍走等价的直接求值。
+            if(形==null) return;
+            if(像素.size()>=采样.length*64) {清空();return;}
+            像素.add(k);
+            系数.add(核);
+        }
+
+        void 累计(int i,double 量,double 比) {
+            for(int j=i==0?0:末尾[i-1];j<末尾[i];j++)
+                累加(像素.getInt(j),系数.getFloat(j),量,比);
+        }
+    }
+
+    private static boolean 同一批落点(魔力分布 形,魔力分布 图,魔力分布.参照 区) {
+        if(形==null || 形.各份().size()!=图.各份().size()) return false;
+        if(形==图) return true;
+        for(int i=0;i<图.各份().size();i++) {
+            var 旧=形.各份().get(i);
+            var 新=图.各份().get(i);
+            if(旧.所属()!=新.所属() || 旧.所属()==区 && !旧.点().equals(新.点())) return false;
+        }
+        return true;
+    }
 
     雾层显影(int 横,int 纵) {
         this.横=横;this.纵=纵;
@@ -55,29 +102,44 @@ final class 雾层显影 {
     boolean 计算(魔力分布 图,魔力分布.参照 区,操作表面 面,long 版本,雾团过渡 过渡) {
         long 帧=过渡==null?-1:过渡.版本();
         if(上次==图 && 上次表面==面 && 上次区域==区 && 版本==投影版本 && 帧==过渡版本) return 有雾;
+        boolean 同面=面==上次表面 && 版本==投影版本 && 区==上次区域;
         取表面(面,版本);
+        boolean 复用=同面 && 同一批落点(映射.形,图,区);
+        boolean 记录=!复用 && 同面 && 同一批落点(上次,图,区);
+        if(!复用) {
+            Arrays.fill(范围,0);
+            if(记录) 映射.开始(图);
+            else 映射.清空();
+        }
         上次区域=区;
         上次=图;
         过渡版本=帧;
         有雾=false;
-        Arrays.fill(范围,0);
         Arrays.fill(场,0);
         Arrays.fill(已到达,0);
         for(int i=0;i<图.各份().size();i++) {
             var 微=图.各份().get(i);
-            if(微.所属()!=区) continue;
-            double 比=过渡==null?1:过渡.贴合(i);
-            有面.遍历附近(微.点(),k->{
-                double 核=微.覆盖(采样[k]);
-                if(核<=0) return;
-                范围[k]=max(范围[k],(float)核);
-                float 强度=(float)(核*微.份额());
-                场[k]+=强度;
-                已到达[k]+=(float)(强度*比);
-                有雾=true;
-            });
+            if(微.所属()==区) {
+                double 比=过渡==null?1:过渡.贴合(i);
+                if(复用) 映射.累计(i,微.份额(),比);
+                else 有面.遍历附近(微.点(),k->{
+                    float 核=(float)微.覆盖(采样[k]);
+                    if(核<=0) return;
+                    范围[k]=max(范围[k],核);
+                    if(记录) 映射.记录(k,核);
+                    累加(k,核,微.份额(),比);
+                });
+            }
+            if(记录) 映射.末尾[i]=映射.像素.size();
         }
         return 有雾;
+    }
+
+    private void 累加(int k,float 核,double 量,double 比) {
+        float 强度=(float)(核*量);
+        场[k]+=强度;
+        已到达[k]+=(float)(强度*比);
+        有雾=true;
     }
 
     float 覆盖(int x,int y) {return 范围[(y+纵)*宽+x+横];}

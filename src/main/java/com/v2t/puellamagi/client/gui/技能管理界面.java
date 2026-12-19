@@ -3,10 +3,7 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.foundation.client.ui.自适应界面;
-import com.v2t.puellamagi.system.heartseed.flow.星图册;
-import com.v2t.puellamagi.client.heartseed.星图库界面;
 import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
-import com.v2t.puellamagi.client.heartseed.魔力构型界面;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.飞行调配界面;
 import com.v2t.puellamagi.system.heartseed.基础技能;
@@ -184,7 +181,6 @@ public class 技能管理界面 extends 自适应界面 {
     }
 
     private 丝线开发 已显示;
-    private long 已显示星图;
 
     @Override public void tick() {
         super.tick();
@@ -203,14 +199,9 @@ public class 技能管理界面 extends 自适应界面 {
             }
         });
         boolean 阶段变化 = 已显示阶段 != p.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
-        boolean 星图变化 = 已显示星图 != 星图册.读取(p).修订();
-        if (book == 已显示 && !阶段变化 && !星图变化) return;
-        if (阶段变化 || 星图变化 || !book.名册().equals(已显示.名册())) {
+        if (book == 已显示 && !阶段变化) return;
+        if (阶段变化 || !book.名册().equals(已显示.名册())) {
             var selected = book.名册().keySet().stream().filter(id -> !已显示.名册().containsKey(id)).findFirst();
-            if (星图变化) {
-                var 已有 = new java.util.HashSet<>(可用技能列表);
-                selected = 星图册.读取(p).名册().keySet().stream().filter(id -> !已有.contains(id)).findFirst();
-            }
             刷新技能列表();
             初始化滚动条();
             初始化网格槽位();
@@ -230,7 +221,6 @@ public class 技能管理界面 extends 自适应界面 {
 
         已显示阶段 = player.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
         已显示 = 丝线开发.读取(player);
-        已显示星图 = 星图册.读取(player).修订();
         可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能条目.可装备(player));
     }
 
@@ -602,15 +592,8 @@ public class 技能管理界面 extends 自适应界面 {
         if (内容 == null) return List.of();
         int x=guiLeft+DETAIL_X+DETAIL_INSET, y=guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14;
         int w=DETAIL_WIDTH-2*DETAIL_INSET;
-        if (内容.获取技能() == 魔力技能.INSTANCE) {
-            boolean 图册 = !星图册.读取(minecraft.player).名册().isEmpty();
-            int 左=(w-4)/2;
-            return List.of(
-                    new 编辑按钮(x,y,左,Component.translatable(图册 ? "flow.library" : "flow.edit"),
-                            () -> minecraft.setScreen(图册 ? new 星图库界面(this,内容.获取ID()) : new 魔力构型界面(this,星图册.基础()))),
-                    new 编辑按钮(x+左+4,y,w-左-4,Component.translatable("mana_space.title"),
-                            魔力开发空间::开启));
-        }
+        if (内容.获取技能() == 魔力技能.INSTANCE)
+            return List.of(new 编辑按钮(x,y,w,Component.translatable("mana_space.title"),魔力开发空间::开启));
         if (内容.获取技能() == 基础技能.飞行)
             return List.of(new 编辑按钮(x,y,w,Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this))));
         if (内容.获取技能() == 环绕技能.INSTANCE)

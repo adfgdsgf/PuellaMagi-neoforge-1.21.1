@@ -5,6 +5,7 @@ import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
+import java.util.function.IntToDoubleFunction;
 import java.util.function.UnaryOperator;
 
 import static java.lang.Math.*;
@@ -25,11 +26,12 @@ public record 魔力分布(List<微元> 各份) {
     public record 微元(int 组,参照 所属,Vec3 点,boolean 定形,double 份额) {
         public 微元(int 组,参照 所属,Vec3 点){this(组,所属,点,false);}
         public 微元(int 组,参照 所属,Vec3 点,boolean 定形){this(组,所属,点,定形,1);}
+        static boolean 份额有效(double 值) {return 值>0 && 值<=份数;}
         public double 占比() {return 份额/份数;}
-        public double 覆盖(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置))/单份峰值;}
-        public double 强度(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置))*份额;}
+        public double 覆盖(Vec3 位置) {return 单份.相对密度(点.distanceToSqr(位置));}
+        public double 强度(Vec3 位置) {return 覆盖(位置)*单份峰值*份额;}
         public 微元 移至(Vec3 位置) {return new 微元(组,所属,位置,定形,份额);}
-        微元 分得(double 量) {return new 微元(组,所属,点,true,量);}
+        微元 分得(double 量) {return new 微元(组,所属,点,定形,量);}
     }
     public 魔力分布 { 各份=List.copyOf(各份); }
 
@@ -47,7 +49,7 @@ public record 魔力分布(List<微元> 各份) {
         if(各份.size()<份数) return false;
         for(int i=0;i<各份.size();i++) {
             var v=各份.get(i);
-            if(!(v.份额>0 && v.份额<=1)) return false;
+            if(!微元.份额有效(v.份额)) return false;
             if(v.组<0 || v.组>i || 各份.get(v.组).组!=v.组 || 各份.get(v.组).所属!=v.所属 || 各份.get(v.组).定形!=v.定形
                     || !(v.点.lengthSqr()<=128*128)) return false;
         }
@@ -82,6 +84,46 @@ public record 魔力分布(List<微元> 各份) {
         double 和=0;
         for(var v:各份) if(v.所属==区) 和+=v.强度(位置);
         return 和*有效供给;
+    }
+
+    /** 单次加工只改变选中组各处的相对分配。下一笔同样从这份实际分布出发。 */
+    public 魔力分布 调配(int 组,IntToDoubleFunction 倍率) {
+        return 雾团分配.调整(this,组,倍率);
+    }
+
+    /** 多团重叠时，选取此处合计强度最高的一团。 */
+    public int 主体(参照 区,Vec3 位置,int 排除) {
+        int 最强=-1;
+        double 首团强度=0;
+        double[] 叠加=null;
+        for(var v:各份) {
+            if(v.所属!=区 || v.组==排除) continue;
+            double 值=v.强度(位置);
+            if(值<=0) continue;
+            if(叠加==null) {
+                if(最强<0 || 最强==v.组) {
+                    最强=v.组;
+                    首团强度+=值;
+                    continue;
+                }
+                叠加=new double[各份.size()];
+                叠加[最强]=首团强度;
+            }
+            叠加[v.组]+=值;
+            if(叠加[v.组]>叠加[最强]) 最强=v.组;
+        }
+        return 最强;
+    }
+
+    /** 搬动与缩放的支点由轮廓决定。改变浓淡不移动手柄。 */
+    public Vec3 形心(int 组) {
+        Vec3 和=Vec3.ZERO;
+        int n=0;
+        for(var v:各份) if(v.组==组) {
+            和=和.add(v.点);
+            n++;
+        }
+        return n==0?Vec3.ZERO:和.scale(1d/n);
     }
 
     public Vec3 中心(int 组) {
@@ -119,10 +161,10 @@ public record 魔力分布(List<微元> 各份) {
     private 魔力分布 回聚(int 原组,魔力分布 两团,int 正,int 负,Vec3 方向) {
         int n=数量(原组),m=两团.数量(正);
         var 中心=中心(原组);
-        double 方差=0;
-        for(var v:各份) if(v.组==原组) 方差+=v.点.distanceToSqr(中心);
-        double 半径=sqrt(方差/n*2.3);
-        double 比=m/(double)n;
+        double 总额=份额(原组),方差=0;
+        for(var v:各份) if(v.组==原组) 方差+=v.点.distanceToSqr(中心)*v.份额;
+        double 半径=sqrt(方差/总额*2.3);
+        double 比=min(1,两团.份额(正)/总额);
         double 正径=半径*sqrt(比),负径=半径*sqrt(1-比);
         var 左=两团.中心(正); var 右=两团.中心(负);
         double 分离=max(0,正径+负径+9-左.subtract(右).dot(方向));
@@ -142,11 +184,11 @@ public record 魔力分布(List<微元> 各份) {
             if(v.组!=组) continue;
             double t=(k+.5)/n,a=黄金角*(k+组),r=半径*pow(t,.65);
             Vec3 偏=new Vec3(cos(a)*r,sin(a)*r,0);
-            偏移和=偏移和.add(偏);
+            偏移和=偏移和.add(偏.scale(v.份额));
             新.set(i,v.移至(中心.add(偏)));
             k++;
         }
-        var 校准=偏移和.scale(1d/n);
+        var 校准=偏移和.scale(1d/份额(组));
         for(int i=0;i<各份.size();i++) if(新.get(i).组==组)
             新.set(i,新.get(i).移至(新.get(i).点.subtract(校准)));
     }
