@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
 final class 在场魔力团 extends 维持体 {
-    private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,.36),1);
+    private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,.36f),1);
     static final double 最近=2*原型.截面().半径();
     private boolean 在场=true;
     private boolean 受扰;
@@ -74,8 +74,9 @@ final class 在场魔力团 extends 维持体 {
     @Override protected void 移动后(Vec3 从,Vec3 到) {同步();}
     private void 同步() {
         var 现=new 雾团快照(位置(),(float)截面().半径(),模式);
-        if(!现.equals(来源().getExistingData(模组附件.魔力显现).orElse(null)))
-            来源().setData(模组附件.魔力显现,现);
+        var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);
+        if(现.equals(旧)) return;
+        来源().setData(模组附件.魔力显现,现);
     }
     void 收回() {在场=false;}
 }

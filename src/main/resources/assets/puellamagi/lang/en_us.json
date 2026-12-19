@@ -166,7 +166,7 @@
   "death.attack.source_strike": "%s lost their magic source",
   "skill.puellamagi.mana_flow": "Mana",
   "skill.puellamagi.mana_flow.short": "魔",
-  "skill.puellamagi.mana_flow.desc": "Scroll to adjust reach. Middle-click to launch at the crosshair. Hold left to steer, release to fling. Right-click to park or follow. Toggle off to recall.",
+  "skill.puellamagi.mana_flow.desc": "You can stand on the orb. Scroll to adjust reach. Middle-click to launch. Hold left to steer, release to fling. Right-click to park or follow. Toggle off to recall.",
   "mana_flow.obstructed": "Not enough room in front of you",
   "mana_space.debug_required": "Requires Mana. Recall your active mist first.",
   "mana_space.title": "Mana Studio",

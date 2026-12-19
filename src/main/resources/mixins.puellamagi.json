@@ -22,6 +22,8 @@
     "access.FallingBlockEntityAccessor",
 
     "physics.ImpactMovementMixin",
+    "physics.ManaCollisionMixin",
+    "physics.MovingSurfaceSupportMixin",
     "physics.PlayerMotionMixin",
     "physics.FlightMotionMixin",
     "physics.KnockbackMotionMixin",

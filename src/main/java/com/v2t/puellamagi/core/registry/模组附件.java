@@ -97,7 +97,7 @@ public final class 模组附件 {
             TYPES.register("mana_sketch_page", () -> AttachmentType.builder(() -> 试样册.目录.空)
                     .sync((主体,接收人) -> 主体 == 接收人,试样册.目录.传输).build());
     public static final Supplier<AttachmentType<雾团快照>> 魔力显现 =
-            TYPES.register("world_mana", () -> AttachmentType.builder(() -> 雾团快照.空).sync(雾团快照.编码).build());
+            TYPES.register("world_mana", () -> AttachmentType.builder(() -> 雾团快照.空).sync(雾团快照.同步).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
             TYPES.register("mana_studio", () -> AttachmentType.builder(魔力试样::空).sync(魔力试样.编码).build());
     public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =

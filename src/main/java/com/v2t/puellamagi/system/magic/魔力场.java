@@ -18,6 +18,9 @@ import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.geometry.射线球体相交;
 import com.v2t.puellamagi.foundation.physics.双体冲量;
 import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.HashMap;
 import java.util.function.Predicate;
 
@@ -52,6 +55,19 @@ public final class 魔力场 {
 
     public static void 加入(载体 新) {
         新.来源().serverLevel().getData(模组附件.世界魔力).活跃.add(新);
+    }
+
+    static List<VoxelShape> 收集表面(
+            ServerLevel 世界,AABB 盒,List<VoxelShape> 原有) {
+        var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
+        if(场==null) return 原有;
+        var 结果=原有;
+        for(var 体:场.活跃) {
+            if(!(体 instanceof 维持体 团) || !团.有效(世界) || !团.相交(盒)) continue;
+            if(结果==原有) 结果=new ArrayList<>(原有);
+            结果.add(团.表面().形状());
+        }
+        return 结果;
     }
 
     public static boolean 存在(ServerLevel 世界, Predicate<载体> 匹配) {

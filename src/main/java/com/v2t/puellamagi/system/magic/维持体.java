@@ -3,6 +3,8 @@ package com.v2t.puellamagi.system.magic;
 import com.v2t.puellamagi.foundation.energy.脉冲干涉;
 import com.v2t.puellamagi.foundation.physics.双体冲量;
 import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.foundation.world.移动表面;
+import com.v2t.puellamagi.foundation.geometry.球形表面;
 import net.minecraft.world.entity.Entity;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
@@ -13,6 +15,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
 
 /** 供能者每刻提交运动，世界统一解算。持续存在、是否移动和接触后的剩余份量互相独立。 */
 public abstract class 维持体 implements 魔力场.载体 {
@@ -22,6 +26,7 @@ public abstract class 维持体 implements 魔力场.载体 {
     private final 方块碰撞 地形;
     private 魔力结构 结构;
     private Vec3 前刻, 位置, 速度 = Vec3.ZERO;
+    private 移动表面 已提交表面;
     private double 时间;
     private boolean 逸散;
 
@@ -32,6 +37,15 @@ public abstract class 维持体 implements 魔力场.载体 {
         维度 = 主人.level().dimension();
         地形 = new 方块碰撞(主人);
         前刻 = 位置 = 起点;
+    }
+
+    /** 一次世界步内对外保留上次提交的表面，避免求解顺序改变其他物体看到的边界。 */
+    final boolean 相交(AABB 盒) {
+        return 球形表面.相交(前刻,截面().半径(),盒);
+    }
+    final 移动表面 表面() {
+        if(已提交表面==null) 已提交表面=new 移动表面(new 球形表面(前刻,截面().半径()));
+        return 已提交表面;
     }
 
     protected abstract boolean 供能中();
@@ -67,15 +81,27 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     @Override public final void 前进(double 时长) {
         时间 = Math.max(0, 时间 - 时长);
-        if (时长 <= 0) return;
+        if (时长 <= 0 || 速度.lengthSqr()==0) return;
         var 路径 = new 球体扫掠(位置, 位置.add(速度.scale(时长)), 截面().半径());
         if (!地形.已加载(路径.范围())) {
             速度 = Vec3.ZERO;
             return;
         }
+        var 邻近=主人.serverLevel().getEntities((Entity)null,路径.范围(),魔力表面::参与碰撞);
+        double 预期上升=路径.终点().y-位置.y;
+        double 上升=预期上升;
+        for(var e:邻近) {
+            if(上升<=0) break;
+            if(表面().承重(e)) 上升=移动表面.上方净空(e,上升);
+        }
+        if(上升<预期上升) {
+            路径=new 球体扫掠(位置,路径.终点().with(Direction.Axis.Y,位置.y+上升),截面().半径());
+            受力(速度.multiply(1,0,1));
+        }
         var 碰 = 路径.<Entity>扫过(地形);
-        // 与地形共用最近接触。已分开的物体不再阻碍本步移动。
-        for(var e:主人.serverLevel().getEntities(主人,路径.范围(),this::可触及)) {
+        // 已经在表面上站稳的物体走接触面的相对运动，其余物体按首次相撞交换冲量。
+        for(var e:邻近) {
+            if(表面().承重(e) || !可触及(e)) continue;
             var 盒=e.getBoundingBox();
             var 面=路径.new 最近接触<Entity>();
             面.检查(盒,e);
@@ -113,12 +139,18 @@ public abstract class 维持体 implements 魔力场.载体 {
         }
         if (!速度.equals(变化.速度())) 运动受扰();
         速度 = 变化.速度();
-        if (变化.保留比例() < 1)
+        if (变化.保留比例() < 1) {
             结构 = new 魔力结构(截面().保留(变化.保留比例()), 结构.维持比例());
+            已提交表面=null;
+        }
     }
 
     @Override public final void 步后() {
-        if (!前刻.equals(位置)) 移动后(前刻, 位置);
-        前刻 = 位置;
+        if (前刻.equals(位置)) return;
+        表面().平移(主人.serverLevel(),位置.subtract(前刻),魔力表面::参与碰撞);
+        var 从=前刻;
+        前刻=位置;
+        已提交表面=null;
+        移动后(从,位置);
     }
 }
