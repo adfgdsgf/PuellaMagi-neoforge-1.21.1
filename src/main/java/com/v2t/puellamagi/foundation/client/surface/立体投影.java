@@ -36,7 +36,7 @@ public final class 立体投影 implements 操作表面 {
     public Vec3 世界(Vec3 局部) {return 基座.世界(new Vec3(旋转.transform(局部.toVector3f())));}
     public Vec3 局部(Vec3 世界) {return new Vec3(旋转.transformInverse(基座.局部(世界).toVector3f()));}
 
-    public double 透视(double 深) {return 眼距/max(.01,眼距-深);}
+    @Override public double 透视(double 深) {return 眼距/max(.01,眼距-深);}
     @Override public Vec3 投影(Vec3 局部) {
         var p=取景.局部(世界(局部));
         double k=透视(p.z);
@@ -64,10 +64,15 @@ public final class 立体投影 implements 操作表面 {
     }
 
     public 光幕.命中 瞄准(光幕.光标射线 射线,double 深) {
+        var 交=延伸(射线,深);
+        return 交!=null && 交.距()<=射线.限()?交:null;
+    }
+
+    /** 取景面可延伸到画幅之外。遮挡限制可以落下的位置，不改变拖动中的深度。 */
+    public 光幕.命中 延伸(光幕.光标射线 射线,double 深) {
         double 夹角=射线.向().dot(取景.前());
         if(夹角<1e-5 || 深>=眼距) return null;
         double 距=(眼距-深)*取景.单位()/夹角;
-        if(距>射线.限()) return null;
         var 屏=取景.局部(射线.沿线(眼距*取景.单位()/夹角));
         return new 光幕.命中(经过(屏,深),距);
     }

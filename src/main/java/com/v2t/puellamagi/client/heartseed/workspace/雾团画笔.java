@@ -23,7 +23,11 @@ final class 雾团画笔 {
     }
 
     double 带动(double 距离平方) {
-        double 余=max(0,1-距离平方/(半径*半径));
+        return 衰减(距离平方/(半径*半径));
+    }
+
+    static double 衰减(double 径比平方) {
+        double 余=max(0,1-径比平方);
         return 余*余;
     }
 }

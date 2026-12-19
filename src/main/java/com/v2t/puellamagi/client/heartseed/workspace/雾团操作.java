@@ -47,12 +47,14 @@ final class 雾团操作 {
         if(!内容(处)) return -1;
         var 面=方式(处.名()).表面();
         if(面.落点(处.点(),0)==null) return -1;
+        var 圈=面.取圈(处.点(),笔.半径());
         double 最强=0;
         int 组=-1;
         for(var v:图.各份()) {
             if(v.所属()!=处.名().区域) continue;
             var 投=面.投影(v.点());
-            double 力度=笔.带动(平投(投).distanceToSqr(平投(处.点())));
+            double 比=圈.相对距离(投);
+            double 力度=雾团画笔.衰减(比*比);
             if(力度>最强 && 面.可见(投)) {
                 最强=力度;
                 组=v.组();

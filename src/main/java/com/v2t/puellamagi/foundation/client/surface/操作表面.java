@@ -10,6 +10,14 @@ public interface 操作表面 {
     @Nullable Vec3 落点(Vec3 幕内,double 容差);
     /** 贴附表面用可见网格约束每个落点，自由空间允许沿深度取点。 */
     default boolean 附着() {return true;}
+    /** 笔圈在取景面上的真实尺度。选区与光圈共用这一份投影，不把观察深度当成横向距离。 */
+    record 笔圈(Vec3 中心,double 半径) {
+        public double 相对距离(Vec3 投影) {
+            return Math.hypot(投影.x-中心.x,投影.y-中心.y)/半径;
+        }
+    }
+    default double 透视(double 深) {return 1;}
+    default 笔圈 取圈(Vec3 点,double 半径) {return new 笔圈(点,半径*透视(点.z));}
     default boolean 可见(Vec3 投影) {return true;}
     default boolean 可落笔(Vec3 点) {return 落点(点,1)!=null;}
 

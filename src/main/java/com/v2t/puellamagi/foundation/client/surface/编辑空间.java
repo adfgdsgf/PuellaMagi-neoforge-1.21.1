@@ -17,6 +17,7 @@ public interface 编辑空间 {
     void 扫过(Vec3 从,Vec3 到,double 半径,double 间距,Consumer<Vec3> 接收);
     UnaryOperator<Vec3> 搬运(编辑空间 来源,Vec3 从,Vec3 至,Vec3 形心);
 
+    default Vec3 聚散中心(Vec3 指针,Vec3 重心) {return 笔尖(指针);}
     default Vec3 移动(Vec3 原,Vec3 目标,double 跨距) {return 放置(目标);}
     default boolean 可触及(Vec3 局部,double 范围) {return 表面().可见(表面().投影(局部));}
     default 可见表层 表层(int 总数,java.util.function.IntFunction<Vec3> 取点,double 半径) {
@@ -28,6 +29,7 @@ public interface 编辑空间 {
     interface 握持 {
         default boolean 锁定选区() {return false;}
         default Double 深度() {return null;}
+        default Vec3 平移(Vec3 指针) {return null;}
         default boolean 推拉(double 刻度) {return false;}
     }
 

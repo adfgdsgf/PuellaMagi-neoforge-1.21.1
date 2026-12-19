@@ -10,6 +10,9 @@ import static java.lang.Math.*;
 public record 立体操作(立体投影 表面) implements 编辑空间 {
     @Override public 笔形 笔形状() {return 笔形.随行截面;}
     @Override public Vec3 笔尖(Vec3 p) {return 表面.落点(p,0);}
+    @Override public Vec3 聚散中心(Vec3 指针,Vec3 重心) {
+        return 笔尖(表面.经过(指针,表面.投影(重心).z));
+    }
     @Override public Vec3 工作点(Vec3 p) {return p;}
     @Override public Vec3 刀面(Vec3 p) {return 表面.投影(p);}
     @Override public Vec3 放置(Vec3 p) {return 表面.限位(p);}
@@ -18,7 +21,9 @@ public record 立体操作(立体投影 表面) implements 编辑空间 {
         return 可见表层.投影(表面,总数,取点,半径);
     }
     @Override public 握持 抓取(Vec3 指针) {
+        var 抓点=表面.反投影(指针);
         return new 握持() {
+            public Vec3 平移(Vec3 当前) {return 表面.反投影(当前).subtract(抓点);}
             public boolean 锁定选区() {return true;}
             private double 深=指针.z;
             public Double 深度() {return 深;}
@@ -33,8 +38,8 @@ public record 立体操作(立体投影 表面) implements 编辑空间 {
 
     @Override public UnaryOperator<Vec3> 搬运(编辑空间 来源,Vec3 从,Vec3 至,Vec3 形心) {
         if(来源==this) {
-            var 位移=笔尖(至).subtract(笔尖(从));
-            return p->放置(p.add(位移));
+            var 位移=抓取(从).平移(至);
+            return p->p.add(位移);
         }
         var 锚=来源.表面().落点(从,2);
         var 抓=来源.表面().投影(锚==null?形心:锚);
