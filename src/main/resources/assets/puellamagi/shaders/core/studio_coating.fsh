@@ -20,6 +20,7 @@ void main() {
     vec3 mist = mix(vec3(.12,.28,.68), Tint, sqrt(depth));
     float sheen = pow(wave,4.);
     mist = mix(mist,mistCore(Tint,depth),depth);
+    mist += mistFocus(depth)*(.10+.72*sheen)*vec3(.95,.48,.14);
     mist += vec3(.18,.24,.27) * sheen * (.36+.64*depth) * (1.-.75*depth);
     vec3 rgb = mix(vec3(.022,.02,.105), mist, inner);
     rgb = mix(rgb,vec3(1.,.89,.62),min(1.,1.44*rim));

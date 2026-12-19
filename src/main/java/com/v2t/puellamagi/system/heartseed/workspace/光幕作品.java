@@ -33,11 +33,9 @@ public record 光幕作品(魔力分布 雾,幕位 塑造,幕位 对象,double �
             分布编解码.传输,光幕作品::雾,布局.传输,光幕作品::排布,(雾,位)->位.配合(雾));
 
     /** 只依赖已落定的草稿。任意中间预览可被限频丢弃，不需要另一端重放历史。 */
-    public record 编辑(布局 排布,Optional<魔力分布> 替换,int 塑形组) {
-        public 编辑(布局 排布,Optional<魔力分布> 替换) {this(排布,替换,-1);}
-        public 编辑 放开(int 组) {return new 编辑(排布,替换,组);}
+    public record 编辑(布局 排布,Optional<魔力分布> 替换) {
         public static final StreamCodec<ByteBuf,编辑> 传输=StreamCodec.composite(
-                布局.传输,编辑::排布,ByteBufCodecs.optional(分布编解码.传输),编辑::替换,ByteBufCodecs.VAR_INT,编辑::塑形组,编辑::new);
+                布局.传输,编辑::排布,ByteBufCodecs.optional(分布编解码.传输),编辑::替换,编辑::new);
         public 光幕作品 应用(光幕作品 原稿) {return 排布.配合(替换.orElse(原稿.雾));}
     }
 

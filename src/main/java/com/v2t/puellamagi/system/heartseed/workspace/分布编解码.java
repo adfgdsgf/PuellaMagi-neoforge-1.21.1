@@ -67,6 +67,10 @@ final class 分布编解码 {
         return 图;
     }
 
+    static boolean 同一落点(Vec3 a,Vec3 b) {
+        return a.distanceToSqr(b)<=.75/(精度*精度);
+    }
+
     private static Vec3 坐标(int x,int y,int z) {return new Vec3(x,y,z).scale(1d/精度);}
 
     private static ByteBuffer 保存(魔力分布 图) {
