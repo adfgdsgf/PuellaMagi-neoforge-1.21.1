@@ -48,6 +48,12 @@ public class 调试命令 {
         root.then(Commands.literal("debug")
                 .requires(source -> source.hasPermission(OP_LEVEL))
                 .then(心之种阶段命令.子命令())
+                .then(Commands.literal("studio").executes(ctx -> {
+                    var p=ctx.getSource().getPlayerOrException();
+                    if(com.v2t.puellamagi.system.heartseed.workspace.试样操纵.开幕(p)) return 1;
+                    ctx.getSource().sendFailure(Component.translatable("mana_space.debug_required"));
+                    return 0;
+                }))
                 .then(掌控调试命令.子命令())
 
                 .then(Commands.literal("gemview")

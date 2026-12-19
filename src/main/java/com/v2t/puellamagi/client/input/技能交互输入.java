@@ -19,10 +19,11 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
 
-/** 仅在游戏内接管技能声明的修饰点击和滚轮。连续输入交给指向输入。 */
+/** 只接管开启技能明确声明的按键。修饰键和槽位组合优先，松开还给原来接手的技能。连续输入交给指向输入。 */
 @EventBusSubscriber(modid = 常量.MOD_ID, value = Dist.CLIENT)
 public final class 技能交互输入 {
     private 技能交互输入() {}
+    private static net.minecraft.resources.ResourceLocation 左键归属;
 
     static Optional<技能交互> 解析(int button, int action, boolean modified) {
         if (!modified || action != GLFW.GLFW_PRESS) return Optional.empty();
@@ -37,29 +38,61 @@ public final class 技能交互输入 {
     @SubscribeEvent
     public static void 更新(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
         指向输入.tick();
+        var mc=Minecraft.getInstance();
+        if (左键归属!=null && (mc.player==null || !客户端技能开启缓存.获取开启集合(mc.player.getUUID()).contains(左键归属))) 左键归属=null;
+        if (左键归属!=null && (!mc.isWindowActive() || mc.screen!=null || mc.getOverlay()!=null)) 松开左键();
     }
 
     @SubscribeEvent
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         double y = event.getScrollDeltaY();
         if (y == 0 || 客户端复刻管理器.本地玩家是否输入回放中()) return;
-        if (发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)) event.setCanceled(true);
+        if (发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)
+                || 直接(y > 0 ? 技能交互.滚轮向前 : 技能交互.滚轮向后)) event.setCanceled(true);
     }
 
     static boolean 尝试处理(int button, int action) {
+        if(button==GLFW.GLFW_MOUSE_BUTTON_LEFT && action==GLFW.GLFW_RELEASE && 左键归属!=null) {
+            松开左键();
+            return true;
+        }
         boolean modified = 按键绑定.技能修饰键.isDown() || 槽位组合输入.按住中();
-        return 解析(button, action, modified).filter(技能交互输入::发送).isPresent();
+        if(解析(button,action,modified).filter(技能交互输入::发送).isPresent()) return true;
+        if(action!=GLFW.GLFW_PRESS) return false;
+        return switch(button) {
+            case GLFW.GLFW_MOUSE_BUTTON_LEFT -> 直接(技能交互.左键按下);
+            case GLFW.GLFW_MOUSE_BUTTON_RIGHT -> 直接(技能交互.右键按下);
+            default -> false;
+        };
+    }
+
+    private static void 松开左键() {
+        var id=左键归属;
+        左键归属=null;
+        if(Minecraft.getInstance().getConnection()!=null)
+            网络工具.发送到服务端(new 技能交互请求包(id,技能交互.左键松开));
+    }
+
+    private static boolean 可交互(Minecraft mc) {
+        var p=mc.player;
+        return mc.screen==null && mc.getOverlay()==null && p!=null && p.isAlive() && !p.isSpectator()
+                && !时停冻结帧.处于冻结状态();
     }
 
     private static boolean 发送(技能交互 input) {
-        var mc = Minecraft.getInstance();
-        var p = mc.player;
-        if (mc.screen != null || mc.getOverlay() != null || p == null || !p.isAlive() || p.isSpectator()
-                || 时停冻结帧.处于冻结状态()) return false;
-        if (!按键绑定.技能修饰键.isDown()) return 槽位组合输入.组合(p,input);
+        var mc=Minecraft.getInstance();
+        if(!可交互(mc)) return false;
+        return 按键绑定.技能修饰键.isDown()?直接(input):槽位组合输入.组合(mc.player,input);
+    }
+
+    private static boolean 直接(技能交互 input) {
+        var mc=Minecraft.getInstance();
+        if(!可交互(mc)) return false;
+        var p=mc.player;
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
             if (技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill
                     && skill.接收交互(p,input)) {
+                if(input==技能交互.左键按下 && skill.接收交互(p,技能交互.左键松开)) 左键归属=id;
                 网络工具.发送到服务端(new 技能交互请求包(id, input));
                 return true;
             }

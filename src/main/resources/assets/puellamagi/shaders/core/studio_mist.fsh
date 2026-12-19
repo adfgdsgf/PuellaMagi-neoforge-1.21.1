@@ -3,7 +3,7 @@ uniform vec4 Flow;
 #moj_import <puellamagi:studio_density.glsl>
 uniform vec3 Tint;
 in vec2 uv;
-in vec4 dust;
+uniform sampler2D Sampler0;
 in vec2 field;
 out vec4 fragColor;
 
@@ -34,64 +34,37 @@ vec3 currentLight(vec2 p, float detail, float spark) {
     return blue + shine + spark * vec3(1.,.73,.3)*(.63+.68*detail);
 }
 
-// 选区只替换色相。雾芯、外晕、流纹和星芒共用同一份轮廓和光学厚度。
-vec3 mistTint(vec3 light) {
-    vec3 warm = vec3(1.36*light.b, .91*light.g+.12*light.r, .48*light.r);
-    return mix(light,warm,dust.w);
-}
-
+// 纹理只求一次，浓度与保形比例使用同一个可见场。
 void main() {
-    vec2 corner = dust.xy * 2. - 1.;
-    float r2 = dot(corner, corner);
-    if (r2 > 1.) discard;
-
-    float share = uv.x;
-    float d = mistDensity(uv.y);
-    float focus = mistFocus(d);
-    // 密集重叠时分摊到每份的颜色可能低于帧缓冲的量化精度。按光学厚度分层取样。
-    float overlap = focus * (1.-smoothstep(.005,.07,share));
-    share *= mix(1., .1+5.4*pow(1.-dust.z,5.), overlap);
-    if (Flow.z > .5) {
-        // 由薄到厚连续收窄半影，最浓时仍保留柔边。
-        float detail = noise(field*3.7 + vec2(Flow.x*.22,-Flow.x*.17));
-        float strand = exp(-abs(detail-.52)*27.);
-        float profile = pow(1.-r2, mix(3.6,1.9,d));
-        float depth = share * profile * (.075+1.68*d*d*d+focus*1.05);
-        float alpha = 1.-exp(-depth);
-        vec3 heart = mistCore(Tint,d) * (.91+.15*detail+.10*strand);
-        if (focus > 0.) {
-            float ray = exp(-abs(corner.x*corner.y)*94.-r2*4.);
-            float spark = .97*exp(-r2*9.) + .32*ray;
-            heart = mix(heart,currentLight(field,detail,spark),focus);
-        }
-        fragColor = vec4(mistTint(heart)*alpha,alpha);
-        return;
-    }
-    float t = Flow.x * .42;
-    vec2 p = field;
-    // 内收的纹理随局部密度显现，不依赖鼠标按键。
-    p += focus * corner * (.42 + .28*sin(7.*sqrt(r2)+t*4.));
-    vec2 wind = vec2(noise(p*.76+vec2(t,-.24*t)),noise(p*.83+vec2(-.4*t,t)));
-    p += 1.02*wind-.51;
-    float n = noise(p+vec2(.12*t,-.39*t));
-    float w = noise(p*2.18+n*1.75+vec2(t*.42,0.));
-    float a = noise(p*5.1+w*1.42-.24*t);
-    float f = n*.48+w*.34+a*.18;
-    float filament = exp(-abs(.54-f)*61.)*.4+exp(-abs(.64-f)*33.)*.24;
-    float fog = smoothstep(.19,.76,f);
-    float g = exp(-r2*3.25)*(1.-smoothstep(.35,1.,r2));
-    float depth = share*g*(.085+.225*d)*(.26+fog+.26*filament);
-    float bloom = exp(-r2*1.85) * (1.-smoothstep(.24,1.,r2));
-    depth += focus*share*bloom*(.25+1.24*fog+1.50*filament);
-    float veil = 1.-exp(-depth);
-    vec3 vapor = mix(vec3(.20,.13,.92),Tint,fog);
-    vec3 blue = mix(vec3(.065,.41,1.48), vec3(.08,1.14,1.65), exp(-r2*4.2));
-    vec3 light = mix(vapor + Tint*(.16+1.2*filament), blue*(1.05+1.44*filament), focus);
-    vec3 glow = light*veil;
-
-    vec2 z = abs(corner);
-    float glint = pow(.5+.5*sin(t*3.4+dust.z*73.),9.);
-    float star = exp(-r2*1450.)+.34*exp(-z.x*z.y*1800.-r2*71.);
-    glow += vec3(.8,.97,1.)*star*glint*.68*(1.-exp(-share*5.));
-    fragColor = vec4(mistTint(glow),veil);
+    vec4 sampleField=texture(Sampler0,uv);
+    float sum=sampleField.x+sampleField.y;
+    if(sum<=0.) discard;
+    float d=clamp(sampleField.z/sum,0.,1.);
+    float focus=mistFocus(d);
+    float held=clamp(sampleField.w/sum,0.,1.);
+    float t=Flow.x*.42;
+    vec2 p=field;
+    vec2 wind=vec2(noise(p*.76+vec2(t,-.24*t)),noise(p*.83+vec2(-.4*t,t)));
+    p+=1.02*wind-.51;
+    float n=noise(p+vec2(.12*t,-.39*t));
+    float w=noise(p*2.18+n*1.75+vec2(t*.42,0.));
+    float a=noise(p*5.1+w*1.42-.24*t);
+    float f=n*.48+w*.34+a*.18;
+    float filament=exp(-abs(.54-f)*61.)*.4+exp(-abs(.64-f)*33.)*.24;
+    float fog=smoothstep(.19,.76,f);
+    float detail=noise(field*3.7+vec2(Flow.x*.22,-Flow.x*.17));
+    float strand=exp(-abs(detail-.52)*27.);
+    float depth=sampleField.y*(.075+1.68*d*d*d+1.05*focus);
+    float veil=sampleField.x*((.085+.225*d)*(.26+fog+.26*filament)
+              +focus*(.25+1.24*fog+1.50*filament))*.67;
+    float alpha=1.-exp(-depth);
+    float halo=1.-exp(-veil);
+    vec3 vapor=mix(vec3(.20,.13,.92),Tint,fog);
+    vec3 blue=mix(vec3(.065,.41,1.48),vec3(.08,1.14,1.65),alpha);
+    vec3 light=mix(vapor+Tint*(.16+1.2*filament),blue*(1.05+1.44*filament),focus);
+    vec3 heart=mistCore(Tint,d)*(.91+.15*detail+.10*strand);
+    if(focus>0.) heart=mix(heart,currentLight(field,detail,.48*alpha),focus);
+    vec3 glow=light*halo*(1.-alpha)+heart*alpha;
+    vec3 warm=vec3(1.36*glow.b,.91*glow.g+.12*glow.r,.48*glow.r);
+    fragColor=vec4(mix(glow,warm,held),alpha+(1.-alpha)*halo);
 }

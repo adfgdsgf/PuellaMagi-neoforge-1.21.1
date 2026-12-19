@@ -11,6 +11,34 @@ import java.util.stream.IntStream;
 final class 雾团分配 {
     private 雾团分配() {}
 
+    /** 为已有材料增加采样。每一份由同一个来源拆出，不改变保形与自由两部分各自的总量。 */
+    static final class 细分 {
+        private final List<微元> 各份;
+        private final int[] 来源;
+        private final int 追加数;
+        private int 已放;
+
+        细分(List<微元> 各份,int[] 来源,int 追加数) {
+            this.各份=各份;
+            this.来源=来源;
+            this.追加数=追加数;
+            var 子数=new int[来源.length];
+            for(int k=0;k<追加数;k++) 子数[取源(k)]++;
+            for(int j=0;j<子数.length;j++) {
+                if(子数[j]==0) continue;
+                int i=来源[j];
+                var v=各份.get(i);
+                各份.set(i,v.分得(v.份额()/(1+子数[j])));
+            }
+        }
+
+        private int 取源(int k) {return (int)((k+.5)*来源.length/追加数);}
+
+        void 放置(net.minecraft.world.phys.Vec3 点) {
+            各份.add(各份.get(来源[取源(已放++)]).入笔(点));
+        }
+    }
+
     /** 只向本笔覆盖的来源借份额，背后的落点不参与分摊。 */
     static 魔力分布 铺开(魔力分布 原,int 组,List<微元> 点,IntPredicate 来源) {
         int 旧点数=原.各份().size();

@@ -20,26 +20,28 @@ import java.io.IOException;
 
 @EventBusSubscriber(modid=常量.MOD_ID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
 public final class 工坊光绘 {
-    private static ShaderInstance 幕,雾,雾层;
+    private static ShaderInstance 幕,雾,雾层,雾密度;
     private static final net.minecraft.resources.ResourceLocation 星空=资源工具.GUI纹理("heart_seed/astral_sky");
     private 工坊光绘() {}
 
     @SubscribeEvent public static void 注册(RegisterShadersEvent 事件) throws IOException {
         事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_glass"),
                 DefaultVertexFormat.POSITION_TEX),s->幕=s);
+        事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_field"),
+                DefaultVertexFormat.POSITION_TEX_COLOR),s->雾密度=s);
         事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_mist"),
-                DefaultVertexFormat.POSITION_TEX_COLOR),s->雾=s);
+                DefaultVertexFormat.POSITION_TEX),s->雾=s);
         事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_coating"),
                 DefaultVertexFormat.POSITION_TEX_COLOR),s->雾层=s);
     }
 
     static void 显影(BufferBuilder 图,double 时,double 亮) {
-        显现(雾层,图,时,亮,false);
+        显现(雾层,图,时,亮);
     }
 
-    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮,boolean 光心) {
+    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮) {
         int 色=魔力光绘.冰蓝;
-        程序.safeGetUniform("Flow").set((float)时,雾光浓度.基准,光心?1f:0f,(float)亮);
+        程序.safeGetUniform("Flow").set((float)时,雾光浓度.基准,0f,(float)亮);
         程序.safeGetUniform("Tint").set((色>>16&255)/255f,(色>>8&255)/255f,(色&255)/255f);
         提交(程序,图);
     }
@@ -75,36 +77,47 @@ public final class 工坊光绘 {
         提交(幕,图);
     }
 
-    enum 层 { 外雾, 光心 }
-
     static final class 云 {
-        private final 层 当前;
         private final BufferBuilder 图;
         private final Matrix4f 矩阵;
         private final 空间取景 视;
         private final double 时间;
-        云(RenderLevelStageEvent 事件,空间取景 视,double 时间,层 当前) {
-            this.当前=当前;
+        云(RenderLevelStageEvent 事件,空间取景 视,double 时间) {
             this.视=视; this.时间=时间;
             矩阵=事件.getPoseStack().last().pose();
             图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
-        void 落点(Vec3 位置,double 核径,double 晕径,int 序号,double 提示,double 份额,float 浓度) {
-            if(份额<=0 || 核径<=0 || 浓度<=0) return;
+        void 落点(Vec3 位置,double 核径,double 晕径,double 提示,double 贡献,float 浓度) {
+            if(贡献<=0 || 核径<=0 || 浓度<=0) return;
             var v=位置.subtract(视.眼());
             if(v.dot(视.前())<.12) return;
-            double r=当前==层.光心?核径*1.6:晕径*(.96+.08*Math.sin(时间+序号*2.399963));
-            // 晕径越大，相同亮度分摊到的面积越广。自由雾不因外沿更宽而盖过凝聚处。
-            double 贡献=份额/浓度;
-            if(当前==层.外雾) 贡献*=Math.min(1,2*核径/晕径);
+            double r=Math.max(核径*1.6,晕径);
+            int 核比=(int)Math.round(255*核径*1.6/r);
             for(int i=0;i<4;i++) {
                 int a=i<2?-1:1,b=i==1||i==2?1:-1;
                 var p=v.add(视.右().scale(a*r)).add(视.下().scale(b*r));
                 // 同处各份按贡献分摊光学厚度，浓度由实际分布决定。
                 图.addVertex(矩阵,(float)p.x,(float)p.y,(float)p.z).setUv((float)贡献,浓度)
-                        .setColor(a>0?255:0,b>0?255:0,(序号*137)&255,(int)(提示*255));
+                        .setColor(a>0?255:0,b>0?255:0,核比,(int)(提示*255));
             }
         }
-        void 显示() {显现(雾,图,时间,1,当前==层.光心);}
+        void 显示() {
+            var 网=图.build();
+            if(网==null) return;
+            try(var 场=雾光缓冲.开始()) {
+                场.累加(雾密度,网);
+            }
+            // 前一步已经按世界深度筛过所有贡献，纹理只在最终屏幕像素上计算一次。
+            int 旧=RenderSystem.getShaderTexture(0);
+            try {
+                RenderSystem.setShaderTexture(0,雾光缓冲.纹理());
+                var 页=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
+                页.addVertex(-1,-1,0).setUv(0,0);
+                页.addVertex(1,-1,0).setUv(1,0);
+                页.addVertex(1,1,0).setUv(1,1);
+                页.addVertex(-1,1,0).setUv(0,1);
+                显现(雾,页,时间,1);
+            } finally {RenderSystem.setShaderTexture(0,旧);}
+        }
     }
 }

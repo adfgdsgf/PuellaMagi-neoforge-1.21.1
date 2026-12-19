@@ -9,7 +9,7 @@ import com.v2t.puellamagi.system.heartseed.cost.魔力观测;
 import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.core.network.packets.s2c.魔力弹事件包;
-import com.v2t.puellamagi.system.team.队伍管理器;
+import com.v2t.puellamagi.system.magic.魔力接触;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.system.magic.魔力场;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
@@ -53,15 +52,9 @@ final class 魔力弹 implements 魔力场.载体 {
     @Override public 魔力结构 结构() { return 魔力弹道.离体结构(截面); }
     @Override public 能量截面 截面() { return 截面; }
 
-    private static boolean 可命中(ServerPlayer p, LivingEntity e) {
-        if (p.isAlliedTo(e)) return false;
-        return !(e instanceof Player other) || (p.canHarmPlayer(other)
-                && !队伍管理器.是否同队(p.server, p.getUUID(), other.getUUID()));
-    }
-
     private Optional<脉冲传播.接触<LivingEntity>> 接触(实线.拦截批次 丝线,
                                                   球体扫掠 路径, 能量截面 当前) {
-        var 硬阻挡 = 交互工具.截取弹道(主人, 路径, 目标 -> 可命中(主人, 目标));
+        var 硬阻挡 = 交互工具.截取弹道(主人, 路径, 目标 -> 魔力接触.可作用(主人, 目标));
         var 末端 = 硬阻挡.map(交互工具.阻挡::球心).orElse(路径.终点());
         double 威力 = 单位威力 * 当前.份量();
         var 拦截 = 丝线.首层(路径.起点(), 末端, 路径.半径(), 威力);

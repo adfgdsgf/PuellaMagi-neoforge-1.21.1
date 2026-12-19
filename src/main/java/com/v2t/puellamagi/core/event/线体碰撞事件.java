@@ -2,19 +2,16 @@ package com.v2t.puellamagi.core.event;
 
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.常量;
-import com.v2t.puellamagi.system.projectile.投射物碰线;
 import net.neoforged.fml.common.EventBusSubscriber;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 /** 只有有明确传播路径的打击才进入线场。投射物在飞行中结算，不在受击事件里重复计算。 */
 @EventBusSubscriber(modid = 常量.MOD_ID)
@@ -44,12 +41,5 @@ public final class 线体碰撞事件 {
         // 线外挡下的攻击没有打中身体，不写入目标的无敌帧。穿透后的伤害正常经过原版冷却。
         if (result.剩余() <= 0) event.setCanceled(true);
         else if (result.剩余() < amount) event.setAmount((float)result.剩余());
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void 飞行(EntityTickEvent.Pre event) {
-        if (!(event.getEntity() instanceof Projectile shot) || !(shot.level() instanceof ServerLevel world)
-                || !world.hasData(模组附件.在场丝线)) return;
-        if (投射物碰线.推进(world,shot)) event.setCanceled(true);
     }
 }

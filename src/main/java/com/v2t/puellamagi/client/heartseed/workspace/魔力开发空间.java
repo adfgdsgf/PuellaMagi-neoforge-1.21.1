@@ -36,17 +36,6 @@ public final class 魔力开发空间 {
 
     private 魔力开发空间() {}
 
-    public static void 开启() {
-        var mc=Minecraft.getInstance();
-        if (mc.player==null) return;
-        离开中=false;
-        mc.setScreen(null);
-        if (试样操纵.读取(mc.player)==null) {
-            手.清空();
-            手.发送(动作.引出);
-        }
-    }
-
     public static boolean 操纵中() {
         var mc=Minecraft.getInstance();
         return !离开中 && mc.player!=null && mc.isWindowActive() && mc.screen==null && mc.getOverlay()==null
@@ -133,6 +122,8 @@ public final class 魔力开发空间 {
         if (event.getLevel().isClientSide()) {
             动画.clear();
             在场.clear();
+            魔力团绘制.清空();
+            雾光缓冲.释放();
             工坊.清空();
             收束至=0;
             笔.清空();

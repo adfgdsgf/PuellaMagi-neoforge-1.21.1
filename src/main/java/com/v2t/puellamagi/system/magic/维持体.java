@@ -1,6 +1,9 @@
 package com.v2t.puellamagi.system.magic;
 
 import com.v2t.puellamagi.foundation.energy.脉冲干涉;
+import com.v2t.puellamagi.foundation.physics.双体冲量;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import net.minecraft.world.entity.Entity;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.接触运动;
@@ -33,6 +36,16 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     protected abstract boolean 供能中();
     protected abstract void 移动后(Vec3 从, Vec3 到);
+    protected abstract boolean 可触及(Entity 目标);
+
+    /** 入射物和被推动的物体使用相同的相对质量、接触法向和材料响应。 */
+    final 双体冲量 接触(Vec3 来速,double 质量,Vec3 外法向) {
+        return 双体冲量.交换(速度,截面().份量(),来速,质量,外法向,恢复系数);
+    }
+
+    final void 受力(Vec3 新速) {
+        响应(new 脉冲干涉.响应(新速,1));
+    }
 
     protected final void 驱动(Vec3 新速) {
         速度 = 新速;
@@ -53,22 +66,43 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     @Override public final void 前进(double 时长) {
         时间 = Math.max(0, 时间 - 时长);
-        if (速度.lengthSqr() == 0) return;
+        if (时长 <= 0) return;
         var 路径 = new 球体扫掠(位置, 位置.add(速度.scale(时长)), 截面().半径());
         if (!地形.已加载(路径.范围())) {
             速度 = Vec3.ZERO;
             return;
         }
-        var 碰 = 路径.扫过(地形);
+        var 碰 = 路径.<Entity>扫过(地形);
+        // 与地形共用最近接触。已分开的物体不再阻碍本步移动。
+        for(var e:主人.serverLevel().getEntities(主人,路径.范围(),this::可触及)) {
+            var 盒=e.getBoundingBox();
+            var 面=路径.new 最近接触<Entity>();
+            面.检查(盒,e);
+            if(!面.命中()) continue;
+            var 向外=面.外法向().reverse();
+            if(向外.lengthSqr()==0) 向外=盒.getCenter().subtract(位置).normalize();
+            if(速度.subtract(e.getDeltaMovement()).dot(向外)>0) 碰.检查(盒,e);
+        }
         if (!碰.命中()) {
             位置 = 路径.终点();
             return;
         }
-        触壁 = true;
-        var 法向 = 碰.外法向();
-        位置 = 碰.位置().add(法向.scale(1e-6));
-        速度 = 接触运动.计算(速度, Vec3.ZERO, 法向).离面速度(法向, 恢复系数);
-        时间 = 0;
+        时间=0;
+        var 法向=碰.外法向();
+        var 对方=碰.目标();
+        if(对方!=null) {
+            if(法向.lengthSqr()==0) 法向=位置.subtract(对方.getBoundingBox().getCenter()).normalize();
+            var 原速=对方.getDeltaMovement();
+            var 交换=接触(原速,实体动力.质量(对方),法向.reverse());
+            位置=碰.位置();
+            实体动力.施加增速(主人,对方,交换.乙速度().subtract(原速),()->可触及(对方));
+            受力(交换.甲速度());
+            return;
+        }
+        触壁=true;
+        if(法向.lengthSqr()==0) {受力(Vec3.ZERO);return;}
+        位置=碰.位置().add(法向.scale(1e-6));
+        受力(接触运动.计算(速度,Vec3.ZERO,法向).离面速度(法向,恢复系数));
     }
 
     @Override public final void 干涉后(脉冲干涉.响应 变化) {

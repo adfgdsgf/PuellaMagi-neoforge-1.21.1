@@ -4,6 +4,12 @@ import com.v2t.puellamagi.api.access.I投射物访问;
 import com.v2t.puellamagi.api.timestop.时停;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
+import com.v2t.puellamagi.system.magic.魔力场;
+import com.v2t.puellamagi.常量;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -18,14 +24,22 @@ import com.v2t.puellamagi.foundation.physics.动量偏转;
 import net.minecraft.world.phys.Vec3;
 
 /** 原版直线扫掠类投射物。只消费实际接触这一刻的位移，后续运动与命中保持原实体的生命周期。 */
-public final class 投射物碰线 {
-    private 投射物碰线() {}
+@EventBusSubscriber(modid=常量.MOD_ID)
+public final class 投射物接触 {
+    private 投射物接触() {}
 
     private static boolean 飞行中(Projectile shot) {
         if (shot.noPhysics || !shot.isAlive()) return false;
         if (shot instanceof AbstractArrow arrow)
             return !arrow.isNoPhysics() && !((I箭矢访问)arrow).puellamagi$isInGround();
         return shot instanceof ThrowableProjectile || shot instanceof AbstractHurtingProjectile;
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOW)
+    public static void 飞行(EntityTickEvent.Pre event) {
+        if(event.getEntity() instanceof Projectile shot && shot.level() instanceof ServerLevel world
+                && (world.hasData(模组附件.在场丝线) || world.hasData(模组附件.世界魔力)) && 推进(world,shot))
+            event.setCanceled(true);
     }
 
     public static boolean 推进(ServerLevel world, Projectile shot) {
@@ -36,17 +50,24 @@ public final class 投射物碰线 {
         double radius = shot.getBbWidth() * .5;
         var start = shot.position();
         var end = start.add(v);
-        if (!world.getData(模组附件.在场丝线).可能接触(new AABB(start,end).inflate(radius))) return false;
-        var until = 边界(shot,start,end,radius);
-        var result = 实线.碰撞(world,start,until,v,radius,实体动力.质量(shot)).orElse(null);
-        if (result == null) return false;
-        var next = result.速度();
-        if (result.穿透()) {
-            改速(shot,next);
-        } else if (!shot.deflect((projectile,source,random) -> 改速(projectile,next),null,shot.getOwner(),false)) {
+        boolean 有线=world.hasData(模组附件.在场丝线)
+                && world.getData(模组附件.在场丝线).可能接触(new AABB(start,end).inflate(radius));
+        if(!有线 && !world.hasData(模组附件.世界魔力)) return false;
+        double mass=实体动力.质量(shot);
+        var 雾=魔力场.首次接触(world,start,end,v,radius,mass);
+        if(!有线 && 雾==null) return false;
+        // 只有弹道经过活跃结构才需要查原版命中，先遇到的方块或实体仍由原版处理。
+        var until=边界(shot,start,end,radius);
+        if(雾!=null && start.distanceToSqr(雾.位置())>=start.distanceToSqr(until)) 雾=null;
+        var 线=有线?实线.碰撞(world,start,雾==null?until:雾.位置(),v,radius,mass).orElse(null):null;
+        if(线==null && 雾==null) return false;
+        var next=线!=null?线.速度():雾.交换().乙速度();
+        var point=线!=null?线.位置():雾.位置();
+        if(线!=null && 线.穿透()) 改速(shot,next);
+        else if(!shot.deflect((projectile,source,random)->改速(projectile,next),null,shot.getOwner(),false))
             return false;
-        }
-        shot.setPos(result.位置().add(next.normalize().scale(1e-4)));
+        if(线==null) 雾.确认();
+        shot.setPos(point.add(next.normalize().scale(1e-4)));
         shot.hasImpulse = true;
         shot.hurtMarked = true;
         return true;

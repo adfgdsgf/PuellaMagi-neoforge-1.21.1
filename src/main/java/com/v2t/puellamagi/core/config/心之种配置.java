@@ -40,7 +40,7 @@ public final class 心之种配置 {
     public static final 费用 飞行 = 技能("flight", "飞行", 20);
     static { builder.push("flightControl"); }
     public static final ModConfigSpec.DoubleValue 单位推力 = builder.translation("config.puellamagi.heartSeed.impulsePerOutput")
-            .comment("每点有效飞行出力每刻提供的冲量，含托举。")
+            .comment("每点用于推动的魔力出力每刻提供的冲量，含自身托举和魔力团操纵。")
             .defineInRange("impulsePerOutput", .011, 0.0, 1.0);
     public static final ModConfigSpec.DoubleValue 普通推进 = builder.translation("config.puellamagi.heartSeed.cruiseShare")
             .comment("普通飞行时，托举后用于推进的比例，余下用于制动和转向。")
@@ -51,6 +51,11 @@ public final class 心之种配置 {
     static { builder.pop(); }
     public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12);
     public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 40, "peakOutput");
+    static { builder.push("manaFlow"); }
+    public static final 费用 操纵 = new 费用(builder.comment("维持一团魔力的出力，魔耗沿用统一换算。").defineInRange("output",24,1,100000));
+    public static final ModConfigSpec.DoubleValue 操纵范围 = builder.comment("魔力团可维持的最远距离（格）").defineInRange("range",32.,1.,128.);
+    public static final ModConfigSpec.DoubleValue 操纵速度 = builder.comment("引导时每刻可达到的最高速度（格）").defineInRange("speed",2.,.1,8.);
+    static { builder.pop(); }
     public static final 费用 感知 = 技能("sense", "魔力感知", 15);
     public static final ModConfigSpec.IntValue 档数 = builder.comment("可调投入技能的档位数").defineInRange("levels", 4, 1, 12);
     public static final ModConfigSpec.DoubleValue 速度 = 数值("speed", "强化每档增加的移动速度比例", .10);

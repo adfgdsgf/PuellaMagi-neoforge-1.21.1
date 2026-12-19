@@ -33,8 +33,11 @@ public final class 试样操纵 {
         return p.isAlive() && !p.isSpectator() && 技能管理器.获取可用技能(p).contains(魔力技能.INSTANCE.获取ID());
     }
 
-    public static void 开幕(ServerPlayer p) {
+    /** 旧造型试验仅由调试命令进入，不能与正在供能的魔力团争用输入。 */
+    public static boolean 开幕(ServerPlayer p) {
+        if(!可用(p) || 魔力技能.INSTANCE.是否开启(p)) return false;
         操作(p,动作.引出,魔力试样.部件.星核);
+        return 读取(p)!=null;
     }
 
     public static void 操作(ServerPlayer p,动作 动,魔力试样.部件 件) {

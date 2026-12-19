@@ -61,21 +61,26 @@ public final class 魔力塑形 {
     public 魔力分布 结果() {
         if(长<2 || 取样数==0) return 原;
         double 径=半径();
-        int 最少=(int)ceil(长/雾团铺展.间距);
+        // 细束的采样间隔随截面收窄，零宽中心线仍由雾核内的连续采样表现。
+        double 间距=clamp(径,扩散半径/4,雾团铺展.间距);
+        int 最少=(int)ceil(长/间距);
         int 数量=max(最少,接笔?(int)ceil(长*尺度.数量()/max(尺度.轴长(),扩散半径*2)):取样数);
         var 新=new ArrayList<>(原.各份());
         var 采样=new 笔形.沿程(路径,笔形.随行截面);
-        int i=材料.nextSetBit(0);
-        for(int k=0;k<数量;k++) {
+        // 位置采样可以细分，原有材料的保形状态和总量随每份一起传下去。
+        int 移动数=接笔?0:取样数;
+        int 追加数=数量-移动数;
+        int[] 来源=材料.stream().toArray();
+        for(int k=0;k<移动数;k++) {
+            int i=来源[k];
             var 点=放置.apply(采样.取点(k,长*(k+.5)/数量,径));
-            if(接笔 || k>=取样数) 新.add(微元.新笔迹(组,原.各份().get(组).所属(),点));
-            else {
-                新.set(i,原.各份().get(i).入笔(点));
-                i=材料.nextSetBit(i+1);
-            }
+            新.set(i,原.各份().get(i).入笔(点));
         }
-        if(新.size()==原.各份().size()) return new 魔力分布(新);
-        // 小笔拉得很长也要连续。补采样只从落笔时抓到的材料中分摊。
-        return 雾团分配.铺开(原,组,新,材料::get);
+        if(追加数>0) {
+            var 分配=new 雾团分配.细分(新,来源,追加数);
+            for(int k=移动数;k<数量;k++)
+                分配.放置(放置.apply(采样.取点(k,长*(k+.5)/数量,径)));
+        }
+        return new 魔力分布(新);
     }
 }

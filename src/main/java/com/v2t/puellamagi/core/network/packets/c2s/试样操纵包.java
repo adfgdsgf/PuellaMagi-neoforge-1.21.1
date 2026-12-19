@@ -36,6 +36,7 @@ public record 试样操纵包(试样操纵.动作 动作,魔力试样.部件 部
     });
     @Override public Type<试样操纵包> type() {return TYPE;}
     public static void handle(试样操纵包 包,IPayloadContext ctx) {
+        if (包.动作==试样操纵.动作.引出) return;
         if (ctx.player() instanceof ServerPlayer 人) 试样操纵.操作(人,包.动作,包.部件,包.编号,包.笔);
     }
 }

@@ -4,33 +4,14 @@
     "srcrgb": "1",
     "dstrgb": "1-srcalpha"
   },
-  "vertex": "puellamagi:studio_mist",
+  "vertex": "puellamagi:studio_resolve",
   "fragment": "puellamagi:studio_mist",
-  "samplers": [],
-  "uniforms": [
+  "samplers": [
     {
-      "name": "ModelViewMat",
-      "type": "matrix4x4",
-      "count": 16,
-      "values": [
-        1.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        1.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        1.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        1.0
-      ]
-    },
+      "name": "Sampler0"
+    }
+  ],
+  "uniforms": [
     {
       "name": "ProjMat",
       "type": "matrix4x4",

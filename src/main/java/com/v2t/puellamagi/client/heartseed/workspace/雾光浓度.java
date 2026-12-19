@@ -5,6 +5,8 @@ import com.v2t.puellamagi.system.heartseed.workspace.魔力分布;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力分布.微元;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
+import com.v2t.puellamagi.foundation.geometry.点群尺度;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.client.surface.立体投影;
@@ -17,6 +19,8 @@ final class 雾光浓度 {
     private final Long2DoubleOpenHashMap 密度=new Long2DoubleOpenHashMap();
     private 魔力分布 上次;
     private float[] 局部=new float[0];
+    private float[] 尺度=new float[0];
+    private final Long2ObjectOpenHashMap<点群尺度> 邻域=new Long2ObjectOpenHashMap<>();
     private 魔力分布 上次投影;
     private Vec3 视点;
     private int[] 顺序=new int[0];
@@ -72,11 +76,46 @@ final class 雾光浓度 {
 
     float 读取(int i) {return 局部[i];}
 
+    /** 从邻域横截面和沿轴间距量出显影半径。收细的材料不再带着一整片自由雾的外晕。 */
+    float 光径比(int i) {return 尺度[i];}
+
+    private static int 采样格(double 值) {return (int)round(值/间距);}
+    private static long 采样格(Vec3 p) {return BlockPos.asLong(采样格(p.x),采样格(p.y),采样格(p.z));}
+
+    private void 求截面(java.util.List<微元> 点) {
+        邻域.clear();
+        if(尺度.length<点.size()) 尺度=new float[点.size()];
+        for(var v:点) if(v.所属()==魔力分布.参照.空间)
+            邻域.computeIfAbsent(采样格(v.点()),k->new 点群尺度());
+        // 每格共用一次统计，重合的点再多也不用两两比较。
+        for(var v:点) {
+            if(v.所属()!=魔力分布.参照.空间) continue;
+            var p=v.点();
+            int x=采样格(p.x),y=采样格(p.y),z=采样格(p.z);
+            for(int i=x-2;i<=x+2;i++) for(int j=y-2;j<=y+2;j++) for(int k=z-2;k<=z+2;k++) {
+                var 区=邻域.get(BlockPos.asLong(i,j,k));
+                if(区==null) continue;
+                区.纳入(p,v.份额()*v.覆盖(p.distanceToSqr(i*间距,j*间距,k*间距)/2));
+            }
+        }
+        for(int i=0;i<点.size();i++) {
+            var v=点.get(i);
+            var 区=邻域.get(采样格(v.点()));
+            double 径=魔力分布.扩散半径;
+            if(v.所属()==魔力分布.参照.空间 && 区!=null && 区.数量()>1) {
+                double 点距=区.轴长()/(区.数量()-1);
+                径=clamp(max(点距,区.截面半径()),间距/2,径);
+            }
+            尺度[i]=(float)(径/魔力分布.扩散半径);
+        }
+    }
+
     void 采样(魔力分布 图) {
         if(图==上次) return;
         密度.clear();
         var 点=图.各份();
         if(局部.length<点.size()) 局部=new float[点.size()];
+        求截面(点);
         for(var v:点) 累加(v,false);
         for(int i=0;i<点.size();i++) 局部[i]=(float)插值(点.get(i));
         上次=图;

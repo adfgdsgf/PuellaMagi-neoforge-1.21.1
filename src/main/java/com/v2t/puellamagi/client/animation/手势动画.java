@@ -29,6 +29,10 @@ public final class 手势动画 {
         上帧 = 0;
     }
 
+    static boolean 施法中(net.minecraft.world.entity.player.Player p) {
+        return 试样操纵.引导中(p) || com.v2t.puellamagi.system.heartseed.flow.雾团快照.牵引中(p);
+    }
+
     public static void 更新() {
         var mc = Minecraft.getInstance();
         var p = mc.player;
@@ -37,7 +41,7 @@ public final class 手势动画 {
             清除();
             return;
         }
-        boolean active = 指向输入.手势中() || 试样操纵.引导中(p);
+        boolean active = 指向输入.手势中() || 施法中(p);
         boolean pen = 指向输入.划动中();
         if (active) 手 = pen ? p.getMainArm() : 操作手位.优先空手(p);
         boolean focus = active && pen && !mc.options.getCameraType().isMirrored()

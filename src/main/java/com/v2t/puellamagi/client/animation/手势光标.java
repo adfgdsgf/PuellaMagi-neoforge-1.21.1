@@ -4,6 +4,7 @@ import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.client.input.指向输入;
+import com.v2t.puellamagi.system.heartseed.flow.雾团快照;
 import com.v2t.puellamagi.foundation.client.render.即时网格;
 import com.v2t.puellamagi.foundation.client.render.投影工具;
 import com.v2t.puellamagi.常量;
@@ -34,7 +35,8 @@ public final class 手势光标 {
 
     private static boolean 显示() {
         var mc=Minecraft.getInstance();
-        return !mc.options.hideGui && (指向输入.手势中() || 魔力开发空间.操纵中()) && mc.getCameraEntity()==mc.player;
+        return !mc.options.hideGui && (指向输入.手势中() || 魔力开发空间.操纵中()
+                || 雾团快照.牵引中(mc.player)) && mc.getCameraEntity()==mc.player;
     }
 
     @SubscribeEvent public static void 隐藏准星(RenderGuiLayerEvent.Pre event) {
@@ -79,7 +81,7 @@ public final class 手势光标 {
             cx=end[0]; cy=end[1];
             光线(start[0],start[1],cx,cy);
             菱形(start[0],start[1],2.7f,蓝);
-        } else if (!指向输入.划动中()) {
+        } else if (!指向输入.划动中() && !雾团快照.牵引中(Minecraft.getInstance().player)) {
             cx+=frame.游标横()*h*(Minecraft.getInstance().options.getCameraType().isMirrored() ? -1 : 1);
             cy+=frame.游标纵()*h;
         }

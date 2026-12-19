@@ -1,0 +1,74 @@
+package com.v2t.puellamagi.system.heartseed.flow;
+
+import com.v2t.puellamagi.core.config.心之种配置;
+import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.foundation.energy.能量截面;
+import com.v2t.puellamagi.foundation.geometry.球体扫掠;
+import com.v2t.puellamagi.foundation.magic.魔力结构;
+import com.v2t.puellamagi.foundation.physics.位置追随;
+import com.v2t.puellamagi.foundation.world.实体动力;
+import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.system.magic.维持体;
+import com.v2t.puellamagi.system.magic.魔力接触;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.Vec3;
+
+/** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
+final class 在场魔力团 extends 维持体 {
+    private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,.36),1);
+    static final double 最近=2*原型.截面().半径();
+    private boolean 在场=true;
+    private 操纵意图.方式 模式;
+
+    static double 范围() {return 心之种配置.操纵范围.get();}
+    private static Vec3 起点(ServerPlayer p) {
+        return p.getEyePosition().add(p.getLookAngle().scale(最近));
+    }
+
+    static boolean 可以引出(ServerPlayer p) {
+        var 场景=new 方块碰撞(p);
+        var 路=new 球体扫掠(p.getEyePosition(),起点(p),原型.截面().半径());
+        return 场景.已加载(路.范围()) && !路.扫过(场景).命中();
+    }
+
+    在场魔力团(ServerPlayer p) {super(p,原型,起点(p),.3);}
+
+    @Override protected boolean 供能中() {return 在场 && 来源().isAlive() && !来源().isSpectator();}
+    boolean 可维持() {
+        return 位置().distanceToSqr(来源().getEyePosition())<=范围()*范围()+1e-6
+                && 来源().serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(位置()));
+    }
+
+    /** 返回本刻驱动实际施加的冲量，外界碰撞不计入驱动。 */
+    double 操纵(操纵意图 意图) {
+        var 人=来源();
+        var 目标=意图.目标(人.getEyePosition(),人.getLookAngle());
+        var 推力=new 位置追随(截面().份量(),心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),
+                心之种配置.操纵速度.get());
+        var 新速=推力.驱动(位置(),速度(),目标);
+        double 冲量=速度().distanceTo(新速)*截面().份量();
+        驱动(新速);
+        return 冲量;
+    }
+
+    @Override protected boolean 可触及(Entity e) {
+        if(!e.isAlive() || e.isSpectator() || e.noPhysics || e.isPassenger() || 实体动力.逆质量(e)==0) return false;
+        return e instanceof ItemEntity || e instanceof LivingEntity 目标 && 目标.isPushable()
+                && 魔力接触.可作用(来源(),目标);
+    }
+
+    void 显现(操纵意图 意图) {
+        模式=意图.模式();
+        同步();
+    }
+    @Override protected void 移动后(Vec3 从,Vec3 到) {同步();}
+    private void 同步() {
+        var 现=new 雾团快照(位置(),(float)截面().半径(),模式);
+        if(!现.equals(来源().getExistingData(模组附件.魔力显现).orElse(null)))
+            来源().setData(模组附件.魔力显现,现);
+    }
+    void 收回() {在场=false;}
+}

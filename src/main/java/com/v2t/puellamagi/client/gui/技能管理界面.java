@@ -3,8 +3,6 @@
 package com.v2t.puellamagi.client.gui;
 
 import com.v2t.puellamagi.foundation.client.ui.自适应界面;
-import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
-import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.飞行调配界面;
 import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.ability.玩家能力;
@@ -592,8 +590,6 @@ public class 技能管理界面 extends 自适应界面 {
         if (内容 == null) return List.of();
         int x=guiLeft+DETAIL_X+DETAIL_INSET, y=guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14;
         int w=DETAIL_WIDTH-2*DETAIL_INSET;
-        if (内容.获取技能() == 魔力技能.INSTANCE)
-            return List.of(new 编辑按钮(x,y,w,Component.translatable("mana_space.title"),魔力开发空间::开启));
         if (内容.获取技能() == 基础技能.飞行)
             return List.of(new 编辑按钮(x,y,w,Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this))));
         if (内容.获取技能() == 环绕技能.INSTANCE)

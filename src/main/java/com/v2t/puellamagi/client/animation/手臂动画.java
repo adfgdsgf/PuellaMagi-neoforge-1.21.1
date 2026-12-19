@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
 import net.minecraft.world.item.MapItem;
 import org.joml.Vector3f;
 
@@ -55,7 +54,7 @@ public final class 手臂动画 {
 
     public static 肩姿 姿态(LivingEntity actor, float yaw, float pitch) {
         boolean 旁观 = actor instanceof Player 人 && 人 != Minecraft.getInstance().player
-                && 试样操纵.引导中(人) && !人.isUsingItem() && !人.isSleeping();
+                && 手势动画.施法中(人) && !人.isUsingItem() && !人.isSleeping();
         if (!旁观 && !可用(actor)) return null;
         var 手 = 旁观 ? 操作手位.优先空手((Player) actor) : 手势动画.操作侧();
         boolean left = 手 == HumanoidArm.LEFT;

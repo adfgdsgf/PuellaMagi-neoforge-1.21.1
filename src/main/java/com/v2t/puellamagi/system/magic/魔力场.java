@@ -15,6 +15,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.minecraft.world.phys.Vec3;
 
+import com.v2t.puellamagi.foundation.geometry.射线球体相交;
+import com.v2t.puellamagi.foundation.physics.双体冲量;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.function.Predicate;
@@ -57,6 +59,28 @@ public final class 魔力场 {
         if (场 == null) return false;
         for (var 体 : 场.活跃) if (体.有效(世界) && 匹配.test(体)) return true;
         return false;
+    }
+
+    /** 先裁剪原版和线的碰撞路径，只有投射物接受改向才向魔力回传相反冲量。 */
+    public record 交点(维持体 魔力,Vec3 位置,双体冲量 交换) {
+        public void 确认() {魔力.受力(交换.甲速度());}
+    }
+
+    public static 交点 首次接触(ServerLevel 世界,Vec3 起点,Vec3 终点,Vec3 速度,double 半径,double 质量) {
+        var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
+        if(场==null) return null;
+        交点 首=null;
+        double 时间=Double.POSITIVE_INFINITY;
+        for(var 体:场.活跃) {
+            if(!(体 instanceof 维持体 团) || !团.有效(世界)) continue;
+            var 碰=射线球体相交.检测线段与球相交(起点,终点,团.位置(),半径+团.截面().半径());
+            if(!碰.相交() || 碰.参数t()>=时间) continue;
+            var 响应=团.接触(速度,质量,碰.球面法向());
+            if(响应.乙速度().equals(速度)) continue;
+            首=new 交点(团,碰.交点(),响应);
+            时间=碰.参数t();
+        }
+        return 首;
     }
 
     public static void 采样(ServerPlayer 自身, 波动采样 接收) {

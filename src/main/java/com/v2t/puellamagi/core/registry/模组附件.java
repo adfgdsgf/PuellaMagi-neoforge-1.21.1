@@ -7,6 +7,7 @@ import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
+import com.v2t.puellamagi.system.heartseed.flow.雾团快照;
 import com.v2t.puellamagi.foundation.energy.能量掌控;
 import com.v2t.puellamagi.system.resource.资源观测;
 import com.v2t.puellamagi.常量;
@@ -95,6 +96,8 @@ public final class 模组附件 {
     public static final Supplier<AttachmentType<试样册.目录>> 空间目录 =
             TYPES.register("mana_sketch_page", () -> AttachmentType.builder(() -> 试样册.目录.空)
                     .sync((主体,接收人) -> 主体 == 接收人,试样册.目录.传输).build());
+    public static final Supplier<AttachmentType<雾团快照>> 魔力显现 =
+            TYPES.register("world_mana", () -> AttachmentType.builder(() -> 雾团快照.空).sync(雾团快照.编码).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
             TYPES.register("mana_studio", () -> AttachmentType.builder(魔力试样::空).sync(魔力试样.编码).build());
     public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =
