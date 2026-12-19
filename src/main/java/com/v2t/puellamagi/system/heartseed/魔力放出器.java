@@ -33,7 +33,7 @@ public final class 魔力放出器 {
         for (var 轨迹 : 轨迹组) {
             int 编号 = ++序号;
             魔力场.加入(new 魔力弹(编号, 玩家, 轨迹, 心之种配置.威力.get()));
-            网络工具.发送给追踪者和自己(玩家, 魔力弹事件包.起始(编号, 轨迹));
+            网络工具.发送给追踪者和自己(玩家, 魔力弹事件包.起始(编号, 轨迹,魔力底色.读取(玩家)));
         }
         世界.playSound(null, 玩家.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, .55f, 1.65f);
     }

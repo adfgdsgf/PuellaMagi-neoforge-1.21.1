@@ -21,14 +21,18 @@ public final class 球组 {
     public 球组(List<球> 列表) {this(列表,null);}
 
     /** 每个样本代表的弧长或面积份额。加密采样不增加实际份量。 */
-    球组(List<球> 列表,double[] 权重) {
+    球组(List<球> 列表,double[] 权重) {this(列表,权重,false);}
+    private 球组(List<球> 列表,double[] 权重,boolean 已归一) {
         各球=List.copyOf(列表);
         var 盒=各球.getFirst().范围();
         for(var 球:各球) 盒=盒.minmax(球.范围());
         局部范围=盒;
-        占比=new double[各球.size()];
-        double 总和=权重==null?0:java.util.Arrays.stream(权重).sum();
-        for(int i=0;i<占比.length;i++) 占比[i]=总和>0?权重[i]/总和:1.0/占比.length;
+        if(已归一) 占比=权重;
+        else {
+            占比=new double[各球.size()];
+            double 总和=权重==null?0:java.util.Arrays.stream(权重).sum();
+            for(int i=0;i<占比.length;i++) 占比[i]=总和>0?权重[i]/总和:1.0/占比.length;
+        }
         哈希=31*各球.hashCode()+java.util.Arrays.hashCode(占比);
     }
 
@@ -37,6 +41,15 @@ public final class 球组 {
     @Override public int hashCode() { return 哈希; }
     public List<球> 各球() {return 各球;}
     public double 占比(int i) {return 占比[i];}
+    /** 仅移动材料样本。弧长、面积分配由原始造型决定，受挤后不会重新均分。 */
+    public 球组 移点(Vec3[] 偏移) {return 变形(偏移,null);}
+    public 球组 变形(Vec3[] 偏移,double[] 半径) {
+        if (偏移.length!=各球.size()) throw new IllegalArgumentException("样本数量不一致");
+        var 新=new java.util.ArrayList<球>(偏移.length);
+        for(int i=0;i<偏移.length;i++) 新.add(new 球(偏移[i],半径==null?各球.get(i).半径:半径[i]));
+        return new 球组(新,占比,true);
+    }
+
     public AABB 范围(Vec3 中心) {return 局部范围.move(中心);}
 
     public boolean 相交(Vec3 中心,AABB 盒) {

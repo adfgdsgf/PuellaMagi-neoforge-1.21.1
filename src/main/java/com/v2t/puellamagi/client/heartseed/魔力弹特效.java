@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.system.heartseed.魔力弹道;
 import com.v2t.puellamagi.常量;
@@ -32,7 +33,9 @@ public final class 魔力弹特效 {
         boolean 命中;
         final boolean 离手;
 
-        光弹(魔力弹道 path, long now, boolean 离手) {
+        final 魔力底色 底色;
+        光弹(魔力弹道 path, long now, boolean 离手,魔力底色 底色) {
+            this.底色=底色;
             轨迹 = path;
             this.离手 = 离手;
             开始 = 离手 ? now - 魔力弹道.凝聚时间 : now;
@@ -60,16 +63,16 @@ public final class 魔力弹特效 {
         }
     }
 
-    public static void 生成(int id, 魔力弹道 path) {
+    public static void 生成(int id, 魔力弹道 path,魔力底色 色) {
         var world = Minecraft.getInstance().level;
         if (world == null) return;
-        活跃.put(id, new 光弹(path, world.getGameTime(), false));
+        活跃.put(id, new 光弹(path, world.getGameTime(), false,色));
     }
 
     public static void 转向(int 编号, 魔力弹道 路径) {
         var 世界 = Minecraft.getInstance().level;
         if (世界 != null && 活跃.containsKey(编号))
-            活跃.put(编号, new 光弹(路径, 世界.getGameTime(), true));
+            活跃.put(编号, new 光弹(路径, 世界.getGameTime(), true,活跃.get(编号).底色));
     }
 
     public static void 衰减(int id, double 份量) {

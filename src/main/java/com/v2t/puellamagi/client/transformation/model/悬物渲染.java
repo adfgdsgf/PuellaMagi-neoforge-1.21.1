@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.transformation.model;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -43,7 +44,7 @@ public final class 悬物渲染 {
             RenderSystem.getProjectionMatrix().transform(clip);
             主手.put(p,new 物位(clip,camera.getEntity() == p && !camera.isDetached(),p.tickCount));
         }
-        牵引光丝.draw(stack,buffers,frame.age()/20,style.color(),frame.gesture(),palm);
+        牵引光丝.draw(stack,buffers,frame.age()/20,魔力底色.读取(p).原配(style.color()),frame.gesture(),palm);
     }
 
     /** 第一人称物品在世界之后提交，只沿用它相对镜头的位置，转头时使用当前帧的镜头。 */
@@ -148,7 +149,7 @@ public final class 悬物渲染 {
         }
         stack.translate(center.x, center.y, center.z);
         托线(player,frame,style,stack,buffers,hand.sub(center));
-        if (path.contact() > 0) 牵引光丝.contact(stack, buffers, hit.sub(center), frame.age()/20, path.contact(), style.color());
+        if (path.contact() > 0) 牵引光丝.contact(stack, buffers, hit.sub(center), frame.age()/20, path.contact(), 魔力底色.读取(player).原配(style.color()));
         stack.mulPose(path.rotation());
         render(player, item, path.size() * visible, stack, buffers, light);
     }

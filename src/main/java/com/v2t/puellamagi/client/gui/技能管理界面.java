@@ -15,6 +15,7 @@ import com.v2t.puellamagi.client.heartseed.环绕画板;
 import com.v2t.puellamagi.client.heartseed.丝线开发界面;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.魔力构思界面;
+import com.v2t.puellamagi.client.heartseed.强化调配界面;
 import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
 import com.v2t.puellamagi.foundation.client.ui.GUI槽位;
@@ -594,6 +595,12 @@ public class 技能管理界面 extends 自适应界面 {
         if (内容 == null) return List.of();
         int x=guiLeft+DETAIL_X+DETAIL_INSET, y=guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14;
         int w=DETAIL_WIDTH-2*DETAIL_INSET;
+        if (内容.获取技能() == 魔力技能.INSTANCE)
+            return List.of(new 编辑按钮(x,y,w,Component.translatable("mana_tint.title"),
+                    () -> minecraft.setScreen(new com.v2t.puellamagi.client.heartseed.魔力调色界面(this))));
+        if (内容.获取技能() == 基础技能.身体强化)
+            return List.of(new 编辑按钮(x,y,w,Component.translatable("enhance.edit"),
+                    () -> minecraft.setScreen(new 强化调配界面(this,内容.获取ID(),""))));
         if (内容.获取技能() == 基础技能.飞行)
             return List.of(new 编辑按钮(x,y,w,Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this))));
         if (内容.获取技能() == 环绕技能.INSTANCE)

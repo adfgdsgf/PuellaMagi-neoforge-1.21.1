@@ -102,6 +102,7 @@ public final class 魔力构思界面 extends 星盘页面 {
             确认=true;
             布局();
         }));
+        调色入口();
         按键组.add(new 按键(宽-132,高-37,48,通用("cancel"),()->false,()->true,false,this::onClose));
         按键组.add(new 按键(宽-80,高-37,48,通用("save"),()->false,this::可保存,false,()->提交(Optional.of(草稿.作品()))));
     }
@@ -167,6 +168,15 @@ public final class 魔力构思界面 extends 星盘页面 {
         }
     }
 
+    Screen 返回页() {return 上页;}
+    private boolean 有自身() {
+        return 草稿.作品().布置().isEmpty() && 草稿.作品().目标().filter(v->v.允许(魔力构思.对象.自身)
+                && 魔力构思.对象.非自身.stream().noneMatch(v::允许)).isPresent();
+    }
+
+    private boolean 胸前(double x,double y) {
+        return 有自身() && Math.hypot(x-横,y-(纵-15))<=10;
+    }
     private 魔力构思 上次构思;
     private 球组 缩影;
     private void 显示缩影(GuiGraphics g,魔力构思 作品,int 径,long 时间) {
@@ -193,7 +203,9 @@ public final class 魔力构思界面 extends 星盘页面 {
         int r=33+(int)Math.round(1.5*Math.sin(现在/740.));
         boolean 摆放=!确认 && 命中中心(mx,my);
         var 作品=草稿.作品();
-        显示缩影(g,作品,摆放?r+3:r,现在);
+        boolean 内在=!确认 && 胸前(mx,my);
+        if(有自身()) 强化调配界面.人偶(g,minecraft.player,横,纵-5,64,内在?16:12);
+        else 显示缩影(g,作品,摆放?r+3:r,现在);
         居中(g,魔力摆放界面.文("title"),横,纵+33,94,摆放?白:金);
         居中(g,文("target"),栏中(类别.对象栏),34,92,金);
         居中(g,文("control"),栏中(类别.控制栏),34,92,蓝);
@@ -218,7 +230,8 @@ public final class 魔力构思界面 extends 星盘页面 {
             g.pose().popPose();
             return;
         }
-        if(摆放) 居中(g,魔力摆放界面.文("enter",作品.布置摘要()),横,高-27,212,金);
+        if(内在) 居中(g,Component.translatable("enhance.hint"),横,高-27,212,金);
+        else if(摆放) 居中(g,魔力摆放界面.文("enter",作品.布置摘要()),横,高-27,212,金);
         else if(悬停!=null) 居中(g,文(悬停.项.键+".hint",Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识)),横,高-27,212,白);
         else if(!作品.有效()) 居中(g,文("empty"),横,高-27,212,红);
         else if(!名称.getValue().isBlank() && !可命名()) 居中(g,文("invalid"),横,高-27,212,红);
@@ -229,6 +242,10 @@ public final class 魔力构思界面 extends 星盘页面 {
     @Override protected boolean 点击页面(double x,double y,int button) {
         if(button==0) {
             if(点按(x,y)) return true;
+            if(!确认 && 胸前(x,y)) {
+                minecraft.setScreen(new 强化调配界面(this,com.v2t.puellamagi.system.heartseed.基础技能.身体强化.获取ID(),名称.getValue()));
+                return true;
+            }
             if(!确认 && 命中中心(x,y)) {
                 minecraft.setScreen(new 魔力摆放界面(this,草稿));
                 return true;

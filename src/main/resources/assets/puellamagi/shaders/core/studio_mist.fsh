@@ -2,6 +2,7 @@
 uniform vec4 Flow;
 #moj_import <puellamagi:studio_density.glsl>
 uniform vec3 Tint;
+#moj_import <puellamagi:mana_tint.glsl>
 in vec2 uv;
 uniform sampler2D Sampler0;
 in vec2 field;
@@ -59,12 +60,13 @@ void main() {
               +focus*(.25+1.24*fog+1.50*filament))*.67;
     float alpha=1.-exp(-depth);
     float halo=1.-exp(-veil);
-    vec3 vapor=mix(vec3(.20,.13,.92),Tint,fog);
+    vec3 vapor=mix(vec3(.20,.13,.92),pigment,fog);
     vec3 blue=mix(vec3(.065,.41,1.48),vec3(.08,1.14,1.65),alpha);
-    vec3 light=mix(vapor+Tint*(.16+1.2*filament),blue*(1.05+1.44*filament),focus);
-    vec3 heart=mistCore(Tint,d)*(.91+.15*detail+.10*strand);
+    vec3 light=mix(vapor+pigment*(.16+1.2*filament),blue*(1.05+1.44*filament),focus);
+    vec3 heart=mistCore(pigment,d)*(.91+.15*detail+.10*strand);
     if(focus>0.) heart=mix(heart,currentLight(field,detail,.48*alpha),focus);
     vec3 glow=light*halo*(1.-alpha)+heart*alpha;
+    glow=manaTone(glow,Tint);
     vec3 warm=vec3(1.36*glow.b,.91*glow.g+.12*glow.r,.48*glow.r);
     fragColor=vec4(mix(glow,warm,held),alpha+(1.-alpha)*halo);
 }

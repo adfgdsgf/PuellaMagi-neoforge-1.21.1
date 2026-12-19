@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -24,7 +25,9 @@ public final class 魔力光绘 {
     private final BufferBuilder mesh;
     private final Matrix4f matrix;
     private final Vec3 eye, right, up;
-    public static final int 银白 = 0xebfaff, 冰蓝 = 0x58dfff, 湛蓝 = 0x225fff, 紫 = 0x957bff;
+    private 魔力底色 底色=魔力底色.默认;
+    void 调色(魔力底色 色) {底色=色;}
+    public static final int 银白 = 0xebfaff, 冰蓝 = 魔力底色.默认.值(), 湛蓝 = 0x225fff, 紫 = 0x957bff;
 
     private 魔力光绘(RenderLevelStageEvent event) {
         var camera = event.getCamera();
@@ -33,6 +36,29 @@ public final class 魔力光绘 {
         up = new Vec3(camera.getUpVector());
         matrix = event.getPoseStack().last().pose();
         mesh = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    private 魔力光绘(Matrix4f 视图) {
+        matrix=视图;
+        eye=new Vec3(0,0,30);
+        right=new Vec3(1,0,0);
+        up=new Vec3(0,1,0);
+        mesh=Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    /** 界面使用与世界同一套预乘光带。角色身高归一化到预览坐标。 */
+    static void 预览(net.minecraft.client.gui.GuiGraphics g,int x,int y,float 高度,java.util.function.Consumer<魔力光绘> 绘制) {
+        g.flush();
+        var 栈=g.pose();
+        栈.pushPose();
+        try {
+            栈.translate(x,y+高度/2,210);
+            float 比=高度/1.875f;
+            栈.scale(比,-比,1);
+            var 画=new 魔力光绘(栈.last().pose());
+            绘制.accept(画);
+            画.提交();
+        } finally {栈.popPose();}
     }
 
     public static void 绘制(RenderLevelStageEvent event) {
@@ -44,10 +70,11 @@ public final class 魔力光绘 {
             感应微光.绘制(draw, draw.eye, world.getGameTime() + event.getCamera().getPartialTickTime());
         }
         for (var player : world.players()) {
-            int level = 强化流光.可见强度(player, event);
-            if (level == 0) continue;
+            var 反馈 = 强化流光.可见(player,event);
+            if (反馈 == null) continue;
             if (draw == null) draw = new 魔力光绘(event);
-            强化流光.绘制(draw, player, level, event.getCamera().getPartialTickTime());
+            draw.调色(魔力底色.读取(player));
+            强化流光.绘制(draw, player, 反馈, event.getCamera());
         }
         for (var bolt : 魔力弹特效.当前光弹()) {
             double age = world.getGameTime() - bolt.开始 + event.getCamera().getPartialTickTime();
@@ -56,16 +83,20 @@ public final class 魔力光绘 {
             var bounds = new AABB(center, bolt.位置(age - 拖尾时长)).inflate(2 * bolt.截面.尺度());
             if (!event.getFrustum().isVisible(bounds)) continue;
             if (draw == null) draw = new 魔力光绘(event);
+            draw.调色(bolt.底色);
             draw.绘制弹体(bolt, center, age);
         }
-        if (draw == null) return;
+        if (draw != null) draw.提交();
+    }
+
+    private void 提交() {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.depthMask(false);
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         try {
-            即时网格.绘制(draw.mesh);
+            即时网格.绘制(mesh);
         } finally {
             RenderSystem.enableCull();
             RenderSystem.depthMask(true);
@@ -217,6 +248,7 @@ public final class 魔力光绘 {
     }
 
     private void 点(Vec3 p, int rgb, double light, double alpha) {
+        rgb=底色.着色(rgb);
         float gain = (float) min(1, light) / 255f;
         mesh.addVertex(matrix, (float)(p.x-eye.x), (float)(p.y-eye.y), (float)(p.z-eye.z))
                 .setColor((rgb >> 16) * gain, (rgb >> 8 & 255) * gain, (rgb & 255) * gain, (float) min(1,alpha));

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.transformation.effect;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -53,7 +54,7 @@ public final class 丝线拾取 extends ItemPickupParticle {
         item = drop.getItem().copyWithCount(Math.min(amount, drop.getItem().getCount()));
         spin = drop.getSpin(0);
         seed = drop.getId();
-        color = actor.gait.suspension().color();
+        color = 魔力底色.读取(player).原配(actor.gait.suspension().color());
         height = actor.stageHeight * 角色骨架.UNIT;
         Vec3 start = drop.position().add(0, drop.getBbHeight() * .5, 0);
         side = start.subtract(player.position()).yRot(player.yBodyRot * Mth.DEG_TO_RAD).x < 0 ? -1 : 1;

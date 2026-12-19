@@ -59,6 +59,11 @@ public final class 心之种仪表 {
         行(g, font, 22, load, 出力条, load.上限() > 0 && load.空余() == 0 ? 红 : 金);
     }
 
+    public static void 绘制种子(GuiGraphics g,开华阶段 阶段,int x,int y,int 边长) {
+        var 图=徽记.getOrDefault(阶段,徽记.get(开华阶段.种));
+        if(图!=null) 晶体着色器.绘制徽记(g,图,x-边长/2,y-边长/2,边长,0);
+    }
+
     static 晶体徽记 徽记(开华阶段 阶段) { return 徽记.get(阶段); }
 
     private static void 徽座(GuiGraphics g, Font font, 心之种读数 data, boolean preview) {

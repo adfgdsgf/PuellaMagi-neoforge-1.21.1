@@ -22,8 +22,11 @@ public record 造型姿态(魔力造型 形,空间参照 系,Vec3 贴点) {
     public 球组 展开() {
         return switch (形.类别()) {
             case 点 -> 球组.单球(形.半径());
-            case 线 -> 轮廓采样.沿线(形.截点().stream()
-                    .map(v->new 球组.球(系.转到世界(v.偏移()),v.半径())).toList());
+            case 线 -> {
+                var 路=轮廓采样.沿线(形.截点());
+                if(系.偏航()==0 && 系.俯仰()==0) yield 路;
+                yield 路.移点(路.各球().stream().map(v->系.转到世界(v.偏移())).toArray(Vec3[]::new));
+            }
             case 面 -> {
                 var 边=贴点.lengthSqr()>0 ? 系.局部边界() : null;
                 var 法=边==null ? 系.转到世界(形.法向()) : 球体扫掠.离盒向量(贴点,边);

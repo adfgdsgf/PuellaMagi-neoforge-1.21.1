@@ -6,6 +6,8 @@ import com.v2t.puellamagi.api.settings.玩家设置项;
 import com.v2t.puellamagi.client.transformation.model.悬物动作;
 import com.v2t.puellamagi.client.transformation.model.悬物渲染;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
+import com.v2t.puellamagi.client.heartseed.强化辉纹;
+import com.v2t.puellamagi.client.transformation.model.玩家姿态;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.replay.client.客户端复刻管理器;
 import com.v2t.puellamagi.system.settings.玩家设置管理器;
@@ -66,7 +68,11 @@ public final class 变身渲染 {
             if (timeline==null || scene==null) {
                 if (p.isCrouching()) stack.translate(0,2,0);
                 if (fade!=null) fade.draw(p,actor,stack,buffers,light,partial);
-                else actor.draw(p,stack,buffers,light,partial,null,0,Float.POSITIVE_INFINITY,false);
+                else {
+                    var 姿态=actor.drawPose(p,stack,buffers,light,new 玩家姿态(p,partial,null,0,actor.gait),
+                            Float.POSITIVE_INFINITY,false,true,强化辉纹.取(p,partial));
+                    com.v2t.puellamagi.client.heartseed.强化反馈.取姿(p,actor,姿态,body);
+                }
             } else {
                 float time=scene.time(timeline.进度(now,partial));
                 var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -135,7 +141,7 @@ public final class 变身渲染 {
         var model = firstPerson(event.getPlayer());
         if (model == null) return;
         boolean left=event.getArm()==net.minecraft.world.entity.HumanoidArm.LEFT;
-        if (model.arms().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight())) {
+        if (model.arms().drawArm(left,event.getPoseStack(),event.getMultiBufferSource(),event.getPackedLight(),强化辉纹.取(event.getPlayer(),Minecraft.getInstance().gameRenderer.getMainCamera().getPartialTickTime()))) {
             com.v2t.puellamagi.client.heartseed.前臂缠丝.变身(event.getPlayer(), left, event.getPoseStack(), event.getMultiBufferSource());
             event.setCanceled(true);
         }

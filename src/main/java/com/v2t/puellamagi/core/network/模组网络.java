@@ -18,6 +18,8 @@ public final class 模组网络 {
 
         registrar.playToServer(光幕编辑包.TYPE, 光幕编辑包.编码, 光幕编辑包::handle);
         registrar.playToServer(试样操纵包.TYPE, 试样操纵包.编码, 试样操纵包::handle);
+        registrar.playToServer(魔力调色包.TYPE, 魔力调色包.编码, 魔力调色包::接收);
+        registrar.playToServer(强化方案包.TYPE, 强化方案包.CODEC, 强化方案包::handle);
         registrar.playToServer(魔力作品包.TYPE, 魔力作品包.CODEC, 魔力作品包::handle);
         registrar.playToServer(飞行调配包.TYPE, 飞行调配包.CODEC, 飞行调配包::handle);
         registrar.playToServer(丝线开发包.TYPE,
@@ -91,6 +93,7 @@ public final class 模组网络 {
         // ==================== S2C 包 ====================
         registrar.playToClient(丝线断裂包.TYPE,
                 StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
+        registrar.playToClient(受力显现包.TYPE, 受力显现包.编码, 受力显现包::接收);
         registrar.playToClient(魔力回馈包.TYPE,
                 StreamCodec.ofMember(魔力回馈包::encode, 魔力回馈包::decode), 魔力回馈包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,

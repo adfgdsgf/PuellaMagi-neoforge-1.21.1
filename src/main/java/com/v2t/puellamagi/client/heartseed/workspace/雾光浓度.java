@@ -6,6 +6,7 @@ import com.v2t.puellamagi.system.heartseed.workspace.魔力分布.微元;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
 import com.v2t.puellamagi.foundation.geometry.点群尺度;
+import com.v2t.puellamagi.foundation.geometry.球组;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrays;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +21,19 @@ final class 雾光浓度 {
     static 显影 显影(double 份量,double 实际,double 叠光,double 光径比) {
         double 叠量=max(实际,叠光);
         return new 显影((float)(实际/(光径比*光径比)),叠量>0?份量/(叠量*光径比):0);
+    }
+
+    /** 用局部错位和厚度变化量度结构受扰，不把整团的平移和转向当成逸散。 */
+    static double[] 扰动(球组 自由,球组 当前) {
+        var 结果=new double[当前.各球().size()];
+        for(int i=0;i<结果.length;i++) {
+            var 原=自由.各球().get(i);
+            var 现=当前.各球().get(i);
+            double 差=原.半径()-现.半径();
+            double 变形=现.偏移().distanceToSqr(原.偏移())+差*差;
+            结果[i]=变形/(原.半径()*原.半径()+变形);
+        }
+        return 结果;
     }
 
     private static final double 间距=魔力分布.扩散半径/2;

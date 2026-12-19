@@ -14,15 +14,22 @@ public final class 球组扫掠<T> {
     private T 对象;
 
     public 球组扫掠(球组 形,Vec3 起点,Vec3 终点) {
+        this(形,起点,形,终点);
+    }
+
+    public 球组扫掠(球组 形,Vec3 起点,球组 末形,Vec3 终点) {
         this.起点=起点;
         this.终点=终点;
-        范围=形.范围(起点).minmax(形.范围(终点)).inflate(1e-8);
+        范围=形.范围(起点).minmax(末形.范围(终点)).inflate(1e-8);
         路径=new 球体扫掠[形.各球().size()];
-        int i=0;
-        for(var 球:形.各球()) 路径[i++]=new 球体扫掠(起点.add(球.偏移()),终点.add(球.偏移()),球.半径());
+        for(int i=0;i<路径.length;i++) {
+            var 球=形.各球().get(i);
+            路径[i]=new 球体扫掠(起点.add(球.偏移()),终点.add(末形.各球().get(i).偏移()),球.半径());
+        }
     }
 
     public AABB 范围() {return 范围;}
+    public double 比例() {return Math.min(1,时刻);}
     public Vec3 终点() {return 终点;}
     public boolean 命中() {return Double.isFinite(时刻);}
     public Vec3 位置() {return 命中()?起点.lerp(终点,时刻):终点;}

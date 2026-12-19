@@ -7,9 +7,12 @@ import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.位置追随;
+import com.v2t.puellamagi.foundation.physics.随动参照;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.foundation.world.移动表面;
+import net.minecraft.world.phys.AABB;
 import com.v2t.puellamagi.system.magic.维持体;
 import com.v2t.puellamagi.system.magic.魔力接触;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,16 +23,23 @@ import net.minecraft.world.phys.Vec3;
 
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
 final class 在场魔力团 extends 维持体 {
-    private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,魔力造型.初始半径),1);
+    static final 魔力结构 原型=new 魔力结构(new 能量截面(1,魔力造型.初始半径),1);
     static final double 半径=原型.截面().半径();
     static final double 最近=2*半径;
     private 造型姿态 姿态=造型姿态.初始;
     private boolean 在场=true;
     private boolean 受扰;
     private int 平移参照;
+    private final 随动参照 随动=new 随动参照();
+    private 参照帧 随行;
+    private 造型姿态 待提交=姿态;
     private 操纵意图.方式 模式;
     private Vec3 偏移=Vec3.ZERO;
     private Vec3 本刻移动=Vec3.ZERO;
+
+    static 位置追随 推力(double 份量) {
+        return new 位置追随(份量,心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),心之种配置.操纵速度.get());
+    }
 
     static double 范围() {return 心之种配置.操纵范围.get();}
     private static Vec3 起点(ServerPlayer p) {
@@ -67,12 +77,11 @@ final class 在场魔力团 extends 维持体 {
 
     操纵意图 操纵(操纵意图 意图) {
         var 人=来源();
-        var 推力=new 位置追随(截面().份量(),心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),
-                心之种配置.操纵速度.get());
+        var 推力=推力(截面().份量());
         var 参照=意图.参照();
         var 导向=参照.读取(人,意图.模式()==操纵意图.方式.引导,参照.方案().造型().半径());
         var 系=导向.坐标();
-        if(意图.接手中() && 更新造型(参照.姿态(系))) 同步();
+        if(意图.接手中()) 更新造型(参照.姿态(系));
         if (意图.接手中() && 本刻移动.lengthSqr()>0) {
             // 按输入积分相对位移。遇阻不积攒指令，解除阻挡后不会补走整段行程。
             double 步长=Math.min(推力.巡航速度(),推力.每刻冲量()/推力.惯性());
@@ -82,8 +91,14 @@ final class 在场魔力团 extends 维持体 {
             偏移=系.转到局部(滑移碰撞.限长(人.getEyePosition(),下步,范围()).subtract(中心));
         }
         本刻移动=Vec3.ZERO;
-        var 步=意图.推进(推力,位置(),速度(),导向.目标(意图.距离(),偏移),受扰);
-        驱动(步.速度());
+        var 目标=导向.目标(意图.距离(),偏移);
+        if(意图.接手中() && 平移参照!=0) {
+            随行=new 参照帧(参照.指定().orElse(人),目标);
+            驱动(随动.驱动(推力,随行.位置(),位置(),速度(),目标),推力);
+            return 意图;
+        }
+        var 步=意图.推进(推力,位置(),速度(),目标,受扰);
+        驱动(步.速度(),推力);
         return 步.后续();
     }
 
@@ -93,32 +108,51 @@ final class 在场魔力团 extends 维持体 {
                 && 魔力接触.可作用(来源(),目标);
     }
 
+    @Override protected 参照帧 参照快照() {return 随行;}
     @Override protected int 平移参照() { return 平移参照; }
 
-    /** 旋转受阻时保留上次放得下的姿态，不能只更新画面。 */
+    @Override protected 移动表面 接触面(Entity 实体,AABB 盒) {
+        if(实体.getId()==平移参照) {
+            var 已提交=来源().getExistingData(模组附件.魔力显现).orElse(null);
+            if(已提交!=null && 已提交.平移参照()==平移参照) return 已提交.接触面(来源(),实体,盒);
+        }
+        return super.接触面(实体,盒);
+    }
+
+    /** 同一作品转动时只改变期望轮廓，实际触面由本次世界步连续扫掠。 */
     private boolean 更新造型(造型姿态 新) {
-        if (姿态.equals(新)) return false;
+        if(待提交.equals(新)) return true;
         var 形=新.展开();
-        if (!可放置(形)) return false;
-        姿态=新;
-        设置轮廓(形);
+        if(!新.形().equals(姿态.形()) || 形.各球().size()!=轮廓().各球().size()) {
+            if(!可放置(形)) return false;
+            设置轮廓(形);
+            姿态=新;
+        } else 目标轮廓(形);
+        待提交=新;
         return true;
     }
 
     boolean 显现(操纵意图 意图) {
-        if (意图.接手中()) {
-            var 新=意图.参照().姿态(来源(),意图.模式()==操纵意图.方式.引导);
-            if(!更新造型(新) && !新.形().equals(姿态.形())) return false;
-        }
+        var 参照=意图.参照();
+        if(意图.接手中() && !更新造型(参照.姿态(来源(),意图.模式()==操纵意图.方式.引导))) return false;
         受扰=false;
         模式=意图.模式();
-        平移参照=意图.参照().平移参照(来源(),模式);
+        int 新参照=参照.平移参照(来源(),模式);
+        if(新参照!=平移参照) {
+            平移参照=新参照;
+            随行=平移参照==0?null:new 参照帧(参照.指定().orElse(来源()),位置());
+            随动.重置(随行==null?null:随行.位置());
+        }
         同步();
         return true;
     }
-    @Override protected void 移动后(Vec3 从,Vec3 到) {同步();}
+    @Override protected void 移动后(Vec3 从,Vec3 到) {
+        姿态=待提交;
+        同步();
+    }
     private void 同步() {
-        var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓());
+        var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓(),
+                随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
         var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);
         if(现.equals(旧)) return;
         来源().setData(模组附件.魔力显现,现);

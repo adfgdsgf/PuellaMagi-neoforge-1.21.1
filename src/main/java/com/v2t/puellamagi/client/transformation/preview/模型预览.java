@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
+import com.v2t.puellamagi.client.transformation.model.随身光层;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import com.v2t.puellamagi.client.transformation.model.玩家姿态;
@@ -71,18 +72,22 @@ public final class 模型预览 {
         var pose=new 玩家姿态(model.gait,(Util.getMillis()-start)/50f,mode);
         com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,x,y,x+width,y+height);
         try {
-            绘制(g,player,model,pose,视角,x+width*.5f,y+height*.5f+extent*(pan-(zoom-1)*.5f),extent*zoom,1);
+            绘制(g,player,model,pose,视角,x+width*.5f,y+height*.5f+extent*(pan-(zoom-1)*.5f),extent*zoom,1,null);
             return true;
         } finally {g.disableScissor();}
     }
 
     public static void 人偶(GuiGraphics g,AbstractClientPlayer 人,预览视角 角,float x,float y,float 高,float 纵比) {
+        人偶(g,人,角,x,y,高,纵比,null);
+    }
+
+    public static void 人偶(GuiGraphics g,AbstractClientPlayer 人,预览视角 角,float x,float y,float 高,float 纵比,随身光层 光层) {
         var 模型=当前(人);
-        绘制(g,人,模型,new 玩家姿态(模型.gait,0,玩家姿态.模式.idle),角,x,y,高,纵比);
+        绘制(g,人,模型,new 玩家姿态(模型.gait,0,玩家姿态.模式.idle),角,x,y,高,纵比,光层);
     }
 
     private static void 绘制(GuiGraphics g,AbstractClientPlayer 人,角色骨架 模型,玩家姿态 动作,
-                           预览视角 角,float x,float y,float 高,float 纵比) {
+                           预览视角 角,float x,float y,float 高,float 纵比,随身光层 光层) {
         g.flush();
         var 栈=g.pose();
         栈.pushPose();
@@ -92,7 +97,7 @@ public final class 模型预览 {
             栈.mulPose(角.旋转());
             居中(栈,模型,高);
             Lighting.setupForEntityInInventory();
-            模型.drawPose(人,栈,g.bufferSource(),LightTexture.FULL_BRIGHT,动作,Float.POSITIVE_INFINITY,false,false);
+            模型.drawPose(人,栈,g.bufferSource(),LightTexture.FULL_BRIGHT,动作,Float.POSITIVE_INFINITY,false,false,光层);
             g.flush();
         } finally {
             Lighting.setupFor3DItems();

@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -35,12 +36,12 @@ public final class 工坊光绘 {
                 DefaultVertexFormat.POSITION_TEX_COLOR),s->雾层=s);
     }
 
-    static void 显影(BufferBuilder 图,double 时,double 亮) {
-        显现(雾层,图,时,亮);
+    static void 显影(BufferBuilder 图,double 时,double 亮,魔力底色 色) {
+        显现(雾层,图,时,亮,色);
     }
 
-    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮) {
-        int 色=魔力光绘.冰蓝;
+    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮,魔力底色 底色) {
+        int 色=底色.值();
         程序.safeGetUniform("Flow").set((float)时,雾光浓度.基准,0f,(float)亮);
         程序.safeGetUniform("Tint").set((色>>16&255)/255f,(色>>8&255)/255f,(色&255)/255f);
         提交(程序,图);
@@ -104,7 +105,8 @@ public final class 工坊光绘 {
                         .setColor(a>0?255:0,b>0?255:0,核比,(int)(提示*255));
             }
         }
-        void 显示() {
+        void 显示() {显示(魔力底色.读取(net.minecraft.client.Minecraft.getInstance().player));}
+        void 显示(魔力底色 底色) {
             var 网=图.build();
             if(网==null) return;
             try(var 场=雾光缓冲.开始()) {
@@ -119,7 +121,7 @@ public final class 工坊光绘 {
                 页.addVertex(1,-1,0).setUv(1,0);
                 页.addVertex(1,1,0).setUv(1,1);
                 页.addVertex(-1,1,0).setUv(0,1);
-                显现(雾,页,时间,1);
+                显现(雾,页,时间,1,底色);
             } finally {RenderSystem.setShaderTexture(0,旧);}
         }
     }

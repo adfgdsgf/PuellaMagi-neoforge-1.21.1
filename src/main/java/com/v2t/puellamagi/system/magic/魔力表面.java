@@ -38,9 +38,10 @@ public final class 魔力表面 {
         for(var 人:世界.players()) {
             if(!人.hasData(模组附件.魔力显现) || !人.isAlive() || 人.isSpectator()) continue;
             var 体=人.getData(模组附件.魔力显现);
-            if(体.半径()<=0 || !体.轮廓().相交(体.位置(),盒)) continue;
+            var 面=体.接触面(人,实体,盒);
+            if(面==null) continue;
             if(结果==原有) 结果=new ArrayList<>(原有);
-            体.表面().追加(盒,结果,实体,体.平移参照());
+            面.追加(盒,结果,实体,体.平移参照());
         }
         return 结果;
     }

@@ -43,6 +43,11 @@ abstract class 星盘页面 extends 自适应界面 {
         pose.popPose();
     }
 
+    final void 调色入口() {
+        按键组.add(new 按键(宽-103,13,68,Component.translatable("mana_tint.title"),
+                ()->false,()->true,false,()->minecraft.setScreen(new 魔力调色界面(this))));
+    }
+
     final void 绘制按键(GuiGraphics g,int mx,int my) {
         for(var b:按键组) {
             boolean 可用=b.可用.getAsBoolean();

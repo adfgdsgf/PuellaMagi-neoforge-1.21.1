@@ -1,7 +1,9 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.球组;
+import net.minecraft.world.entity.player.Player;
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.energy.截面分布;
 import java.util.List;
@@ -32,19 +34,43 @@ public final class 魔力团绘制 {
 
     private static final class 显现 {
         private 雾团快照 上次;
-        private Vec3 从;
+        private Vec3 前中,现中,参照;
+        private 球组 前形,现形,自由形;
+        private double[] 前扰动,扰动;
+        private final 雾光补形 补形=new 雾光补形();
         private double 起刻;
         private final double 出现;
 
-        显现(雾团快照 团,double 时) {从=团.位置();上次=团;出现=起刻=时;}
-        Vec3 位置(雾团快照 团,double 时) {
-            var 现=从.lerp(上次.位置(),clamp(时-起刻,0,1));
-            if(!上次.位置().equals(团.位置())) {
-                从=现;
-                起刻=时;
-                上次=团;
+        显现(double 时) {出现=时;}
+
+        /** 同一游戏刻只补偿一次网络快照以来的参照位移。补偿路径也受方块约束。 */
+        void 取样(雾团快照 团,Player 人,double 时) {
+            var 来源=团.参照原点()==null?null:人.level().getEntity(团.平移参照());
+            var 原点=来源==null?Vec3.ZERO:来源.position();
+            if(上次==团 && 原点.equals(参照)) return;
+            if(上次==null || floor(时)!=floor(起刻)) {
+                前中=现中;
+                前形=现形;
+                前扰动=扰动;
             }
-            return 现;
+            if(上次==null || !上次.姿态().equals(团.姿态())) 自由形=团.姿态().展开();
+            现中=团.位置();
+            现形=团.轮廓();
+            if(来源!=null) {
+                var 补偿=团.补偿(人,来源);
+                现形=补偿.形();
+                现中=补偿.位置();
+            }
+            扰动=雾光浓度.扰动(自由形,现形);
+            if(前形==null || 前形.各球().size()!=现形.各球().size()) {
+                前中=现中;
+                前形=现形;
+                前扰动=扰动;
+            }
+            补形.取样(前中,前形,前扰动,扰动,时);
+            参照=原点;
+            上次=团;
+            起刻=来源==null?时:floor(时);
         }
     }
 
@@ -56,19 +82,27 @@ public final class 魔力团绘制 {
         double 远距=mc.options.getEffectiveRenderDistance()*16.;
         空间取景 视=null;
         工坊光绘.云 云=null;
+        魔力底色 底色=魔力底色.默认;
         过渡.keySet().removeIf(p->p.isRemoved() || !p.hasData(模组附件.魔力显现));
         for(var 人:mc.level.players()) {
             if(!人.hasData(模组附件.魔力显现) || 人.isSpectator() || 人.isInvisibleTo(mc.player)) continue;
             var 团=人.getData(模组附件.魔力显现);
             if(团.半径()<=0) continue;
-            var 动=过渡.computeIfAbsent(人,k->new 显现(团,时));
-            var 中=动.位置(团,时);
+            var 动=过渡.computeIfAbsent(人,k->new 显现(时));
+            动.取样(团,人,时);
+            double 帧=clamp(时-动.起刻,0,1);
+            var 中=动.前中.lerp(动.现中,帧);
             var 差=中.subtract(相机.getPosition());
             if(差.lengthSqr()>远距*远距) continue;
             if(视==null) {
                 视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
                         new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
                 笔.清空();
+            }
+            var 色=魔力底色.读取(人);
+            if(云==null || !色.equals(底色)) {
+                if(云!=null) 云.显示(底色);
+                底色=色;
                 云=new 工坊光绘.云(事件,视,时/20);
             }
             double 进度=clamp((时-动.出现)/4,0,1);
@@ -76,25 +110,30 @@ public final class 魔力团绘制 {
             boolean 第一人称=人==mc.player && !相机.isDetached();
             double 亮=进度*clamp((深-.12)/团.半径(),0,1);
             double 径=团.半径()*sqrt(进度);
-            var 形=团.轮廓();
+            var 形=动.现形;
             var 影=显影(形);
+            var 源=人.getPosition(相机.getPartialTickTime()).add(0,人.getBbHeight()*.5,0);
             int 序=0;
             for(var 球:形.各球()) {
-                var 点=中.add(球.偏移());
+                var 点=中.add(动.前形.各球().get(序).偏移().lerp(球.偏移(),帧));
                 double 距=点.subtract(视.眼()).dot(视.前());
                 double 光=进度*clamp((距-.12)/球.半径(),0,1);
                 if(第一人称) 光*=.48+.52*min(1,距/(球.半径()*7));
-                雾片(云,视,点,球.半径()*sqrt(进度),光,影.get(序++),时,形.各球().size()==1);
+                double 宽=动.前形.各球().get(序).半径();
+                double 扰动=动.前扰动[序]+(动.扰动[序]-动.前扰动[序])*帧;
+                光*=动.补形.绘制(云,序,源,中.add(动.自由形.各球().get(序).偏移()),宽,时,光,影.get(序));
+                雾片(云,视,点,(宽+(球.半径()-宽)*帧)*sqrt(进度),光,影.get(序),时,形.各球().size()==1,扰动,序);
+                序++;
             }
             if(深<.12) continue;
             if(团.模式()==操纵意图.方式.停驻) 驻留(视,中,径,亮,时);
             if(团.模式()==操纵意图.方式.引导)
                 for(int i=0;i<3;i++) {
                     double a=时*.09+TAU*i/3;
-                    笔.星(视.投影(中.add(视.右().scale(径*cos(a))).add(视.下().scale(径*sin(a)))),3.2,0x9ffaff,亮);
+                    笔.星(视.投影(中.add(视.右().scale(径*cos(a))).add(视.下().scale(径*sin(a)))),3.2,底色.着色(0x9ffaff),亮);
                 }
         }
-        if(云!=null) {云.显示();笔.绘制(事件,视);}
+        if(云!=null) {云.显示(底色);笔.绘制(事件,视);}
     }
 
     private static final 空间取景 画面=new 空间取景(Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,1,0),new Vec3(0,0,1));
@@ -107,7 +146,7 @@ public final class 魔力团绘制 {
         int i=0;
         for(var 球:形.各球()) {
             var 点=镜头.投影(支点.add(球.偏移()));
-            雾片(云,画面,点.add(x,y,140),球.半径()*镜头.单位(),1,影.get(i++),秒*20,形.各球().size()==1);
+            雾片(云,画面,点.add(x,y,140),球.半径()*镜头.单位(),1,影.get(i++),秒*20,形.各球().size()==1,0,i);
         }
         云.显示();
     }
@@ -120,12 +159,20 @@ public final class 魔力团绘制 {
         });
     }
 
-    private static void 雾片(工坊光绘.云 云,空间取景 视,Vec3 中,double 径,double 亮,雾光浓度.显影 影,double 时,boolean 独立) {
+    private static void 雾片(工坊光绘.云 云,空间取景 视,Vec3 中,double 径,double 亮,雾光浓度.显影 影,double 时,boolean 独立,double 扰动,int 序) {
         if (亮<=0 || 径<=0 || 影.贡献()<=0) return;
         float 色=影.面密度();
         亮*=影.贡献();
+        if(扰动>0) {
+            // 受扰区域的光从亮芯散到外晕。纹理跟随材料样本，绕行时不会拖着整条高亮轮廓。
+            double 相位=序*2.399963+时*.09;
+            double 半宽=径*扰动;
+            var 余光=中.add(视.右().scale(半宽*cos(相位))).add(视.下().scale(半宽*sin(相位*1.7)));
+            云.落点(余光,径*.24,径*(1.55+扰动),0,亮*扰动*.85,浮光(色,扰动));
+            亮*=1-.85*扰动;
+        }
         if(!独立) {
-            云.落点(中,径*.78,径*1.65,0,亮*3.8,色);
+            云.落点(中,径*(.78-.46*扰动),径*(1.65+.32*扰动),0,亮*3.8,浮光(色,扰动));
             return;
         }
         云.落点(中,径*.56,径*1.55,0,亮*1.65,色);
@@ -135,6 +182,10 @@ public final class 魔力团绘制 {
             var 点=中.add(视.右().scale(长*cos(角))).add(视.下().scale(长*sin(角)));
             云.落点(点,径*.37,径*.98,0,亮*.43,色);
         }
+    }
+
+    private static float 浮光(float 色,double 扰动) {
+        return (float)(色/(1+扰动*3));
     }
 
     private static void 驻留(空间取景 视,Vec3 中,double 径,double 亮,double 时) {

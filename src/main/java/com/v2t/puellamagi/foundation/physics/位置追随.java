@@ -9,6 +9,13 @@ public record 位置追随(double 惯性,double 每刻冲量,double 巡航速度
             throw new IllegalArgumentException("运动参数无效");
     }
 
+    /** 以可用加速度跨过一个特征长度所需的时间作为回正时间尺度。分步积分时保留相同比例的余差。 */
+    public double 复位比例(double 尺度,double 时长) {
+        if(尺度<=0 || 时长<=0) return 0;
+        double 频率=Math.min(巡航速度/尺度,Math.sqrt(每刻冲量/(惯性*尺度)));
+        return -Math.expm1(-频率*时长);
+    }
+
     public Vec3 驱动(Vec3 位置,Vec3 原速,Vec3 目标) {
         if(目标==null || 每刻冲量==0) return 原速;
         var 差=目标.subtract(位置);

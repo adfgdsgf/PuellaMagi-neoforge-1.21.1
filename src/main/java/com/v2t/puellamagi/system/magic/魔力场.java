@@ -62,9 +62,11 @@ public final class 魔力场 {
         if(场==null) return 原有;
         var 结果=原有;
         for(var 体:场.活跃) {
-            if(!(体 instanceof 维持体 团) || !团.有效(世界) || !团.相交(盒)) continue;
+            if(!(体 instanceof 维持体 团) || !团.有效(世界)) continue;
+            var 面=团.接触面(实体,盒);
+            if(面==null) continue;
             if(结果==原有) 结果=new ArrayList<>(原有);
-            团.表面().追加(盒,结果,实体,团.平移参照());
+            面.追加(盒,结果,实体,团.平移参照());
         }
         return 结果;
     }

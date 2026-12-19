@@ -2,6 +2,8 @@ package com.v2t.puellamagi.foundation.world;
 
 import com.v2t.puellamagi.foundation.geometry.球形表面;
 import com.v2t.puellamagi.foundation.geometry.球组;
+import com.v2t.puellamagi.foundation.geometry.球体扫掠;
+import net.minecraft.world.phys.shapes.Shapes;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -67,7 +69,53 @@ public final class 移动表面 {
     }
 
     public void 追加(AABB 盒,List<VoxelShape> 结果,Entity 实体,int 平移参照) {
-        追加(盒,结果,平移参照!=无参照 && 实体.getId()==平移参照?实体.getBoundingBox():null);
+        var 自身=平移参照!=无参照 && 实体.getId()==平移参照 ? 实体.getBoundingBox() : null;
+        追加(盒,结果,自身);
+        if(自身==null || 轮廓==null || !范围.intersects(盒)) return;
+        // 只对实际横移求夹在两物体之间的厚度。普通站姿、下落和沿面移动不产生反向牵引。
+        var 差=盒.getCenter().subtract(自身.getCenter()).scale(2);
+        if(Math.abs(差.x)+Math.abs(差.z)<=探距) return;
+        var 障碍=new java.util.ArrayList<AABB>();
+        double 外延=0;
+        for(var 球:轮廓.各球()) 外延=Math.max(外延,球.半径()*2);
+        for(var 块:实体.level().getBlockCollisions(实体,盒.inflate(外延))) 障碍.addAll(块.toAabbs());
+        if(障碍.isEmpty()) return;
+        夹持(自身,Direction.Axis.X,差.x,障碍,结果);
+        夹持(自身,Direction.Axis.Z,差.z,障碍,结果);
+    }
+
+    /** 沿运动轴把材料往障碍方向推，球能继续移动的距离和身前空隙一起构成剩余行程。 */
+    public void 夹持(AABB 源,Direction.Axis 轴,double 步,List<AABB> 地形,List<VoxelShape> 输出) {
+        if(Math.abs(步)<=探距) return;
+        double 符号=Math.signum(步);
+        double 前=步>0?源.max(轴):源.min(轴);
+        double 限=Math.abs(步);
+        for(var 球:轮廓.各球()) {
+            var 点=中心.add(球.偏移());
+            if((点.get(轴)-源.getCenter().get(轴))*符号<=0) continue;
+            var 侧=球体扫掠.离盒向量(点,源).with(轴,0);
+            double 余=球.半径()*球.半径()-侧.lengthSqr();
+            if(余<=0) continue;
+            double 末=前+符号*(限+Math.sqrt(余));
+            double 行程=(末-点.get(轴))*符号;
+            if(行程<=0) continue;
+            var 路=new 球体扫掠(点,点.with(轴,末),球.半径());
+            var 碰=路.new 最近接触<Void>();
+            for(var 块:地形) {
+                // 只有相向的面之间才能夹住材料。侧边擦过的棱角允许材料沿切向让开。
+                if(块.maxY<=源.minY || 块.minY>=源.maxY) continue;
+                var 横=轴==Direction.Axis.X?Direction.Axis.Z:Direction.Axis.X;
+                if(块.max(横)<=源.min(横) || 块.min(横)>=源.max(横)) continue;
+                碰.检查(块,null);
+            }
+            if(!碰.命中() || 碰.外法向().get(轴)*符号>=0) continue;
+            限=Math.max(0,限-行程*(1-碰.时刻()));
+        }
+        if(限>=Math.abs(步)) return;
+        var 近=new Vec3(源.minX,源.minY,源.minZ).with(轴,前+符号*限);
+        var 远=new Vec3(源.maxX,源.maxY,源.maxZ).with(轴,前+步+符号*探距);
+        var 壁=new AABB(近,远);
+        输出.add(Shapes.create(壁));
     }
 
     private double 下落距离(AABB 从,double 下探) {

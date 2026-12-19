@@ -1,5 +1,10 @@
 package com.v2t.puellamagi.core.registry;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
+import com.v2t.puellamagi.system.heartseed.enhance.强化分配;
+import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
+import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
+
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
 import com.v2t.puellamagi.system.heartseed.workspace.试样册;
 import com.v2t.puellamagi.system.heartseed.飞行调配;
@@ -90,9 +95,19 @@ public final class 模组附件 {
     public static final Supplier<AttachmentType<线组快照>> 丝线显现 =
             TYPES.register("thread_visual", () -> AttachmentType.builder(() -> 线组快照.准备)
                     .sync(线组快照.CODEC).build());
+    public static final Supplier<AttachmentType<魔力底色>> 个人魔力色 =
+            TYPES.register("mana_tint", () -> AttachmentType.builder(() -> 魔力底色.默认)
+                    .serialize(魔力底色.编码).copyOnDeath()
+                    .sync(ByteBufCodecs.VAR_INT.map(魔力底色::new,魔力底色::值)).build());
+
+    public static final Supplier<AttachmentType<技能作品集<强化分配>>> 强化作品记录 =
+            TYPES.register("enhancement_designs", () -> AttachmentType.builder(() -> 强化方案.空)
+                    .serialize(强化方案.编码).copyOnDeath()
+                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(强化方案.编码)).build());
+
     // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
-    public static final Supplier<AttachmentType<Integer>> 强化显现 =
-            TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 0).sync(ByteBufCodecs.VAR_INT).build());
+    public static final Supplier<AttachmentType<强化状态>> 强化显现 =
+            TYPES.register("enhancement_visual", () -> AttachmentType.builder(() -> 强化状态.关闭).sync(强化状态.编码).build());
     public static final Supplier<AttachmentType<试样册>> 空间作品 =
             TYPES.register("mana_sketches", () -> AttachmentType.builder(试样册::new)
                     .serialize(试样册.编码).copyOnDeath().build());
@@ -113,7 +128,7 @@ public final class 模组附件 {
                     .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(飞行调配.编码)).build());
     public static final Supplier<AttachmentType<飞行供给>> 飞行动力 =
             TYPES.register("flight_drive", () -> AttachmentType.builder(飞行供给::读取)
-                    .sync((主体, 接收人) -> 主体 == 接收人, 飞行供给.编码).build());
+                    .sync(飞行供给.编码).build());
     public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
             TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
     public static final Supplier<AttachmentType<魔力场>> 世界魔力 =

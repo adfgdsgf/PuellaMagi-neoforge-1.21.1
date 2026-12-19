@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.foundation.client.surface.光幕;
 import com.v2t.puellamagi.foundation.client.surface.操作表面;
@@ -145,7 +146,7 @@ final class 雾层显影 {
     float 覆盖(int x,int y) {return 范围[(y+纵)*宽+x+横];}
     float 浓淡(int x,int y) {return 场[(y+纵)*宽+x+横];}
 
-    void 显示(RenderLevelStageEvent 事件,光幕 幕,double 时,double 亮) {
+    void 显示(RenderLevelStageEvent 事件,光幕 幕,double 时,double 亮,魔力底色 色) {
         if(亮<.01 || !有雾) return;
         var 眼=幕.局部(事件.getCamera().getPosition());
         if(眼.z<近面+2) return;
@@ -161,7 +162,7 @@ final class 雾层显影 {
             顶点(图,轴,x+1,y+1);
             顶点(图,轴,x+1,y);
         }
-        工坊光绘.显影(图,时,亮);
+        工坊光绘.显影(图,时,亮,色);
     }
 
     private void 顶点(BufferBuilder 图,Matrix4f 轴,int x,int y) {

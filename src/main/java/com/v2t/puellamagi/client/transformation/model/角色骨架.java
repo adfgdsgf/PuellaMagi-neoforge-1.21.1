@@ -76,11 +76,33 @@ public final class 角色骨架 {
 
     public Map<String,Matrix4f> drawPose(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
                                   玩家姿态 pose,float cut,boolean before,boolean equipment) {
+        return drawPose(player,stack,buffers,light,pose,cut,before,equipment,null);
+    }
+
+    public Map<String,Matrix4f> drawPose(AbstractClientPlayer player,PoseStack stack,MultiBufferSource buffers,int light,
+                                  玩家姿态 pose,float cut,boolean before,boolean equipment,随身光层 光层) {
         var matrices=matrices(pose,equipment && !item(player,true).isEmpty(),equipment && !item(player,false).isEmpty());
         // 只在世界里的常态角色上应用伤口。演出、解除过渡和预览始终使用完整原稿。
         var mesh=equipment && cut==Float.POSITIVE_INFINITY && !before
                 ? 伤口.读取(this,player,matrices) : Map.<String,List<面>>of();
         drawFrame(player,stack,buffers,light,matrices,cut,before,null,mesh);
+        if (光层!=null && cut==Float.POSITIVE_INFINITY && !before) {
+            var 消费=光层.顶点(buffers,texture==null?player.getSkin().texture():texture);
+            var 层=new 裁面(stack.last(),消费,light,cut,before,false);
+            层.坐标比例=4096f/height;
+            层.时间=光层.相位();
+            层.底色=光层.底色值();
+            for(var bone:bones) {
+                if(bone.faces.isEmpty()) continue;
+                int 色=光层.色值(bone.name);
+                if(色==0) {
+                    for(var 父=byName.get(bone.parent);父!=null && 色==0;父=byName.get(父.parent)) 色=光层.色值(父.name);
+                }
+                if(色<=0) continue;
+                层.显色=色;
+                提交骨骼(层,bone,matrices,mesh);
+            }
+        }
         if (equipment) {
             if (player.hasData(com.v2t.puellamagi.core.registry.模组附件.丝线显现)) {
                 缠丝(player, stack, buffers, matrices, true);
@@ -115,16 +137,25 @@ public final class 角色骨架 {
         for (var bone:bones) {
             clip.skin=shape==null?null:shape.get(bone.name);
             if (clip.skin!=null && !clip.skin.visible() || glowing && clip.skin==null) continue;
-            var matrix=matrices.get(bone.name);
-            clip.cloth=bone.cloth==null?null:bone.cloth.solve(matrix,matrices,scale());
-            var binding=anchors.get(bone.name);
-            clip.anchor=binding==null?null:matrices.get(binding.target);
-            for (var face : mesh.getOrDefault(bone.name,bone.faces)) {
-                var panels=clip.skin==null?null:clip.skin.panels(face);
-                if (panels==null) clip.emit(face,matrix);
-                else for(var panel:panels) clip.emit(panel,matrix);
-            }
+            提交骨骼(clip,bone,matrices,mesh);
         }
+    }
+
+    private void 提交骨骼(裁面 clip,骨 bone,Map<String,Matrix4f> matrices,Map<String,List<面>> mesh) {
+        var matrix=matrices.get(bone.name);
+        clip.cloth=bone.cloth==null?null:bone.cloth.solve(matrix,matrices,scale());
+        var binding=anchors.get(bone.name);
+        clip.anchor=binding==null?null:matrices.get(binding.target);
+        for (var face : mesh.getOrDefault(bone.name,bone.faces)) {
+            var panels=clip.skin==null?null:clip.skin.panels(face);
+            if (panels==null) clip.emit(face,matrix);
+            else for(var panel:panels) clip.emit(panel,matrix);
+        }
+    }
+
+    public Vector3f 关节位置(Map<String,Matrix4f> 姿态,String 名) {
+        var 骨=byName.get(名);
+        return 骨==null?null:姿态.get(名).transformPosition(new Vector3f(骨.pivot));
     }
 
     public Map<String,Matrix4f> matrices(玩家姿态 pose,boolean leftHeld,boolean rightHeld) {
@@ -147,12 +178,24 @@ public final class 角色骨架 {
     private final Map<Boolean,List<手臂部件>> arms=new HashMap<>();
 
     public boolean drawArm(boolean left,PoseStack stack,MultiBufferSource buffers,int light) {
+        return drawArm(left,stack,buffers,light,null);
+    }
+
+    public boolean drawArm(boolean left,PoseStack stack,MultiBufferSource buffers,int light,随身光层 光层) {
         var parts=arms.computeIfAbsent(left,this::bakeArm);
         if (parts.isEmpty()) return false;
         var out=buffers.getBuffer(RenderType.entityCutoutNoCull(texture));
         var clip=new 裁面(stack.last(),out,light,Float.POSITIVE_INFINITY,false,false);
         for (var part:parts)
             for (var face:part.bone.faces) clip.emit(face,part.pose);
+        if(光层!=null && 光层.色值(left?"LeftArm":"RightArm")>0) {
+            var 层=new 裁面(stack.last(),光层.顶点(buffers,texture),light,Float.POSITIVE_INFINITY,false,false);
+            层.时间=光层.相位();
+            层.底色=光层.底色值();
+            层.显色=光层.色值(left?"LeftArm":"RightArm");
+            层.坐标比例=4096f/height;
+            for(var part:parts) for(var face:part.bone.faces) 层.emit(face,part.pose);
+        }
         return true;
     }
 
@@ -270,6 +313,8 @@ public final class 角色骨架 {
         final Vector3f[] v = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
         final Vector3f[] poly = {new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f(),new Vector3f()};
         final float[] us = new float[6], vs = new float[6];
+        int 显色,时间,底色;
+        float 坐标比例;
         final boolean glowing;
         final int[] tint=new int[4];
         织装过渡.蒙皮 skin;
@@ -293,7 +338,14 @@ public final class 角色骨架 {
             if (normal.lengthSquared()<1e-12f) return;
             normal.normalize();
             if (inside==4) {
-                for (int i=0;i<4;i++) vertex(v[i],points[i].u,points[i].v,glowing?tint[i]:-1);
+                for (int i=0;i<4;i++) {
+                    var 点=points[i];
+                    if(显色==0) vertex(v[i],点.u,点.v,glowing?tint[i]:-1);
+                    // 顶点色携带底色与投入，UV1 是静止模型坐标，UV2 存瞬时负荷、过渡、相位与材质标志。
+                    else out.addVertex(pose,v[i]).setColor(底色|((显色>>16&255)<<24)).setUv(点.u,点.v)
+                            .setUv1(Math.round(点.pos.x*坐标比例),Math.round(点.pos.y*坐标比例))
+                            .setUv2(显色&65535,时间|((显色&0x02000000)>>>10)).setNormal(pose,normal.x,normal.y,normal.z);
+                }
                 return;
             }
             int n=0;

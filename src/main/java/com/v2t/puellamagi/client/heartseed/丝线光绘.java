@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
+import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
@@ -40,8 +41,8 @@ public final class 丝线光绘 {
     private 丝线光绘() {}
     static int 色彩(Player p) {
         var actor = 外观目录.获取(p.getData(模组附件.变身能力).获取模型());
-        return actor != null && actor.gait != null && actor.gait.suspension() != null
-                ? actor.gait.suspension().color() : 0x77cfff;
+        return 魔力底色.读取(p).原配(actor != null && actor.gait != null && actor.gait.suspension() != null
+                ? actor.gait.suspension().color() : 0x77cfff);
     }
 
     static boolean 可见(Player p) {

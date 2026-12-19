@@ -10,6 +10,9 @@ import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.energy.转换效率;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.api.I技能;
+import com.v2t.puellamagi.api.可定制技能;
+import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
+import com.v2t.puellamagi.system.heartseed.enhance.强化分配.部位;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
@@ -29,7 +32,7 @@ import java.util.Optional;
 import java.util.function.DoubleConsumer;
 
 /** 只保存技能定义。玩家选择的档位随变身数据保存，实际占用由出力分配表持有。 */
-public enum 基础技能 implements 投入选择 {
+public enum 基础技能 implements 投入选择, 可定制技能 {
     飞行("flight", 心之种配置.飞行, 按键类型.切换, false) {
         @Override void 生效(ServerPlayer p, int level) { 身体能力.飞行(p, true); }
         @Override void 结束(ServerPlayer p) { 身体能力.飞行(p, false); }
@@ -39,12 +42,26 @@ public enum 基础技能 implements 投入选择 {
         }
     },
     身体强化("enhancement", 心之种配置.强化, 按键类型.切换, true) {
+        @Override public java.util.Map<ResourceLocation,String> 变体(Player p) { return 强化方案.读取(p).名册(); }
+        @Override public ResourceLocation 当前变体(Player p) { return 强化方案.读取(p).当前(); }
+        @Override public Component 变体描述(Player p,ResourceLocation id,Component 槽位) {
+            if(id.equals(获取ID())) return 获取描述(槽位);
+            return 强化方案.查询(p,id).名称().copy().withStyle(net.minecraft.ChatFormatting.AQUA)
+                    .append("\n").append(Component.translatable("enhance.focus"));
+        }
+        @Override public void 选用(ServerPlayer p,ResourceLocation id) {
+            var 旧=强化方案.读取(p);
+            var 新=旧.选用(id);
+            if(旧==新) return;
+            p.setData(模组附件.强化作品记录,新);
+            刷新强化(p);
+        }
         @Override void 生效(ServerPlayer p, int level) { 身体能力.强化(p, level); }
         @Override void 结束(ServerPlayer p) { 身体能力.强化(p, 0); }
         @Override public boolean 需要开启tick() { return true; }
         @Override public void 开启tick(Player 玩家, Level 世界) {
-            if (玩家 instanceof ServerPlayer 主体 && 主体.walkDist > 主体.walkDistO)
-                反馈(主体, 获取投入档位(主体));
+            if (玩家 instanceof ServerPlayer 主体 && 主体.walkDist > 主体.walkDistO && !主体.getAbilities().flying)
+                记录发力(主体,部位.双腿);
         }
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
@@ -77,6 +94,21 @@ public enum 基础技能 implements 投入选择 {
         费用 = cost;
         按键 = input;
         可调 = adjustable;
+    }
+
+    @Override public java.util.Map<ResourceLocation,String> 变体(Player p) { return java.util.Map.of(); }
+    @Override public ResourceLocation 当前变体(Player p) { return id; }
+    @Override public void 选用(ServerPlayer p,ResourceLocation id) {}
+    /** 活跃技能只重分配原有投入，不重复开启或结算。 */
+    public void 刷新强化(ServerPlayer p) {
+        if(this==身体强化 && 是否开启(p)) 生效(p,档位(p));
+    }
+
+    /** 只记实际参与动作的份额。沿用已有修习过程的同源峰值，不再按击中目标数累加。 */
+    public static void 记录发力(ServerPlayer p,部位 区域) {
+        var 状态=p.getExistingData(模组附件.强化显现).orElse(null);
+        if(状态==null || !状态.分配().包含(区域)) return;
+        身体强化.反馈(p,身体强化.标称(状态.投入()).分摊(状态.分配().份额(区域)));
     }
 
     int 供能刻数() { return net.minecraft.SharedConstants.TICKS_PER_SECOND; }

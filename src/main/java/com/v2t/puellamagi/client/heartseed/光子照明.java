@@ -31,7 +31,8 @@ final class 光子照明 {
                 if (bolt.命中 && age >= bolt.结束) pos = pos.subtract(bolt.轨迹.方向().scale(.18));
                 if (pos.distanceToSqr(eye) > 64 * 64) continue;
                 var 结构 = 魔力弹道.离体结构(bolt.截面);
-                sink.next().at(pos.x, pos.y, pos.z).color(.13f, .52f, 1f)
+                int 色=bolt.底色.着色(0x2185ff);
+                sink.next().at(pos.x, pos.y, pos.z).color((色>>16&255)/255f,(色>>8&255)/255f,(色&255)/255f)
                         .range(范围(结构)).intensity(强度(结构, bolt.强度(age)))
                         .shadows(false);
             }
