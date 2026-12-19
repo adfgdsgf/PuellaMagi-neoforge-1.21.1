@@ -107,7 +107,9 @@ public class 技能槽位内容 implements I槽位内容 {
         Component slot = com.v2t.puellamagi.client.keybind.技能键解析器.绑定(技能ID)
                 .map(net.minecraft.client.KeyMapping::getTranslatedKeyMessage)
                 .orElseGet(() -> Component.translatable("gui.puellamagi.slot_key"));
-        Component desc = skill.获取描述(slot);
+        var player = Minecraft.getInstance().player;
+        Component desc = player!=null && skill instanceof com.v2t.puellamagi.api.可定制技能 作品
+                ? 作品.变体描述(player,技能ID,slot) : skill.获取描述(slot);
         if (desc != null && !desc.getString().isEmpty()) {
             details.add(desc);
         }

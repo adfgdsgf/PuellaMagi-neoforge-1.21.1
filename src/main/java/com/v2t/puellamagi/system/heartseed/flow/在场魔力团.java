@@ -4,6 +4,7 @@ import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
+import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.位置追随;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -24,6 +25,8 @@ final class 在场魔力团 extends 维持体 {
     private boolean 在场=true;
     private boolean 受扰;
     private 操纵意图.方式 模式;
+    private Vec3 偏移=Vec3.ZERO;
+    private Vec3 本刻移动=Vec3.ZERO;
 
     static double 范围() {return 心之种配置.操纵范围.get();}
     private static Vec3 起点(ServerPlayer p) {
@@ -37,6 +40,12 @@ final class 在场魔力团 extends 维持体 {
     }
 
     在场魔力团(ServerPlayer p) {super(p,原型,起点(p),.3);}
+
+    void 重置位移() {偏移=本刻移动=Vec3.ZERO;}
+
+    void 接收移动(Vec3 局部) {
+        本刻移动=局部.yRot((float)-Math.toRadians(来源().getYRot()));
+    }
 
     @Override protected boolean 供能中() {return 在场 && 来源().isAlive() && !来源().isSpectator();}
     boolean 可维持() {
@@ -55,7 +64,20 @@ final class 在场魔力团 extends 维持体 {
         var 人=来源();
         var 推力=new 位置追随(截面().份量(),心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),
                 心之种配置.操纵速度.get());
-        var 步=意图.推进(推力,位置(),速度(),人.getEyePosition(),人.getLookAngle(),受扰);
+        var 参照=意图.参照();
+        boolean 看向=意图.模式()==操纵意图.方式.引导 || 参照.方案().控制().允许(魔力构思.来源.视线);
+        var 原点=参照.原点(人,看向);
+        var 朝向=参照.方向(人,看向);
+        if (意图.接手中() && 本刻移动.lengthSqr()>0) {
+            // 按输入积分相对位移。遇阻不积攒指令，解除阻挡后不会补走整段行程。
+            double 步长=Math.min(推力.巡航速度(),推力.每刻冲量()/推力.惯性());
+            var 中心=意图.目标(原点,朝向);
+            var 期望=中心.add(偏移).add(本刻移动.scale(步长));
+            var 下步=滑移碰撞.限长(位置(),期望,步长);
+            偏移=滑移碰撞.限长(人.getEyePosition(),下步,范围()).subtract(中心);
+        }
+        本刻移动=Vec3.ZERO;
+        var 步=意图.推进(推力,位置(),速度(),原点.add(偏移),朝向,受扰);
         驱动(步.速度());
         return 步.后续();
     }

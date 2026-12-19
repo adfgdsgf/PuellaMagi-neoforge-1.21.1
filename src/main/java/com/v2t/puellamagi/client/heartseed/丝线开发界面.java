@@ -9,6 +9,7 @@ import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.system.heartseed.weave.丝线开发;
+import com.v2t.puellamagi.system.development.技能作品集;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.system.heartseed.weave.丝线参数;
 import com.v2t.puellamagi.system.heartseed.weave.丝线参数.项;
@@ -70,8 +71,8 @@ public final class 丝线开发界面 extends 编辑界面 {
         右 = resetX-13;
         行距 = (h-76)/项.values().length;
         var existing = 丝线开发.读取(minecraft.player).查找(id);
-        if (参数 == null) 参数 = existing.map(丝线开发.记录::参数).orElse(丝线参数.默认);
-        String name = 名称 == null ? existing.map(丝线开发.记录::名称).orElse("") : 名称.getValue();
+        if (参数 == null) 参数 = existing.map(技能作品集.作品::参数).orElse(丝线参数.默认);
+        String name = 名称 == null ? existing.map(技能作品集.作品::名称).orElse("") : 名称.getValue();
         名称 = addRenderableWidget(new GUI输入框(font,分栏+4,y+11,w-w/3-18,18,文本("name")));
         名称.setMaxLength(丝线开发.名称长度);
         名称.setHint(文本("name"));
@@ -205,7 +206,7 @@ public final class 丝线开发界面 extends 编辑界面 {
             g.pose().translate(0,0,240);
             g.fill(0,0,版宽,版高,0xb0070614);
             界面外观.主面板(g,版宽/2-112,版高/2-40,224,80);
-            var name = 丝线开发.读取(minecraft.player).查找(id).map(丝线开发.记录::名称).orElse("");
+            var name = 丝线开发.读取(minecraft.player).查找(id).map(技能作品集.作品::名称).orElse("");
             g.drawCenteredString(font,文本("remove",name),版宽/2,版高/2-20,亮);
         }
         全部重置.render(g,mx,my,partial);

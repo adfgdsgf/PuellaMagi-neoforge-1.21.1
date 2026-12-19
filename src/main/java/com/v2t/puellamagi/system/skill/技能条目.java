@@ -8,6 +8,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,15 +36,33 @@ public final class 技能条目 {
         return base.withSuffix(分隔+key);
     }
 
-    public static List<ResourceLocation> 可装备(Player p) {
+    /** 同一轮枚举产生列表和各作品集的只读快照，界面可据此识别任意技能的增删、改名。 */
+    public record 清单(List<ResourceLocation> 条目, Map<可定制技能,Map<ResourceLocation,String>> 名册) {
+        public static final 清单 空=new 清单(List.of(),Map.of());
+
+        public boolean 已变更(Player p) {
+            for (var 组:名册.entrySet()) {
+                if(!组.getValue().equals(组.getKey().变体(p))) return true;
+            }
+            return false;
+        }
+    }
+
+    public static 清单 装备清单(Player p) {
         var entries = new ArrayList<ResourceLocation>();
+        var groups = new LinkedHashMap<可定制技能,Map<ResourceLocation,String>>();
         for (var base : 技能管理器.获取可用技能(p)) {
             entries.add(base);
-            if (技能注册表.获取实例(base).orElse(null) instanceof 可定制技能 skill)
-                entries.addAll(skill.变体(p).keySet());
+            if (技能注册表.获取实例(base).orElse(null) instanceof 可定制技能 skill) {
+                var names=skill.变体(p);
+                groups.put(skill,names);
+                entries.addAll(names.keySet());
+            }
         }
-        return List.copyOf(entries);
+        return new 清单(List.copyOf(entries),Map.copyOf(groups));
     }
+
+    public static List<ResourceLocation> 可装备(Player p) { return 装备清单(p).条目(); }
 
     public static Optional<ResourceLocation> 基础(Player p,ResourceLocation id) {
         int index = id.getPath().indexOf(分隔);

@@ -4,21 +4,30 @@ import com.v2t.puellamagi.foundation.physics.位置追随;
 import net.minecraft.world.phys.Vec3;
 
 /** 只记录控制来源与参照，速度、实际落点和外界冲量由场内的魔力团持有。 */
-public record 操纵意图(方式 模式,double 距离,Vec3 锚点) {
-    public enum 方式 { 收回, 随行, 引导, 自由, 停驻, 发射 }
-    static final 操纵意图 空=new 操纵意图(方式.收回,0,Vec3.ZERO);
+public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 参照) {
+    public enum 方式 {
+        收回,随行,引导,自由,停驻,发射;
+        boolean 接手中() {return this==随行 || this==引导;}
+    }
+    static final 操纵意图 空=new 操纵意图(方式.收回,0,Vec3.ZERO,null);
 
-    static 操纵意图 随行(double 距离) {return new 操纵意图(方式.随行,距离,Vec3.ZERO);}
-    操纵意图 接手() {return new 操纵意图(方式.引导,距离,Vec3.ZERO);}
-    private 操纵意图 自由() {return new 操纵意图(方式.自由,距离,Vec3.ZERO);}
+    public 操纵意图 {
+        if (模式 != 方式.收回) java.util.Objects.requireNonNull(参照);
+    }
+
+    static 操纵意图 引出(施放参照 参照) {return new 操纵意图(方式.随行,参照.初距(),Vec3.ZERO,参照);}
+    private 操纵意图 跟随(double 新距) {return new 操纵意图(方式.随行,新距,Vec3.ZERO,参照);}
+    boolean 接手中() { return 模式.接手中(); }
+    操纵意图 接手() {return new 操纵意图(方式.引导,距离,Vec3.ZERO,参照);}
+    private 操纵意图 自由() {return new 操纵意图(方式.自由,距离,Vec3.ZERO,参照);}
     操纵意图 放手() {return 模式==方式.引导?自由():this;}
-    操纵意图 发射(Vec3 落点) {return new 操纵意图(方式.发射,距离,落点);}
+    操纵意图 发射(Vec3 落点) {return new 操纵意图(方式.发射,距离,落点,参照);}
     操纵意图 驻留(Vec3 当前) {
-        return 模式==方式.停驻?随行(距离):new 操纵意图(方式.停驻,距离,当前);
+        return 模式==方式.停驻?跟随(距离):new 操纵意图(方式.停驻,距离,当前,参照);
     }
     操纵意图 调距(int 方向,double 最近,double 最远) {
         double 新=Math.clamp(距离+方向*.5,最近,最远);
-        return 模式==方式.引导?随行(新).接手():随行(新);
+        return 模式==方式.引导?跟随(新).接手():跟随(新);
     }
 
     Vec3 目标(Vec3 眼,Vec3 朝向) {

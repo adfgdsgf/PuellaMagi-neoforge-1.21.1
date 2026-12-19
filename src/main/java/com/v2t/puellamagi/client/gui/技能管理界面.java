@@ -13,7 +13,9 @@ import com.v2t.puellamagi.client.animation.手势镜头;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.client.heartseed.环绕画板;
 import com.v2t.puellamagi.client.heartseed.丝线开发界面;
-import com.v2t.puellamagi.system.heartseed.weave.丝线开发;
+import com.v2t.puellamagi.system.heartseed.魔力技能;
+import com.v2t.puellamagi.client.heartseed.魔力构思界面;
+import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
 import com.v2t.puellamagi.foundation.client.ui.GUI槽位;
 import com.v2t.puellamagi.foundation.client.ui.GUI滚动条;
@@ -178,13 +180,12 @@ public class 技能管理界面 extends 自适应界面 {
         初始化右侧按钮();
     }
 
-    private 丝线开发 已显示;
+    private 技能条目.清单 已显示 = 技能条目.清单.空;
 
     @Override public void tick() {
         super.tick();
         var p = minecraft.player;
         if (p == null || 拖拽.是否鼠标按下中()) return;
-        var book = 丝线开发.读取(p);
         玩家能力.获取技能能力(p).ifPresent(cap -> {
             var preset = cap.获取当前预设();
             for (var slot : 装备槽位列表) {
@@ -197,29 +198,28 @@ public class 技能管理界面 extends 自适应界面 {
             }
         });
         boolean 阶段变化 = 已显示阶段 != p.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
-        if (book == 已显示 && !阶段变化) return;
-        if (阶段变化 || !book.名册().equals(已显示.名册())) {
-            var selected = book.名册().keySet().stream().filter(id -> !已显示.名册().containsKey(id)).findFirst();
+        if (阶段变化 || 已显示.已变更(p)) {
+            var 原有 = java.util.Set.copyOf(已显示.条目());
             刷新技能列表();
+            var selected = 已显示.条目().stream().filter(id -> !原有.contains(id)).findFirst();
             初始化滚动条();
             初始化网格槽位();
             刷新装备槽位内容();
             selected.ifPresent(id -> 锁定技能 = 技能槽位内容.从ID创建(id));
         }
-        已显示 = book;
     }
 
     private void 刷新技能列表() {
         锁定技能 = 最近查看 = null;
         可用技能列表.clear();
-        已显示 = 丝线开发.空;
+        已显示 = 技能条目.清单.空;
 
         var player = Minecraft.getInstance().player;
         if (player == null) return;
 
         已显示阶段 = player.getData(com.v2t.puellamagi.core.registry.模组附件.变身能力).获取当前阶段索引();
-        已显示 = 丝线开发.读取(player);
-        可用技能列表.addAll(com.v2t.puellamagi.system.skill.技能条目.可装备(player));
+        已显示 = 技能条目.装备清单(player);
+        可用技能列表.addAll(已显示.条目());
     }
 
     private void 初始化滚动条() {
@@ -444,8 +444,12 @@ public class 技能管理界面 extends 自适应界面 {
 
     private 侧边按钮 开发按钮() {
         var skill = 显示技能();
-        if (skill == null || skill.获取技能() != 丝线技能.INSTANCE) return null;
+        if (skill == null) return null;
         var id = skill.获取ID();
+        if (skill.获取技能() == 魔力技能.INSTANCE)
+            return new 侧边按钮(id.equals(魔力技能.INSTANCE.获取ID()) ? "mana_design.create" : "mana_design.edit",
+                    () -> minecraft.setScreen(new 魔力构思界面(this,id)));
+        if (skill.获取技能() != 丝线技能.INSTANCE) return null;
         return new 侧边按钮(id.equals(丝线技能.INSTANCE.获取ID()) ? "thread.design.create" : "thread.design.edit",
                 () -> minecraft.setScreen(new 丝线开发界面(this,id)));
     }

@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.v2t.puellamagi.system.development.技能作品集;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.skill.技能管理器;
@@ -14,67 +14,27 @@ import java.util.*;
 /** 玩家永久拥有的丝线技能。契约决定能否使用，不拥有也不清理这些记录。 */
 public final class 丝线开发 {
     public static final int 名称长度 = 技能条目.名称长度;
-    public record 记录(ResourceLocation id,String 名称,丝线参数 参数) {
-        static final Codec<记录> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ResourceLocation.CODEC.fieldOf("id").forGetter(记录::id),
-                Codec.string(1,名称长度).fieldOf("name").forGetter(记录::名称),
-                丝线参数.CODEC.fieldOf("properties").forGetter(记录::参数)).apply(i,记录::new));
-    }
-
-    public static final Codec<丝线开发> CODEC = RecordCodecBuilder.create(i -> i.group(
-            记录.CODEC.listOf().fieldOf("skills").forGetter(v -> List.copyOf(v.所有.values())),
-            ResourceLocation.CODEC.fieldOf("selected").forGetter(丝线开发::当前)).apply(i,丝线开发::new));
-
-    private final Map<ResourceLocation,记录> 所有;
-    private final Map<ResourceLocation,String> 名册;
-    private final ResourceLocation 当前;
     private static ResourceLocation 默认() { return 丝线技能.INSTANCE.获取ID(); }
-    public static final 丝线开发 空 = new 丝线开发(List.of(),默认());
+    public static final Codec<丝线开发> CODEC = 技能作品集.编码(默认(), 丝线参数.CODEC)
+            .xmap(丝线开发::new, v -> v.作品集);
+    public static final 丝线开发 空 = new 丝线开发(new 技能作品集<>(默认()));
+    private final 技能作品集<丝线参数> 作品集;
 
-    private 丝线开发(List<记录> skills,ResourceLocation selected) {
-        var records = new LinkedHashMap<ResourceLocation,记录>();
-        var names = new LinkedHashMap<ResourceLocation,String>();
-        for (var skill : skills) {
-            records.put(skill.id,skill);
-            names.put(skill.id,skill.名称);
-        }
-        所有 = Collections.unmodifiableMap(records);
-        名册 = Collections.unmodifiableMap(names);
-        当前 = records.containsKey(selected) ? selected : 默认();
-    }
-
+    private 丝线开发(技能作品集<丝线参数> 作品集) { this.作品集 = 作品集; }
     public static 丝线开发 读取(Player p) {
         return p.getExistingData(模组附件.丝线开发记录).orElse(空);
     }
 
-    public Map<ResourceLocation,String> 名册() { return 名册; }
-    public Optional<记录> 查找(ResourceLocation id) { return Optional.ofNullable(所有.get(id)); }
-    public ResourceLocation 当前() { return 当前; }
-    public 丝线参数 当前参数() { return 查找(当前).map(记录::参数).orElse(丝线参数.默认); }
+    public Map<ResourceLocation,String> 名册() { return 作品集.名册(); }
+    public Optional<技能作品集.作品<丝线参数>> 查找(ResourceLocation id) { return 作品集.查找(id); }
+    public ResourceLocation 当前() { return 作品集.当前(); }
+    public 丝线参数 当前参数() { return 查找(当前()).map(技能作品集.作品::参数).orElse(丝线参数.默认); }
+    public boolean 可命名(ResourceLocation id,String name) { return 作品集.可命名(id,name); }
 
-    public boolean 可命名(ResourceLocation id,String name) {
-        return 技能条目.可命名(名册,id,name);
-    }
-
-    丝线开发 保存(ResourceLocation id,String name,丝线参数 settings) {
-        if (!可命名(id,name)) return this;
-        boolean create = id.equals(默认());
-        if (!create && !所有.containsKey(id)) return this;
-        var newId = create ? 技能条目.编号(默认(),UUID.randomUUID()) : id;
-        var values = new LinkedHashMap<>(所有);
-        values.put(newId,new 记录(newId,name,settings));
-        return new 丝线开发(List.copyOf(values.values()),当前);
-    }
-
-    丝线开发 删除(ResourceLocation id) {
-        if (!所有.containsKey(id)) return this;
-        return new 丝线开发(所有.values().stream().filter(s -> !s.id.equals(id)).toList(),当前);
-    }
-
-    丝线开发 选用(ResourceLocation id) {
-        if (当前.equals(id) || !(默认().equals(id) || 所有.containsKey(id))) return this;
-        return new 丝线开发(List.copyOf(所有.values()),id);
-    }
+    private 丝线开发 更新(技能作品集<丝线参数> 新) { return 新 == 作品集 ? this : new 丝线开发(新); }
+    丝线开发 保存(ResourceLocation id,String name,丝线参数 settings) { return 更新(作品集.保存(id,name,settings)); }
+    丝线开发 删除(ResourceLocation id) { return 更新(作品集.删除(id)); }
+    丝线开发 选用(ResourceLocation id) { return 更新(作品集.选用(id)); }
 
     public static void 编辑(ServerPlayer p,ResourceLocation id,String name,Optional<丝线参数> data) {
         if (!技能管理器.获取可用技能(p).contains(默认())) return;

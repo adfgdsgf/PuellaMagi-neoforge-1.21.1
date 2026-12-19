@@ -5,6 +5,9 @@ import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用会话;
 import com.v2t.puellamagi.system.development.可开发技能;
 import com.v2t.puellamagi.system.heartseed.flow.操纵规则;
+import com.v2t.puellamagi.api.可定制技能;
+import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.system.heartseed.flow.魔力作品;
 import java.util.Map;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
@@ -14,7 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 /** 面板与槽位共用同一次世界操纵。技能不持有玩家状态。 */
-public enum 魔力技能 implements 可开发技能 {
+public enum 魔力技能 implements 可开发技能, 可定制技能 {
     INSTANCE;
     private final ResourceLocation id = 资源工具.本mod("mana_flow");
 
@@ -24,6 +27,19 @@ public enum 魔力技能 implements 可开发技能 {
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 可以使用(Player 玩家) {
         return 可开发技能.super.可以使用(玩家) && 试样操纵.读取(玩家)==null;
+    }
+    @Override public Map<ResourceLocation,String> 变体(Player p) { return 魔力作品.读取(p).名册(); }
+    @Override public ResourceLocation 当前变体(Player p) { return 魔力作品.读取(p).当前(); }
+    @Override public void 选用(ServerPlayer p,ResourceLocation 编号) {
+        var 旧=魔力作品.读取(p);
+        var 新=旧.选用(编号);
+        if (旧!=新) p.setData(模组附件.魔力作品记录,新);
+    }
+    @Override public Component 变体描述(Player p,ResourceLocation 编号, Component 槽位) {
+        return 魔力作品.读取(p).查找(编号).map(作品->作品.参数().说明()).orElseGet(this::获取描述);
+    }
+    @Override public boolean 接收交互(Player p,技能交互 操作) {
+        return 可开发技能.super.接收交互(p,操作) && 魔力作品.当前(p).接收(操作);
     }
     @Override public Map<技能交互,技巧> 交互表() {return 操纵规则.交互;}
     @Override public 运用会话<ServerPlayer,?> 创建会话() {return new 运用会话<>(new 操纵规则(id));}

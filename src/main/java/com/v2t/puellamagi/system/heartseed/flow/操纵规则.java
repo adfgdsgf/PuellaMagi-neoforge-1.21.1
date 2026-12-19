@@ -5,6 +5,7 @@ import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.energy.能量预算;
 import com.v2t.puellamagi.foundation.growth.修习记录;
 import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用规则;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
@@ -37,17 +38,34 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
     @Override public 技巧 默认操作(操纵意图 当前) {return 引出;}
     @Override public boolean 允许起手(技巧 操作) {return 引出.equals(操作);}
 
-    private 操作<ServerPlayer,操纵意图> 调整(UnaryOperator<操纵意图> 变更) {
-        return (p,s)->团==null || 初态().equals(s)?Optional.empty():Optional.of(变更.apply(s));
+    /** 键鼠和开发命令共用操作表。控制来源在这里校验，避免绕过输入筛选。 */
+    private Map.Entry<String,操作<ServerPlayer,操纵意图>> 调整(技能交互 输入, UnaryOperator<操纵意图> 变更) {
+        return Map.entry(交互.get(输入).编码(), (人,状态) -> {
+            if (团 == null || 初态().equals(状态) || !魔力作品.当前(人).接收(输入)) return Optional.empty();
+            return Optional.of(变更.apply(状态));
+        });
+    }
+
+    @Override public 操纵意图 拖动(ServerPlayer 人,操纵意图 状态,int 目标,拖动输入 输入) {
+        if (团 != null && 状态.接手中() && 魔力作品.当前(人).接收(技能交互.拖动))
+            团.接收移动(输入.力度());
+        return 状态;
+    }
+
+    private Optional<操纵意图> 尝试引出(ServerPlayer 人, 操纵意图 状态) {
+        if (!初态().equals(状态)) return Optional.empty();
+        return 施放参照.选取(人,魔力作品.当前(人)).map(操纵意图::引出);
     }
 
     @Override public Map<String,操作<ServerPlayer,操纵意图>> 操作表() {
-        return Map.of("draw",(p,s)->初态().equals(s)?Optional.of(操纵意图.随行(Math.min(3,在场魔力团.范围()))):Optional.empty(),
-                "guide",调整(操纵意图::接手),"release",调整(操纵意图::放手),
-                "stay",调整(s->s.驻留(团.位置())),
-                "launch",调整(s->s.发射(团.瞄准点())),
-                "far",调整(s->s.调距(1,在场魔力团.最近,在场魔力团.范围())),
-                "near",调整(s->s.调距(-1,在场魔力团.最近,在场魔力团.范围())));
+        return Map.ofEntries(
+                Map.entry(引出.编码(), this::尝试引出),
+                调整(技能交互.左键按下, 操纵意图::接手),
+                调整(技能交互.左键松开, 操纵意图::放手),
+                调整(技能交互.右键按下, s->s.驻留(团.位置())),
+                调整(技能交互.中键按下, s->s.发射(团.瞄准点())),
+                调整(技能交互.滚轮向前, s->s.调距(1,在场魔力团.最近,在场魔力团.范围())),
+                调整(技能交互.滚轮向后, s->s.调距(-1,在场魔力团.最近,在场魔力团.范围())));
     }
 
     private static 能量预算 需求(修习记录 成长) {
@@ -63,6 +81,11 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
         double 实用=Math.min(心之种配置.操纵.出力().get(),冲量/单位);
         var 负荷=心之种配置.魔力流率().持续(实用);
         心之种成长.负荷.计算(负荷.总量(),负荷.出力()).提交基础(过程,来源);
+    }
+
+    @Override public Component 操作失败(String 操作,操纵意图 当前) {
+        if(引出.编码().equals(操作) && 初态().equals(当前)) return Component.translatable("mana_design.miss");
+        return 运用规则.super.操作失败(操作,当前);
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p,操纵意图 前,操纵意图 后,Runnable 撤销) {
@@ -81,6 +104,17 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
 
     @Override public 操纵意图 推进(ServerPlayer p,操纵意图 意图) {
         if(!团.有效(p.serverLevel()) || !团.可维持() || !投入.维持(p,操纵规则::需求)) return 初态();
+        var 方案=魔力作品.当前(p);
+        if(!意图.参照().方案().equals(方案)) {
+            var 新=施放参照.选取(p,方案);
+            if(新.isEmpty()) {
+                p.displayClientMessage(Component.translatable("mana_design.miss"),true);
+                return 初态();
+            }
+            团.重置位移();
+            意图=操纵意图.引出(新.get());
+        }
+        if(!意图.参照().有效(p)) return 初态();
         var 原速=团.速度();
         var 后续=团.操纵(意图);
         记录负荷(p,原速.distanceTo(团.速度())*团.截面().份量());

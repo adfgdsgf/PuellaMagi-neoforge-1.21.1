@@ -3,6 +3,9 @@ package com.v2t.puellamagi.core.registry;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
 import com.v2t.puellamagi.system.heartseed.workspace.试样册;
 import com.v2t.puellamagi.system.heartseed.飞行调配;
+import com.v2t.puellamagi.system.development.技能作品集;
+import com.v2t.puellamagi.system.heartseed.flow.魔力作品;
+import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
 import com.v2t.puellamagi.foundation.growth.修习记录;
@@ -96,6 +99,10 @@ public final class 模组附件 {
     public static final Supplier<AttachmentType<试样册.目录>> 空间目录 =
             TYPES.register("mana_sketch_page", () -> AttachmentType.builder(() -> 试样册.目录.空)
                     .sync((主体,接收人) -> 主体 == 接收人,试样册.目录.传输).build());
+    public static final Supplier<AttachmentType<技能作品集<魔力构思>>> 魔力作品记录 =
+            TYPES.register("mana_designs", () -> AttachmentType.builder(() -> 魔力作品.空)
+                    .serialize(魔力作品.编码).copyOnDeath()
+                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(魔力作品.编码)).build());
     public static final Supplier<AttachmentType<雾团快照>> 魔力显现 =
             TYPES.register("world_mana", () -> AttachmentType.builder(() -> 雾团快照.空).sync(雾团快照.同步).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =

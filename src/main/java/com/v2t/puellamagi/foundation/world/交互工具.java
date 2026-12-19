@@ -109,20 +109,26 @@ public final class 交互工具 {
 
     /** 先以实体可碰撞的方块表面截断线段，再在可见段内按部件碰撞盒选最近生物。 */
     public static HitResult 截取弹道(Entity 来源, Vec3 起点, Vec3 终点, @Nullable Predicate<LivingEntity> 过滤条件) {
+        return 拾取(来源,起点,终点,候选 -> 候选.isPickable() ? 可选生物(来源,候选,过滤条件) : null);
+    }
+
+    /** 由调用方把候选碰撞盒解析成实际目标。沿用同一套地形遮挡、部件命中和最近点规则。 */
+    public static HitResult 拾取(Entity 来源, Vec3 起点, Vec3 终点,
+                                java.util.function.Function<Entity,Entity> 解析) {
         HitResult 最近 = 来源.level().clip(new ClipContext(起点, 终点, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, 来源));
         Vec3 边界 = 最近.getLocation();
         AABB 搜索框 = new AABB(起点, 边界).inflate(1);
         double 最近距离平方 = 起点.distanceToSqr(边界);
-        for (Entity 候选 : 来源.level().getEntities(来源, 搜索框, e -> e.isPickable() && !e.isSpectator())) {
-            LivingEntity 生物 = 可选生物(来源, 候选, 过滤条件);
-            if (生物 == null) continue;
+        for (Entity 候选 : 来源.level().getEntities(来源, 搜索框, e -> !e.isSpectator())) {
+            Entity 目标 = 解析.apply(候选);
+            if (目标 == null) continue;
             AABB 盒 = 候选.getBoundingBox().inflate(候选.getPickRadius());
             Vec3 交点 = 盒.contains(起点) ? 起点 : 盒.clip(起点, 边界).orElse(null);
             if (交点 == null) continue;
             double 距离平方 = 起点.distanceToSqr(交点);
             if (距离平方 < 最近距离平方) {
                 最近距离平方 = 距离平方;
-                最近 = new EntityHitResult(生物, 交点);
+                最近 = new EntityHitResult(目标, 交点);
             }
         }
         return 最近;
@@ -160,7 +166,7 @@ public final class 交互工具 {
      * 是多部位实体的部件（如末影龙身体）则返回其父实体（若父为生物）。
      */
     @Nullable
-    private static LivingEntity 解析为生物(Entity 候选) {
+    public static LivingEntity 解析为生物(Entity 候选) {
         if (候选 instanceof LivingEntity 生物) {
             return 生物;
         }
