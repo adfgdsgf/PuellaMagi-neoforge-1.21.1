@@ -5,6 +5,7 @@ import com.v2t.puellamagi.client.gui.component.心之种仪表;
 import com.v2t.puellamagi.client.transformation.preview.模型预览;
 import com.v2t.puellamagi.core.network.packets.c2s.强化方案包;
 import com.v2t.puellamagi.foundation.client.ui.GUI输入框;
+import com.v2t.puellamagi.foundation.client.ui.风味引文;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
@@ -105,16 +106,16 @@ public final class 强化调配界面 extends 星盘页面 {
         魔力光绘.预览(g,x,y,高度,画->{画.调色(色);强化流光.预览(画,显影,时);});
     }
 
-    private record 星位(部位 区,String 键,int x,int y,int 偏,int 高度) {
+    private record 星位(部位 区,int x,int y,int 偏,int 高度) {
         boolean 命中(double a,double b) {
             if(abs(x-a)<=32 && abs(y-b)<=14) return true;
             return abs(abs(a-横)-偏)<=(区==部位.躯干?13:11) && abs(b-高度)<=(区==部位.双腿?32:21);
         }
     }
     private static final List<星位> 星环=List.of(
-            new 星位(部位.双臂,"arms",横-99,纵-12,23,纵+1),
-            new 星位(部位.躯干,"core",横+99,纵-12,0,纵+2),
-            new 星位(部位.双腿,"legs",横-82,纵+56,10,纵+61));
+            new 星位(部位.双臂,横-99,纵-12,23,纵+1),
+            new 星位(部位.躯干,横+99,纵-12,0,纵+2),
+            new 星位(部位.双腿,横-82,纵+56,10,纵+61));
     private static boolean 全身(double x,double y) {return hypot(x-横,y-胸)<14;}
     private void 选取(强化分配 新) {
         方案=新;
@@ -141,18 +142,19 @@ public final class 强化调配界面 extends 星盘页面 {
 
     @Override protected void 绘制页面(GuiGraphics g,int mx,int my,float partial) {
         double 时=(Util.getMillis()-起时)*.001;
-        显影.转至(new 强化状态(方案,1),时*20);
+        var 状态=new 强化状态(方案,基础技能.身体强化.获取投入档位(minecraft.player));
+        显影.转至(状态,时*20);
         天幕.显示(g,0,0,宽,高,1,1);
         显示分配(g,minecraft.player,横,纵,身高,全身(mx,my)?17:12,显影,时*20,魔力底色.读取(minecraft.player));
         g.pose().pushPose();
         g.pose().translate(0,0,221);
-        Component 提示=Component.translatable(全身(mx,my)?"enhance.body.hint":"enhance.combine");
         for(var 星:星环) {
             boolean 热=!全身(mx,my) && 星.命中(mx,my),选=方案.包含(星.区);
-            if(热) 提示=Component.translatable("enhance."+星.键+".hint");
             int 色=热?白:选?金:暗;
             居中(g,星.区.名称(),星.x,星.y,52,色);
             int 侧=Integer.signum(星.x-横);
+            int 文心=星.x+侧*9;
+            风味引文.绘制(g,font,星.区.指点(),文心,星.y+13,136,热 || 选);
             int sx=星.x-侧*22;
             double 波=.5+.5*sin(时*3.5);
             菱形(g,sx,星.y,选?3:2,选?0xff92edff:0xff86749d);
@@ -168,7 +170,12 @@ public final class 强化调配界面 extends 星盘页面 {
         居中(g,Component.translatable("enhance.title"),横,41,145,金);
         名称.setHint(方案.名称());
         名称.render(g,mx,my,partial);
-        if(!确认) 居中(g,可存()?提示:文("invalid"),横,高-27,207,可存()?蓝:红);
+        if(!确认) {
+            if(可存()) {
+                var 指点=全身(mx,my) || 方案.equals(强化分配.全身) ? 强化分配.全身.指点() : Component.translatable("enhance.combine");
+                风味引文.绘制(g,font,指点,横,高-34,198,true);
+            } else 居中(g,文("invalid"),横,高-27,202,红);
+        }
         g.pose().pushPose();
         g.pose().translate(0,0,245);
         if(确认) {

@@ -2,8 +2,7 @@ package com.v2t.puellamagi.system.heartseed;
 
 import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
 import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
-import static com.v2t.puellamagi.system.heartseed.enhance.强化分配.部位.*;
-import com.v2t.puellamagi.core.config.心之种配置;
+import com.v2t.puellamagi.system.heartseed.enhance.强化效果;
 import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -28,20 +27,27 @@ final class 身体能力 {
     }
 
     static void 强化(ServerPlayer p, int level) {
-        var id = 基础技能.身体强化.获取ID();
         var 状态 = new 强化状态(强化方案.当前(p),level);
-        修正(p, Attributes.MOVEMENT_SPEED, id, 状态.强度(双腿) * 心之种配置.速度.get(), ADD_MULTIPLIED_BASE);
-        修正(p, Attributes.JUMP_STRENGTH, id, 状态.强度(双腿) * 心之种配置.跳跃.get(), ADD_MULTIPLIED_BASE);
-        修正(p, Attributes.ATTACK_DAMAGE, id, 状态.强度(双臂) * 心之种配置.攻击.get(), ADD_VALUE);
-        修正(p, Attributes.ARMOR, id, 状态.强度(躯干) * 心之种配置.护甲.get(), ADD_VALUE);
-        if (level > 0) p.setData(模组附件.强化显现, 状态);
-        else p.removeData(模组附件.强化显现);
+        var 效果 = 强化效果.计算(p, 状态);
+        增幅(p, Attributes.MOVEMENT_SPEED, 效果.移速());
+        增幅(p, Attributes.ATTACK_DAMAGE, 效果.攻击());
+        if (level <= 0) p.removeData(模组附件.强化显现);
+        else if (!状态.equals(p.getExistingData(模组附件.强化显现).orElse(null))) p.setData(模组附件.强化显现, 状态);
+    }
+
+    private static void 增幅(ServerPlayer p, Holder<Attribute> 属性, 强化效果.增益 增益) {
+        var id = 基础技能.身体强化.获取ID();
+        // 原版先加再乘。补偿自身倍率，换武器时由属性系统重新按实际攻击力计算。
+        修正(p, 属性, id, 增益.固定() / (1 + 增益.比例()), ADD_VALUE);
+        修正(p, 属性, id.withSuffix("/ratio"), 增益.比例(), ADD_MULTIPLIED_TOTAL);
     }
 
     static void 修正(ServerPlayer p, Holder<Attribute> attribute, ResourceLocation id, double amount,
                    AttributeModifier.Operation operation) {
         var instance = p.getAttribute(attribute);
         if (instance == null) return;
+        var old = instance.getModifier(id);
+        if (old == null ? amount == 0 : old.amount() == amount && old.operation() == operation) return;
         instance.removeModifier(id);
         if (amount != 0) instance.addTransientModifier(new AttributeModifier(id, amount, operation));
     }

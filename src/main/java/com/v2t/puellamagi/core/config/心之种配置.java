@@ -61,7 +61,12 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 速度 = 数值("speed", "强化每档增加的移动速度比例", .10);
     public static final ModConfigSpec.DoubleValue 攻击 = 数值("attack", "强化每档增加的攻击力", 2);
     public static final ModConfigSpec.DoubleValue 护甲 = 数值("armor", "强化每档增加的护甲", 2);
-    public static final ModConfigSpec.DoubleValue 跳跃 = 数值("jump", "强化每档增加的跳跃力度比例", .12);
+    public static final ModConfigSpec.DoubleValue 速度基础 = 数值("speedFlat", "强化每档附加的移动速度", .005);
+    public static final ModConfigSpec.DoubleValue 攻击比例 = 数值("attackRatio", "强化每档增加的攻击力比例", .10);
+    public static final ModConfigSpec.DoubleValue 护甲比例 = 数值("armorRatio", "强化部位每档增加的护甲比例", .10);
+    public static final ModConfigSpec.DoubleValue 韧性 = 数值("toughness", "强化部位每档附加的盔甲韧性", 1);
+    public static final ModConfigSpec.DoubleValue 韧性比例 = 数值("toughnessRatio", "强化部位每档增加的盔甲韧性比例", .10);
+    public static final ModConfigSpec.DoubleValue 抵御 = 数值("guard", "强化部位每档在常规减伤后抵消的伤害点数", 1);
     public static final ModConfigSpec.DoubleValue 威力 = 数值("damage", "放出每档的伤害", 5);
     public static final ModConfigSpec.DoubleValue 弹速 = builder.comment("魔力弹每刻飞行距离（格）").defineInRange("boltSpeed", 3.2, 0.5, 16.0);
     public static final ModConfigSpec.IntValue 射程 = builder.comment("魔力放出距离（格）").defineInRange("range", 32, 1, 128);

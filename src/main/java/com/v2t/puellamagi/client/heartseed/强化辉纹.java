@@ -54,14 +54,14 @@ public record 强化辉纹(强化过渡 状态,double 时刻,double 臂,double �
             case "LeftArm","RightArm" -> 调色(状态.强度(双臂,时刻),臂);
             case "LeftLeg","RightLeg" -> 调色(状态.强度(双腿,时刻),腿);
             case "UpBody","DownBody","AllBody" -> 调色(状态.强度(躯干,时刻),身);
-            // 保留皮肤、眼睛和表情。仅在全身供能时让鬓发、发带和帽沿接住少许余光。
+            // 保留皮肤、眼睛和表情。头颈随躯干供能，让鬓发、发带和帽沿接住少许余光。
             case "HairFront","HairBack","LongHair","TempleLocks","Fringe","Bonnet" -> 发梢();
             case "Head" -> -1;
             default -> 0;
         };
     }
     private int 发梢() {
-        double 量=Math.min(状态.强度(双臂,时刻),Math.min(状态.强度(双腿,时刻),状态.强度(躯干,时刻)));
+        double 量=状态.强度(躯干,时刻);
         return 量<=0?-1:调色(量,身)|0x02000000;
     }
 

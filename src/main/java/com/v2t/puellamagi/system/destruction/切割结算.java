@@ -50,7 +50,10 @@ public final class 切割结算 {
                 目标 instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) return;
         var box=目标.getBoundingBox();
         var links=hits.stream().map(hit -> 关键连接.判定(box,目标.getEyeY(),刀面,hit)).toList();
-        var damageSource=new 结构损伤(owner,目标,links.stream().flatMap(java.util.Optional::stream).distinct().toList());
+        // 遮挡分开的多段没有单一落点，不能把中间的空隙判成被切中。
+        var contact=hits.size()==1 ? java.util.Optional.of(刀面.投影(刀面.包围盒(hits.getFirst()).intersect(box).getCenter()))
+                : java.util.Optional.<Vec3>empty();
+        var damageSource=new 结构损伤(owner,目标,links.stream().flatMap(java.util.Optional::stream).distinct().toList(),contact);
         if (!damageSource.命中(damage)) return;
         var rebirth=damageSource.体外重构位置();
         for (int i=0;i<hits.size();i++) {

@@ -26,7 +26,7 @@ public final class 强化反馈 {
     private double 旧支撑,支撑,旧施力,施力,命中,受击;
     private double 受击时刻;
     private final 强化过渡 显影=new 强化过渡();
-    private Vec3 方向=Vec3.ZERO;
+    private Vec3 偏移=Vec3.ZERO;
 
     private static final String[] 关节名={"LeftHandLocator","RightHandLocator","LeftArm","RightArm","LeftFoot","RightFoot"};
     private final Vec3[] 关节=new Vec3[关节名.length];
@@ -63,7 +63,7 @@ public final class 强化反馈 {
         if(包.主动()) 迹.命中=max(迹.命中,强);
         else {
             迹.受击=强;
-            迹.方向=包.来向();
+            迹.偏移=包.相对位置();
             迹.受击时刻=p.tickCount;
         }
     }
@@ -109,7 +109,8 @@ public final class 强化反馈 {
     }
     强化过渡 显影(){return 显影;}
     Vec3 速度(){return 速度;}
-    Vec3 来向(){return 方向;}
+    Vec3 落点(){return 偏移;}
+    Vec3 来向(){return 偏移.normalize();}
     double 支撑(float 帧){return 旧支撑+(支撑-旧支撑)*帧;}
     double 施力(float 帧){return 旧施力+(施力-旧施力)*帧;}
     double 受击(){return 受击;}

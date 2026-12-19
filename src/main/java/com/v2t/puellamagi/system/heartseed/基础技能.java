@@ -12,6 +12,7 @@ import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.可定制技能;
 import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
+import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
 import com.v2t.puellamagi.system.heartseed.enhance.强化分配.部位;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.core.registry.模组附件;
@@ -46,8 +47,9 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         @Override public ResourceLocation 当前变体(Player p) { return 强化方案.读取(p).当前(); }
         @Override public Component 变体描述(Player p,ResourceLocation id,Component 槽位) {
             if(id.equals(获取ID())) return 获取描述(槽位);
-            return 强化方案.查询(p,id).名称().copy().withStyle(net.minecraft.ChatFormatting.AQUA)
-                    .append("\n").append(Component.translatable("enhance.focus"));
+            var 分配=强化方案.查询(p,id);
+            return 分配.名称().copy().withStyle(net.minecraft.ChatFormatting.AQUA)
+                    .append("\n").append(分配.指点());
         }
         @Override public void 选用(ServerPlayer p,ResourceLocation id) {
             var 旧=强化方案.读取(p);
@@ -108,7 +110,11 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
     public static void 记录发力(ServerPlayer p,部位 区域) {
         var 状态=p.getExistingData(模组附件.强化显现).orElse(null);
         if(状态==null || !状态.分配().包含(区域)) return;
-        身体强化.反馈(p,身体强化.标称(状态.投入()).分摊(状态.分配().份额(区域)));
+        记录强化负荷(p,状态,状态.分配().份额(区域));
+    }
+
+    public static void 记录强化负荷(ServerPlayer p,强化状态 状态,double 份额) {
+        身体强化.反馈(p,身体强化.标称(状态.投入()).分摊(份额));
     }
 
     int 供能刻数() { return net.minecraft.SharedConstants.TICKS_PER_SECOND; }

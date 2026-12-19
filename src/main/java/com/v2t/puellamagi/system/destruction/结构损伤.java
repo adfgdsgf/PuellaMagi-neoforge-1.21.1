@@ -27,6 +27,9 @@ public final class 结构损伤 extends DamageSource {
     boolean 累及本体() { return inherited; }
     private I死亡抑制源 core;
     private Vec3 root;
+    private final Optional<Vec3> contact;
+
+    Optional<Vec3> 接触点(LivingEntity body) { return target==body ? contact : Optional.empty(); }
 
     Optional<Vec3> 体外重构位置() {
         if (core==null || !newlySevered || !(target instanceof ServerPlayer player)
@@ -37,10 +40,11 @@ public final class 结构损伤 extends DamageSource {
 
     Vec3 重构基点() { return root != null ? root : target.getBoundingBox().getCenter(); }
 
-    结构损伤(ServerPlayer owner,LivingEntity target,List<关键连接> links) {
+    结构损伤(ServerPlayer owner,LivingEntity target,List<关键连接> links,Optional<Vec3> contact) {
         super(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(切割结算.类型),owner);
         this.target=target;
         this.links=links;
+        this.contact=contact;
     }
 
     /** 被动恢复沿用本次命中的原版保护期。没有独立倒计时，治疗、图腾和读档不走这里。 */

@@ -24,7 +24,8 @@ public record 身体机能(double 视力,double 左手,double 右手,double 下�
     }
 
     public static 身体机能 计算(残缺数据 data,double width,double height,double eye) {
-        double waist=height/2, shoulder=2*eye-height, arm=width/2, leg=width/4;
+        var body=new 人体分区(width,height,eye);
+        double waist=body.腰高(), shoulder=body.肩高(), arm=body.臂距(), leg=body.腿距();
         var box=new AABB(-arm,0,-arm,arm,height,arm);
         double left=1,right=1,leftLeg=1,rightLeg=1,sight=1;
         boolean old=data.正在重构();

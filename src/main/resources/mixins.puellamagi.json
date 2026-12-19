@@ -25,6 +25,8 @@
     "physics.ManaCollisionMixin",
     "physics.MovingSurfaceSupportMixin",
     "physics.PlayerMotionMixin",
+    "physics.StepHeightMixin",
+    "adaptation.PlayerGuardMixin",
     "physics.FlightMotionMixin",
     "physics.KnockbackMotionMixin",
     "physics.GroundMotionMixin",

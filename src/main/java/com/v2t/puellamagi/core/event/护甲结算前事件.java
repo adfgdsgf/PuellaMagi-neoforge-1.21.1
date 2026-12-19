@@ -9,6 +9,10 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent;
 public final class 护甲结算前事件 extends LivingEvent implements ICancellableEvent {
     private final DamageSource source;
     private float amount;
+    private 本次防护 防护;
+
+    public 本次防护 防护() { return 防护; }
+    public void 防护(本次防护 值) { 防护 = 值; }
 
     public 护甲结算前事件(LivingEntity target, DamageSource source, float amount) {
         super(target);

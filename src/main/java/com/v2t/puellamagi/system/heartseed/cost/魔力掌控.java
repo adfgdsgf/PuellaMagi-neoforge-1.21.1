@@ -58,5 +58,6 @@ public final class 魔力掌控 {
         if (!p.hasData(模组附件.出力分配表)) return;
         出力管理器.分配(p).重新计量();
         出力管理器.更新(p);
+        if (p.hasData(模组附件.强化显现)) com.v2t.puellamagi.system.heartseed.基础技能.身体强化.刷新强化(p);
     }
 }
