@@ -32,7 +32,8 @@ public final class 模型表面 implements 操作表面 {
     private final Quaternionf 旋转=new Quaternionf();
     private long 版本;
     public long 版本() {return 版本;}
-    private boolean 已投影;
+    private boolean 已投影,可取面;
+    private Vec3 观察点=Vec3.ZERO;
     private final float 显示高度;
 
     public 模型表面(float 范围) { 显示高度=范围; }
@@ -57,11 +58,18 @@ public final class 模型表面 implements 操作表面 {
     public void 更新(AbstractClientPlayer 人,光幕 幕,Vec3 观察,预览视角 角,boolean 作图) {
         var 当前=模型预览.当前(人);
         if (当前!=模型) { 模型=当前; 取面(人); }
-        var 观察点=幕.局部(观察);
+        观察点=幕.局部(观察);
         var 新=角.旋转();
         if(!旋转.equals(新) || 观察点.distanceToSqr(眼)>.12) 已投影=false;
         旋转.set(新);
-        if(!作图 || 已投影 || 观察点.z<40) return;
+        可取面=作图 && 观察点.z>=40;
+        if(!已投影) 眼=观察点;
+    }
+
+    /** 显示人偶只需要姿态。仅在确实要贴附或拾取时才把网格投影到深度表。 */
+    public boolean 准备表面() {
+        if(!可取面) return false;
+        if(已投影) return true;
         眼=观察点;
         Arrays.fill(深度,Float.NEGATIVE_INFINITY);
         for (int i=0;i+3<顶点.size();i+=4) {
@@ -72,6 +80,7 @@ public final class 模型表面 implements 操作表面 {
         }
         已投影=true;
         版本++;
+        return true;
     }
 
     public Vec3 转向(Vec3 p) { return new Vec3(旋转.transform(p.toVector3f())); }
@@ -101,12 +110,12 @@ public final class 模型表面 implements 操作表面 {
 
     @Override public boolean 可见(Vec3 投影) {
         int x=(int)round((投影.x+横)*倍),y=(int)round((投影.y+纵)*倍);
-        return 已投影 && x>=0 && x<宽 && y>=0 && y<高 && Float.isFinite(深度[y*宽+x]) && 投影.z+1.5>=深度[y*宽+x];
+        return x>=0 && x<宽 && y>=0 && y<高 && 准备表面() && Float.isFinite(深度[y*宽+x]) && 投影.z+1.5>=深度[y*宽+x];
     }
 
     /** 在指定容差内找最近的可见表面。未落到人物时明确返回空。 */
     @Override public Vec3 落点(Vec3 点,double 容差) {
-        if(!已投影) return null;
+        if(abs(点.x)>横+容差 || abs(点.y)>纵+容差 || !准备表面()) return null;
         int x=(int)round((点.x+横)*倍),y=(int)round((点.y+纵)*倍);
         if (x>=0 && x<宽 && y>=0 && y<高 && Float.isFinite(深度[y*宽+x])) return 反投影(y*宽+x);
         if(容差<=0) return null;

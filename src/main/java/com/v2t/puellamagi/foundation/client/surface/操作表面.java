@@ -8,7 +8,7 @@ public interface 操作表面 {
     default 编辑空间 操作() {return new 平面操作(this);}
     Vec3 投影(Vec3 局部);
     @Nullable Vec3 落点(Vec3 幕内,double 容差);
-    /** 贴附表面保留已有覆盖。自由空间允许将尚未定形的雾直接描成第一笔。 */
+    /** 贴附表面用可见网格约束每个落点，自由空间允许沿深度取点。 */
     default boolean 附着() {return true;}
     default boolean 可见(Vec3 投影) {return true;}
     default boolean 可落笔(Vec3 点) {return 落点(点,1)!=null;}

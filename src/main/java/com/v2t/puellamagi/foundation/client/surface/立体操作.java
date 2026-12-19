@@ -8,7 +8,7 @@ import static java.lang.Math.*;
 
 /** 笔尖、物体、笔径均在同一局部空间内。旋转观察方向只影响射线。 */
 public record 立体操作(立体投影 表面) implements 编辑空间 {
-    @Override public 笔形 笔形状() {return 笔形.球体;}
+    @Override public 笔形 笔形状() {return 笔形.随行截面;}
     @Override public Vec3 笔尖(Vec3 p) {return 表面.落点(p,0);}
     @Override public Vec3 工作点(Vec3 p) {return p;}
     @Override public Vec3 刀面(Vec3 p) {return 表面.投影(p);}

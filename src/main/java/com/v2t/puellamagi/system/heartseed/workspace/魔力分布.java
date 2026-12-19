@@ -84,6 +84,11 @@ public record 魔力分布(List<微元> 各份) {
         return 整团.分摊(占比(区));
     }
 
+    public boolean 存在(参照 区) {
+        for(var v:各份) if(v.所属==区) return true;
+        return false;
+    }
+
     public double 占比(参照 区) {
         double 总量=各份.stream().filter(v->v.所属==区).mapToDouble(微元::份额).sum();
         return min(1,总量/份数);
@@ -249,18 +254,22 @@ public record 魔力分布(List<微元> 各份) {
         if(长<2) return this;
         var 新=new ArrayList<>(各份);
         int 段=1,n=数量(组),k=0;
+        var 面=笔锋.沿线(笔形.初始,轨迹.get(1).点.subtract(轨迹.getFirst().点));
         for(int i=0;i<各份.size();i++) {
             var v=各份.get(i);
             if(v.组!=组) continue;
             double t=长*(k+.5)/n;
             k++;
-            while(段<路.length-1 && 路[段]<t) 段++;
+            while(段<路.length-1 && 路[段]<t) {
+                段++;
+                面=笔锋.沿线(面,轨迹.get(段).点.subtract(轨迹.get(段-1).点));
+            }
             var 从=轨迹.get(段-1);
             var 至=轨迹.get(段);
             double 比=(t-路[段-1])/max(1e-8,路[段]-路[段-1]);
             var 点=从.点.lerp(至.点,比);
             double 径=从.半径+(至.半径-从.半径)*比;
-            新.set(i,v.移至(点.add(笔锋.偏移(i,径))));
+            新.set(i,v.移至(点.add(面.偏移(k-1,径))));
         }
         var 图=new 魔力分布(新);
         return 保持?图.定形(组):图;

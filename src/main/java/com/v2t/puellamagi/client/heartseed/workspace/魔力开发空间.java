@@ -68,6 +68,7 @@ public final class 魔力开发空间 {
         boolean 绘制=光幕中() && 工坊.使用指针();
         工坊.指针.桌面模式(绘制);
         if(绘制) 工坊.指针.移动(鼠标);
+        else if(!工坊.使用指针()) 工坊.转向(鼠标.getXVelocity(),鼠标.getYVelocity());
         return 绘制;
     }
 
@@ -85,6 +86,8 @@ public final class 魔力开发空间 {
     }
 
     public static boolean 键盘(int 键,int 状态) {
+        if(状态==GLFW.GLFW_RELEASE && (键==GLFW.GLFW_KEY_LEFT_SHIFT || 键==GLFW.GLFW_KEY_RIGHT_SHIFT) && 光幕中())
+            工坊.完成缩放();
         if (键!=GLFW.GLFW_KEY_ESCAPE || 状态!=GLFW.GLFW_PRESS || !操纵中()) return false;
         if(光幕中() && (工坊.使用!=null || 工坊.翻开())) { 工坊.取消();工坊.翻至(工坊操纵.书页.创作); }
         else 退出();

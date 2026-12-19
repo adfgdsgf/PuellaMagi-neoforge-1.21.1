@@ -5,7 +5,6 @@ import com.v2t.puellamagi.foundation.client.surface.操作表面;
 import com.v2t.puellamagi.foundation.client.surface.编辑空间;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力分布;
 import com.v2t.puellamagi.system.heartseed.workspace.雾团铺展;
-import com.v2t.puellamagi.system.heartseed.workspace.魔力分布.微元;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.function.UnaryOperator;
@@ -27,7 +26,6 @@ final class 雾团操作 {
 
     // 只有转印到表面或计算屏幕距离时才去掉观察深度。
     private static Vec3 平投(Vec3 点) {return new Vec3(点.x,点.y,0);}
-    private Vec3 展开(工坊幕 幕,Vec3 局部) {return 平投(幕点(幕,局部));}
     private Vec3 映回(工坊幕 幕,Vec3 点,Vec3 原位) {
         var 新=方式(幕).表面().落点(点,2);
         return 新==null?原位:新;
@@ -36,7 +34,7 @@ final class 雾团操作 {
     编辑空间 方式(工坊幕 幕) {return 操作.get(幕);}
 
     int 选取(魔力分布 雾,落点<工坊幕> 处,int 排除) {
-        if(!内容(处)) return -1;
+        if(!内容(处) || !雾.存在(处.名().区域)) return -1;
         var 幕=处.名();
         var 面=方式(幕).表面();
         var 局部=面.落点(处.点(),0);
@@ -177,20 +175,10 @@ final class 雾团操作 {
         return new 魔力分布(新);
     }
 
-    魔力分布 切开(魔力分布 雾,工坊幕 幕,Vec3 刀起,Vec3 刀止) {
-        Vec3 起=平投(刀起),止=平投(刀止),中=起.lerp(止,.5);
-        double 最近=Double.POSITIVE_INFINITY;
-        int 选中=-1;
-        var d=止.subtract(起);
-        for (微元 v:雾.各份()) {
-            if(v.所属()!=幕.区域 || !方式(幕).表面().可见(幕点(幕,v.点()))) continue;
-            var 点=展开(幕,v.点());
-            double u=clamp(点.subtract(起).dot(d)/max(1e-6,d.lengthSqr()),0,1);
-            if(点.distanceToSqr(起.lerp(止,u))>=魔力分布.扩散半径*魔力分布.扩散半径) continue;
-            double 距=点.distanceToSqr(中);
-            if(距<最近) {最近=距;选中=v.组();}
-        }
-        if(选中<0) return 雾;
+    /** 刀只作用于按下时的那一团，后续笔迹不会改选穿过的其他目标。 */
+    魔力分布 切开(魔力分布 雾,int 选中,工坊幕 幕,Vec3 刀起,Vec3 刀止) {
+        if(选中<0 || 雾.各份().get(选中).所属()!=幕.区域) return 雾;
+        Vec3 起=平投(刀起),止=平投(刀止);
         var 空间=方式(幕);
         var 局部=雾.重排(选中,幕.区域,空间::刀面);
         var 新=局部.切分(选中,起,止);

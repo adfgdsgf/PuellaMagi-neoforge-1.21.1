@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 
 import static com.v2t.puellamagi.client.heartseed.workspace.样品光绘.*;
 import static com.v2t.puellamagi.client.heartseed.workspace.工坊幕.*;
-import com.v2t.puellamagi.client.heartseed.workspace.工坊操纵.手势;
 import static com.v2t.puellamagi.client.heartseed.workspace.工坊操纵.书页.*;
 import static java.lang.Math.*;
 
@@ -54,13 +53,15 @@ final class 光幕工具条 {
         int 色=名==塑造?蓝:0xd1b2ff;
         boolean 近=位于(0,-95,名.半宽,16);
         for(int 边:new int[]{-1,1}) {
-            boolean 指引=名==塑造 && 边<0 && 手!=null;
-            画.线(22*边,-97,指引?-57:(名.半宽-28)*边,-97,色,.57);
+            // 展台放平时背边会被雾遮住，操作入口随直立的人物幕显示。
+            boolean 指引=手!=null && 边<0 && (名==对象 && !手.翻开() || 名==塑造 && 手.翻开());
+            double 入口=名==对象?-43:-77;
+            画.线(22*边,-97,指引?入口+17:(名.半宽-28)*边,-97,色,.57);
             if(指引) {
-                boolean 热=位于(-77,-97,19,12) && 手.使用==null;
+                boolean 热=位于(入口,-97,16,12) && 手.使用==null;
                 if(热) 手.按钮=()->手.翻至(手.在页(操作)?创作:操作);
-                画.光(-77,-97,18,蓝,热?.55:.2);
-                画.名(手.在页(操作)?"mana_space.back":"mana_space.guide",-77,-97,热?雪:金);
+                画.光(入口,-97,15,蓝,热?.55:.22);
+                画.名(手.在页(操作)?"mana_space.back":"mana_space.guide",入口,-97,热?雪:金);
             }
             画.星(22*边,-97,2.1,金);
             for(int i=0;i<3;i++) 画.星(边*(名.半宽-25+i*4),-96+i*4,2.1-.45*i,雪);
@@ -148,11 +149,6 @@ final class 光幕工具条 {
 
     void 内容(试样册.目录 册,double 进度) {
         if (手==null) return;
-        if(手.使用==手势.切分 && 手.悬停!=null && 手.悬停.名()==名 && 手.刀面()==名) {
-            var a=手.刀起();var b=手.悬停.点();
-            画.线(a.x,a.y,b.x,b.y,雪,.75);
-            画.星(a.x,a.y,3,蓝);画.星(b.x,b.y,5,金);
-        }
         if(名!=塑造) return;
         星饰();
         if(!手.翻开()) {
@@ -179,9 +175,10 @@ final class 光幕工具条 {
     private void 指引(double 进度) {
         double 偏=(1-进度)*12;
         画.底(0,0,111,80,0x070d28,.52*进度);
-        画.线(-50,-72+偏,-50,64+偏,蓝,.35*进度);
-        for(int i=0;i<11;i++) {
-            double y=-69+13.6*i+偏;
+        int 行数=12;
+        画.线(-50,-70+偏,-50,68+偏,蓝,.35*进度);
+        for(int i=0;i<行数;i++) {
+            double y=-70+138.*i/(行数-1)+偏;
             String 键="mana_space.guide."+i;
             画.星(-50,y,i%3==0?2.9:1.7,i%3==0?金:蓝);
             画.行(键+".key",-103,y,金,进度*1.15,47);

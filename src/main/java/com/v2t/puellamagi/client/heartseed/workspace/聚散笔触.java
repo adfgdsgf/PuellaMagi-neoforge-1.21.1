@@ -28,8 +28,6 @@ final class 聚散笔触 {
         初始强度=强度(原);
     }
 
-    boolean 选中(int i) {return 分配.选中(i);}
-
     private double 强度(魔力分布 图) {
         return 落点==null?0:图.强度(原.各份().get(组).所属(),落点,1);
     }

@@ -56,7 +56,7 @@ final class 雾光浓度 {
         int j=0;
         for(int i:顺序) {
             if(列[i]==null) break;
-            while(j<n && 深度[顺序[j]]>=深度[i]-魔力分布.扩散半径) 累加(列[顺序[j++]]);
+            while(j<n && 深度[顺序[j]]>=深度[i]-魔力分布.扩散半径) 累加(列[顺序[j++]],true);
             局部[i]=(float)插值(列[i]);
         }
     }
@@ -77,7 +77,7 @@ final class 雾光浓度 {
         密度.clear();
         var 点=图.各份();
         if(局部.length<点.size()) 局部=new float[点.size()];
-        for(var v:点) 累加(v);
+        for(var v:点) 累加(v,false);
         for(int i=0;i<点.size();i++) 局部[i]=(float)插值(点.get(i));
         上次=图;
     }
@@ -87,10 +87,12 @@ final class 雾光浓度 {
         return (BlockPos.asLong(x,y,z)<<1) | v.所属().ordinal();
     }
 
-    private void 累加(微元 v) {
+    private void 累加(微元 v,boolean 投影) {
         var p=v.点();
         int x=(int)floor(p.x/间距),y=(int)floor(p.y/间距),z=(int)floor(p.z/间距);
-        for(int i=x-1;i<=x+2;i++) for(int j=y-1;j<=y+2;j++) for(int k=z-1;k<=z+2;k++) {
+        // 沿视线叠光已投到同一平面，插值仅用到 z=0 的切片。
+        int 底=投影?0:z-1,顶=投影?0:z+2;
+        for(int i=x-1;i<=x+2;i++) for(int j=y-1;j<=y+2;j++) for(int k=底;k<=顶;k++) {
             double 核=v.覆盖(p.distanceToSqr(i*间距,j*间距,k*间距));
             if(核>0) 密度.addTo(格(v,i,j,k),核*v.份额());
         }
@@ -101,7 +103,7 @@ final class 雾光浓度 {
         double x=p.x/间距,y=p.y/间距,z=p.z/间距;
         int a=(int)floor(x),b=(int)floor(y),c=(int)floor(z);
         double 值=0;
-        for(int i=a;i<=a+1;i++) for(int j=b;j<=b+1;j++) for(int k=c;k<=c+1;k++)
+        for(int i=a;i<=a+1;i++) for(int j=b;j<=b+1;j++) for(int k=c;k<=ceil(z);k++)
             值+=密度.get(格(v,i,j,k))*(1-abs(x-i))*(1-abs(y-j))*(1-abs(z-k));
         return max(v.份额(),值);
     }
