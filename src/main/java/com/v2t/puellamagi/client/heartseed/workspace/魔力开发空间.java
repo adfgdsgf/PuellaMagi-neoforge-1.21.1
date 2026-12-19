@@ -76,7 +76,7 @@ public final class 魔力开发空间 {
 
     public static boolean 键盘(int 键,int 状态) {
         if (键!=GLFW.GLFW_KEY_ESCAPE || 状态!=GLFW.GLFW_PRESS || !操纵中()) return false;
-        if(光幕中() && (工坊.使用!=null || 工坊.展开)) { 工坊.取消();工坊.展开=false; }
+        if(光幕中() && (工坊.使用!=null || 工坊.翻开())) { 工坊.取消();工坊.翻至(工坊操纵.书页.创作); }
         else 退出();
         return true;
     }

@@ -7,10 +7,13 @@ import org.jetbrains.annotations.Nullable;
 public interface 操作表面 {
     Vec3 投影(Vec3 局部);
     @Nullable Vec3 落点(Vec3 幕内,double 容差);
+    /** 贴附表面保留已有覆盖。自由空间允许将尚未定形的雾直接描成第一笔。 */
+    default boolean 附着() {return true;}
     default boolean 可见(Vec3 投影) {return true;}
     default boolean 可落笔(Vec3 点) {return 落点(点,1)!=null;}
 
     record 平面(double 横界,double 纵界) implements 操作表面 {
+        @Override public boolean 附着() {return false;}
         @Override public Vec3 投影(Vec3 局部) {return 局部;}
         @Override public Vec3 落点(Vec3 点,double 容差) {
             return new Vec3(Math.clamp(点.x,-横界,横界),Math.clamp(点.y,-纵界,纵界),0);

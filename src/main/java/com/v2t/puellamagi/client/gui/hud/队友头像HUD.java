@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui.hud;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.hud.世界锚定HUD基类;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.v2t.puellamagi.client.客户端队伍缓存;
@@ -277,11 +278,11 @@ public class 队友头像HUD extends 世界锚定HUD基类<队友位置解算.�
         // ---- 距离文字：屏幕坐标系，头像右侧垂直居中 ----
         String distText = Math.round(distance) + "m";
         int textX = 右 + 2;
-        int textY = Math.round(centerY - mc.font.lineHeight / 2f);
+        int textY = Math.round(centerY - 界面字体.获取().lineHeight / 2f);
 
         int textAlpha = (int) (alpha * 255);
         int textColor = (textAlpha << 24) | 0xCCCCCC;
 
-        graphics.drawString(mc.font, distText, textX, textY, textColor, true);
+        graphics.drawString(界面字体.获取(), distText, textX, textY, textColor, true);
     }
 }

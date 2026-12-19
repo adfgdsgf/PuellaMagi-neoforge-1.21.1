@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.system.resource.impl.污浊度资源;
 import com.v2t.puellamagi.system.series.impl.灵魂宝石系列;
 import com.v2t.puellamagi.system.contract.契约管理器;
@@ -145,7 +146,7 @@ public class 污浊度HUD implements LayeredDraw.Layer, I可编辑HUD {
         float alpha = 显示进度动画;
 
         // 绘制污浊度条
-        绘制污浊度条(graphics, mc.font, player, 渲染X, 渲染Y, 渲染宽度, 渲染高度,
+        绘制污浊度条(graphics, 界面字体.获取(), player, 渲染X, 渲染Y, 渲染宽度, 渲染高度,
                 当前显示值.获取当前值(), alpha, horizontal);
 
         // 编辑模式边框

@@ -41,6 +41,7 @@ public final class 变身外观界面 extends 自适应界面 {
     }
 
     @Override protected void init() {
+        super.init();
         if (draft==null) draft=外观目录.读取(minecraft.player);
         String query=search==null?"":search.getValue();
         rotating = false;

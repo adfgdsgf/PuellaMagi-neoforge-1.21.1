@@ -11,7 +11,7 @@ public final class GUI按钮 extends net.minecraft.client.gui.components.Button 
 
     @Override protected void renderWidget(GuiGraphics g, int mx, int my, float partialTick) {
         界面外观.按钮(g, getX(), getY(), width, height, active && isHoveredOrFocused(), false, active ? alpha : alpha * 0.55f);
-        renderString(g, net.minecraft.client.Minecraft.getInstance().font,
+        renderString(g, 界面字体.获取(),
                 (Math.round(alpha * 255) << 24) | (active ? 0xFFF2FA : 0x968BA4));
     }
 

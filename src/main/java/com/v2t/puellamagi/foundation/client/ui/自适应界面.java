@@ -16,6 +16,11 @@ public abstract class 自适应界面 extends Screen {
         版高=高;
     }
 
+    @Override protected void init() {
+        super.init();
+        font=界面字体.获取();
+    }
+
     protected float 画幅占比() { return 1; }
 
     protected final 界面画幅 画幅() {

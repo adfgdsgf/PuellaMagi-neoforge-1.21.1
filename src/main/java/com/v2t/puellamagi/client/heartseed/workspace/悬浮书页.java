@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.geometry.球形摆放;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
@@ -51,7 +52,7 @@ record 悬浮书页(Vec3 中心,Vec3 右,Vec3 下,Vec3 前,double 单位) {
 
     Vec3 坐标(double x,double y) { return 中心.add(右.scale(x*单位)).add(下.scale(y*单位)); }
 
-    private record 字样(String 文,double x,double y,int 色,double 倍) {}
+    private record 字样(String 文,double x,double y,int 色,double 倍,double 宽,boolean 左对齐) {}
 
     final class 绘制 {
         private final 空间画笔 笔;
@@ -95,7 +96,10 @@ record 悬浮书页(Vec3 中心,Vec3 右,Vec3 下,Vec3 前,double 单位) {
         }
 
         void 字(String 文,double x,double y,int 色,double 倍) {
-            字列.add(new 字样(文,x,y,色,倍));
+            字列.add(new 字样(文,x,y,色,倍,40,false));
+        }
+        void 行(String 键,double x,double y,int 色,double 倍,double 宽) {
+            字列.add(new 字样(Component.translatable(键).getString(),x,y,色,倍,宽,true));
         }
         void 名(String 键,double x,double y,int 色) {
             字(Component.translatable(键).getString(),x,y,色,1);
@@ -104,7 +108,7 @@ record 悬浮书页(Vec3 中心,Vec3 右,Vec3 下,Vec3 前,double 单位) {
         void 提交(RenderLevelStageEvent 事件) {
             笔.提交图面(事件,视,false);
             var mc=Minecraft.getInstance();
-            var 字体=mc.font;
+            var 字体=界面字体.获取();
             var 批=mc.renderBuffers().bufferSource();
             var 变换=new Matrix4f();
             for (int i=0;i<3;i++) {
@@ -115,10 +119,10 @@ record 悬浮书页(Vec3 中心,Vec3 右,Vec3 下,Vec3 前,double 单位) {
             变换.setTranslation((float)坐标.x,(float)坐标.y,(float)坐标.z);
             变换.mulLocal(事件.getPoseStack().last().pose());
             for (var 字:字列) {
-                float 倍=(float)min(字.倍,40d/max(1,字体.width(字.文)));
+                float 倍=(float)min(字.倍,字.宽/max(1,字体.width(字.文)));
                 var 位=new Matrix4f(变换).translate((float)字.x,(float)字.y,0).scale(倍);
-                字体.drawInBatch(字.文,-字体.width(字.文)*.5f,-字体.lineHeight*.44f,0xff000000|字.色,
-                        true,位,批,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+                字体.drawInBatch(字.文,字.左对齐?0:-字体.width(字.文)*.5f,-字体.lineHeight*.44f,0xff000000|字.色,
+                        false,位,批,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
             }
             批.endBatch();
         }

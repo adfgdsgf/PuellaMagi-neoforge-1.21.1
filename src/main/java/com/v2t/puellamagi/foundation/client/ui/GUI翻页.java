@@ -1,6 +1,5 @@
 package com.v2t.puellamagi.foundation.client.ui;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -159,7 +158,7 @@ public class GUI翻页 {
     // ====================坐标计算 ====================
 
     private int 获取组件宽度() {
-        Font font = Minecraft.getInstance().font;
+        Font font = 界面字体.获取();
         String pageText = (当前页 + 1) + "/" + 获取总页数();
         int textWidth = font.width(pageText);
         return 按钮宽度 +间距 + textWidth + 间距 + 按钮宽度;
@@ -203,7 +202,7 @@ public class GUI翻页 {
 
         更新悬停(mouseX, mouseY);
 
-        Font font = Minecraft.getInstance().font;
+        Font font = 界面字体.获取();
 
         // 左按钮 <
         int leftBtnX = 获取左按钮X();

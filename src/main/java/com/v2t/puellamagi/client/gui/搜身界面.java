@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.ui.GUI翻页;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.core.network.packets.c2s.搜身翻页请求包;
@@ -82,6 +83,7 @@ public class 搜身界面 extends AbstractContainerScreen<搜身菜单> {
     @Override
     protected void init() {
         super.init();
+        font=界面字体.获取();
 
         this.titleLabelY = 6;
         this.inventoryLabelY = menu.获取搜身者背包Y() + 2;

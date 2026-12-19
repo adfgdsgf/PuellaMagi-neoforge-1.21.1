@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import static com.v2t.puellamagi.client.heartseed.workspace.样品光绘.*;
 import static com.v2t.puellamagi.client.heartseed.workspace.工坊幕.*;
 import com.v2t.puellamagi.client.heartseed.workspace.工坊操纵.手势;
+import static com.v2t.puellamagi.client.heartseed.workspace.工坊操纵.书页.*;
 import static java.lang.Math.*;
 
 final class 光幕工具条 {
@@ -23,11 +24,18 @@ final class 光幕工具条 {
         return 手!=null && 手.悬停!=null && 手.悬停.名()==名 && 手.悬停.命中().位于(x,y,w,h);
     }
 
-    void 标题() {
+    void 标题(double 投入) {
         int 色=名==塑造?蓝:0xd1b2ff;
         boolean 近=位于(0,-95,名.半宽,16);
         for(int 边:new int[]{-1,1}) {
-            画.线(22*边,-97,(名.半宽-28)*边,-97,色,.57);
+            boolean 指引=名==塑造 && 边<0 && 手!=null;
+            画.线(22*边,-97,指引?-57:(名.半宽-28)*边,-97,色,.57);
+            if(指引) {
+                boolean 热=位于(-77,-97,19,12) && 手.使用==null;
+                if(热) 手.按钮=()->手.翻至(手.在页(操作)?创作:操作);
+                画.光(-77,-97,18,蓝,热?.55:.2);
+                画.名(手.在页(操作)?"flow.back":"mana_space.guide",-77,-97,热?雪:金);
+            }
             画.星(22*边,-97,2.1,金);
             for(int i=0;i<3;i++) 画.星(边*(名.半宽-25+i*4),-96+i*4,2.1-.45*i,雪);
         }
@@ -45,14 +53,19 @@ final class 光幕工具条 {
                 画.线(29*s,89,23*s,86,雪,k);
                 画.线(29*s,89,24*s,93,雪,k);
             }
-            画.弧(0,64,37,8,时,时+PI,金,.76);
+            画.弧(0,64,37,8,0,TAU,紫,.35);
+            if(投入>.001) {
+                double 终=PI/2+TAU*投入;
+                画.弧(0,64,37,8,PI/2,终,金,1);
+                画.星(cos(终)*37,64+8*sin(终),3,金);
+            }
             for(int i=0;i<4;i++) 画.星(cos(时+i*PI/2)*32,64+6*sin(时+i*PI/2),1.6,雪);
         }
     }
 
     private void 书目(int x,工具纹章 标,String 键,boolean 可用,double 进度,Runnable 事件) {
         double y=64-.0026*x*x;
-        boolean 亮=手.展开 && 位于(x,y-8,20,18) && 可用;
+        boolean 亮=手.在页(作品) && 位于(x,y-8,20,18) && 可用;
         if (亮) 手.按钮=事件;
         画.字(Component.translatable(键).getString(),x*进度,y-5*(1-进度),!可用?0x62728b:亮?雪:0xd4f6ff,进度);
         标.绘制(画,x*进度,y-17,9*进度,亮?金:蓝,亮,可用,时);
@@ -60,7 +73,7 @@ final class 光幕工具条 {
 
     private void 星饰() {
         boolean 近=位于(0,94,18,17) && 手.使用==null;
-        if(近) 手.按钮=()->{手.展开=!手.展开;手.待删=0;};
+        if(近) 手.按钮=()->{手.翻至(手.在页(作品)?创作:作品);};
         double 光=近?1:.72+.12*sin(时*2.2);
         画.光(0,94,23,蓝,.31*光);
         for(int s:new int[]{-1,1}) {
@@ -91,7 +104,7 @@ final class 光幕工具条 {
             画.线(s*10,93,0,108,金,光);
         }
         画.星(0,93,近?10:7,近?金:蓝);
-        if(近) 画.名(手.展开?"flow.back":"mana_space.archive",0,手.展开?107:71,雪);
+        if(近) 画.名(手.在页(作品)?"flow.back":"mana_space.archive",0,手.在页(作品)?107:71,雪);
     }
 
     void 内容(试样册.目录 册,double 进度) {
@@ -103,12 +116,29 @@ final class 光幕工具条 {
         }
         if(名!=塑造) return;
         星饰();
-        if(进度>.1) {
-            书目(-78,工具纹章.撤回,"mana_space.undo",册.可撤回(),进度,()->{手.发送(动作.撤回,0);手.展开=false;});
+        if(手.在页(操作)) {
+            if(进度>.1) 指引(进度);
+            return;
+        }
+        if(进度>.1 && 手.在页(作品)) {
+            书目(-78,工具纹章.撤回,"mana_space.undo",册.可撤回(),进度,()->{手.发送(动作.撤回,0);手.翻至(创作);});
             书目(-26,工具纹章.新建,"flow.new",true,进度,()->手.发送(动作.新建,0));
             书目(26,工具纹章.保存,"mana_space.save",true,进度,()->手.发送(动作.保存,0));
-            书目(78,工具纹章.预设,"flow.back",true,进度,()->手.展开=false);
-            if(进度>.52 && 手.展开) 书签(册);
+            书目(78,工具纹章.预设,"flow.back",true,进度,()->手.翻至(创作));
+            if(进度>.52 && 手.在页(作品)) 书签(册);
+        }
+    }
+
+    private void 指引(double 进度) {
+        double 偏=(1-进度)*12;
+        画.底(0,0,111,80,0x070d28,.52*进度);
+        画.线(-50,-72+偏,-50,64+偏,蓝,.35*进度);
+        for(int i=0;i<9;i++) {
+            double y=-68+16*i+偏;
+            String 键="mana_space.guide."+i;
+            画.星(-50,y,i%3==0?2.9:1.7,i%3==0?金:蓝);
+            画.行(键+".key",-103,y,金,进度*1.15,47);
+            画.行(键,-42,y,雪,进度*1.17,149);
         }
     }
 

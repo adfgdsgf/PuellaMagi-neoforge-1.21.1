@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.ui.界面画幅;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
@@ -48,6 +49,7 @@ public final class 适应界面 extends Screen {
 
     @Override public void init() {
         super.init();
+        font=界面字体.获取();
         现象滚动 = 0;
         成果滚动 = 0;
         选中索引 = -1;

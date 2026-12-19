@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.client.gui.component.灵思显现;
 import com.v2t.puellamagi.system.contract.契约管理器;
 import com.v2t.puellamagi.client.gui.component.心之种仪表;
@@ -47,7 +48,7 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
             pose.translate(pos[0], pos[1], 0);
             float 倍率 = 布局.显示倍率();
             pose.scale(倍率, 倍率, 1);
-            心之种仪表.绘制(g, mc.font, data, 预览 != null);
+            心之种仪表.绘制(g, 界面字体.获取(), data, 预览 != null);
         } finally {
             pose.popPose();
         }

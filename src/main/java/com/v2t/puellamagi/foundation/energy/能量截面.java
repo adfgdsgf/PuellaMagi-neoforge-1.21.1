@@ -15,6 +15,12 @@ public record 能量截面(double 份量, double 单位半径) {
     public double 面积() { return Math.PI * 半径() * 半径(); }
     public double 面密度() { return 份量 / 面积(); }
 
+    /** 中心浓、边缘渐隐。半径内的面积积分恰为原份量，重叠处可直接相加。 */
+    public double 局部面密度(double 距离平方) {
+        double 余=Math.max(0,1-距离平方/(半径()*半径()));
+        return 3*面密度()*余*余;
+    }
+
     /** 同一份能量改变分布，不影响份量。与损耗、分流的等密度缩小不同。 */
     public 能量截面 展至(double 新半径) {
         return new 能量截面(份量, 新半径 / 尺度());

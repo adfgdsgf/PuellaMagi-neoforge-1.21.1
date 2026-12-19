@@ -34,7 +34,11 @@ final class 工坊操纵 {
     private double 起横,起纵;
     int 拿起=-1,指向=-1;
     Runnable 按钮;
-    boolean 展开;
+    enum 书页 { 创作, 作品, 操作 }
+    private 书页 页=书页.创作;
+    boolean 在页(书页 哪页) {return 页==哪页;}
+    boolean 翻开() {return 页!=书页.创作;}
+    void 翻至(书页 哪页) {页=哪页;待删=0;}
     int 待删;
     long 确认至;
     落点<工坊幕> 悬停;
@@ -53,7 +57,7 @@ final class 工坊操纵 {
         this.射线=射线;
         悬停=各幕.命中(射线);
         按钮=null;
-        指向=雾.选取(当前.雾(),悬停,-1);
+        指向=翻开() && 悬停!=null && 悬停.名()==塑造?-1:雾.选取(当前.雾(),悬停,-1);
         if(使用==null) return;
         预览=试算();
         if(预览!=null && 预览.有效() && Util.getMillis()>=下次预览 && 使用!=手势.切分 && !预览.equals(原稿) && !预览.equals(上次预览)) {
@@ -70,7 +74,7 @@ final class 工坊操纵 {
 
     boolean 悬空() { return 拿起>=0 && (使用==手势.移动 || 使用==手势.塑形) && 预览==null; }
     Vec3 持起(Vec3 p) {
-        return 各幕.携带(射线,p,.0035);
+        return 各幕.携带(射线,p);
     }
     Vec3 分雾(工坊幕 幕,Vec3 点) {
         if(使用!=手势.切分 || 悬停==null || 悬停.名()!=幕 || 各幕.起手().名()!=幕) return 点;
@@ -79,7 +83,7 @@ final class 工坊操纵 {
         var 近=刀起().add(差.scale(clamp(点.subtract(刀起()).dot(差)/差.lengthSqr(),0,1)));
         var 法线=new Vec3(-差.y,差.x,0).normalize();
         double 侧=点.subtract(近).dot(法线);
-        return 点.add(法线.scale(copySign(9*幕.比*exp(-近.distanceToSqr(点)/(215*幕.比*幕.比)),侧)));
+        return 点.add(法线.scale(copySign(9*exp(-近.distanceToSqr(点)/215),侧)));
     }
     工坊幕 刀面() {return 各幕.起手().名();}
     Vec3 刀起() { return 各幕.起手().点(); }
@@ -91,7 +95,7 @@ final class 工坊操纵 {
         通道.发送(动,号);
         待删=0;
         if (动==动作.新建 || 动==动作.载入 || 动==动作.召回) {
-            展开=false;
+            翻至(书页.创作);
             选组=0;
         }
     }
@@ -121,7 +125,7 @@ final class 工坊操纵 {
         取消();
         各幕=null;
         指针.复位();
-        展开=false;
+        翻至(书页.创作);
         选组=0;
     }
 
@@ -136,7 +140,7 @@ final class 工坊操纵 {
         if(指向<0 || 悬停==null) return false;
         var 图=当前.雾();
         var 中=雾.幕点(悬停.名(),图.中心(指向));
-        double 径=max(3,悬停.名().比*max(10,24*sqrt(图.数量(指向)/(double)魔力分布.份数)));
+        double 径=max(4,(图.各份().get(指向).定形()?10:24)*sqrt(图.占比(指向)));
         return hypot(悬停.点().x-中.x,悬停.点().y-中.y)<=径;
     }
 
@@ -146,13 +150,16 @@ final class 工坊操纵 {
         if(!右 && 按钮!=null) {按钮.run();return;}
         if(悬停==null) {转头=右;return;}
         var 幕=悬停.名();
+        if(翻开() && 幕==塑造) {
+            if(右) 翻至(书页.创作);
+            if(右 || 悬停.点().y>=-79) return;
+        }
         手势 计划;
         if(右) {
-            if (展开) {展开=false;return;}
             计划=手势.切分;
         } else if(悬停.点().y<-79) 计划=手势.移幕;
         else if(幕==对象 && 悬停.点().y>=79) 计划=手势.转身;
-        else if(!雾团操作.内容(悬停) || 展开 && 幕==塑造) return;
+        else if(!雾团操作.内容(悬停)) return;
         else if(指向>=0) 计划=抓住整体()?手势.移动:手势.塑形;
         else if(!雾.可落笔(悬停)) 计划=手势.转身;
         else {
@@ -181,36 +188,53 @@ final class 工坊操纵 {
         var 幕=起.名();
         var 分布=原稿.雾();
         double dx=指针.横()-起横,dy=指针.纵()-起纵;
-        if(使用==手势.转身) return 原稿.转动(原稿.转角()-dx*460);
+        if(使用==手势.转身) {
+            var 面=起.幕().面();
+            var 终=面.相交(射线);
+            if(终==null) return 预览;
+            var 差=终.点().subtract(起.点());
+            return 原稿.转动(原稿.视角().拖动(差.x,差.y,起.幕().半高()*4));
+        }
         if(使用==手势.移幕) return 幕.摆放(原稿,各幕.移幕(幕.位置(原稿),射线));
-        if(hypot(dx,dy)<.002 && 轨迹.size()<2 && 上次涂抹.equals(起.点())) return 原稿;
+        if(hypot(dx,dy)<.002 && 轨迹.size()<2 && 起.点().equals(上次涂抹)) return 原稿;
         if(使用==手势.移动 || 使用==手势.塑形 && (悬停==null || 悬停.名()!=幕)) {
             if(使用==手势.塑形) 上次涂抹=起.点();
+            if(翻开() && 悬停!=null && 悬停.名()==塑造) return null;
             var 新=雾.搬动(分布,拿起,起,悬停);
             if(新==null) return null;
             int 目标=雾.选取(分布,悬停,拿起);
-            if(目标>=0 && 新.中心(目标).distanceTo(新.中心(拿起))<9*悬停.名().比)
+            if(目标>=0 && 新.中心(目标).distanceTo(新.中心(拿起))<9)
                 新=新.合流(拿起,目标);
             return 原稿.加工(新);
         }
-        if(!雾团操作.内容(悬停) || 悬停.名()!=幕) return null;
+        if(!雾团操作.内容(悬停) || 悬停.名()!=幕) {
+            if(使用!=手势.描绘) return null;
+            上次涂抹=null;
+            return 预览;
+        }
         var 终=悬停.点();
         return switch(使用) {
             case 塑形 -> {
                 // 连续拖抹。增量沿弧长细分，快速划过时同样会带动途中的雾。
                 var 上=上次涂抹;
-                if(终.distanceToSqr(上)<.12*幕.比*幕.比) yield 预览;
+                if(终.distanceToSqr(上)<.12) yield 预览;
                 var 现=预览==null?分布:预览.雾();
-                int n=max(1,(int)ceil(上.distanceTo(终)/(4*幕.比)));
+                int n=max(1,(int)ceil(上.distanceTo(终)/4));
                 for(int i=0;i<n;i++)
                     现=雾.揉捏(现,拿起,幕,上.lerp(终,i/(double)n),上.lerp(终,(i+1d)/n));
                 上次涂抹=终;
                 yield 原稿.加工(现);
             }
             case 描绘 -> {
-                if(雾.可落笔(悬停) && 终.distanceToSqr(轨迹.getLast())>幕.比*幕.比) 轨迹.add(终);
+                if(雾.可续绘(分布,拿起,幕)) {
+                    var 上=上次涂抹==null?终:上次涂抹;
+                    if(上次涂抹!=null && 上.distanceToSqr(终)<.12) yield 预览;
+                    上次涂抹=终;
+                    yield 原稿.加工(雾.续绘(预览.雾(),拿起,幕,上,终));
+                }
+                if(雾.可落笔(悬停) && 终.distanceToSqr(轨迹.getLast())>1) 轨迹.add(终);
                 if(轨迹.size()>=1024) for(int i=1;i<轨迹.size();i++) 轨迹.remove(i);
-                if(轨迹.size()<3 || 轨迹.stream().allMatch(p->p.distanceToSqr(起.点())<100*幕.比*幕.比)) yield 原稿;
+                if(轨迹.size()<3 || 轨迹.stream().allMatch(p->p.distanceToSqr(起.点())<100)) yield 原稿;
                 yield 原稿.加工(雾.描绘(分布,拿起,幕,轨迹));
             }
             case 切分 -> 原稿.加工(雾.切开(分布,幕,起.点(),终));
@@ -238,7 +262,10 @@ final class 工坊操纵 {
 
     void 滚动(int 步) {
         if(使用!=null || 悬停==null) return;
-        if(展开 && 悬停.名()==塑造) {发送(动作.翻页,-步);return;}
+        if(翻开() && 悬停.名()==塑造) {
+            if(在页(书页.作品)) 发送(动作.翻页,-步);
+            return;
+        }
         var 幕=悬停.名();
         double 倍=exp(步*.086);
         var 位=幕.位置(当前);

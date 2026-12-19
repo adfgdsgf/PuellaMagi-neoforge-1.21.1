@@ -39,6 +39,7 @@ public final class 星图库界面 extends 自适应界面 {
     private static Component 文案(String key) { return Component.translatable("flow."+key); }
 
     @Override protected void init() {
+        super.init();
         String 原 = 查询==null ? "" : 查询.getValue();
         查询 = addRenderableWidget(new GUI输入框(font,13,12,130,17,文案("search")));
         查询.setHint(文案("search"));

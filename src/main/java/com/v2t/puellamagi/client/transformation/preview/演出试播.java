@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.transformation.preview;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.client.transformation.外观目录;
 import com.v2t.puellamagi.client.transformation.演出画布;
 import com.v2t.puellamagi.system.transformation.变身演出;
@@ -11,6 +12,11 @@ import org.lwjgl.glfw.GLFW;
 
 /** 只在客户端播放当前草稿。沿用剧目的镜头、音轨和角色渲染，不触发契约或服务器时间轴。 */
 public final class 演出试播 extends Screen {
+    @Override protected void init() {
+        super.init();
+        font=界面字体.获取();
+    }
+
     private final Screen parent;
     private final 变身演出 style;
     private long start;

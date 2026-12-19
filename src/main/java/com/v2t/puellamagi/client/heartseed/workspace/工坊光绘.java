@@ -19,7 +19,7 @@ import java.io.IOException;
 
 @EventBusSubscriber(modid=常量.MOD_ID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
 public final class 工坊光绘 {
-    private static ShaderInstance 幕,雾;
+    private static ShaderInstance 幕,雾,雾层;
     private static final net.minecraft.resources.ResourceLocation 星空=资源工具.GUI纹理("heart_seed/astral_sky");
     private 工坊光绘() {}
 
@@ -28,6 +28,13 @@ public final class 工坊光绘 {
                 DefaultVertexFormat.POSITION_TEX),s->幕=s);
         事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_mist"),
                 DefaultVertexFormat.POSITION_TEX_COLOR),s->雾=s);
+        事件.registerShader(new ShaderInstance(事件.getResourceProvider(),资源工具.本mod("studio_coating"),
+                DefaultVertexFormat.POSITION_TEX_COLOR),s->雾层=s);
+    }
+
+    static void 显影(BufferBuilder 图,double 时,double 亮) {
+        雾层.safeGetUniform("Flow").set((float)时,0,0,(float)亮);
+        提交(雾层,图);
     }
 
     private static void 提交(ShaderInstance 程序,BufferBuilder 图) {
@@ -71,7 +78,7 @@ public final class 工坊光绘 {
             矩阵=事件.getPoseStack().last().pose();
             图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
-        void 落点(Vec3 位置,double 径,int 序号,boolean 贴身,boolean 指向,double 亮) {
+        void 落点(Vec3 位置,double 径,int 序号,double 贴身,boolean 指向,double 亮) {
             var v=位置.subtract(视.眼());
             if(v.dot(视.前())<.12 || 亮<.01) return;
             double t=时间*1.25+序号*2.399963;
@@ -81,7 +88,7 @@ public final class 工坊光绘 {
                 int a=i<2?-1:1,b=i==1||i==2?1:-1;
                 var p=v.add(视.右().scale(x+a*r)).add(视.下().scale(y+b*r));
                 图.addVertex(矩阵,(float)p.x,(float)p.y,(float)p.z).setUv(a,b)
-                        .setColor((序号*137)&255,贴身?120:0,指向?255:0,(int)(Math.clamp(亮,0,1)*255));
+                        .setColor((序号*137)&255,(int)(贴身*120),指向?255:0,(int)(Math.clamp(亮,0,1)*255));
             }
         }
         void 显示(int 色) {

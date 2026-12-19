@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui.component;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.ui.I槽位内容;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.system.skill.技能注册表;
@@ -69,7 +70,7 @@ public class 技能槽位内容 implements I槽位内容 {
                 蓄力状态管理.技能是否开启(player, skill) && 技能条目.当前(player,skill,技能ID);
         String initial = skill == null || player == null ? "?" : 技能条目.简记(player,skill,技能ID);
         graphics.drawCenteredString(
-                Minecraft.getInstance().font,
+                界面字体.获取(),
                 initial,
                 x + size / 2,
                 y + (size - 8) / 2,

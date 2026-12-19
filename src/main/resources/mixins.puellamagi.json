@@ -78,6 +78,7 @@
   ],
   "client": [
     "client.GuiTextureMixin",
+    "client.FontSetMixin",
     "client.FlightInputMixin",
     "client.FlightTravelMixin",
     "client.TransformationRenderMixin",
@@ -99,6 +100,7 @@
     "access.ModelPartVertexAccessor",
     "access.AccessParticleMixin",
     "access.GuiAccessor",
+    "access.FontAccessor",
     "access.ParticleDataMixin",
 
     "timestop.client.TimestopClientLevelMixin",

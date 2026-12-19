@@ -40,7 +40,7 @@ public interface I槽位内容 {
         // 默认实现：绘制首字母
         String initial = 获取ID().getPath().substring(0, 1).toUpperCase();
         graphics.drawCenteredString(
-                net.minecraft.client.Minecraft.getInstance().font,
+                界面字体.获取(),
                 initial,
                 x + size / 2,
                 y + (size - 8) / 2,

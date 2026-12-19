@@ -17,11 +17,12 @@ import com.v2t.puellamagi.system.heartseed.weave.环绕方案;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import com.v2t.puellamagi.client.transformation.preview.模型预览;
+import com.v2t.puellamagi.foundation.geometry.预览视角;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
 /** 环面、俯视和展开图共享一份图稿。转动仅改变观察方向。 */
@@ -29,7 +30,7 @@ public final class 环绕画板 extends 自适应界面 {
     private final Screen 上页;
     private 布线草稿 稿;
     private int x,y,w,h,中线,顶,底,左,右,人偶,半宽;
-    private double 朝向;
+    private double 朝向,俯仰;
     private enum 操作 { 空闲,旋转,调速,调高,整圈,绘制 }
     private 操作 操作中=操作.空闲;
     private boolean 已拖动;
@@ -51,6 +52,7 @@ public final class 环绕画板 extends 自适应界面 {
     }
 
     @Override protected void init() {
+        super.init();
         if (稿 == null) 稿 = new 布线草稿(环绕方案.读取(minecraft.player));
         if (当前模式==null) 当前模式=客户端配置.画板环视.get() ? 模式.环视 : 模式.单人;
         w = 版宽;
@@ -101,7 +103,7 @@ public final class 环绕画板 extends 自适应界面 {
             按钮.add(new 键(bx,by,step-2,17,icon,0,()->视图切换(mode),当前模式==mode));
             bx+=step;
         }
-        按钮.add(new 键(bx,by,step-2,17,图标.归正,0,()->{朝向=0;层高=.5;},false));
+        按钮.add(new 键(bx,by,step-2,17,图标.归正,0,()->{朝向=俯仰=0;层高=.5;},false));
         int space=右-bx-step-8, cancel=space*2/5;
         按钮.add(new 键(右-space,by,cancel,17,图标.取消,0,this::onClose,false));
         按钮.add(new 键(右-space+cancel+3,by,space-cancel-3,17,图标.保存,0,this::保存,true));
@@ -171,8 +173,12 @@ public final class 环绕画板 extends 自适应界面 {
             int y0=(int)Math.round(projection.屏高(层高)),bar=projection.分界();
             滑块外观.垂直(g,bar,projection.顶(),projection.底(),层高,
                     操作中==操作.调高 || projection.在高度轴(mx,my));
-            for (int i=projection.画区左();i<projection.画区右();i+=5)
-                g.fill(i,y0,i+2,y0+1,0x75f2c888);
+            for (int i=projection.画区左();i<projection.画区右();i+=5) {
+                var 面=当前模式.主视图();
+                double u=projection.落点(面,i,y0).u();
+                int y=(int)Math.round(projection.显示(面,u,层高,0).y());
+                g.fill(i,y,i+2,y+1,0x75f2c888);
+            }
         }
         var panels=当前模式.面板;
         for (int i=0;i<layout.各笔().size();i++) {
@@ -253,10 +259,10 @@ public final class 环绕画板 extends 自适应界面 {
         var strip=周向画带.布置(x+14,右-diskSpace,(底-顶)*radius/height,朝向);
         int inset=当前模式!=模式.环视 ? 0 : Math.max(0,(int)Math.round(((底-顶)-strip.半径()*height/radius)/2));
         int center=当前模式==模式.单人 ? (x+12+左+(右-左)/4)/2 : 人偶;
-        return new 画板投影(左,右,顶+inset,底-inset,center,半宽,strip,radius,height,当前模式,层高);
+        return new 画板投影(左,右,顶+inset,底-inset,center,半宽,strip,radius,height,当前模式,层高,俯仰);
     }
 
-    private void 画环面(GuiGraphics g, Player p,画板投影 view) {
+    private void 画环面(GuiGraphics g, AbstractClientPlayer p,画板投影 view) {
         var strip=view.画带();
         com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,strip.左(),view.顶()-9,strip.右(),view.底()+10);
         try {
@@ -273,18 +279,11 @@ public final class 环绕画板 extends 自适应界面 {
         } finally { g.disableScissor(); }
     }
 
-    private void 画人偶(GuiGraphics g,Player p,画板投影 view,float cx,double yaw,int left,int right) {
-        float body=p.yBodyRot, old=p.yBodyRotO, head=p.yHeadRot, previous=p.yHeadRotO, pitch=p.getXRot();
+    private void 画人偶(GuiGraphics g,AbstractClientPlayer p,画板投影 view,float cx,double yaw,int left,int right) {
         com.v2t.puellamagi.foundation.client.render.渲染工具.局部裁剪(g,left,view.顶()-9,right,view.底()+3);
         try {
-            p.yBodyRot=p.yBodyRotO=p.yHeadRot=p.yHeadRotO=180+(float)(yaw*360);
-            p.setXRot(0);
-            InventoryScreen.renderEntityInInventory(g,cx,view.中高(),(view.底()-view.顶())/p.getBbHeight(),
-                    new Vector3f(0,p.getBbHeight()*.5f,0),new Quaternionf().rotateZ((float)Math.PI),new Quaternionf(),p);
-        } finally {
-            p.yBodyRot=body; p.yBodyRotO=old; p.yHeadRot=head; p.yHeadRotO=previous; p.setXRot(pitch);
-            g.disableScissor();
-        }
+            模型预览.人偶(g,p,new 预览视角(-yaw*360,view.俯仰()),cx,view.中高(),view.底()-view.顶(),(float)view.纵比());
+        } finally {g.disableScissor();}
     }
 
     private void 采样(double mx,double my) {
@@ -359,7 +358,10 @@ public final class 环绕画板 extends 自适应界面 {
     @Override protected boolean 拖动页面(double mx,double my,int button,double dx,double dy) {
         if (操作中==操作.旋转 && button==1) {
             double period=当前模式==模式.环视 ? 投影(minecraft.player).画带().周宽() : 4*半宽;
-            朝向=环绕图.短弧(朝向-dx/period);
+            var 角=new 预览视角(-朝向*360,俯仰).拖动(dx,dy,period);
+            朝向=环绕图.短弧(-角.横转()/360);
+            // 画板需要从前侧投影反求高度，保留至少半幅可用的纵向行程。
+            俯仰=Math.clamp(角.俯仰(),-60,60);
             return true;
         }
         if (button!=0) return false;

@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.workspace;
 
 import com.mojang.serialization.Codec;
+import com.v2t.puellamagi.foundation.energy.能量预算;
+import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.mojang.serialization.DataResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
@@ -14,10 +16,15 @@ import static java.lang.Math.*;
  */
 public record 魔力分布(List<微元> 各份) {
     public static final int 份数=192;
+    /** 整团按一单位试算。单点覆盖大小以幕内长度计，和显示分辨率无关。 */
+    public static final double 扩散半径=8;
+    private static final 能量截面 单份=new 能量截面(1d/份数,扩散半径*sqrt(份数));
+    public static final double 单份峰值=单份.局部面密度(0);
     private static final double 黄金角=PI*(3-sqrt(5));
     public enum 参照 { 空间, 自身 }
     public record 微元(int 组,参照 所属,Vec3 点,boolean 定形) {
         public 微元(int 组,参照 所属,Vec3 点){this(组,所属,点,false);}
+        public double 强度(Vec3 位置) {return 单份.局部面密度(点.distanceToSqr(位置));}
         public 微元 移至(Vec3 位置) { return new 微元(组,所属,位置,定形); }
     }
     public 魔力分布 { 各份=List.copyOf(各份); }
@@ -46,6 +53,26 @@ public record 魔力分布(List<微元> 各份) {
         int n=0;
         for(var v:各份) if(v.组==组) n++;
         return n;
+    }
+
+    public double 占比(int 组) {return 数量(组)/(double)份数;}
+
+    /** 只计入参与运作的部分。同一团涂过多少笔、在工坊停留多久都不参与计算。 */
+    public 能量预算 投入(参照 区,能量预算 整团) {
+        return 整团.分摊(占比(区));
+    }
+
+    public double 占比(参照 区) {
+        int n=0;
+        for(var v:各份) if(v.所属==区) n++;
+        return n/(double)份数;
+    }
+
+    /** 给定整团的有效供给，求同一局部位置所有重叠部分的面密度。 */
+    public double 强度(参照 区,Vec3 位置,double 有效供给) {
+        double 和=0;
+        for(var v:各份) if(v.所属==区) 和+=v.强度(位置);
+        return 和*有效供给;
     }
 
     public Vec3 中心(int 组) {
@@ -173,7 +200,7 @@ public record 魔力分布(List<微元> 各份) {
         for(int i=0;i<数据.size();i+=2) {
             int a=数据.get(i),b=数据.get(i+1);
             新.add(new 微元(b&255,(b&256)!=0?参照.自身:参照.空间,
-                    new Vec3((a>>16)/64d,(short)a/64d,(b>>16)/64d)));
+                    new Vec3((a>>16)/64d,(short)a/64d,(b>>16)/64d),(b&512)!=0));
         }
         var 图=new 魔力分布(新);
         return 图.有效()?DataResult.success(图):DataResult.error(()->"无效魔力分布");

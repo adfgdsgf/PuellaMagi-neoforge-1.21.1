@@ -68,6 +68,7 @@ abstract class 配置界面 extends 编辑界面 {
     }
 
     @Override protected void init() {
+        super.init();
         面板 = 面板布局.配置页(版宽, 版高, 行高, 2 * 栏高);
         宽 = 面板.内容宽();
         左 = 面板.内容左();

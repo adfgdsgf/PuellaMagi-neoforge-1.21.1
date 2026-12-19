@@ -53,6 +53,7 @@ public final class 飞行调配界面 extends 自适应界面 {
     private static Component 文本(String key) { return Component.translatable("flight." + key); }
 
     @Override protected void init() {
+        super.init();
         if (方案 == null) 方案 = 飞行调配.读取(minecraft.player);
         w = 版宽;
         h = 版高;

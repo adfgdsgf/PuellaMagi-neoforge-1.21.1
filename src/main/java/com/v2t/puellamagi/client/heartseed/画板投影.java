@@ -10,7 +10,11 @@ import java.util.List;
 
 /** 人偶与俯视图投影实际排布，平面展开图保留原稿。绘制、点选、光标共用投影。 */
 record 画板投影(int 左,int 右,int 顶,int 底,int 中心,int 半宽,周向画带 画带,double 半径,double 高度,
-            模式 布局,double 层高) {
+            模式 布局,double 层高,double 俯仰) {
+    画板投影(int 左,int 右,int 顶,int 底,int 中心,int 半宽,周向画带 画带,double 半径,double 高度,模式 布局,double 层高) {
+        this(左,右,顶,底,中心,半宽,画带,半径,高度,布局,层高,0);
+    }
+
     enum 视图 { 正视, 环面, 俯视, 展开 }
     enum 模式 {
         单人(视图.正视,视图.俯视), 环视(视图.环面,视图.俯视), 展开(视图.正视,视图.展开);
@@ -68,28 +72,49 @@ record 画板投影(int 左,int 右,int 顶,int 底,int 中心,int 半宽,周向
         var at=落点(from,x,y);
         // 两个外沿表示同一方位，光标保留在玩家实际触及的这一边。
         if (from==panel && panel==视图.环面)
-            return new 屏点(Math.clamp(x,画带.左(),画带.右()),屏高(at.h),true);
+            return new 屏点(Math.clamp(x,画带.左(),画带.右()),纵坐标(panel,at.u,at.h,0),true);
         if (from==panel && panel==视图.展开)
             return new 屏点(Math.clamp(x,左,右),屏高(at.h),true);
         return 显示(panel,at.u,at.h,0);
+    }
+
+    /** 正交圆柱的前半面。环视中每一段使用该段的正面，展开图、俯视图仍是原始坐标。 */
+    private double 面角(视图 面,double u) {
+        double 正面=面==视图.环面?Math.rint(u*周向画带.面数)/周向画带.面数:画带.朝向();
+        return (u-正面)*Math.TAU;
+    }
+    double 纵比() {
+        double a=Math.toRadians(俯仰);
+        return 1/Math.max(1,Math.cos(a)+2*半径/高度*Math.abs(Math.sin(a)));
+    }
+    private double 纵偏(视图 面,double u,double extra) {
+        return (半径+extra)/高度*Math.cos(面角(面,u))*Math.sin(Math.toRadians(俯仰));
+    }
+    private double 纵坐标(视图 面,double u,double h,double extra) {
+        double v=(.5-h)*Math.cos(Math.toRadians(俯仰))+纵偏(面,u,extra);
+        return 屏高(.5-v*纵比());
+    }
+    private 笔尖 还原(视图 面,double u,double y) {
+        double v=((y-顶)/(底-顶)-.5)/纵比();
+        return new 笔尖(u,Math.clamp(.5-(v-纵偏(面,u,0))/Math.cos(Math.toRadians(俯仰)),0,1));
     }
 
     笔尖 落点(视图 view,double x,double y) {
         return switch (view) {
             case 展开 -> new 笔尖(Math.clamp((x-左)/(右-左),0,1)-.5,高度值(y));
             case 俯视 -> new 笔尖(画带.朝向()+Math.atan2(x-圆心(),y-中高())/Math.TAU,层高);
-            case 正视 -> new 笔尖(画带.朝向()+Math.asin(Math.clamp((x-中心)/半宽,-1,1))/Math.TAU,高度值(y));
-            case 环面 -> new 笔尖(画带.周向(x),高度值(y));
+            case 正视 -> 还原(view,画带.朝向()+Math.asin(Math.clamp((x-中心)/半宽,-1,1))/Math.TAU,y);
+            case 环面 -> 还原(view,画带.周向(x),y);
         };
     }
 
     屏点 显示(视图 view,double u,double h,double extra) {
         if (view==视图.展开) return new 屏点(左+(右-左)*(.5+环绕图.短弧(u)),屏高(h),true);
-        if (view==视图.环面) return new 屏点(画带.横坐标(u),屏高(h),true);
+        if (view==视图.环面) return new 屏点(画带.横坐标(u),纵坐标(view,u,h,extra),true);
         double angle=(u-画带.朝向())*Math.TAU, scale=1+extra/半径;
         if (view==视图.俯视) return new 屏点(圆心()+圆径()*scale*Math.sin(angle),中高()+圆径()*scale*Math.cos(angle),
                 Math.abs(h-层高)*(底-顶)<=点选容差);
-        return new 屏点(中心+半宽*scale*Math.sin(angle),屏高(h),Math.cos(angle)>=0);
+        return new 屏点(中心+半宽*scale*Math.sin(angle),纵坐标(view,u,h,extra),Math.cos(angle)>=0);
     }
 
     private void 片段(输出 out,int id,视图 view,Vec3 a,Vec3 b,double distance) {

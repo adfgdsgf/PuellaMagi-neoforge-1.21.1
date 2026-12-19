@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.destruction;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
@@ -41,7 +42,7 @@ public final class 破坏诊断HUD implements LayeredDraw.Layer {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity 目标 = 破坏诊断.最近目标();
         if (目标 == null) {
-            guiGraphics.drawString(mc.font, "[破坏诊断] 已开启：附近无带破坏的生物", 起始X, 起始Y, 标题色);
+            guiGraphics.drawString(界面字体.获取(), "[破坏诊断] 已开启：附近无带破坏的生物", 起始X, 起始Y, 标题色);
             return;
         }
 
@@ -72,7 +73,7 @@ public final class 破坏诊断HUD implements LayeredDraw.Layer {
         for (int i = 0; i < 行.size(); i++) {
             String 文 = 行.get(i);
             int 色 = i == 0 ? 标题色 : (文.startsWith("支撑") || 文.startsWith("末端") ? 强调色 : 正文色);
-            guiGraphics.drawString(mc.font, 文, 起始X, y, 色);
+            guiGraphics.drawString(界面字体.获取(), 文, 起始X, y, 色);
             y += 行高;
         }
     }

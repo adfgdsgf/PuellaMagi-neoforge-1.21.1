@@ -76,10 +76,12 @@ public final class 光幕组<K> {
     }
 
     /** 从源幕退出后，携带对象跟随指针穿过两幕间的世界空间。 */
-    public Vec3 携带(光幕.光标射线 射线,Vec3 局部点,double 尺度) {
+    public Vec3 携带(光幕.光标射线 射线,Vec3 局部点) {
         var 源=起手.幕.面;
         var 偏=局部点.subtract(起手.点());
-        return 射线.沿线(max(.12,min(起手.命中.距()*.85,射线.限()-.08)))
+        double 距=max(.12,min(起手.命中.距()*.85,射线.限()-.08));
+        double 尺度=源.单位()*距/起手.命中.距();
+        return 射线.沿线(距)
                 .add(源.右().scale(偏.x*尺度)).add(源.下().scale(偏.y*尺度));
     }
     public void 结束() { 起手=null; }

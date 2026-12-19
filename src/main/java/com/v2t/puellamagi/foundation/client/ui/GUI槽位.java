@@ -121,7 +121,7 @@ public class GUI槽位 {
             return;
         }
 
-        var font = net.minecraft.client.Minecraft.getInstance().font;
+        var font = 界面字体.获取();
         界面外观.快捷键(graphics, font, 快捷键文字, x, y, 尺寸, 0xE8D6F3, 0xFF000000);
     }
 

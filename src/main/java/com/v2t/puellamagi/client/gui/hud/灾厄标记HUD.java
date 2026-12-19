@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui.hud;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.hud.世界锚定HUD基类;
 import com.v2t.puellamagi.client.客户端灾厄标记缓存;
 import com.v2t.puellamagi.core.config.灾厄配置;
@@ -187,7 +188,7 @@ public class 灾厄标记HUD extends 世界锚定HUD基类<灾厄标记同步包
 
         // 环心强度百分比数字（替代旧色块图标），随距离缩放、围绕中心精确居中
         String 强度文本 = String.valueOf(Math.round(强度 * 100));
-        渲染工具.绘制缩放居中文本(graphics, mc.font, 强度文本,
+        渲染工具.绘制缩放居中文本(graphics, 界面字体.获取(), 强度文本,
                 cx, cy, s * 强度数字基准缩放, 强度数字色, 强度数字阴影色);
 
         // 易损徽章（环外正下方偏右 ×N.N，仅在有意义时显示）
@@ -196,7 +197,7 @@ public class 灾厄标记HUD extends 世界锚定HUD基类<灾厄标记同步包
             // 锚到环外底部：x 略偏右，y 落在环底边缘之外 1px，避免被红环点/中心数字遮挡
             int ex = Math.round(cx + 环半径 * 0.6f);
             int ey = Math.round(cy + 环半径 + 1f);
-            渲染工具.绘制阴影文本(graphics, mc.font, Component.literal(文本),
+            渲染工具.绘制阴影文本(graphics, 界面字体.获取(), Component.literal(文本),
                     ex, ey, 易损文字色, 易损阴影色);
         }
     }

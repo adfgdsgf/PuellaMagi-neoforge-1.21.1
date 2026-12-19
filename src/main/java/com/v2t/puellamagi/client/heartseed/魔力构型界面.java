@@ -49,6 +49,7 @@ public final class 魔力构型界面 extends 自适应界面 {
     private static Component 文案(String key) { return Component.translatable("flow." + key); }
 
     @Override protected void init() {
+        super.init();
         if (草稿 == null) 草稿 = 星图册.读取(minecraft.player).构型(编号);
         上 = y + 30;
         底 = y + h - 29;

@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.client.gui;
 
+import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
@@ -242,7 +243,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         float alpha = 编辑模式 ? 1f : (1f - 折叠进度);
 
         // 绘制技能栏
-        绘制技能栏(graphics, mc.font, player, currentPreset, 渲染X, 渲染Y, 列.数量(), 列.大小(), 列.间距(),
+        绘制技能栏(graphics, 界面字体.获取(), player, currentPreset, 渲染X, 渲染Y, 列.数量(), 列.大小(), 列.间距(),
                 列.横向(), 列.倍率(), alpha, screenWidth);
     }
 

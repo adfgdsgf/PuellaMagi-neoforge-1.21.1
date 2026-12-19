@@ -59,6 +59,7 @@ public final class 丝线开发界面 extends 编辑界面 {
     }
 
     @Override protected void init() {
+        super.init();
         w = 版宽;
         h = 版高;
         x = 0;
