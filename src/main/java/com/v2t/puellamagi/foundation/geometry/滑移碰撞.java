@@ -9,6 +9,8 @@ import java.util.ArrayList;
 /** 扫掠带半径的点。接触时消除压入表面的分量，保留面内位移。相邻查询共用局部碰撞形状。 */
 public final class 滑移碰撞 {
     private static final double 容差 = 1e-5;
+    /** 空间内最多有三个独立约束方向。 */
+    public static final int 最大接触次数=3;
     private final 碰撞场景 世界;
     private final double 半径;
     private final ArrayList<AABB> 形状 = new ArrayList<>();
@@ -90,8 +92,7 @@ public final class 滑移碰撞 {
             from = inside.点;
             to = 沿面(inside,to);
         }
-        // 三个独立法向足以约束三维位移。
-        for (int i=0;i<3;i++) {
+        for (int i=0;i<最大接触次数;i++) {
             var hit = 首碰(from,to);
             if (hit == null) return to;
             from = hit.点;
@@ -101,15 +102,20 @@ public final class 滑移碰撞 {
     }
 
     private Vec3 沿面(接触 hit, Vec3 to) {
-        double inward = to.subtract(hit.点).dot(hit.法向);
-        if (inward >= 0) return to;
-        if (hit.法向.y > 0) 触地 = true;
-        return to.subtract(hit.法向.scale(inward));
+        var 剩余=to.subtract(hit.点);
+        if (hit.法向.y>0 && 剩余.dot(hit.法向)<0) 触地=true;
+        return hit.点.add(沿面分量(剩余,hit.法向));
+    }
+
+    /** 只裁掉压向接触面的位移，切向和离面位移仍能走完。 */
+    public static Vec3 沿面分量(Vec3 位移,Vec3 单位外法向) {
+        double 压入=位移.dot(单位外法向);
+        return 压入<0 ? 位移.subtract(单位外法向.scale(压入)) : 位移;
     }
 
     /** 贴面连接相邻节点。压入的位移在同一面上消解，不能把整段缩成一个接触点。 */
     public Vec3 接续(Vec3 parent, Vec3 target, double span) {
-        for (int i=0; i<3; i++) {
+        for (int i=0; i<最大接触次数; i++) {
             Vec3 next = 限长(parent,target,span);
             var hit = 首碰(parent,next);
             if (hit == null) return next;

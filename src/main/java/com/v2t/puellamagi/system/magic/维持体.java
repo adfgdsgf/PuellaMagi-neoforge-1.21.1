@@ -7,6 +7,7 @@ import com.v2t.puellamagi.foundation.world.移动表面;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import net.minecraft.world.entity.Entity;
 import com.v2t.puellamagi.foundation.geometry.球组扫掠;
+import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.接触运动;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
@@ -96,11 +97,34 @@ public abstract class 维持体 implements 魔力场.载体 {
     @Override public final void 前进(double 时长) {
         时间 = Math.max(0, 时间 - 时长);
         if (时长 <= 0 || 速度.lengthSqr()==0) return;
-        var 路径 = new 球组扫掠<Entity>(轮廓,位置,位置.add(速度.scale(时长)));
-        if (!地形.已加载(路径.范围())) {
-            速度 = Vec3.ZERO;
-            return;
+        var 剩余=速度.scale(时长);
+        for(int i=0;i<滑移碰撞.最大接触次数 && 剩余.lengthSqr()>0;i++) {
+            var 碰=扫掠(剩余);
+            if(碰==null) {
+                速度=Vec3.ZERO;
+                return;
+            }
+            if(!碰.命中()) {
+                位置=碰.终点();
+                return;
+            }
+            if(碰.目标()!=null) {
+                撞击实体(碰);
+                return;
+            }
+            // 当前路段沿地形滑动。回弹只改变后续速度，不重走本段已消耗的路程。
+            var 法向=碰.外法向();
+            if(法向.lengthSqr()==0) {受力(Vec3.ZERO);return;}
+            位置=碰.位置().add(法向.scale(1e-6));
+            受力(接触运动.计算(速度,Vec3.ZERO,法向).离面速度(法向,恢复系数));
+            剩余=碰.沿面余量();
         }
+    }
+
+    /** 每次改向都重新查询实际路径，沿面移动同样会受障碍、实体和承重净空限制。 */
+    private 球组扫掠<Entity> 扫掠(Vec3 位移) {
+        var 路径 = new 球组扫掠<Entity>(轮廓,位置,位置.add(位移));
+        if (!地形.已加载(路径.范围())) return null;
         var 邻近=主人.serverLevel().getEntities((Entity)null,路径.范围(),魔力表面::参与碰撞);
         double 预期上升=路径.终点().y-位置.y;
         double 上升=预期上升;
@@ -120,25 +144,19 @@ public abstract class 维持体 implements 魔力场.载体 {
             var 相对=速度.subtract(e.getDeltaMovement());
             碰.检查(e.getBoundingBox(),e,n->相对.dot(n)<0);
         }
-        if (!碰.命中()) {
-            位置 = 路径.终点();
-            return;
-        }
+        return 碰;
+    }
+
+    private void 撞击实体(球组扫掠<Entity> 碰) {
         时间=0;
         var 法向=碰.外法向();
         var 对方=碰.目标();
-        if(对方!=null) {
-            if(法向.lengthSqr()==0) 法向=位置.subtract(对方.getBoundingBox().getCenter()).normalize();
-            var 原速=对方.getDeltaMovement();
-            var 交换=接触(原速,实体动力.质量(对方),法向.reverse());
-            位置=碰.位置();
-            实体动力.施加增速(主人,对方,交换.乙速度().subtract(原速),()->可触及(对方));
-            受力(交换.甲速度());
-            return;
-        }
-        if(法向.lengthSqr()==0) {受力(Vec3.ZERO);return;}
-        位置=碰.位置().add(法向.scale(1e-6));
-        受力(接触运动.计算(速度,Vec3.ZERO,法向).离面速度(法向,恢复系数));
+        if(法向.lengthSqr()==0) 法向=位置.subtract(对方.getBoundingBox().getCenter()).normalize();
+        var 原速=对方.getDeltaMovement();
+        var 交换=接触(原速,实体动力.质量(对方),法向.reverse());
+        位置=碰.位置();
+        实体动力.施加增速(主人,对方,交换.乙速度().subtract(原速),()->可触及(对方));
+        受力(交换.甲速度());
     }
 
     @Override public final void 干涉后(脉冲干涉.响应 变化) {

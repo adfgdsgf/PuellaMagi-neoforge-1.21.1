@@ -100,7 +100,11 @@ final class 魔力摆放界面 extends 星盘页面 {
     }
 
     private void 选项(int x,int y,String 键,BooleanSupplier 选中,boolean 可用,Runnable 选择) {
-        var 提示=!可用 ? 文("need") : 键.equals("look") ? 文("sync") : null;
+        var 提示=!可用 ? 文("need") : switch(键) {
+            case "look" -> 文("sync");
+            case "turn","follow" -> 文(键+"_hint");
+            default -> null;
+        };
         按键组.add(new 按键(x-30,y,60,文(键),选中,()->可用,false,选择,提示));
     }
 

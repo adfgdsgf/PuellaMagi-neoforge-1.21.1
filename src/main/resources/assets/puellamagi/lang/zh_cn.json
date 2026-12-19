@@ -203,6 +203,8 @@
   "mana_layout.hint": "左键摆放 · 右键旋转 · 滚轮调深 · Shift 自由",
   "mana_layout.demo_hint": "试动中 · 再按一次停止",
   "mana_layout.need": "先在星盘选择作用对象",
+  "mana_layout.follow_hint": "随对象一起移动，无需选择控制来源",
+  "mana_layout.turn_hint": "随对象水平转动，位置由左侧决定",
   "mana_layout.sync": "与星盘中的「视线」同步",
   "mana_layout.default_hint": "恢复初始魔力团和自动定位",
   "mana_design.keys.motion": "移动键控制魔力，跳跃、潜行升降。",

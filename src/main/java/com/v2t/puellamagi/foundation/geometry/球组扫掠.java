@@ -26,6 +26,10 @@ public final class 球组扫掠<T> {
     public Vec3 终点() {return 终点;}
     public boolean 命中() {return Double.isFinite(时刻);}
     public Vec3 位置() {return 命中()?起点.lerp(终点,时刻):终点;}
+    /** 只投影到达首次接触之后尚未走完的路段，避免重复计算已经走过的距离。 */
+    public Vec3 沿面余量() {
+        return !命中() || 法向.lengthSqr()==0 ? Vec3.ZERO : 滑移碰撞.沿面分量(终点.subtract(位置()),法向);
+    }
     public Vec3 外法向() {return 法向;}
     public T 目标() {return 对象;}
 

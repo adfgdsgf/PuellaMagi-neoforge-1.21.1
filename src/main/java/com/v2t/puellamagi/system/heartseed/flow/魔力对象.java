@@ -4,7 +4,6 @@ import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.operation.选择名单;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
@@ -17,7 +16,8 @@ public final class 魔力对象 {
     private 魔力对象() {}
 
     public static 空间参照 参照(Entity 对象) {
-        return 空间参照.取自(对象.getBoundingBox(),对象 instanceof LivingEntity 生物 ? 生物.yBodyRot : 对象.getYRot());
+        // 水平朝向来自实体的实际转向。躯干动画在原地转头时允许滞后，不能用作摆放坐标轴。
+        return 空间参照.取自(对象.getBoundingBox(),对象.getYRot());
     }
 
     public static Optional<Entity> 选取(Player 人, 选择名单<对象> 条件) {

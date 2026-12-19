@@ -203,6 +203,8 @@
   "mana_layout.hint": "Place · Right drag rotate · Scroll depth · Shift free",
   "mana_layout.demo_hint": "Previewing · Press again to stop",
   "mana_layout.need": "Choose a target on the star chart first",
+  "mana_layout.follow_hint": "Move with the target, no control input needed",
+  "mana_layout.turn_hint": "Rotate with the target. Set position on the left.",
   "mana_layout.sync": "Linked to Gaze on the star chart",
   "mana_layout.default_hint": "Restore the original point and auto placement",
   "mana_design.keys.motion": "Move to steer. Jump or sneak for height.",
