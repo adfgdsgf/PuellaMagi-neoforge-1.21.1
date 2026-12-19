@@ -1,38 +1,35 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
-import com.v2t.puellamagi.foundation.operation.选择名单;
-import com.v2t.puellamagi.foundation.world.交互工具;
+import com.v2t.puellamagi.foundation.geometry.空间参照;
+import com.v2t.puellamagi.foundation.world.移动表面;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
-import static com.v2t.puellamagi.system.heartseed.flow.魔力构思.对象;
+/** 只在引出、切换作品时拍下初始参照。不跟随的量始终读取这份快照。 */
+record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, Vec3 初向, 空间参照 初始) {
+    private static final Vec3 前=new Vec3(0,0,1);
 
-/** 只在施放或切换作品时选择一次。对象提供位置，能否推到它由实际接触和权限决定。 */
-record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, Vec3 初向) {
-    static Optional<施放参照> 选取(ServerPlayer 人, 魔力构思 方案) {
-        var 眼=人.getEyePosition();
-        var 向=人.getLookAngle();
-        if (方案.目标().isEmpty()) return Optional.of(new 施放参照(方案,Optional.empty(),眼,向));
-        var 条件=方案.目标().get();
-        if (对象.非自身.stream().anyMatch(条件::允许)) {
-            var 命中=交互工具.拾取(人,眼,眼.add(向.scale(在场魔力团.范围())),e -> 候选(人,e,条件));
-            if (命中 instanceof EntityHitResult hit)
-                return Optional.of(new 施放参照(方案,Optional.of(hit.getEntity()),眼,向.reverse()));
-        }
-        if (条件.允许(对象.自身)) return Optional.of(new 施放参照(方案,Optional.of(人),眼,向));
-        return Optional.empty();
+    private boolean 以眼为原点(boolean 引导) {
+        return 方案.布置().isEmpty() && 方案.目标().isEmpty() && (引导 || 方案.使用视线());
     }
 
-    private static Entity 候选(ServerPlayer 人, Entity e, 选择名单<对象> 条件) {
-        if (!e.isAlive() || e.noPhysics) return null;
-        if (e instanceof ItemEntity && 条件.允许(对象.物品)) return e;
-        if (!e.isPickable() || !条件.允许(对象.生物)) return null;
-        var 目标=交互工具.解析为生物(e);
-        return 目标!=null && 目标!=人 && 目标.isAlive() && !目标.isSpectator() && !目标.isInvisibleTo(人) ? 目标 : null;
+    static Optional<施放参照> 选取(ServerPlayer 人, 魔力构思 方案) {
+        var 对象=方案.目标().flatMap(条件->魔力对象.选取(人,条件));
+        if (方案.目标().isPresent() && 对象.isEmpty()) return Optional.empty();
+        var 参照物=对象.orElse(人);
+        var 初向=参照物==人 ? 人.getLookAngle() : 人.getLookAngle().reverse();
+        // 定点只保留初始姿态，目标离开后无需继续持有该实体。
+        var 跟踪=方案.跟随位置() || 方案.跟随转身() ? 对象 : Optional.<Entity>empty();
+        return Optional.of(new 施放参照(方案,跟踪,人.getEyePosition(),初向,魔力对象.参照(参照物)));
+    }
+
+    /** 随行和引导时，返回真正提供原点的实体。只取它的朝向不产生平移依赖。 */
+    int 平移参照(ServerPlayer 人, 操纵意图.方式 模式) {
+        if (!模式.接手中()) return 移动表面.无参照;
+        if (方案.跟随位置()) return 指定.orElseThrow().getId();
+        return 以眼为原点(模式==操纵意图.方式.引导) ? 人.getId() : 移动表面.无参照;
     }
 
     boolean 有效(ServerPlayer 人) {
@@ -43,17 +40,28 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
     }
 
     double 初距() {
-        double 距离=指定.map(e->Math.max(e.getBbHeight(),e.getBbWidth())*.5+在场魔力团.最近).orElse(3.);
+        double 距离=方案.布置().map(v->v.局部(初始).length()).orElseGet(()->
+                指定.map(e->Math.max(e.getBbHeight(),e.getBbWidth())*.5+在场魔力团.最近).orElse(3.));
         return Math.min(距离,在场魔力团.范围());
     }
 
-    Vec3 原点(ServerPlayer 人, boolean 看向) {
-        if (指定.isPresent()) return 指定.get().getBoundingBox().getCenter();
-        return 看向?人.getEyePosition():起点;
+    /** 调距沿摆放方向，移动输入改变参照系内的偏移。旋转一次即可同时带动两者。 */
+    record 导向(空间参照 坐标, Vec3 朝向) {
+        Vec3 原点(Vec3 偏移) { return 坐标.中心().add(坐标.转到世界(偏移)); }
     }
 
-    Vec3 方向(ServerPlayer 人, boolean 看向) {
-        if (!看向) return 初向;
-        return 指定.isPresent() && 指定.get()!=人 ? 人.getLookAngle().reverse() : 人.getLookAngle();
+    导向 读取(ServerPlayer 人, boolean 引导) {
+        boolean 看向=引导 || 方案.使用视线();
+        if (方案.布置().isEmpty()) {
+            var 中心=指定.map(e->e.getBoundingBox().getCenter()).orElseGet(()->以眼为原点(引导) ? 人.getEyePosition() : 起点);
+            var 方向=看向 ? (指定.orElse(人)==人 ? 人.getLookAngle() : 人.getLookAngle().reverse()) : 初向;
+            return new 导向(new 空间参照(中心,初始.半轴(),0,0),方向);
+        }
+        var 当前=指定.map(魔力对象::参照).orElse(初始);
+        var 关系=方案.布置().orElseThrow();
+        var 系=关系.解析(初始,当前);
+        if (看向) 系=new 空间参照(系.中心(),系.半轴(),人.getYRot(),人.getXRot());
+        var 局部=关系.局部(系);
+        return new 导向(系,系.转到世界(局部.lengthSqr()<1e-10 ? 前 : 局部.normalize()));
     }
 }

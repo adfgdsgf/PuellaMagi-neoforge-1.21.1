@@ -36,9 +36,7 @@ public record 球体扫掠(Vec3 起点, Vec3 终点, double 半径) {
 
         /** 离球心最近的点给出面、棱、角上各自的法线。 */
         public Vec3 外法向() {
-            Vec3 点 = 位置();
-            Vec3 方向 = 点.subtract(Math.clamp(点.x, 表面.minX, 表面.maxX),
-                    Math.clamp(点.y, 表面.minY, 表面.maxY), Math.clamp(点.z, 表面.minZ, 表面.maxZ));
+            Vec3 方向 = 离盒向量(位置(),表面);
             double 长度 = 方向.length();
             return 长度 == 0 ? 起点.subtract(终点).normalize() : 方向.scale(1 / 长度);
         }
@@ -93,6 +91,11 @@ public record 球体扫掠(Vec3 起点, Vec3 终点, double 半径) {
             if (时间 <= 右 - 左) return 左 + 时间;
         }
         return 盒.distanceToSqr(终点) <= 半径平方 ? 1 : Double.POSITIVE_INFINITY;
+    }
+
+    /** 从盒上最近点指向球心。球心落在盒内时没有唯一的外法向。 */
+    public static Vec3 离盒向量(Vec3 点,AABB 盒) {
+        return new Vec3(偏离(点.x,盒.minX,盒.maxX),偏离(点.y,盒.minY,盒.maxY),偏离(点.z,盒.minZ,盒.maxZ));
     }
 
     private static double 偏离(double 值, double 下限, double 上限) {

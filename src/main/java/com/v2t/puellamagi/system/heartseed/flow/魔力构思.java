@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.heartseed.flow;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.operation.选择名单;
 import net.minecraft.network.chat.Component;
@@ -12,8 +13,12 @@ import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
 
-/** 作品只保存选取规则。无对象明确表示不绑定，和有选取规则但未命中分开。 */
-public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<来源> 控制) {
+/** 作品保存选取、输入和可选的相对布置。世界对象与施放坐标只在使用时解析。 */
+public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<来源> 控制, Optional<相对布置> 布置) {
+    public 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<来源> 控制) {
+        this(目标,控制,Optional.empty());
+    }
+
     public enum 对象 implements StringRepresentable {
         自身("self"), 生物("living"), 物品("item");
         private final String 键;
@@ -34,7 +39,8 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
             选择名单.编码(StringRepresentable.fromEnum(对象::values),对象.values())
                     .optionalFieldOf("target").forGetter(魔力构思::目标),
             选择名单.编码(StringRepresentable.fromEnum(来源::values),来源.values())
-                    .fieldOf("control").forGetter(魔力构思::控制)).apply(i,魔力构思::new));
+                    .fieldOf("control").forGetter(魔力构思::控制),
+            相对布置.编码.optionalFieldOf("placement").forGetter(魔力构思::布置)).apply(i,魔力构思::new));
 
     private static <E extends Enum<E> & StringRepresentable> Component 列出(选择名单<E> 规则,E[] 选项,String 空白键) {
         var 生效=Arrays.stream(选项).filter(规则::允许).toList();
@@ -52,10 +58,30 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
     }
     public Component 来源摘要() {return 列出(控制,来源.values(),"still");}
 
+    public static double 半径() { return 在场魔力团.半径; }
+
+    public boolean 使用视线() { return 控制.允许(来源.视线); }
+
+    public boolean 跟随位置() {
+        return 目标.isPresent() && 布置.map(相对布置::随位置).orElse(true);
+    }
+
+    public boolean 跟随转身() {
+        return 目标.isPresent() && !使用视线() && 布置.map(相对布置::随方向).orElse(false);
+    }
+
+    public Component 布置摘要() {
+        if (布置.isEmpty()) return Component.translatable("mana_layout.auto");
+        var 位置=跟随位置() ? "follow" : "fixed";
+        var 方向=使用视线() ? "look" : 跟随转身() ? "turn" : "initial";
+        return Component.translatable("mana_layout."+位置).append(" · ").append(Component.translatable("mana_layout."+方向));
+    }
+
     public Component 说明() {
         var 文本=Component.empty()
                 .append(对象摘要().copy().withStyle(net.minecraft.ChatFormatting.GOLD)).append("\n")
                 .append(来源摘要().copy().withStyle(net.minecraft.ChatFormatting.AQUA)).append("\n");
+        if (布置.isPresent()) 文本.append(布置摘要()).append("\n");
         if (控制.允许(来源.移动)) 文本.append(Component.translatable("mana_design.keys.motion")).append(" ");
         if (控制.允许(来源.手势)) 文本.append(Component.translatable("mana_design.keys.gesture")).append(" ");
         if (控制.允许(来源.准星)) 文本.append(Component.translatable("mana_design.keys.aim")).append(" ");

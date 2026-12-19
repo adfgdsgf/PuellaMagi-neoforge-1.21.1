@@ -34,13 +34,21 @@ public record 移动表面(VoxelShape 形状) {
         return Entity.collideBoundingBox(e,new Vec3(0,上升,0),盒,世界,障碍).y;
     }
 
-    public void 平移(Level 世界,Vec3 位移,Predicate<Entity> 可接触) {
+    /** 由参照物带出的平移不能沿接触面回传给它本身。所有承载物仍服从相同的法向支撑。 */
+    public static Vec3 承载位移(Vec3 位移, boolean 同一参照) {
+        double 上升=Math.max(0,位移.y);
+        return 同一参照 ? new Vec3(0,上升,0) : new Vec3(位移.x,上升,位移.z);
+    }
+
+    public static final int 无参照=0;
+
+    public void 平移(Level 世界,Vec3 位移,Predicate<Entity> 可接触,int 平移参照) {
         if(位移.lengthSqr()==0) return;
         for(var e:世界.getEntities((Entity)null,形状.bounds().inflate(探距),可接触)) {
             if(!(e instanceof Player 玩家 ? 玩家.isLocalPlayer() : e.isControlledByLocalInstance())) continue;
             if(!承重(e) || 位移.y < -e.getGravity()) continue;
             // 只接触才能传递切向移动。表面下移时由物体自身重力决定是否跟得上。
-            var 步=new Vec3(位移.x,Math.max(0,位移.y),位移.z);
+            var 步=承载位移(位移,平移参照!=无参照 && e.getId()==平移参照);
             if(步.lengthSqr()==0) continue;
             // 表面已经横移出足底时失去接触。墙壁、台阶等仍由原版裁剪位移。
             var 盒=e.getBoundingBox();

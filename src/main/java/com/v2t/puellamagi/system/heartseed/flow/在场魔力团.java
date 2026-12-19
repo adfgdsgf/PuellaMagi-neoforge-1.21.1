@@ -21,9 +21,11 @@ import net.minecraft.world.phys.Vec3;
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
 final class 在场魔力团 extends 维持体 {
     private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,.36f),1);
-    static final double 最近=2*原型.截面().半径();
+    static final double 半径=原型.截面().半径();
+    static final double 最近=2*半径;
     private boolean 在场=true;
     private boolean 受扰;
+    private int 平移参照;
     private 操纵意图.方式 模式;
     private Vec3 偏移=Vec3.ZERO;
     private Vec3 本刻移动=Vec3.ZERO;
@@ -35,7 +37,7 @@ final class 在场魔力团 extends 维持体 {
 
     static boolean 可以引出(ServerPlayer p) {
         var 场景=new 方块碰撞(p);
-        var 路=new 球体扫掠(p.getEyePosition(),起点(p),原型.截面().半径());
+        var 路=new 球体扫掠(p.getEyePosition(),起点(p),半径);
         return 场景.已加载(路.范围()) && !路.扫过(场景).命中();
     }
 
@@ -65,19 +67,18 @@ final class 在场魔力团 extends 维持体 {
         var 推力=new 位置追随(截面().份量(),心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),
                 心之种配置.操纵速度.get());
         var 参照=意图.参照();
-        boolean 看向=意图.模式()==操纵意图.方式.引导 || 参照.方案().控制().允许(魔力构思.来源.视线);
-        var 原点=参照.原点(人,看向);
-        var 朝向=参照.方向(人,看向);
+        var 导向=参照.读取(人,意图.模式()==操纵意图.方式.引导);
+        var 系=导向.坐标();
         if (意图.接手中() && 本刻移动.lengthSqr()>0) {
             // 按输入积分相对位移。遇阻不积攒指令，解除阻挡后不会补走整段行程。
             double 步长=Math.min(推力.巡航速度(),推力.每刻冲量()/推力.惯性());
-            var 中心=意图.目标(原点,朝向);
-            var 期望=中心.add(偏移).add(本刻移动.scale(步长));
+            var 中心=意图.目标(系.中心(),导向.朝向());
+            var 期望=中心.add(系.转到世界(偏移)).add(本刻移动.scale(步长));
             var 下步=滑移碰撞.限长(位置(),期望,步长);
-            偏移=滑移碰撞.限长(人.getEyePosition(),下步,范围()).subtract(中心);
+            偏移=系.转到局部(滑移碰撞.限长(人.getEyePosition(),下步,范围()).subtract(中心));
         }
         本刻移动=Vec3.ZERO;
-        var 步=意图.推进(推力,位置(),速度(),原点.add(偏移),朝向,受扰);
+        var 步=意图.推进(推力,位置(),速度(),导向.原点(偏移),导向.朝向(),受扰);
         驱动(步.速度());
         return 步.后续();
     }
@@ -88,14 +89,17 @@ final class 在场魔力团 extends 维持体 {
                 && 魔力接触.可作用(来源(),目标);
     }
 
+    @Override protected int 平移参照() { return 平移参照; }
+
     void 显现(操纵意图 意图) {
         受扰=false;
         模式=意图.模式();
+        平移参照=意图.参照().平移参照(来源(),模式);
         同步();
     }
     @Override protected void 移动后(Vec3 从,Vec3 到) {同步();}
     private void 同步() {
-        var 现=new 雾团快照(位置(),(float)截面().半径(),模式);
+        var 现=new 雾团快照(位置(),(float)截面().半径(),模式,平移参照);
         var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);
         if(现.equals(旧)) return;
         来源().setData(模组附件.魔力显现,现);

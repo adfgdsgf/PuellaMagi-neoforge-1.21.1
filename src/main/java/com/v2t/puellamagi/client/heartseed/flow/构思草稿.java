@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.client.heartseed.flow;
 
+import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.operation.选择名单;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思.对象;
@@ -12,11 +13,13 @@ public final class 构思草稿 {
     private 选择名单<对象> 目标;
     private 选择名单<来源> 控制;
     private boolean 独立;
+    private Optional<相对布置> 布置;
 
     public 构思草稿(魔力构思 方案) {
         目标=方案.目标().orElseGet(()->new 选择名单<对象>(false,Set.of()));
         控制=方案.控制();
         独立=方案.目标().isEmpty();
+        布置=方案.布置();
     }
 
     public enum 类别 { 对象栏, 控制栏 }
@@ -81,5 +84,12 @@ public final class 构思草稿 {
         return 排除(项.栏)?状态.排除:状态.已选;
     }
 
-    public 魔力构思 作品() {return new 魔力构思(独立?Optional.empty():Optional.of(目标),控制);}
+    public void 应用布置(Optional<相对布置> 新布置, boolean 使用视线) {
+        布置=新布置;
+        if (控制.允许(来源.视线)!=使用视线) 切换(选项.视线);
+    }
+
+    public 魔力构思 作品() {
+        return new 魔力构思(独立?Optional.empty():Optional.of(目标),控制,布置);
+    }
 }

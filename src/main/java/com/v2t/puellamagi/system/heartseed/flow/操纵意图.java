@@ -26,7 +26,7 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 
         return 模式==方式.停驻?跟随(距离):new 操纵意图(方式.停驻,距离,当前,参照);
     }
     操纵意图 调距(int 方向,double 最近,double 最远) {
-        double 新=Math.clamp(距离+方向*.5,最近,最远);
+        double 新=Math.clamp(距离+方向*.5,参照.方案().布置().isPresent()?0:最近,最远);
         return 模式==方式.引导?跟随(新).接手():跟随(新);
     }
 

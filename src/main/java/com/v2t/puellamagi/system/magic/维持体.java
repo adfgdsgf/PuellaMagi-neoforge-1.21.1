@@ -48,6 +48,8 @@ public abstract class 维持体 implements 魔力场.载体 {
         return 已提交表面;
     }
 
+    /** 仅当平移由某实体的位置驱动时才提供参照。 */
+    protected int 平移参照() {return 移动表面.无参照;}
     protected abstract boolean 供能中();
     protected abstract void 移动后(Vec3 从, Vec3 到);
     protected abstract boolean 可触及(Entity 目标);
@@ -147,7 +149,7 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     @Override public final void 步后() {
         if (前刻.equals(位置)) return;
-        表面().平移(主人.serverLevel(),位置.subtract(前刻),魔力表面::参与碰撞);
+        表面().平移(主人.serverLevel(),位置.subtract(前刻),魔力表面::参与碰撞,平移参照());
         var 从=前刻;
         前刻=位置;
         已提交表面=null;
