@@ -68,6 +68,11 @@ public final class 手势光标 {
             var 指针=魔力开发空间.指针();
             cx=(float)(指针.横()*w);
             cy=(float)(指针.纵()*h);
+            if(魔力开发空间.显示笔尖()) {
+                菱形(cx,cy,1.9f,暗);
+                菱形(cx,cy,1.2f,白);
+                return;
+            }
         } else if (path!=null) {
             var start=投影(path.起点方向(),w,h);
             var end=投影(path.终点方向(),w,h);

@@ -24,6 +24,16 @@ final class 光幕工具条 {
         return 手!=null && 手.悬停!=null && 手.悬停.名()==名 && 手.悬停.命中().位于(x,y,w,h);
     }
 
+    static void 笔尖(悬浮书页.绘制 画,double x,double y,double r) {
+        画.弧(x,y,r+.75,r+.75,0,TAU,0x091434,.85);
+        画.弧(x,y,r,r,0,TAU,雪,.9);
+        for(int i=0;i<4;i++) {
+            double a=i*PI/2;
+            画.弧(x,y,r,r,a-.28,a+.28,金,1);
+            画.星(x+r*cos(a),y+r*sin(a),min(1.65,r*.27),蓝);
+        }
+    }
+
     void 标题(double 投入) {
         int 色=名==塑造?蓝:0xd1b2ff;
         boolean 近=位于(0,-95,名.半宽,16);

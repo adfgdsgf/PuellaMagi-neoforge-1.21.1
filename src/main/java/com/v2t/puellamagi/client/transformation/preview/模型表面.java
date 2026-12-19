@@ -122,7 +122,7 @@ public final class 模型表面 implements 操作表面 {
     }
 
     private Vec3 反投影(int 最近) {
-        double z=深度[最近]+.85;
+        double z=深度[最近];
         Vec3 屏=new Vec3((最近%宽)/(double)倍-横,(最近/宽)/(double)倍-纵,0);
         return new Vec3(旋转.transformInverse(屏.lerp(眼,z/眼.z).toVector3f()));
     }

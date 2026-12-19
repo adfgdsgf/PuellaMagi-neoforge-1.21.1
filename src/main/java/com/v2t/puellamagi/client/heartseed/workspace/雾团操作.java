@@ -13,7 +13,11 @@ import static java.lang.Math.*;
 /** 统一到相同操作尺度再加工。每次只替换选中的微元，失去落点时不改变未命中区域。 */
 final class 雾团操作 {
     private final Map<工坊幕,操作表面> 表面;
-    雾团操作(Map<工坊幕,操作表面> 表面) { this.表面=Map.copyOf(表面); }
+    private final 雾团画笔 笔;
+    雾团操作(Map<工坊幕,操作表面> 表面,雾团画笔 笔) {
+        this.表面=Map.copyOf(表面);
+        this.笔=笔;
+    }
     Vec3 幕点(工坊幕 幕,Vec3 点) { return 表面.get(幕).投影(点); }
     boolean 可落笔(落点<工坊幕> 处) {return 内容(处) && 表面.get(处.名()).可落笔(处.点());}
     static boolean 内容(落点<工坊幕> 处) {
@@ -47,12 +51,11 @@ final class 雾团操作 {
         var 局部=面.落点(处.点(),0);
         if(局部==null) return -1;
         int 编号=-1;
-        double 限=笔径*笔径;
+        double 限=魔力分布.扩散半径*魔力分布.扩散半径;
         for(var v:雾.各份()) {
             if(v.所属()!=幕.区域 || v.组()==排除) continue;
-            var 投=幕点(幕,v.点());
-            if(!面.可见(投)) continue;
-            double 距=面.附着()?局部.distanceToSqr(v.点()):平投(投).distanceToSqr(处.点());
+            // 与显影一致，检查指针所指表面收到的贡献，不以雾心是否可见判断。
+            double 距=面.附着()?局部.distanceToSqr(v.点()):展开(幕,v.点()).distanceToSqr(处.点());
             if(距<限) {限=距;编号=v.组();}
         }
         return 编号;
@@ -81,7 +84,7 @@ final class 雾团操作 {
     魔力分布 揉捏(魔力分布 雾,int 组,工坊幕 幕,Vec3 起,Vec3 止) {
         var 从=平投(起);
         var 差=平投(止).subtract(从);
-        return 变形(雾,组,幕,p->p.add(差.scale(exp(-p.distanceToSqr(从)/(24*24))))).定形(组);
+        return 变形(雾,组,幕,p->p.add(差.scale(笔.带动(p.distanceToSqr(从))))).定形(组);
     }
 
     魔力分布 调整(魔力分布 雾,int 组,工坊幕 幕,double 倍) {
@@ -89,7 +92,6 @@ final class 雾团操作 {
         return 变形(雾,组,幕,p->中.lerp(p,倍));
     }
 
-    static final double 笔径=魔力分布.扩散半径;
     boolean 可续绘(魔力分布 雾,int 组,工坊幕 幕) {
         return 表面.get(幕).附着() || 雾.各份().get(组).定形();
     }
@@ -98,7 +100,7 @@ final class 雾团操作 {
     魔力分布 续绘(魔力分布 雾,int 组,工坊幕 幕,Vec3 起,Vec3 止) {
         var 面=表面.get(幕);
         var 铺展=new 雾团铺展(雾,组);
-        double 步=笔径/2;
+        double 笔径=笔.半径(),步=笔.步长();
         double dx=止.x-起.x,dy=止.y-起.y;
         double 长方=max(1e-9,dx*dx+dy*dy);
         for(double y=ceil((min(起.y,止.y)-笔径)/步)*步;y<=max(起.y,止.y)+笔径;y+=步)
@@ -111,8 +113,8 @@ final class 雾团操作 {
         return 铺展.结果();
     }
 
-    魔力分布 描绘(魔力分布 雾,int 组,工坊幕 幕,List<Vec3> 轨迹) {
-        var 画=雾.描绘(组,轨迹.stream().map(雾团操作::平投).toList());
+    魔力分布 描绘(魔力分布 雾,int 组,工坊幕 幕,List<魔力分布.笔点> 轨迹) {
+        var 画=雾.描绘(组,轨迹);
         return 贴合(雾,画,组,幕);
     }
 

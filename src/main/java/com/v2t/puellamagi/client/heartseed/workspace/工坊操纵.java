@@ -25,7 +25,8 @@ final class 工坊操纵 {
     private 光幕组<工坊幕> 各幕;
     private 雾团操作 雾;
     private 光幕作品 当前,原稿,预览;
-    private final List<Vec3> 轨迹=new ArrayList<>();
+    final 雾团画笔 笔=new 雾团画笔();
+    private final List<魔力分布.笔点> 轨迹=new ArrayList<>();
     private Vec3 上次涂抹;
     private long 会话,下次预览;
     private boolean 已预览,转头;
@@ -50,7 +51,7 @@ final class 工坊操纵 {
         if(this.各幕!=各幕) {
             取消();
             this.各幕=各幕;
-            雾=new 雾团操作(表面);
+            雾=new 雾团操作(表面,笔);
             会话=样.起始();
         }
         当前=样.构图().光幕().orElseThrow();
@@ -178,7 +179,7 @@ final class 工坊操纵 {
         原稿=预览=当前;
         if(指向>=0) 选组=指向;
         拿起=使用==手势.描绘?选组:指向;
-        if(使用==手势.描绘) 轨迹.add(悬停.点());
+        if(使用==手势.描绘) 轨迹.add(笔.记录(悬停.点()));
         上次涂抹=悬停.点();
         下次预览=0;
     }
@@ -219,7 +220,7 @@ final class 工坊操纵 {
                 var 上=上次涂抹;
                 if(终.distanceToSqr(上)<.12) yield 预览;
                 var 现=预览==null?分布:预览.雾();
-                int n=max(1,(int)ceil(上.distanceTo(终)/4));
+                int n=max(1,(int)ceil(上.distanceTo(终)/笔.步长()));
                 for(int i=0;i<n;i++)
                     现=雾.揉捏(现,拿起,幕,上.lerp(终,i/(double)n),上.lerp(终,(i+1d)/n));
                 上次涂抹=终;
@@ -232,9 +233,9 @@ final class 工坊操纵 {
                     上次涂抹=终;
                     yield 原稿.加工(雾.续绘(预览.雾(),拿起,幕,上,终));
                 }
-                if(雾.可落笔(悬停) && 终.distanceToSqr(轨迹.getLast())>1) 轨迹.add(终);
+                if(雾.可落笔(悬停) && 终.distanceToSqr(轨迹.getLast().点())>1) 轨迹.add(笔.记录(终));
                 if(轨迹.size()>=1024) for(int i=1;i<轨迹.size();i++) 轨迹.remove(i);
-                if(轨迹.size()<3 || 轨迹.stream().allMatch(p->p.distanceToSqr(起.点())<100)) yield 原稿;
+                if(轨迹.size()<2 || 轨迹.stream().allMatch(p->p.点().distanceToSqr(起.点())<4)) yield 原稿;
                 yield 原稿.加工(雾.描绘(分布,拿起,幕,轨迹));
             }
             case 切分 -> 原稿.加工(雾.切开(分布,幕,起.点(),终));
@@ -260,13 +261,28 @@ final class 工坊操纵 {
         return true;
     }
 
-    void 滚动(int 步) {
-        if(使用!=null || 悬停==null) return;
+    private long 预显至;
+    boolean 显示笔尖() {
+        if(!雾团操作.内容(悬停) || 翻开() && 悬停.名()==塑造) return false;
+        if(使用!=null) return (使用==手势.描绘 || 使用==手势.塑形) && 各幕.起手().名()==悬停.名();
+        return Util.getMillis()<预显至;
+    }
+
+    void 滚动(double 刻度,boolean 缩放) {
+        if(悬停==null || !Double.isFinite(刻度) || 刻度==0) return;
+        boolean 作画=使用==手势.塑形 || 使用==手势.描绘;
+        if(使用!=null && (!作画 || 各幕.起手().名()!=悬停.名())) return;
+        int 步=刻度>0?1:-1;
         if(翻开() && 悬停.名()==塑造) {
             if(在页(书页.作品)) 发送(动作.翻页,-步);
             return;
         }
         var 幕=悬停.名();
+        if(作画 || !缩放 && 雾团操作.内容(悬停)) {
+            笔.调整(刻度);
+            预显至=Util.getMillis()+950;
+            return;
+        }
         double 倍=exp(步*.086);
         var 位=幕.位置(当前);
         var 新=指向>=0?当前.加工(雾.调整(当前.雾(),指向,幕,倍)):

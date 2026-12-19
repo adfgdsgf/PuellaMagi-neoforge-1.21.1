@@ -164,11 +164,13 @@ public record 魔力分布(List<微元> 各份) {
         return 各份.get(组).定形 ? 两团 : 回聚(组,两团,正,负,垂);
     }
 
+    public record 笔点(Vec3 点,double 半径) {}
+
     /** 按弧长分配原有魔力。鼠标采样快慢不会改变局部份量。 */
-    public 魔力分布 描绘(int 组,List<Vec3> 轨迹) {
+    public 魔力分布 描绘(int 组,List<笔点> 轨迹) {
         if(轨迹.size()<2) return this;
         double[] 路=new double[轨迹.size()];
-        for(int i=1;i<路.length;i++) 路[i]=路[i-1]+轨迹.get(i).distanceTo(轨迹.get(i-1));
+        for(int i=1;i<路.length;i++) 路[i]=路[i-1]+轨迹.get(i).点.distanceTo(轨迹.get(i-1).点);
         double 长=路[路.length-1];
         if(长<2) return this;
         var 新=new ArrayList<>(各份);
@@ -179,9 +181,13 @@ public record 魔力分布(List<微元> 各份) {
             double t=长*(k+.5)/n;
             k++;
             while(段<路.length-1 && 路[段]<t) 段++;
-            var 点=轨迹.get(段-1).lerp(轨迹.get(段),(t-路[段-1])/max(1e-8,路[段]-路[段-1]));
+            var 从=轨迹.get(段-1);
+            var 至=轨迹.get(段);
+            double 比=(t-路[段-1])/max(1e-8,路[段]-路[段-1]);
+            var 点=从.点.lerp(至.点,比);
             double 角=i*黄金角;
-            新.set(i,v.移至(点.add(cos(角)*3,sin(角)*3,0)));
+            double 径=(从.半径+(至.半径-从.半径)*比)*sqrt((i*sqrt(2))%1);
+            新.set(i,v.移至(点.add(cos(角)*径,sin(角)*径,0)));
         }
         return new 魔力分布(新).定形(组);
     }

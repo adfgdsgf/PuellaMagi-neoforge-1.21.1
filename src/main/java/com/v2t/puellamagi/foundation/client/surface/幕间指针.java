@@ -22,7 +22,15 @@ public final class 幕间指针 {
     }
     public void 移动(指向移动 输入) {
         var 窗=Minecraft.getInstance().getWindow();
-        移到(x+输入.横移()*窗.getHeight()/窗.getWidth()/73,y+输入.纵移()/73);
+        移动(输入,窗.getScreenWidth(),窗.getScreenHeight(),Minecraft.getInstance().options.invertYMouse().get());
+    }
+
+    /** 原版已应用玩家的鼠标灵敏度。还原成窗口位移，反转视角只影响镜头。 */
+    void 移动(指向移动 输入,int 宽,int 高,boolean 反转视角) {
+        if(宽<=0 || 高<=0 || !输入.有效()) return;
+        double dx=输入.横移()/指向移动.单位角度;
+        double dy=输入.纵移()/指向移动.单位角度;
+        移到(x+dx/宽,y+(反转视角?-dy:dy)/高);
     }
     public 光幕.光标射线 投射(RenderLevelStageEvent 事件, Player 玩家,double 最远) {
         var 逆=new Matrix4f(事件.getProjectionMatrix()).mul(事件.getModelViewMatrix()).mul(事件.getPoseStack().last().pose()).invert();

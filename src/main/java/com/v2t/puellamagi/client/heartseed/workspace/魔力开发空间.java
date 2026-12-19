@@ -59,6 +59,7 @@ public final class 魔力开发空间 {
     }
 
     public static com.v2t.puellamagi.foundation.client.surface.幕间指针 指针() {return 工坊.指针;}
+    public static boolean 显示笔尖() {return 光幕中() && 工坊.显示笔尖();}
     public static double 转向(com.v2t.puellamagi.foundation.input.指向移动 量) {return 工坊.移动(量);}
 
     private static void 退出() {
@@ -89,7 +90,7 @@ public final class 魔力开发空间 {
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         if (!操纵中() || event.getScrollDeltaY()==0) return;
         int 步=event.getScrollDeltaY()>0?1:-1;
-        if(光幕中()) 工坊.滚动(步);
+        if(光幕中()) 工坊.滚动(event.getScrollDeltaY(),net.minecraft.client.gui.screens.Screen.hasShiftDown());
         else 手.滚动(步);
         event.setCanceled(true);
     }
