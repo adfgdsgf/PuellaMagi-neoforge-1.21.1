@@ -5,7 +5,7 @@ import static com.v2t.puellamagi.client.heartseed.workspace.样品光绘.*;
 
 /** 同一圈星轨上的工具。中间纹样在局部坐标绘制，不依赖客户端字体符号。 */
 enum 工具纹章 {
-    描线,撤回,召回,保存,预设,新建,移除,确认,上一页,下一页;
+    描线,撤回,还原,召回,保存,预设,新建,移除,确认,上一页,下一页;
 
     void 绘制(悬浮书页.绘制 画,double x,double y,double r,int 色,boolean 亮,boolean 可用,double 时) {
         double k=可用?1:.4;
@@ -38,6 +38,13 @@ enum 工具纹章 {
             case 撤回 -> {
                 画.弧(x,y,r*.445,r*.445,-PI*.81,PI*.74,符.色,k);
                 符.连(-5,-7,-5,-3,-1,-3);
+            }
+            case 还原 -> {
+                for(int i:new int[]{-1,1}) {
+                    符.连(i*8,-5,i*4,0,i*8,5);
+                    符.连(5,i*8,0,i*4,-5,i*8);
+                }
+                画.星(x,y,r*.33,符.色);
             }
             case 召回 -> {
                 for(int i:new int[]{-1,1}) 符.连(i*4,-5,i*7,0,i*4,5);

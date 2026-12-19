@@ -16,10 +16,23 @@ import org.joml.Vector4f;
 public final class 幕间指针 {
     private double x=.5,y=.5;
     private boolean 桌面,恢复原始输入;
+    private boolean 定点;
+    private double 横移,纵移;
     public double 横() {return x;}
     public double 纵() {return y;}
-    public void 复位() { x=y=.5; }
+    /** 定点操作只消耗相对位移。显示与投射始终使用按下时的位置，松开无须移动系统光标。 */
+    public void 定住() { 定点=true; 横移=纵移=0; }
+    public void 放开() { 定点=false; 横移=纵移=0; }
+    public double 横移() { return 横移; }
+    public double 纵移() { return 纵移; }
+    public void 复位() { 放开(); x=y=.5; }
     public void 移到(double x,double y) {
+        if(!Double.isFinite(x) || !Double.isFinite(y)) return;
+        if(定点) {
+            横移=x-this.x;
+            纵移=y-this.y;
+            return;
+        }
         this.x=Math.clamp(x,.008,.992);
         this.y=Math.clamp(y,.01,.99);
     }
@@ -42,7 +55,7 @@ public final class 幕间指针 {
 
     void 移动(double dx,double dy,int 宽,int 高) {
         if(宽<=0 || 高<=0 || !Double.isFinite(dx) || !Double.isFinite(dy)) return;
-        移到(x+dx/宽,y+dy/高);
+        移到(x+横移+dx/宽,y+纵移+dy/高);
     }
 
     public 光幕.光标射线 投射(RenderLevelStageEvent 事件, Player 玩家,double 最远) {

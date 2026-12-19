@@ -9,10 +9,14 @@ import java.util.List;
 public final class 雾团铺展 {
     private final 魔力分布 原;
     private final int 组;
+    private final boolean 保持;
     private final List<魔力分布.微元> 点;
     private final 邻域网格 已覆盖=new 邻域网格(魔力分布.扩散半径);
 
-    public 雾团铺展(魔力分布 原,int 组) {
+    public 雾团铺展(魔力分布 原,int 组) {this(原,组,true);}
+
+    public 雾团铺展(魔力分布 原,int 组,boolean 保持) {
+        this.保持=保持;
         this.原=原;
         this.组=组;
         点=new ArrayList<>(原.各份());
@@ -23,7 +27,7 @@ public final class 雾团铺展 {
         // 使用与显影相同的三维范围。衰减核在半径平方的一半处仍有四分之一峰值。
         if(已覆盖.附近存在(目标,i->点.get(i).覆盖(目标)>=.25)) return;
         已覆盖.加入(目标,点.size());
-        点.add(new 魔力分布.微元(组,点.get(组).所属(),目标,true));
+        点.add(new 魔力分布.微元(组,点.get(组).所属(),目标,保持));
     }
 
     public 魔力分布 结果() {

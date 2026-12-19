@@ -6,12 +6,31 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.codec.ByteBufCodecs;
 
 import static java.lang.Math.*;
 
 /** 一个临时世界锚点。操作者与旁观者都只读取这份快照，抓取期间复用玩家已有的视线同步。 */
 public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, long 变动刻, 试样构图 构图,
-                    int 手中, double 距离, Vec3 抓取偏移) {
+                    int 手中, double 距离, Vec3 抓取偏移,Optional<回形过程> 回形) {
+    public 魔力试样(Vec3 环心,Vec3 中心,Vec3 朝向,long 起始,long 变动刻,试样构图 构图,int 手中,double 距离,Vec3 抓取偏移) {
+        this(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,Optional.empty());
+    }
+
+    public 魔力试样 带回形(Optional<回形过程> 过程) {
+        if(过程.equals(回形)) return this;
+        return new 魔力试样(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,过程);
+    }
+
+    public 光幕作品 此刻(long 刻) {
+        var 稿=构图.光幕().orElseThrow();
+        if(回形.isEmpty()) return 稿;
+        var 雾=回形.get().当前(稿.雾(),刻);
+        return 雾==稿.雾()?稿:稿.加工(雾);
+    }
+
+    private static final StreamCodec<ByteBuf,Optional<回形过程>> 过程编码=ByteBufCodecs.optional(回形过程.传输);
     public enum 部件 {
         花瓣(3,146,-42,2.48,-.19,110,.075,0x83e6ff),
         星核(2,96,0,3.20,.13,163,.15,0xc1faff),
@@ -134,6 +153,7 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
         b.writeLong(s.起始).writeLong(s.变动刻).writeByte(s.手中).writeFloat((float)s.距离);
         写(b,s.抓取偏移);
         试样构图.传输.encode(b,s.构图);
+        过程编码.encode(b,s.回形);
     },b -> {
         var 中心=new Vec3(b.readDouble(),b.readDouble(),b.readDouble());
         var 环心=中心.add(读(b));
@@ -142,6 +162,6 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
         int 手=b.readByte();
         float 距=b.readFloat();
         var 偏移=读(b);
-        return new 魔力试样(环心,中心,朝向,起始,变动刻,试样构图.传输.decode(b),手,距,偏移);
+        return new 魔力试样(环心,中心,朝向,起始,变动刻,试样构图.传输.decode(b),手,距,偏移,过程编码.decode(b));
     });
 }

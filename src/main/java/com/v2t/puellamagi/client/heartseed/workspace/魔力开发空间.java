@@ -88,7 +88,7 @@ public final class 魔力开发空间 {
     }
 
     public static boolean 鼠标(int 键,int 状态) {
-        return 操纵中() && (光幕中()?工坊.按键(键,状态):手.按键(键,状态));
+        return 操纵中() && (光幕中()?工坊.按键(键,状态,net.minecraft.client.gui.screens.Screen.hasShiftDown()):手.按键(键,状态));
     }
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -116,6 +116,7 @@ public final class 魔力开发空间 {
             手.发送(动作.收回);
             收束至=0;
         } else if (!离开中 && !操纵中()) {手.挂起();工坊.取消();}
+        else if(!离开中 && 光幕中()) 工坊.检查回形(试样操纵.读取(mc.player));
         if(!在场.isEmpty()) 在场.keySet().removeIf(p->p.isRemoved() || 试样操纵.读取(p)==null
                 || 试样操纵.读取(p).构图().光幕().isEmpty());
         if (!动画.isEmpty()) 动画.keySet().removeIf(p->p.isRemoved() || 试样操纵.读取(p)==null);

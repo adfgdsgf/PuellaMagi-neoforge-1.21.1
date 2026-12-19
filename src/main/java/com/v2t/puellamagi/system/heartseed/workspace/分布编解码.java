@@ -31,7 +31,7 @@ final class 分布编解码 {
             int 末=i+1;
             while(末<点.size()) {
                 var v=点.get(末);
-                if(v.组()!=首.组() || v.份额()!=首.份额()) break;
+                if(v.组()!=首.组() || v.份额()!=首.份额() || v.定形()!=首.定形()) break;
                 末++;
             }
             VarInt.write(b,末-i);

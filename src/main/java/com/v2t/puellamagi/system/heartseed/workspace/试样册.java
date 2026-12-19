@@ -38,7 +38,9 @@ public final class 试样册 {
             稿.编码.listOf().fieldOf("works").forGetter(a->List.copyOf(a.预设.values()))).apply(i,试样册::new));
 
     private final SequencedMap<Integer,稿> 预设=new LinkedHashMap<>();
-    private final Deque<试样构图> 历史=new ArrayDeque<>();
+    private record 记录(试样构图 终稿,Optional<回形过程> 过程) {}
+    private final Deque<记录> 历史=new ArrayDeque<>();
+    private Optional<回形过程> 回形=Optional.empty();
     private 试样构图 草稿;
     private int 下一号,页码=1;
     public 试样册() { this(试样构图.创作(光幕作品.初始),1,List.of()); }
@@ -51,15 +53,44 @@ public final class 试样册 {
 
     public 试样构图 草稿() { return 草稿; }
     public Optional<试样构图> 查(int 号) { return Optional.ofNullable(预设.get(号)).map(稿::图); }
-    public Optional<试样构图> 上一步() { return Optional.ofNullable(历史.peek()); }
+    public Optional<试样构图> 上一步() { return Optional.ofNullable(历史.peek()).map(记录::终稿); }
+    public Optional<回形过程> 回形() { return 回形; }
+    public void 暂停(boolean 停,long 刻) { 回形=回形.map(过程->过程.暂停(停,刻)); }
+    public void 收束() { 回形=Optional.empty(); }
 
-    public void 落笔(试样构图 新,boolean 撤回) {
-        if (撤回) 历史.poll();
-        else if (!新.equals(草稿)) {
-            历史.push(草稿);
-            if (历史.size()>32) 历史.removeLast();
+    /** 终稿用于持久化。只有正在回拢的笔画临时保留起形，进度不生成历史记录。 */
+    public void 落笔(光幕作品.编辑 改动,long 刻) {
+        var 原=草稿.光幕().orElseThrow();
+        var 图=改动.应用(原);
+        if(改动.替换().isEmpty()) {
+            记录落笔(试样构图.创作(图),回形,刻);
+            return;
         }
+        var 起笔=回形.map(过程->过程.当前(原.雾(),刻)).orElse(null);
+        var 终=雾团回形.放开(原.雾(),图.雾(),改动.塑形组(),起笔);
+        var 过程=终==图.雾()?Optional.<回形过程>empty():Optional.of(new 回形过程(图.雾(),刻));
+        记录落笔(试样构图.创作(图.加工(终)),过程,刻);
+    }
+
+    public void 落笔(试样构图 新,boolean 撤回) {落笔(新,撤回,0);}
+    public void 落笔(试样构图 新,boolean 撤回,long 刻) {
+        if(撤回) {
+            var 上次=历史.poll();
+            草稿=新;
+            回形=上次==null?Optional.empty():上次.过程().map(过程->过程.暂停(false,刻));
+        } else {
+            var 沿用=新.光幕().isPresent() && 草稿.光幕().isPresent()
+                    && 新.光幕().get().雾()==草稿.光幕().get().雾();
+            记录落笔(新,沿用?回形:Optional.empty(),刻);
+        }
+    }
+
+    private void 记录落笔(试样构图 新,Optional<回形过程> 过程,long 刻) {
+        if(新.equals(草稿) && 过程.equals(回形)) return;
+        历史.push(new 记录(草稿,回形.map(旧->旧.暂停(true,刻))));
+        if(历史.size()>32) 历史.removeLast();
         草稿=新;
+        回形=过程;
     }
 
     public void 保存() {
