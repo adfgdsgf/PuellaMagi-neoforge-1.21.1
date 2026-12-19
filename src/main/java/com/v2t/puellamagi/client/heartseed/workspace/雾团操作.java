@@ -108,31 +108,23 @@ final class 雾团操作 {
         private final 编辑空间 空间;
         private final com.v2t.puellamagi.foundation.client.surface.可见表层 表层;
         private final 雾团铺展 铺展;
-        private final int 起始数,组;
 
         一笔(魔力分布 图,int 组,工坊幕 幕) {
-            this.组=组;
-            起始数=图.各份().size();
             空间=方式(幕);
             表层=局部笔触.表层(图,组,空间);
-            铺展=new 雾团铺展(图,组,false);
+            铺展=new 雾团铺展(图,组);
         }
 
         Vec3 起点(Vec3 p) {return 表层.起笔(p);}
-        魔力分布 延伸(Vec3 从,Vec3 到,boolean 定形) {
+        魔力分布 延伸(Vec3 从,Vec3 到) {
             空间.扫过(从,到,笔.半径(),雾团铺展.间距,铺展::纳入);
-            var 图=铺展.结果(表层::前侧);
-            return 定形?图.定形(组,i->i>=起始数,true):图;
+            return 铺展.结果(表层::前侧);
         }
     }
 
     /** 沿整条线段扫过固定格点。停留、快速划过和跨过表面空洞都不会凭空多出一份魔力。 */
     魔力分布 续绘(魔力分布 雾,int 组,工坊幕 幕,Vec3 起,Vec3 止) {
-        return 续绘(雾,组,幕,起,止,true);
-    }
-
-    魔力分布 续绘(魔力分布 雾,int 组,工坊幕 幕,Vec3 起,Vec3 止,boolean 保持) {
-        return 起笔(雾,组,幕).延伸(起,止,保持);
+        return 起笔(雾,组,幕).延伸(起,止);
     }
 
     魔力分布 定形(魔力分布 雾,int 组,工坊幕 幕,Vec3 从,Vec3 到,boolean 保持) {
@@ -145,13 +137,9 @@ final class 雾团操作 {
     }
 
     魔力分布 描绘(魔力分布 雾,int 组,工坊幕 幕,List<魔力分布.笔点> 轨迹) {
-        return 描绘(雾,组,幕,轨迹,true);
-    }
-
-    魔力分布 描绘(魔力分布 雾,int 组,工坊幕 幕,List<魔力分布.笔点> 轨迹,boolean 保持) {
         var 空间=方式(幕);
         var 路=轨迹.stream().map(v->new 魔力分布.笔点(空间.笔尖(v.点()),v.半径())).toList();
-        var 画=雾.描绘(组,路,保持,空间.笔形状());
+        var 画=雾.描绘(组,路,空间.笔形状());
         if(画==雾) return 雾;
         var 新=new ArrayList<>(画.各份());
         for(int i=组;i<新.size();i++) {

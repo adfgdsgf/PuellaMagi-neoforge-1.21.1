@@ -242,11 +242,10 @@ public record 魔力分布(List<微元> 各份) {
     public record 笔点(Vec3 点,double 半径) {}
 
     /** 按弧长分配原有魔力。鼠标采样快慢不会改变局部份量。 */
-    public 魔力分布 描绘(int 组,List<笔点> 轨迹) {return 描绘(组,轨迹,true);}
+    public 魔力分布 描绘(int 组,List<笔点> 轨迹) {return 描绘(组,轨迹,笔形.圆面);}
 
-    public 魔力分布 描绘(int 组,List<笔点> 轨迹,boolean 保持) {return 描绘(组,轨迹,保持,笔形.圆面);}
-
-    public 魔力分布 描绘(int 组,List<笔点> 轨迹,boolean 保持,笔形 笔锋) {
+    /** 仅重排原有微元的位置，沿用各自的份额、归属和自然回形状态。 */
+    public 魔力分布 描绘(int 组,List<笔点> 轨迹,笔形 笔锋) {
         if(轨迹.size()<2) return this;
         double[] 路=new double[轨迹.size()];
         for(int i=1;i<路.length;i++) 路[i]=路[i-1]+轨迹.get(i).点.distanceTo(轨迹.get(i-1).点);
@@ -271,8 +270,7 @@ public record 魔力分布(List<微元> 各份) {
             double 径=从.半径+(至.半径-从.半径)*比;
             新.set(i,v.移至(点.add(面.偏移(k-1,径))));
         }
-        var 图=new 魔力分布(新);
-        return 保持?图.定形(组):图;
+        return new 魔力分布(新);
     }
 
     public static final Codec<魔力分布> 编码=分布编解码.存档;

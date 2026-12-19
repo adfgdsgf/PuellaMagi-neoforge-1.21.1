@@ -35,7 +35,6 @@ final class 工坊操纵 {
     private 雾团操作 雾;
     private 雾团投影 投影;
     private com.v2t.puellamagi.foundation.client.surface.编辑空间.握持 握持;
-    private 局部笔触 拿住;
     private java.util.function.Function<Vec3,魔力分布> 局部牵引;
     private 雾团操作.一笔 描绘中;
     boolean 操纵深度() {return 握持!=null && 握持.深度()!=null
@@ -48,9 +47,9 @@ final class 工坊操纵 {
     final 雾团画笔 笔=new 雾团画笔();
     private Vec3 上次涂抹;
     private long 会话,下次预览;
-    private boolean 已预览,已拖动,定形起笔;
+    private boolean 已预览,已拖动;
     private double 转向距离;
-    boolean 查看定形() {return 定形中() || 定形起笔 || net.minecraft.client.gui.screens.Screen.hasShiftDown();}
+    boolean 查看定形() {return 定形中() || 使用==null && net.minecraft.client.gui.screens.Screen.hasShiftDown();}
     boolean 定形中() {return 使用==手势.定形 || 使用==手势.解形;}
     private 光幕作品 上次预览;
     private int 持键=-1,选组;
@@ -167,10 +166,8 @@ final class 工坊操纵 {
         持键=-1;
         已预览=false;
         已拖动=false;
-        定形起笔=false;
         握持=null;
         局部牵引=null;
-        拿住=null;
         描绘中=null;
         整形笔迹.clear();
         转向距离=0;
@@ -205,7 +202,7 @@ final class 工坊操纵 {
 
     boolean 整团预览() {
         return 使用==手势.整形 || 使用==null && 指向>=0 && 悬于空间()
-                && net.minecraft.client.gui.screens.Screen.hasControlDown();
+                && !查看定形() && net.minecraft.client.gui.screens.Screen.hasControlDown();
     }
 
     /** 握中心移动整团，牵外缘改变局部。只有抓住时才锁定，越过别的目标不会换手。 */
@@ -219,8 +216,7 @@ final class 工坊操纵 {
 
     /** 金色只表示保形。普通抓取、整团重排和聚散都不会给经过的雾染色。 */
     boolean 显示保形() {
-        return !翻开() && 缩放中==null && (定形中() || 使用==手势.描绘 && 定形起笔
-                || 使用==null && net.minecraft.client.gui.screens.Screen.hasShiftDown());
+        return !翻开() && 缩放中==null && 查看定形();
     }
 
     private 工坊起手 起手() {
@@ -235,7 +231,7 @@ final class 工坊操纵 {
         return new 工坊起手(区,指向>=0,抓住整体());
     }
 
-    private void 按下(int 键,boolean 修饰,boolean 整团) {
+    private void 按下(int 键,boolean 修饰,boolean 描线) {
         if(使用!=null) return;
         完成缩放();
         if(键==GLFW.GLFW_MOUSE_BUTTON_LEFT && 按钮!=null) {按钮.run();return;}
@@ -243,7 +239,7 @@ final class 工坊操纵 {
             if(键==GLFW.GLFW_MOUSE_BUTTON_RIGHT) 翻至(书页.创作);
             if(键!=GLFW.GLFW_MOUSE_BUTTON_LEFT || 悬停.点().y>=-79) return;
         }
-        var 计划=起手().判断(键,修饰,整团);
+        var 计划=起手().判断(键,修饰,描线);
         if(计划==null) return;
         if(计划==手势.看向) {
             使用=计划;
@@ -268,7 +264,6 @@ final class 工坊操纵 {
             var 向=幕==塑造?投影.空间().取景():面;
             转动面=new 光幕(面.世界(悬停.点()),向.右(),向.下(),向.前(),面.单位());
         }
-        定形起笔=修饰 && 幕==塑造;
         持键=键;
         起横=指针.横(); 起纵=指针.纵();
         原稿=预览=当前;
@@ -282,8 +277,7 @@ final class 工坊操纵 {
         }
         if(计划!=手势.转身 && 计划!=手势.移幕) 握持=雾.方式(幕).抓取(笔尖);
         if(使用==手势.塑形 && 握持.锁定选区()) {
-            拿住=new 局部笔触(原稿.雾(),拿起,雾.方式(幕).表面(),笔);
-            局部牵引=拿住.牵起(笔尖);
+            局部牵引=new 局部笔触(原稿.雾(),拿起,雾.方式(幕).表面(),笔).牵起(笔尖);
         }
         if(推拉中()) {
             指针.定住();
@@ -362,11 +356,7 @@ final class 工坊操纵 {
         var 终=悬停.点();
         return switch(使用) {
             case 塑形 -> {
-                if(局部牵引!=null) {
-                    var 现=局部牵引.apply(终);
-                    if(查看定形()) 现=现.定形(拿起,拿住::选中,true);
-                    yield 原稿.加工(现);
-                }
+                if(局部牵引!=null) yield 原稿.加工(局部牵引.apply(终));
                 // 连续拖抹。增量沿弧长细分，快速划过时同样会带动途中的雾。
                 var 上=上次涂抹;
                 if(终.distanceToSqr(上)<.12) yield 预览;
@@ -374,7 +364,6 @@ final class 工坊操纵 {
                 int n=max(1,(int)ceil(上.distanceTo(终)/笔.步长()));
                 for(int i=0;i<n;i++)
                     现=雾.揉捏(现,拿起,幕,上.lerp(终,i/(double)n),上.lerp(终,(i+1d)/n));
-                if(幕==塑造 && 查看定形()) 现=雾.定形(现,拿起,幕,上,终,true);
                 上次涂抹=终;
                 yield 原稿.加工(现);
             }
@@ -387,7 +376,7 @@ final class 工坊操纵 {
                 var 上=上次涂抹==null?终:上次涂抹;
                 if(上次涂抹!=null && 上.distanceToSqr(终)<.12) yield 预览;
                 上次涂抹=终;
-                yield 原稿.加工(描绘中.延伸(上,终,幕==塑造 && 查看定形()));
+                yield 原稿.加工(描绘中.延伸(上,终));
             }
             case 切分 -> 原稿.加工(雾.切开(分布,拿起,幕,起.点(),终));
             default -> throw new IllegalStateException();
@@ -418,7 +407,7 @@ final class 工坊操纵 {
         return 按键(键,状态,修饰,net.minecraft.client.gui.screens.Screen.hasControlDown());
     }
 
-    boolean 按键(int 键,int 状态,boolean 修饰,boolean 整团) {
+    boolean 按键(int 键,int 状态,boolean 修饰,boolean 描线) {
         if(键<0 || 键>2) return false;
         if(状态==GLFW.GLFW_RELEASE) {
             if(使用!=null && 持键==键) {
@@ -440,7 +429,7 @@ final class 工坊操纵 {
                     var 起=各幕.起手();
                     var 画=描绘中!=null?描绘中:雾.起笔(原稿.雾(),拿起,起.名());
                     var 点=描绘中!=null?画.起点(起.点()):起.点();
-                    预览=原稿.加工(画.延伸(点,点,起.名()==塑造 && 查看定形()));
+                    预览=原稿.加工(画.延伸(点,点));
                     预显至=Util.getMillis()+450;
                 }
                 if(预览!=null && !原稿.equals(预览)) 预览=放开后();
@@ -451,7 +440,7 @@ final class 工坊操纵 {
                 结束();
             }
         } else if(状态==GLFW.GLFW_PRESS) {
-            按下(键,修饰,整团);
+            按下(键,修饰,描线);
         }
         return true;
     }
