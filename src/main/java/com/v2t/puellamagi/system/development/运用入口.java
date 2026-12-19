@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.development;
 
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.system.ability.玩家能力;
+import com.v2t.puellamagi.system.development.runtime.世界造物;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import net.minecraft.resources.ResourceLocation;
@@ -30,7 +31,9 @@ public final class 运用入口 {
     }
 
     public static 运用会话<ServerPlayer, ?> 会话(ServerPlayer p, 可开发技能 skill) {
-        return p.getData(模组附件.技能运用).获取(skill);
+        var 当前 = p.getData(模组附件.技能运用).获取(skill);
+        世界造物.获取(p.server).登记(p,skill,当前);
+        return 当前;
     }
 
     public static 起手设置 设置(ServerPlayer p, 可开发技能 skill) {
@@ -38,14 +41,20 @@ public final class 运用入口 {
     }
 
     static boolean 使用中(ServerPlayer p, 可开发技能 skill) {
-        return p.hasData(模组附件.技能运用) && p.getData(模组附件.技能运用).使用中(skill.获取ID());
+        return 玩家能力.是否已变身(p) && p.hasData(模组附件.技能运用) && p.getData(模组附件.技能运用).使用中(skill.获取ID());
     }
 
     static void 结束(ServerPlayer p, 可开发技能 skill) {
         if (p.hasData(模组附件.技能运用)) p.getData(模组附件.技能运用).结束(p, skill.获取ID());
     }
 
-    public static void 结束(ServerPlayer p) {
+    /** 先转交已经形成的造物，再拆除这一代玩家持有的输入与结算。 */
+    public static void 交存(ServerPlayer p) {
+        if (p.hasData(模组附件.技能运用)) 世界造物.获取(p.server).交存(p);
+        结束(p);
+    }
+
+    private static void 结束(ServerPlayer p) {
         if (p.hasData(模组附件.技能运用)) {
             p.getData(模组附件.技能运用).清空(p);
             p.removeData(模组附件.技能运用);
@@ -54,12 +63,13 @@ public final class 运用入口 {
 
     public static void 维持后台(ServerPlayer p) {
         if (!p.hasData(模组附件.技能运用)) return;
-        if (!p.isAlive() || p.isSpectator() || p.isRemoved() || !玩家能力.是否已变身(p)) 结束(p);
-        else p.getData(模组附件.技能运用).维持后台(p);
+        if (!p.isAlive() || p.isSpectator() || p.isRemoved()) 交存(p);
+        else p.getData(模组附件.技能运用).维持后台(p, 玩家能力.是否已变身(p));
     }
 
     private static boolean 可操作(ServerPlayer p, 可开发技能 skill) {
         return p.isAlive() && !p.isSpectator() && !p.isRemoved() && 玩家能力.是否已变身(p)
+                && 世界造物.获取(p.server).可接手(p,skill.获取ID())
                 && skill.可以使用(p) && !行动限制管理器.是否被限制(p, 限制类型.释放技能)
                 && !复刻引擎.玩家是否被锁定(p.getUUID()) && !预知状态管理.是否复刻中(p.getUUID());
     }

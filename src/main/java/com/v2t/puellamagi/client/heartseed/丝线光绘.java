@@ -60,7 +60,7 @@ public final class 丝线光绘 {
         if (mc.level == null) return;
         var buffer = mc.renderBuffers().bufferSource();
         boolean used = false;
-        for (var player : mc.level.players()) {
+        for (var player : com.v2t.puellamagi.system.magic.魔力表面.显示来源(mc.level)) {
             boolean active = player.hasData(模组附件.丝线显现);
             if (!active) 丝线贴合.清除(player);
             if (!active || !player.getData(模组附件.丝线显现).操纵中()) {

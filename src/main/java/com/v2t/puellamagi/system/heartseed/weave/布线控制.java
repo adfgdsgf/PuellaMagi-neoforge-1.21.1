@@ -21,6 +21,10 @@ import java.util.stream.Collectors;
 
 /** 让每条线保有自己的接触历史与收放时钟。只在可见轨迹或操纵反馈变化时同步。 */
 final class 布线控制 {
+    void 位置(int 编号,java.util.function.Consumer<Vec3> 收集) { 在场.get(编号).位置(收集); }
+    丝线快照 轨迹(int 编号) { return 在场.get(编号).快照(); }
+    void 恢复(int 编号,List<Vec3> 支点,double 应变) { 在场.get(编号).恢复(支点,应变); }
+
     private Set<线端> 多支点 = Set.of();
 
     private boolean 平移(连线 line) {
@@ -42,7 +46,7 @@ final class 布线控制 {
         });
         for (var line : state.连接()) {
             var control = 在场.computeIfAbsent(line.编号(),key -> new 牵引控制());
-            if (line.限长().isPresent() && (control.快照().限长() != line.上限() || !control.已限长()))
+            if (state.在场() && line.限长().isPresent() && (control.快照().限长() != line.上限() || !control.已限长()))
                 p.displayClientMessage(Component.literal(
                         String.format(Locale.ROOT,"↔ %.1f",line.上限())),true);
             control.更新(p,line);
@@ -56,10 +60,10 @@ final class 布线控制 {
     private void 发布(ServerPlayer p, 丝线 state) {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
-            if (!line.已断()) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
+            if (!line.已断() && 在场.get(line.编号()).可见() && !(p.isFakePlayer() && line.手持())) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
                     line.方式() instanceof 连线.手势操作,平移(line)));
         }
-        if (state.当前().map(连线::已断).orElse(true))
+        if (frames.isEmpty() || state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));
         var image = new 线组快照(frames,state.在场(),阻力);
         if (!image.equals(p.getExistingData(模组附件.丝线显现).orElse(null))) p.setData(模组附件.丝线显现,image);
@@ -93,7 +97,8 @@ final class 布线控制 {
 
     Supplier<丝线> 采样(ServerPlayer p, 丝线 state, 联合张力 batch) {
         var forces = new 实体动力.合力();
-        var draw = 弹射.采样(p,state,在场);
+        var draw = 弹射.采样(p,state.换线(state.连接().stream()
+                .filter(l->在场.get(l.编号()).可见() && !(p.isFakePlayer() && l.手持())).toList()),在场);
         // 同一只手在整组里只有一种运动状态。主动起飞时，已绷紧的牵引线也能把负载传回手上。
         boolean mobile = state.连接().stream().anyMatch(line -> line.手持()
                 && draw.containsKey(line.编号()) && draw.get(line.编号()).可动());

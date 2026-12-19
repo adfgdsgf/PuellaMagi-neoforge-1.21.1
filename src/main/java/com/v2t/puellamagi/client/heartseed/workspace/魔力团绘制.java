@@ -14,7 +14,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import com.v2t.puellamagi.system.heartseed.flow.操纵意图;
 import com.v2t.puellamagi.system.heartseed.flow.雾团快照;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import java.util.HashMap;
@@ -24,7 +23,7 @@ import static java.lang.Math.*;
 /** 一次提交所有在场的雾。只在相邻快照间插值，不预测命中或移动玩家视角。 */
 public final class 魔力团绘制 {
     private 魔力团绘制() {}
-    private static final Map<AbstractClientPlayer,显现> 过渡=new HashMap<>();
+    private static final Map<Player,显现> 过渡=new HashMap<>();
     private static final 空间画笔 笔=new 空间画笔();
 
     // 几何不变时转动镜头或改变 UI 比例均不重新测量。缓存值不持有键。
@@ -83,8 +82,8 @@ public final class 魔力团绘制 {
         空间取景 视=null;
         工坊光绘.云 云=null;
         魔力底色 底色=魔力底色.默认;
-        过渡.keySet().removeIf(p->p.isRemoved() || !p.hasData(模组附件.魔力显现));
-        for(var 人:mc.level.players()) {
+        过渡.keySet().removeIf(p->p.level()!=mc.level || p.isRemoved() || !p.hasData(模组附件.魔力显现));
+        for(var 人:com.v2t.puellamagi.system.magic.魔力表面.显示来源(mc.level)) {
             if(!人.hasData(模组附件.魔力显现) || 人.isSpectator() || 人.isInvisibleTo(mc.player)) continue;
             var 团=人.getData(模组附件.魔力显现);
             if(团.半径()<=0) continue;

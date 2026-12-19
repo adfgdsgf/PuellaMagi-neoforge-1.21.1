@@ -22,8 +22,11 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 
     private 操纵意图 自由() {return new 操纵意图(方式.自由,距离,Vec3.ZERO,参照);}
     操纵意图 放手() {return 模式==方式.引导?自由():this;}
     操纵意图 发射(Vec3 落点) {return new 操纵意图(方式.发射,距离,落点,参照);}
+    操纵意图 定点(Vec3 当前) {
+        return new 操纵意图(方式.停驻,距离,当前,参照);
+    }
     操纵意图 驻留(Vec3 当前) {
-        return 模式==方式.停驻?跟随(距离):new 操纵意图(方式.停驻,距离,当前,参照);
+        return 模式==方式.停驻?跟随(距离):定点(当前);
     }
     操纵意图 调距(int 方向,double 最近,double 最远) {
         double 新=Math.clamp(距离+方向*.5,参照.方案().布置().isPresent()?0:最近,最远);

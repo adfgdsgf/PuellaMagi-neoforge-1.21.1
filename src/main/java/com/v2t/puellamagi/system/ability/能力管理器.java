@@ -85,7 +85,7 @@ public final class 能力管理器 {
         if (ability != null) {
             try {
                 try {
-                    if (player instanceof ServerPlayer p) 运用入口.结束(p);
+                    if (player instanceof ServerPlayer p) 运用入口.交存(p);
                 } finally {
                     ability.失效时(player);
                 }

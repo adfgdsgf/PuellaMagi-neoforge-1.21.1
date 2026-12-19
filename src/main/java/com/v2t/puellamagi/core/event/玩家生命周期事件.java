@@ -72,6 +72,7 @@ public class 玩家生命周期事件 {
     @SubscribeEvent
     public static void 玩家登出(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
+            com.v2t.puellamagi.system.development.运用入口.交存(serverPlayer);
             com.v2t.puellamagi.system.resource.出力管理器.清理(serverPlayer);
             com.v2t.puellamagi.system.skill.技能管理器.玩家下线(serverPlayer);
 
@@ -139,7 +140,7 @@ public class 玩家生命周期事件 {
     @SubscribeEvent
     public static void 维度切换(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            com.v2t.puellamagi.system.development.运用入口.结束(serverPlayer);
+            com.v2t.puellamagi.system.development.运用入口.交存(serverPlayer);
             com.v2t.puellamagi.system.skill.技能管理器.清理输入追踪(serverPlayer);
             // 通用处理：时停结束
             if (时停管理器.是否时停者(serverPlayer)) {

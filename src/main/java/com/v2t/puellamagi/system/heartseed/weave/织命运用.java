@@ -8,6 +8,8 @@ import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用会话;
 import com.v2t.puellamagi.foundation.operation.运用规则;
+import com.v2t.puellamagi.foundation.operation.留存规则;
+import net.minecraft.network.FriendlyByteBuf;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
 import net.minecraft.network.chat.Component;
@@ -16,7 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
+public final class 织命运用 implements 留存规则<ServerPlayer, 丝线> {
     private static final String 放出 = "draw", 固定 = "pin", 松开 = "unpin", 收线 = "shorten", 放线 = "extend", 牵身 = "grapple";
     private static final String 牵回 = "take", 续接 = "chain", 剪接 = "split", 增限 = "longer", 减限 = "shorter";
     static final Map<技能交互, 技巧> 交互表 = Map.ofEntries(
@@ -25,6 +27,18 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
             Map.entry(技能交互.使用, 技巧.组合(固定)), Map.entry(技能交互.取消, 技巧.组合(松开)),
             Map.entry(技能交互.中键, 技巧.组合(牵身)), Map.entry(技能交互.上滚, 技巧.组合(收线)), Map.entry(技能交互.下滚, 技巧.组合(放线)),
             Map.entry(技能交互.松手, 技巧.组合("release")));
+    private final 布线存档 存档 = new 布线存档();
+    @Override public boolean 已形成(丝线 state) { return !state.连接().isEmpty(); }
+    @Override public void 位置(丝线 state, java.util.function.Consumer<net.minecraft.world.phys.Vec3> 收集) {
+        for (var 线 : state.连接()) {
+            if (线.手持()) continue;
+            if (线.已断()) 线.垂线().forEach(段 -> 段.初形().forEach(收集));
+            else 牵引.位置(线.编号(), 收集);
+        }
+    }
+    @Override public void 写入(丝线 state,FriendlyByteBuf b) { 存档.写入(state,牵引,b); }
+    @Override public Optional<丝线> 读取(ServerPlayer p,FriendlyByteBuf b) { return 存档.读取(p,b); }
+
     private final 布线控制 牵引 = new 布线控制();
     private final 布线编辑 编辑 = new 布线编辑(牵引);
     private final 持续投入 投入 = new 持续投入(资源工具.本mod(丝线掌控.操线来源), 魔力掌控.织命);
@@ -86,7 +100,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     @Override public Optional<Component> 结算(ServerPlayer p, 丝线 before, 丝线 after, Runnable revoke) {
         // 一次连线操作只会新增一条或改接原线。掌控变动不追溯已凝成的线材。
-        if (after.连接().size() > before.连接().size()
+        if (after.在场() && after.连接().size() > before.连接().size()
                 && !丝线预算.读取(p).可塑形(丝线开发.读取(p).当前参数()))
             return Optional.of(Component.translatable("heart.thread_profile"));
         return 投入.调整(p, after::需求, revoke);
@@ -94,15 +108,16 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
 
     @Override public void 生效(ServerPlayer p, 丝线 state) {
         牵引.更新(p, state);
+        存档.应用(牵引);
+    }
+
+    @Override public boolean 维持(ServerPlayer p, 丝线 state) {
+        return state.备线() <= 心之种配置.最多段数.get() && !state.出线().超限()
+                && state.连接().stream().noneMatch(l -> l.目标长度() > 丝线.最长() || l.材料().魔力().超限())
+                && 投入.维持(p, state::需求);
     }
 
     @Override public void 调度(ServerPlayer p, 丝线 state, 本刻<丝线> step) {
-        if (state.备线() > 心之种配置.最多段数.get()
-                || state.出线().超限() || state.连接().stream().anyMatch(l -> l.目标长度() > 丝线.最长() || l.材料().魔力().超限())
-                || !投入.维持(p, state::需求)) {
-            step.提交().accept(初态());
-            return;
-        }
         if (state.连接().isEmpty()) return;
         布线结算.登记(p,牵引,state,step.有效(),next -> step.提交().accept(核算(p,state,next)));
     }
@@ -128,7 +143,7 @@ public final class 织命运用 implements 运用规则<ServerPlayer, 丝线> {
         if (Set.of(牵回,剪接).contains(action)) return Component.translatable("heart.thread_reach");
         if (Set.of(收线,放线,牵身,松开,增限,减限).contains(action))
             return Component.translatable("heart.thread_select");
-        return 运用规则.super.操作失败(action, state);
+        return 留存规则.super.操作失败(action, state);
     }
 
     @Override public void 结束(ServerPlayer p, 丝线 previous) {

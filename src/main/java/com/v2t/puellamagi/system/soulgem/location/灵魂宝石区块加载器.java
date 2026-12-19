@@ -7,6 +7,7 @@ import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.soulgem.data.宝石登记信息;
 import com.v2t.puellamagi.system.soulgem.data.灵魂宝石世界数据;
 import com.v2t.puellamagi.system.soulgem.data.存储类型;
+import com.v2t.puellamagi.foundation.world.区块维持;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -35,7 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * - 使用 ForgeChunkManager 的 Entity ticket（绑定到玩家）
  */
 public final class 灵魂宝石区块加载器 {
-    public static final TicketController TICKETS = new TicketController(
+    public static final TicketController TICKETS = 区块维持.控制器(
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(常量.MOD_ID, "soul_gem"));
 
     private static final Logger LOGGER = LoggerFactory.getLogger("PuellaMagi/SoulGemChunkLoader");
@@ -122,15 +123,7 @@ public final class 灵魂宝石区块加载器 {
         }
 
         // 加载新区块
-        boolean success = TICKETS.forceChunk(
-                level,
-                playerUUID,
-                newChunkPos.x,
-                newChunkPos.z,
-                true,// add
-                true   // ticking
-        );
-
+        boolean success = 区块维持.更新(TICKETS, level, playerUUID, newChunkPos, true);
         if (success) {
             加载记录.put(playerUUID, new 已加载区块(目标维度, newChunkPos));
             LOGGER.debug("加载区块: 玩家={}, 维度={}, 区块={}",
@@ -158,14 +151,7 @@ public final class 灵魂宝石区块加载器 {
         ServerLevel level = server.getLevel(info.维度());
         if (level == null) return;
 
-        TICKETS.forceChunk(
-                level,
-                playerUUID,
-                info.区块坐标().x,
-                info.区块坐标().z,
-                false, // remove
-                true
-        );
+        区块维持.更新(TICKETS, level, playerUUID, info.区块坐标(), false);
         LOGGER.debug("释放区块: 玩家={}, 维度={}, 区块={}",
                 playerUUID, info.维度().location(), info.区块坐标());
     }

@@ -922,7 +922,7 @@ public final class 技能管理器 {
     /** 先取消按住的技能，防止迟到的松开包结算蓄力，再按技能自己的关闭策略终止开关效果。 */
     public static void 解除变身(ServerPlayer player) {
         清理输入追踪(player);
-        com.v2t.puellamagi.system.development.运用入口.结束(player);
+        com.v2t.puellamagi.system.development.运用入口.交存(player);
         for (var id:收集开启技能(player)) {
             技能注册表.获取实例(id).ifPresent(skill->
                     skill.请求关闭(player,player.level(),com.v2t.puellamagi.api.技能关闭原因.解除变身));

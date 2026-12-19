@@ -16,14 +16,18 @@ public final class 运用会话表 {
         return 会话.computeIfAbsent(skill.获取ID(), id -> skill.创建会话());
     }
 
+    void 接手(ResourceLocation id, 运用会话<ServerPlayer,?> 当前) {
+        会话.put(id,当前);
+    }
+
     public boolean 使用中(ResourceLocation id) {
         var session = 会话.get(id);
         return session != null && session.操纵中();
     }
 
-    public void 维持后台(ServerPlayer p) {
+    public void 维持后台(ServerPlayer p, boolean 可操纵) {
         for (var session : 会话.values()) {
-            if (session.使用中() && !session.操纵中()) session.tick(p);
+            if (session.使用中() && (!可操纵 || !session.操纵中())) session.tick(p);
         }
     }
 

@@ -14,6 +14,11 @@ import java.util.Map;
 /** 技能定义可共享，运行状态按玩家与技能隔离。投入由每次运用的最终状态结算。 */
 public interface 可开发技能 extends I技能 {
     运用会话<ServerPlayer, ?> 创建会话();
+    /** 本体未进入观察者的实体追踪范围时，技能只发布自己拥有的世界结构。 */
+    default com.v2t.puellamagi.core.network.packets.s2c.造物显现包 远处显现(ServerPlayer 来源, java.util.UUID 编号) {
+        return com.v2t.puellamagi.core.network.packets.s2c.造物显现包.撤下(来源.level().dimension().location(),编号);
+    }
+
     default void 操作反馈(ServerPlayer p, net.minecraft.network.chat.Component message) {
         p.displayClientMessage(message,true);
     }
@@ -55,6 +60,6 @@ public interface 可开发技能 extends I技能 {
         if (!(player instanceof ServerPlayer p)) return;
         if (p.isAlive() && !p.isSpectator() && !p.isRemoved() && 玩家能力.是否已变身(p)) {
             运用入口.会话(p, this).tick(p);
-        } else 关闭时(p, level);
+        } else 运用入口.交存(p);
     }
 }

@@ -29,6 +29,10 @@ import java.util.function.Supplier;
 /** 每份会话独立持有运动轨迹。目标长度来自操作，实际长度由同一条收放曲线供两端采样。 */
 final class 牵引控制 {
     private 连线 当前;
+    private boolean 等待端点;
+    private List<Vec3> 最近路径=List.of();
+
+    boolean 可见() { return !等待端点; }
     private 受载路径 上刻线形;
     private 丝线快照 轨迹 = 丝线快照.准备;
 
@@ -96,6 +100,7 @@ final class 牵引控制 {
                 && (previous == null || !gesture.equals(previous.方式())))
             传力.送入(gesture.手势());
         当前 = next;
+        等待端点 = false;
         if (next.已断()) {
             上刻线形 = null;
             线.释放();
@@ -114,9 +119,10 @@ final class 牵引控制 {
             }
         } else {
             var pair = next.解析(p).orElse(null);
-            if (pair == null) return;
+            if (pair == null) { 等待端点=true; return; }
             var start = pair.起();
             var end = pair.止();
+            最近路径=List.of(start.位置(),end.位置());
             int rootId = next.手持() ? 0 : start.实体().map(Entity::getId).orElse(0);
             int headId = end.实体().map(Entity::getId).orElse(0);
             自然长度 = 路长 = next.目标长度();
@@ -125,6 +131,29 @@ final class 牵引控制 {
                     自然长度,自然长度,speed,now,List.of(),material.股数(),rootId,next.上限());
         }
         轨迹 = 轨迹.并股(material.股数()).限制(next.上限());
+    }
+
+    void 位置(java.util.function.Consumer<Vec3> 收集) {
+        if (线.线体()!=null) 最近路径=线.线体().路径();
+        com.v2t.puellamagi.foundation.world.区块维持.沿线(最近路径,收集);
+    }
+
+    /** 目标下线时只撤下该段的碰撞和显示，保留材料、路径与锚点的 UUID。 */
+    private Supplier<Optional<连线>> 等待() {
+        if (!等待端点) {
+            if (线.线体()!=null) 最近路径=线.线体().路径();
+            线.释放();
+            上刻线形=null;
+            等待端点=true;
+            传力.清空();
+        }
+        return () -> Optional.of(当前);
+    }
+
+    void 恢复(List<Vec3> 支点, double 应变) {
+        线.延展(应变);
+        轨迹 = new 丝线快照(轨迹.线根(),轨迹.固定点(),轨迹.目标实体(),支点,轨迹.起始长度(),轨迹.目标长度(),
+                轨迹.速度(),轨迹.开始时刻(),List.of(),轨迹.股数(),轨迹.根实体(),轨迹.限长(),应变);
     }
 
     void 结束() { 线.释放(); }
@@ -141,22 +170,26 @@ final class 牵引控制 {
 
     Supplier<Optional<连线>> 采样(ServerPlayer p, 联合张力 batch, 实体动力.合力 forces,
                               联合张力.释放源 source, boolean mobile) {
+        if (当前.手持() && p.isFakePlayer()) return () -> Optional.of(当前);
         if (当前.已断()) {
-            double range = 丝线.最长();
             return () -> 当前.保留(当前.垂线().stream().filter(tail -> 当前.解析(p,tail.原端())
-                    .filter(end -> end.位置().distanceToSqr(p.getEyePosition()) <= range * range).isPresent()).toList());
+                    .isPresent()).toList());
         }
         if (线.已断()) return () -> 当前.保留(线.挂住());
         var pair = 当前.解析(p).orElse(null);
-        if (pair == null) return Optional::empty;
+        if (pair == null) return 等待();
+        if (等待端点) {
+            var 旧=当前;
+            var 先前=轨迹;
+            当前=null;
+            更新(p,旧.操作(连线.收放方式.静置));
+            恢复(先前.支点(),先前.永久应变());
+        }
         var a = pair.起();
         var b = pair.止();
-        // 施法者能维持锚点的距离与线材能承受的拉力是两种约束。
-        double range = 丝线.最长();
-        if (a.位置().distanceToSqr(p.getEyePosition()) > range * range) return Optional::empty;
         var world = new 方块碰撞(p);
         var bends = 绕线路径.求解(a.位置(), b.位置(), 轨迹.支点(), world).orElse(null);
-        if (bends == null) return Optional::empty;
+        if (bends == null) return 等待();
         var material = 当前.材料();
         var rope = material.物性();
         var tension = rope.约束(心之种配置.牵引限速.get()).已延展(线.永久应变());
@@ -192,7 +225,7 @@ final class 牵引控制 {
         double reach = 心之种配置.接触扫掠距离.get();
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
         var load = 丝线承载.检测(p,轨迹.根实体(),轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
-        if (load == null) return Optional::empty;
+        if (load == null) return 等待();
         var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
         上刻线形 = load.路径();

@@ -107,7 +107,8 @@ public final class 变身管理器 {
             }
 
 
-            // ===== 清除旧能力（确保干净状态）=====
+            // 先交还环境维持的造物，变身后按原状态接手并重新登记出力。
+            com.v2t.puellamagi.system.development.运用入口.交存(serverPlayer);
             能力管理器.失效能力(serverPlayer);
 
             // 执行变身
@@ -161,7 +162,7 @@ public final class 变身管理器 {
 
             com.v2t.puellamagi.system.skill.技能管理器.解除变身(serverPlayer);
             com.v2t.puellamagi.system.resource.出力管理器.清理(serverPlayer);
-            // 先失效能力（清理时停、丝线等效果）
+            // 失效当次变身的临时能力
             能力管理器.失效能力(serverPlayer);
 
             // 力场护盾是"变身期间的临时战斗状态"：解除变身即消失。

@@ -62,7 +62,7 @@ public class 核心事件 {
         Player 原玩家 = event.getOriginal();
         Player 新玩家 = event.getEntity();
 
-        if (原玩家 instanceof ServerPlayer p) com.v2t.puellamagi.system.development.运用入口.结束(p);
+        if (原玩家 instanceof ServerPlayer p) com.v2t.puellamagi.system.development.运用入口.交存(p);
         com.v2t.puellamagi.system.resource.出力管理器.清理(原玩家);
         com.v2t.puellamagi.system.skill.技能管理器.清理输入追踪(原玩家);
         // ==================== 能力复制 ====================

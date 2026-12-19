@@ -38,6 +38,9 @@ public interface 运用规则<C, S> {
     }
 
     default void 生效(C context, S state) {}
+    /** 维持失败允许交存。主动撤销和物理破坏仍然提交初态。 */
+    default boolean 维持(C context, S state) { return true; }
+
     /** 世界变化可以触发状态转换。原状态表示继续，初态表示结束，其余转换与输入共用结算。 */
     default S 推进(C context, S state) { return state; }
 

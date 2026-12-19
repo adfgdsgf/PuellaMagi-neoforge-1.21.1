@@ -63,6 +63,7 @@ public class 模组事件 {
     @SubscribeEvent
     public static void 注册区块加载(net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent event) {
         event.register(com.v2t.puellamagi.system.soulgem.location.灵魂宝石区块加载器.TICKETS);
+        event.register(com.v2t.puellamagi.system.development.runtime.世界造物.区块票);
     }
 
     @SubscribeEvent

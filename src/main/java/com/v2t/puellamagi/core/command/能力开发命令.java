@@ -19,6 +19,17 @@ final class 能力开发命令 {
     static void register(LiteralArgumentBuilder<CommandSourceStack> root) {
         root.then(Commands.literal("develop")
                 .executes(ctx -> 显示(ctx.getSource().getPlayerOrException(), false))
+                .then(Commands.literal("dismiss").then(Commands.argument("source", StringArgumentType.word())
+                        .suggests((ctx,b) -> SharedSuggestionProvider.suggest(
+                                com.v2t.puellamagi.system.development.runtime.世界造物.获取(ctx.getSource().getServer())
+                                .来源(ctx.getSource().getPlayerOrException()),b))
+                        .executes(ctx -> {
+                            var 玩家=ctx.getSource().getPlayerOrException();
+                            int 个数=com.v2t.puellamagi.system.development.runtime.世界造物.获取(玩家.server)
+                                    .撤回(玩家,StringArgumentType.getString(ctx,"source"));
+                            玩家.displayClientMessage(Component.translatable(个数>0?"develop.dismissed":"develop.none"),true);
+                            return 个数;
+                        })))
                 .then(操作命令("run", false))
                 .then(操作命令("bind", true))
                 .then(Commands.literal("reset").executes(ctx -> 显示(ctx.getSource().getPlayerOrException(), true))));

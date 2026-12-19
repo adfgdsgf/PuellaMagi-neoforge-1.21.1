@@ -220,6 +220,8 @@
   "mana_design.allow": "只允许",
   "mana_design.deny": "排除",
   "mana_tint.title": "魔力底色",
+  "develop.dismissed": "已收回造物",
+  "develop.none": "没有对应的造物",
   "enhance.edit": "调动魔力",
   "enhance.body": "全身",
   "enhance.arms": "双臂",

@@ -220,6 +220,8 @@
   "mana_design.allow": "Allow",
   "mana_design.deny": "Exclude",
   "mana_tint.title": "Mana tint",
+  "develop.dismissed": "Construct recalled",
+  "develop.none": "No matching construct",
   "enhance.edit": "Channel magic",
   "enhance.body": "Whole body",
   "enhance.arms": "Arms",

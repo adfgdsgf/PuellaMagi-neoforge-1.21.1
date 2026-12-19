@@ -36,7 +36,7 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
         if (指定.isEmpty() || 指定.get()==人) return true;
         var e=指定.get();
         return e.isAlive() && !e.isRemoved() && !e.isSpectator() && e.level()==人.level()
-                && !e.isInvisibleTo(人) && e.getBoundingBox().distanceToSqr(人.getEyePosition())<=Math.pow(在场魔力团.范围(),2);
+                && !e.isInvisibleTo(人);
     }
 
     double 初距() {

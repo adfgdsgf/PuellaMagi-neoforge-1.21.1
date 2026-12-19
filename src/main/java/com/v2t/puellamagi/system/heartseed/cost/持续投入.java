@@ -49,6 +49,7 @@ public final class 持续投入 {
     }
 
     public boolean 可调整(ServerPlayer 玩家, 需求 需求) {
+        if (环境供能.接管(玩家)) return true;
         var 分配 = 出力管理器.分配(玩家);
         long 时刻 = 玩家.level().getGameTime();
         var 费用 = 试算(玩家, 需求);
@@ -57,6 +58,7 @@ public final class 持续投入 {
     }
 
     public Optional<Component> 调整(ServerPlayer 玩家, 需求 需求, Runnable 撤销) {
+        if (环境供能.接管(玩家)) return Optional.empty();
         var 分配 = 出力管理器.分配(玩家);
         long 时刻 = 玩家.level().getGameTime();
         float 上限 = 出力管理器.上限(玩家);
@@ -74,6 +76,7 @@ public final class 持续投入 {
     }
 
     public boolean 维持(ServerPlayer 玩家, 需求 需求) {
+        if (环境供能.接管(玩家)) return true;
         long 时刻 = 玩家.level().getGameTime();
         if (时刻 < 到期 || 资源管理器.是否豁免资源消耗(玩家,魔力值.ID)) return true;
         float 魔耗 = 试算(玩家,需求).魔耗;

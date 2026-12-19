@@ -54,7 +54,20 @@ final class 在场魔力团 extends 维持体 {
         return 场景.可放置(形,起点(p));
     }
 
-    在场魔力团(ServerPlayer p) {super(p,原型,起点(p),.3);}
+    在场魔力团(ServerPlayer p) {this(p,起点(p));}
+    private 在场魔力团(ServerPlayer p, Vec3 点) {super(p,原型,点,.3);}
+
+    record 留影(Vec3 位置,Vec3 速度,Vec3 偏移,造型姿态 姿态) {}
+    留影 留影() { return new 留影(位置(),速度(),偏移,姿态); }
+
+    static 在场魔力团 恢复(ServerPlayer p, 留影 记录) {
+        var 团 = new 在场魔力团(p,记录.位置());
+        团.偏移 = 记录.偏移();
+        团.姿态 = 团.待提交 = 记录.姿态();
+        团.设置轮廓(团.姿态.展开());
+        团.驱动(记录.速度(),推力(团.截面().份量()));
+        return 团;
+    }
 
     void 重置位移() {偏移=本刻移动=Vec3.ZERO;}
 
@@ -63,11 +76,6 @@ final class 在场魔力团 extends 维持体 {
     }
 
     @Override protected boolean 供能中() {return 在场 && 来源().isAlive() && !来源().isSpectator();}
-    boolean 可维持() {
-        return 位置().distanceToSqr(来源().getEyePosition())<=范围()*范围()+1e-6
-                && 来源().serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(位置()));
-    }
-
     /** 从准星取一次可见落点，实际飞行仍从魔力团所在位置开始。 */
     Vec3 瞄准点() {
         return 交互工具.准星(来源(),范围(),this::可触及).终点();

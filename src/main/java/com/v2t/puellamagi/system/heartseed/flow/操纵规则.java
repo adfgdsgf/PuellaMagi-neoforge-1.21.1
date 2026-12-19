@@ -8,7 +8,10 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用规则;
+import com.v2t.puellamagi.foundation.operation.留存规则;
+import net.minecraft.network.FriendlyByteBuf;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
+import com.v2t.puellamagi.system.heartseed.cost.环境供能;
 import com.v2t.puellamagi.system.heartseed.growth.心之种成长;
 import com.v2t.puellamagi.system.magic.魔力场;
 import com.v2t.puellamagi.system.resource.出力管理器;
@@ -20,7 +23,7 @@ import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /** 负责一次引出到撤回的供给与操作。改变参照只改变意图，不新建世界对象。 */
-public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意图> {
+public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意图> {
     public static final Map<技能交互,技巧> 交互=Map.of(
             技能交互.左键按下,技巧.组合("guide"),技能交互.左键松开,技巧.组合("release"),
             技能交互.使用,技巧.组合("stay"),技能交互.中键按下,技巧.组合("launch"),
@@ -29,6 +32,28 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
     private final String 来源;
     private final 持续投入 投入;
     private 在场魔力团 团;
+    private 在场魔力团.留影 待恢复;
+
+    @Override public void 位置(操纵意图 意图,java.util.function.Consumer<net.minecraft.world.phys.Vec3> 收集) {
+        if (团==null) return;
+        if (意图.接手中() && 意图.参照().指定().orElse(null)==团.来源()) return;
+        收集.accept(团.位置());
+        if (意图.接手中()) 意图.参照().指定().ifPresent(e -> 收集.accept(e.position()));
+    }
+
+    @Override public void 写入(操纵意图 意图, FriendlyByteBuf b) {
+        // 鼠标拖动只属于当前输入。没有宿主的手动引导转为原地停驻。
+        if (意图.模式()==操纵意图.方式.引导 ||
+                意图.接手中() && 意图.参照().指定().isEmpty() && 意图.参照().方案().使用视线())
+            意图=意图.定点(团.位置());
+        new 魔力团存档(意图,团.留影()).写入(b);
+    }
+
+    @Override public Optional<操纵意图> 读取(ServerPlayer p,FriendlyByteBuf b) {
+        var 记录=魔力团存档.读取(p,b);
+        待恢复=记录.map(魔力团存档::留影).orElse(null);
+        return 记录.map(魔力团存档::意图);
+    }
 
     public 操纵规则(ResourceLocation id) {
         来源=id.getPath();
@@ -85,26 +110,31 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
 
     @Override public Component 操作失败(String 操作,操纵意图 当前) {
         if(引出.编码().equals(操作) && 初态().equals(当前)) return Component.translatable("mana_design.miss");
-        return 运用规则.super.操作失败(操作,当前);
+        return 留存规则.super.操作失败(操作,当前);
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p,操纵意图 前,操纵意图 后,Runnable 撤销) {
-        if(团==null && !在场魔力团.可以引出(p,后)) return Optional.of(Component.translatable("mana_flow.obstructed"));
+        if(团==null && 待恢复==null && !在场魔力团.可以引出(p,后)) return Optional.of(Component.translatable("mana_flow.obstructed"));
         return 投入.调整(p,操纵规则::需求,撤销);
     }
 
     @Override public void 生效(ServerPlayer p,操纵意图 意图) {
         if(团==null) {
-            团=new 在场魔力团(p);
+            团=待恢复==null ? new 在场魔力团(p) : 在场魔力团.恢复(p,待恢复);
+            待恢复=null;
             魔力场.加入(团);
         }
         if(!团.显现(意图)) 团.收回();
         出力管理器.更新(p);
     }
 
+    @Override public boolean 维持(ServerPlayer p,操纵意图 意图) {
+        return 投入.维持(p,操纵规则::需求);
+    }
+
     @Override public 操纵意图 推进(ServerPlayer p,操纵意图 意图) {
-        if(!团.有效(p.serverLevel()) || !团.可维持() || !投入.维持(p,操纵规则::需求)) return 初态();
-        var 方案=魔力作品.当前(p);
+        if(!团.有效(p.serverLevel())) return 初态();
+        var 方案=环境供能.接管(p) ? 意图.参照().方案() : 魔力作品.当前(p);
         if(!意图.参照().方案().equals(方案)) {
             var 新=施放参照.选取(p,方案);
             if(新.isEmpty()) {
@@ -118,7 +148,9 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
             }
             团.重置位移();
         }
-        if(!意图.参照().有效(p)) return 初态();
+        if(意图.接手中() && !意图.参照().有效(p)) return 意图.定点(团.位置());
+        if ((意图.模式()==操纵意图.方式.发射 || 意图.模式()==操纵意图.方式.自由)
+                && 团.位置().distanceTo(意图.参照().起点())>在场魔力团.范围()) return 意图.定点(团.位置());
         var 原速=团.速度();
         var 后续=团.操纵(意图);
         记录负荷(p,原速.distanceTo(团.速度())*团.截面().份量());

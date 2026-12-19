@@ -7,6 +7,8 @@ import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.foundation.operation.运用规则;
+import com.v2t.puellamagi.foundation.operation.留存规则;
+import net.minecraft.network.FriendlyByteBuf;
 import com.v2t.puellamagi.system.heartseed.cost.持续投入;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.core.config.心之种配置;
@@ -19,7 +21,33 @@ import java.util.Map;
 import java.util.Optional;
 
 /** 把已保存的笔画映射到玩家身上。每笔只提供路径和材料。 */
-final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状态> {
+final class 环绕运用 implements 留存规则<ServerPlayer,环绕运用.状态> {
+    @Override public void 位置(状态 state, java.util.function.Consumer<net.minecraft.world.phys.Vec3> 收集) {}
+
+    @Override public void 写入(状态 state, FriendlyByteBuf b) {
+        b.writeCollection(state.各笔(), (out, 笔画) -> {
+            out.writeCollection(笔画.轨迹.局部(), FriendlyByteBuf::writeVec3);
+            out.writeDouble(笔画.轨迹.线长());
+            线材存档.写入(out, 笔画.材料);
+            out.writeDouble(在场.get(笔画).永久应变());
+        });
+        悬丝.集合.CODEC.encode(b,new 悬丝.集合(state.残段.stream().map(残丝::轨迹).toList()));
+        for (var 段 : state.残段) 线材存档.写入(b,段.材料);
+    }
+
+    private final Map<笔,Double> 续接形变 = new java.util.IdentityHashMap<>();
+    @Override public Optional<状态> 读取(ServerPlayer p, FriendlyByteBuf b) {
+        续接形变.clear();
+        var 各笔 = b.readList(in -> {
+            var 路 = new 环绕线组.线(in.readList(FriendlyByteBuf::readVec3),in.readDouble());
+            var 当前 = new 笔(路,线材存档.读取(in));
+            续接形变.put(当前,in.readDouble());
+            return 当前;
+        });
+        var 尾 = 悬丝.集合.CODEC.decode(b).各段().stream().map(v->new 残丝(v,线材存档.读取(b))).toList();
+        return Optional.of(状态.创建(各笔,尾,心之种配置.每段长度.get()));
+    }
+
     private final 持续投入 费用 = new 持续投入(资源工具.本mod(丝线掌控.环绕来源), 魔力掌控.织命);
     private record 身位(net.minecraft.world.phys.Vec3 脚下, double 半径, float 高度, float 朝向,
                        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> 维度) {}
@@ -80,6 +108,8 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
             var old = previous.remove(stroke);
             在场.put(stroke,old!=null ? old : new 实线(() -> 悬丝.约束.环绕(stroke.轨迹),changed));
         }
+        续接形变.forEach((笔画,应变) -> { if (在场.containsKey(笔画)) 在场.get(笔画).延展(应变); });
+        续接形变.clear();
         previous.values().forEach(实线::释放);
         上次 = null;
         布设(p,state);
@@ -98,8 +128,11 @@ final class 环绕运用 implements 运用规则<ServerPlayer,环绕运用.状�
         }
     }
 
+    @Override public boolean 维持(ServerPlayer p, 状态 state) {
+        return 费用.维持(p,state::需求);
+    }
+
     @Override public 状态 推进(ServerPlayer p, 状态 state) {
-        if (!费用.维持(p,state::需求)) return 初态();
         if (!在场.isEmpty() && 在场.values().stream().noneMatch(实线::已断)) {
             丝线掌控.环绕(p,state);
             var 线组 = state.各笔.stream().map(在场::get).toList();

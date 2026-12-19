@@ -7,6 +7,7 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用会话;
+import com.v2t.puellamagi.core.network.packets.s2c.造物显现包;
 import com.v2t.puellamagi.system.development.可开发技能;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.system.heartseed.flow.操纵规则;
@@ -24,6 +25,13 @@ import java.util.Map;
 public enum 魔力技能 implements 可开发技能, 可定制技能 {
     INSTANCE;
     private final ResourceLocation id = 资源工具.本mod("mana_flow");
+
+    @Override public 造物显现包 远处显现(ServerPlayer 来源,java.util.UUID 编号) {
+        var 雾=来源.getExistingData(模组附件.魔力显现).orElse(null);
+        var 维度=来源.level().dimension().location();
+        return 雾==null ? 造物显现包.撤下(维度,编号)
+                : new 造物显现包(维度,编号,魔力底色.读取(来源).值(),雾.位置(),雾,null,null);
+    }
 
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }

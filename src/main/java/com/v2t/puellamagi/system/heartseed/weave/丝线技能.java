@@ -7,6 +7,7 @@ import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.input.拖动轴;
 import com.v2t.puellamagi.foundation.operation.技巧;
 import com.v2t.puellamagi.foundation.operation.运用会话;
+import com.v2t.puellamagi.core.network.packets.s2c.造物显现包;
 import com.v2t.puellamagi.system.development.拖动技能;
 import com.v2t.puellamagi.system.development.运用入口;
 import com.v2t.puellamagi.system.heartseed.cost.投入选择;
@@ -31,6 +32,17 @@ public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellama
         var old = 丝线开发.读取(p);
         var next = old.选用(key);
         if (old != next) p.setData(模组附件.丝线开发记录,next);
+    }
+
+    @Override public 造物显现包 远处显现(ServerPlayer 来源,java.util.UUID 编号) {
+        var 线=来源.getExistingData(模组附件.丝线显现).orElse(null);
+        if (线!=null) {
+            var 各线=线.各线().stream().filter(l -> l.编号()!=0 && !l.轨迹().手持()).toList();
+            线=各线.isEmpty()?null:new 线组快照(各线,false);
+        }
+        var 尾=来源.getExistingData(模组附件.连线悬丝).orElse(null);
+        return new 造物显现包(来源.level().dimension().location(),编号,
+                com.v2t.puellamagi.system.heartseed.魔力底色.读取(来源).值(),Vec3.ZERO,null,线,尾);
     }
 
     @Override public ResourceLocation 获取ID() { return id; }

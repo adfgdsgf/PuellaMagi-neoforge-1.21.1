@@ -14,6 +14,19 @@ public sealed interface 线端 permits 方块锚点, 实体锚点 {
         public static 落点 手持(ServerPlayer p) { return new 落点(p.getEyePosition(), Optional.of(p)); }
     }
 
+    static void 写入(net.minecraft.network.FriendlyByteBuf b, 线端 端) {
+        b.writeBoolean(端 instanceof 方块锚点);
+        if (端 instanceof 方块锚点 块) {
+            b.writeBlockPos(块.方块());
+            b.writeVec3(块.位置());
+            b.writeVec3(块.法线());
+        } else b.writeUUID(((实体锚点)端).目标());
+    }
+
+    static 线端 读取(net.minecraft.network.FriendlyByteBuf b) {
+        return b.readBoolean() ? new 方块锚点(b.readBlockPos(),b.readVec3(),b.readVec3()) : new 实体锚点(b.readUUID());
+    }
+
     static boolean 可连接(ServerPlayer p, Entity entity) { return 牵动规则.可牵动(p,entity); }
 
     static 线端 附着(Entity entity) { return new 实体锚点(entity.getUUID()); }

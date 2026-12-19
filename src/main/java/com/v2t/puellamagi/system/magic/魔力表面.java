@@ -16,6 +16,11 @@ import java.util.List;
 public final class 魔力表面 {
     private 魔力表面() {}
 
+    public static Iterable<? extends net.minecraft.world.entity.player.Player> 显示来源(Level 世界) {
+        if (!世界.hasData(模组附件.远处造物)) return 世界.players();
+        return com.google.common.collect.Iterables.concat(世界.players(),世界.getData(模组附件.远处造物).values());
+    }
+
     public static boolean 参与碰撞(Entity e) {
         return e!=null && e.isAlive() && !e.noPhysics && !e.isSpectator() && !e.isPassenger()
                 && !(e instanceof Projectile);
@@ -35,7 +40,7 @@ public final class 魔力表面 {
         if(世界 instanceof ServerLevel 服务端) return 魔力场.收集表面(服务端,实体,盒,原有);
         List<VoxelShape> 结果=原有;
         // 本机预测读取服务端已提交的快照，渲染插值不参与碰撞。
-        for(var 人:世界.players()) {
+        for(var 人:显示来源(世界)) {
             if(!人.hasData(模组附件.魔力显现) || !人.isAlive() || 人.isSpectator()) continue;
             var 体=人.getData(模组附件.魔力显现);
             var 面=体.接触面(人,实体,盒);

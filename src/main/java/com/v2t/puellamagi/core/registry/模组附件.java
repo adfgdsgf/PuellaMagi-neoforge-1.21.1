@@ -131,6 +131,9 @@ public final class 模组附件 {
                     .sync(飞行供给.编码).build());
     public static final Supplier<AttachmentType<撞击场>> 外力撞击 =
             TYPES.register("impact_field", () -> AttachmentType.builder(撞击场::new).build());
+    public static final Supplier<AttachmentType<java.util.Map<java.util.UUID,net.minecraft.world.entity.player.Player>>> 远处造物 =
+            TYPES.register("remote_constructs", () -> AttachmentType.<java.util.Map<java.util.UUID,net.minecraft.world.entity.player.Player>>builder(() -> new java.util.HashMap<>()).build());
+
     public static final Supplier<AttachmentType<魔力场>> 世界魔力 =
             TYPES.register("mana_field", () -> AttachmentType.builder(魔力场::new).build());
     public static final Supplier<AttachmentType<资源观测.会话表>> 观测窗口 =
