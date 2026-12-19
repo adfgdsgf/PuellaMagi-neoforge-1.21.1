@@ -6,6 +6,7 @@ import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
+import com.v2t.puellamagi.foundation.physics.承托展开;
 import com.v2t.puellamagi.foundation.physics.位置追随;
 import com.v2t.puellamagi.foundation.physics.随动参照;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
+import java.util.Optional;
 
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
 final class 在场魔力团 extends 维持体 {
@@ -36,6 +38,8 @@ final class 在场魔力团 extends 维持体 {
     private 操纵意图.方式 模式;
     private Vec3 偏移=Vec3.ZERO;
     private Vec3 本刻移动=Vec3.ZERO;
+    private 承托展开 展开;
+    private long 引出时刻;
 
     static 位置追随 推力(double 份量) {
         return new 位置追随(份量,心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),心之种配置.操纵速度.get());
@@ -46,15 +50,34 @@ final class 在场魔力团 extends 维持体 {
         return p.getEyePosition().add(p.getLookAngle().scale(最近));
     }
 
-    static boolean 可以引出(ServerPlayer p,操纵意图 意图) {
+    static Optional<在场魔力团> 引出(ServerPlayer p,操纵意图 意图) {
         var 场景=new 方块碰撞(p);
-        var 路=new 球体扫掠(p.getEyePosition(),起点(p),意图.参照().方案().造型().半径());
-        if(!场景.已加载(路.范围()) || 路.扫过(场景).命中()) return false;
-        var 形=意图.参照().姿态(p,false).展开();
-        return 场景.可放置(形,起点(p));
+        var 参照=意图.参照();
+        var 导向=参照.读取(p,false,参照.方案().造型().半径());
+        var 系=导向.坐标();
+        var 姿态=参照.姿态(系);
+        var 形=姿态.展开();
+        var 目标=导向.目标(意图.距离(),Vec3.ZERO);
+        var 边界=系.局部边界().move(系.中心());
+        if(参照.方案().布置().filter(v->v.贴面()).isPresent() && 承托展开.贴底(边界,目标,形)) {
+            if(!场景.已加载(形.范围(目标).minmax(边界))) return Optional.empty();
+            return 承托展开.求解(场景,边界,目标,形).map(展开->{
+                var 初=展开.初始();
+                var 团=new 在场魔力团(p,初.中心());
+                团.姿态=团.待提交=姿态;
+                团.设置轮廓(初.轮廓());
+                团.展开=展开;
+                团.引出时刻=p.level().getGameTime();
+                if(!参照.方案().跟随位置()) 团.偏移=系.转到局部(new Vec3(0,展开.抬升(),0));
+                return 团;
+            });
+        }
+        var 点=起点(p);
+        var 路=new 球体扫掠(p.getEyePosition(),点,参照.方案().造型().半径());
+        if(!场景.已加载(路.范围()) || 路.扫过(场景).命中() || !场景.可放置(形,点)) return Optional.empty();
+        return Optional.of(new 在场魔力团(p,点));
     }
 
-    在场魔力团(ServerPlayer p) {this(p,起点(p));}
     private 在场魔力团(ServerPlayer p, Vec3 点) {super(p,原型,点,.3);}
 
     record 留影(Vec3 位置,Vec3 速度,Vec3 偏移,造型姿态 姿态) {}
@@ -69,7 +92,13 @@ final class 在场魔力团 extends 维持体 {
         return 团;
     }
 
-    void 重置位移() {偏移=本刻移动=Vec3.ZERO;}
+    void 重置位移() {结束展开();偏移=本刻移动=Vec3.ZERO;}
+
+    private void 结束展开() {
+        if(展开==null) return;
+        展开=null;
+        目标轮廓(姿态.展开());
+    }
 
     void 接收移动(Vec3 局部) {
         本刻移动=局部.yRot((float)-Math.toRadians(来源().getYRot()));
@@ -89,6 +118,22 @@ final class 在场魔力团 extends 维持体 {
         var 参照=意图.参照();
         var 导向=参照.读取(人,意图.模式()==操纵意图.方式.引导,参照.方案().造型().半径());
         var 系=导向.坐标();
+        if(展开!=null) {
+            if(意图.模式()!=操纵意图.方式.随行 || 受扰 || 本刻移动.lengthSqr()>0 || 意图.距离()!=参照.初距()) {
+                结束展开();
+            } else {
+                // 先提交接触，再长出厚度。随行参照从展开后的站位起算，避免把抬升再次作为输入。
+                if(人.level().getGameTime()==引出时刻) return 意图;
+                var 步=展开.推进(轮廓(),推力);
+                展开至(步.中心(),步.轮廓(),推力);
+                if(展开.完成(步)) {
+                    展开=null;
+                    布置帧=null;
+                    随动.重置(null);
+                }
+                return 意图;
+            }
+        }
         if(意图.接手中()) 更新造型(参照.姿态(系));
         if (意图.接手中() && 本刻移动.lengthSqr()>0) {
             // 按输入积分相对位移。遇阻不积攒指令，解除阻挡后不会补走整段行程。
@@ -163,7 +208,7 @@ final class 在场魔力团 extends 维持体 {
         同步();
     }
     private void 同步() {
-        var 随行=平移参照==0?null:布置帧;
+        var 随行=平移参照==0 || 展开!=null?null:布置帧;
         var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓(),
                 随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
         var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);

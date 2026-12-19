@@ -51,6 +51,13 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     protected final void 目标轮廓(球组 形) {期望=形;}
 
+    /** 形变只改本步几何。上一帧的碰撞面保留到步后，承载位移由实际接触点产生。 */
+    protected final void 展开至(Vec3 中心,球组 形,位置追随 推力) {
+        位置=中心;
+        轮廓=原形=期望=形;
+        驱动(Vec3.ZERO,推力);
+    }
+
     protected final boolean 可放置(球组 形) {
         return 地形.可放置(形,位置);
     }

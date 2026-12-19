@@ -269,7 +269,7 @@
   "mana_design.remove": "删除「%s」？",
   "mana_design.invalid": "名称重复或无效",
   "mana_design.miss": "没有指向符合条件的对象",
-  "mana_flow.obstructed": "面前没有足够的空间",
+  "mana_flow.obstructed": "这里没有足够的空间展开魔力",
   "mana_space.debug_required": "需拥有魔力技能，请先收回正在操纵的魔力团。",
   "mana_space.title": "魔力空间",
   "mana_space.archive": "作品",

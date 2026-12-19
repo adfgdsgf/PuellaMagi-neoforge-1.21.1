@@ -32,6 +32,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
     private final String 来源;
     private final 持续投入 投入;
     private 在场魔力团 团;
+    private 在场魔力团 待引出;
     private 在场魔力团.留影 待恢复;
 
     @Override public void 位置(操纵意图 意图,java.util.function.Consumer<net.minecraft.world.phys.Vec3> 收集) {
@@ -114,13 +115,19 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p,操纵意图 前,操纵意图 后,Runnable 撤销) {
-        if(团==null && 待恢复==null && !在场魔力团.可以引出(p,后)) return Optional.of(Component.translatable("mana_flow.obstructed"));
-        return 投入.调整(p,操纵规则::需求,撤销);
+        if(团==null && 待恢复==null) {
+            待引出=在场魔力团.引出(p,后).orElse(null);
+            if(待引出==null) return Optional.of(Component.translatable("mana_flow.obstructed"));
+        }
+        var 失败=投入.调整(p,操纵规则::需求,撤销);
+        if(失败.isPresent()) 待引出=null;
+        return 失败;
     }
 
     @Override public void 生效(ServerPlayer p,操纵意图 意图) {
         if(团==null) {
-            团=待恢复==null ? new 在场魔力团(p) : 在场魔力团.恢复(p,待恢复);
+            团=待恢复==null ? java.util.Objects.requireNonNull(待引出) : 在场魔力团.恢复(p,待恢复);
+            待引出=null;
             待恢复=null;
             魔力场.加入(团);
         }

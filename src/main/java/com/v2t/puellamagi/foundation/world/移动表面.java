@@ -17,7 +17,9 @@ import java.util.function.Predicate;
 
 /** 由脚下的实际碰撞面提供相对位移。离地后不保留乘客关系，也不接管物体自己的速度。 */
 public final class 移动表面 {
-    public static final double 探距=1e-6;
+    public static final double 探距=Shapes.BIG_EPSILON;
+    /** Entity.move 仅在裁剪后的位移平方大于 1e-7 时提交坐标。 */
+    public static final double 最小行程=Math.sqrt(Shapes.EPSILON);
     private final AABB 范围;
     private final VoxelShape[] 各面;
     private final Vec3 中心;
@@ -39,11 +41,12 @@ public final class 移动表面 {
 
     /** 仅为真正接近的局部创建原版碰撞形状，承重和平移始终以整个物体为单位。 */
     private VoxelShape 取面(int i,AABB 盒) {
-        if(各面[i]!=null) return 各面[i].bounds().intersects(盒) ? 各面[i] : null;
+        if(轮廓==null) return 各面[i].bounds().intersects(盒) ? 各面[i] : null;
         var 球=轮廓.各球().get(i);
         var 点=中心.add(球.偏移());
         if(!球形表面.相交(点,球.半径(),盒)) return null;
-        return 各面[i]=new 球形表面(点,球.半径());
+        if(各面[i]==null) 各面[i]=new 球形表面(点,球.半径());
+        return 各面[i];
     }
 
     public void 追加(AABB 盒,List<VoxelShape> 结果) {追加(盒,结果,null);}
@@ -187,7 +190,7 @@ public final class 移动表面 {
             if(位移.y < -e.getGravity()) continue;
             // 只接触才能传递切向移动。表面下移时由物体自身重力决定是否跟得上。
             var 步=承载位移(位移,平移参照!=无参照 && e.getId()==平移参照);
-            if(步.lengthSqr()<=探距*探距) continue;
+            if(步.lengthSqr()<=最小行程*最小行程) continue;
             // 表面已经横移出足底时失去接触。墙壁、台阶等仍由原版裁剪位移。
             if(!接住(盒.move(步.x-位移.x,0,步.z-位移.z))) continue;
             Vec3 从=e.position();
