@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.world;
 
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
+import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.foundation.geometry.三角面;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +19,14 @@ public record 方块碰撞(Player 玩家) implements 碰撞场景 {
     public boolean 已加载(AABB 范围) {
         return 玩家.level().hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
                 BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ));
+    }
+
+    public boolean 可放置(球组 形,Vec3 中心) {
+        var 区域=形.范围(中心);
+        if(!已加载(区域)) return false;
+        for(var 块:玩家.level().getBlockCollisions(玩家,区域))
+            for(var 盒:块.toAabbs()) if(形.相交(中心,盒)) return false;
+        return true;
     }
 
     @Override public Optional<AABB> 首个(Vec3 a, Vec3 b) {

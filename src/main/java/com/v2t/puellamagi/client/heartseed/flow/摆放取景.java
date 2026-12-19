@@ -6,13 +6,17 @@ import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
+import com.v2t.puellamagi.system.heartseed.flow.魔力造型;
 import net.minecraft.world.phys.Vec3;
 import static java.lang.Math.*;
 
 /** 摆放只改局部点。转动取景不提交落点，拖动锁定起笔深度，滚轮独立控制深度。 */
 public final class 摆放取景 {
     private final 空间参照 基准;
-    private final double 范围;
+    private double 范围;
+    private final double 单位上限;
+    private final double 画幅;
+    private 魔力造型 造型;
     private 正交取景 镜头;
     // 指针的原始位置供连续滚轮和拖动积分。已选落点单独保存，避免每帧把吸附结果当成新输入。
     private Vec3 指针;
@@ -22,26 +26,54 @@ public final class 摆放取景 {
     private boolean 随位置,随方向,视线;
 
     public 摆放取景(空间参照 物体, 魔力构思 原稿, double 画幅) {
+        this.画幅=画幅;
+        造型=原稿.造型();
         基准=new 空间参照(Vec3.ZERO,物体.半轴(),0,0);
         var 边=基准.半轴();
         var 关系=原稿.布置().orElseGet(()->new 相对布置(
-                基准.记录(new Vec3(边.x+魔力构思.半径()*1.8,边.y*.45,0)),true,false));
+                基准.记录(new Vec3(边.x+魔力造型.初始半径*1.8,边.y*.45,0)),true,false));
         已选点=关系.落点();
         贴面=关系.贴面();
-        指针=关系.目标偏移(基准,魔力构思.半径());
+        指针=关系.目标偏移(基准,造型.半径());
         随位置=关系.随位置();
         随方向=关系.随方向();
         视线=原稿.使用视线();
-        double 尺度=max(指针.length(),max(边.x,max(边.y,边.z))+魔力构思.半径()*2);
-        double 比例=画幅/(尺度+魔力构思.半径());
-        范围=尺度*比例;
-        镜头=new 正交取景(预览视角.正面,比例);
+        单位上限=画幅/(max(边.x,max(边.y,边.z))+魔力造型.初始半径*3);
+        镜头=new 正交取景(预览视角.正面,单位上限);
+        适配();
+    }
+
+    public 魔力造型 造型() {return 造型;}
+    public Vec3 支点() {return 结果().目标偏移(基准,造型.半径());}
+    public void 设造型(魔力造型 新) {
+        if(!新.有效()) return;
+        boolean 变径=造型.半径()!=新.半径();
+        造型=新;
+        if(变径) 指针=支点();
+    }
+
+    public void 恢复(相对布置 关系,魔力造型 新) {
+        已选点=关系.落点();
+        贴面=关系.贴面();
+        设造型(新);
+        指针=支点();
+        适配();
+    }
+
+    /** 按下期间镜头比例固定。松开后再让所有控制点和光环回到画幅内。 */
+    public void 适配() {
+        var 中=支点();
+        double 外=中.length()+造型.半径()+造型.展幅();
+        for(var 点:造型.截点()) 外=max(外,中.add(点.偏移()).length()+点.半径());
+        double 比=min(单位上限,画幅/max(外,1e-6));
+        镜头=new 正交取景(镜头.视角(),比);
+        范围=画幅-造型.半径()*比;
     }
 
     public 空间参照 基准() {return 基准;}
     public 正交取景 镜头() {return 镜头;}
-    public Vec3 屏幕点() {return 镜头.投影(结果().目标偏移(基准,魔力构思.半径()));}
-    public double 球半径() {return 魔力构思.半径()*镜头.单位();}
+    public Vec3 屏幕点() {return 镜头.投影(支点());}
+    public double 球半径() {return 造型.半径()*镜头.单位();}
     public boolean 视线() {return 视线;}
     public boolean 随方向() {return 随方向;}
     public boolean 随位置() {return 随位置;}
@@ -58,7 +90,7 @@ public final class 摆放取景 {
     private void 放置(Vec3 屏,boolean 自由) {
         指针=镜头.还原(屏);
         var 接触=自由 ? java.util.Optional.<Vec3>empty()
-                : 球形摆放.选取表面(指针,魔力构思.半径(),基准.局部边界());
+                : 球形摆放.选取表面(指针,造型.半径(),基准.局部边界());
         贴面=接触.isPresent();
         已选点=基准.记录(接触.orElse(指针));
     }
@@ -79,7 +111,7 @@ public final class 摆放取景 {
     }
 
     public void 松开() {
-        if (抓取!=null) 指针=结果().目标偏移(基准,魔力构思.半径());
+        if (抓取!=null) 指针=结果().目标偏移(基准,造型.半径());
         抓取=null;
     }
 

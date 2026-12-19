@@ -1,7 +1,6 @@
 package com.v2t.puellamagi.system.magic;
 
 import com.v2t.puellamagi.core.registry.模组附件;
-import com.v2t.puellamagi.foundation.geometry.球形表面;
 import com.v2t.puellamagi.foundation.world.移动表面;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -33,15 +32,15 @@ public final class 魔力表面 {
 
     public static List<VoxelShape> 合并(Level 世界,Entity 实体,AABB 盒,List<VoxelShape> 原有) {
         if(!参与碰撞(实体) || 盒.getSize()<1e-7) return 原有;
-        if(世界 instanceof ServerLevel 服务端) return 魔力场.收集表面(服务端,盒,原有);
+        if(世界 instanceof ServerLevel 服务端) return 魔力场.收集表面(服务端,实体,盒,原有);
         List<VoxelShape> 结果=原有;
         // 本机预测读取服务端已提交的快照，渲染插值不参与碰撞。
         for(var 人:世界.players()) {
             if(!人.hasData(模组附件.魔力显现) || !人.isAlive() || 人.isSpectator()) continue;
             var 体=人.getData(模组附件.魔力显现);
-            if(!球形表面.相交(体.位置(),体.半径(),盒)) continue;
+            if(体.半径()<=0 || !体.轮廓().相交(体.位置(),盒)) continue;
             if(结果==原有) 结果=new ArrayList<>(原有);
-            结果.add(体.表面().形状());
+            体.表面().追加(盒,结果,实体,体.平移参照());
         }
         return 结果;
     }

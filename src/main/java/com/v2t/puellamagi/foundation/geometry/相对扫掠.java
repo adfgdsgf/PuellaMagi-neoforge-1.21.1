@@ -10,10 +10,48 @@ import java.util.List;
 public final class 相对扫掠 {
     private 相对扫掠() {}
 
-    public record 行段<T>(T 来源, Vec3 起点, Vec3 速度, double 半径, double 时长) {
-        public AABB 范围() { return new AABB(起点, 起点.add(速度.scale(时长))).inflate(半径 + 1e-8); }
+    public record 行段<T>(T 来源, Vec3 起点, Vec3 速度, double 半径, double 时长,球组 轮廓) {
+        public 行段(T 来源,Vec3 起点,Vec3 速度,double 半径,double 时长) {
+            this(来源,起点,速度,半径,时长,null);
+        }
+        public AABB 范围() {
+            var 盒=轮廓==null ? new AABB(起点,起点).inflate(半径) : 轮廓.范围(起点);
+            return 盒.expandTowards(速度.scale(时长)).inflate(1e-8);
+        }
+
+        private 行段<T> 局部(球组.球 球) {
+            return new 行段<>(来源,起点.add(球.偏移()),速度,球.半径(),时长);
+        }
+
+        /** 先排除整个物体，只有范围相交才访问其截面。同一对物体只取最早的一处。 */
+        private 相遇<T> 首碰(行段<T> 另) {
+            if (轮廓==null && 另.轮廓==null) {
+                double t=单球时刻(另);
+                return Double.isFinite(t)?new 相遇<>(来源,另.来源,t,Vec3.ZERO,半径+另.半径):null;
+            }
+            var 甲球=轮廓==null?球组.单球(半径):轮廓;
+            var 乙球=另.轮廓==null?球组.单球(另.半径):另.轮廓;
+            相遇<T> 首=null;
+            var 总盒=另.范围();
+            for(var a:甲球.各球()) {
+                var 左=局部(a);
+                if(!左.范围().intersects(总盒)) continue;
+                for(var b:乙球.各球()) {
+                    var 右=另.局部(b);
+                    double t=左.单球时刻(右);
+                    if(Double.isFinite(t) && (首==null || t<首.时刻))
+                        首=new 相遇<>(来源,另.来源,t,b.偏移().subtract(a.偏移()),a.半径()+b.半径());
+                }
+            }
+            return 首;
+        }
 
         public double 相遇时刻(行段<T> 另) {
+            var 交=首碰(另);
+            return 交==null?Double.POSITIVE_INFINITY:交.时刻();
+        }
+
+        private double 单球时刻(行段<T> 另) {
             var 差 = 另.起点.subtract(起点);
             var 相对 = 速度.subtract(另.速度);
             if (差.dot(相对) <= 1e-9 * 差.length()) return Double.POSITIVE_INFINITY;
@@ -26,7 +64,7 @@ public final class 相对扫掠 {
         }
     }
 
-    public record 相遇<T>(T 甲, T 乙, double 时刻) {}
+    public record 相遇<T>(T 甲, T 乙, double 时刻, Vec3 局部差, double 接触距离) {}
     private record 候选<T>(行段<T> 段, AABB 盒) {}
 
     /** 横轴排序裁掉不相交的区间，仅保留最早一批接触。 */
@@ -43,11 +81,12 @@ public final class 相对扫掠 {
                 var 乙 = 组.get(j);
                 if (乙.盒.minX > 甲.盒.maxX) break;
                 if (!甲.盒.intersects(乙.盒)) continue;
-                double 时刻 = 甲.段.相遇时刻(乙.段);
-                if (!Double.isFinite(时刻) || 时刻 > 最早) continue;
+                var 碰=甲.段.首碰(乙.段);
+                if (碰==null || 碰.时刻()>最早) continue;
+                double 时刻=碰.时刻();
                 if (时刻 < 最早) 结果.clear();
                 最早 = 时刻;
-                结果.add(new 相遇<>(甲.段.来源, 乙.段.来源, 时刻));
+                结果.add(碰);
             }
         }
         return 结果;

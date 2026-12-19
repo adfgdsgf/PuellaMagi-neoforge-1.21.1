@@ -25,7 +25,7 @@ public final class 魔力作品 {
 
     public static 魔力构思 当前(Player p) {
         var 册=读取(p);
-        return 册.查找(册.当前()).map(技能作品集.作品::参数).orElse(魔力构思.默认);
+        return 册.查找(册.当前()).map(技能作品集.作品::参数).orElse(魔力构思.基础预设);
     }
 
     public static void 编辑(ServerPlayer p, ResourceLocation id, String 名称, Optional<魔力构思> 参数) {
@@ -36,7 +36,11 @@ public final class 魔力作品 {
             p.displayClientMessage(Component.translatable("mana_design.invalid"),true);
             return;
         }
-        if (参数.isEmpty()) 技能条目.卸下(p,id);
+        if (参数.isEmpty()) {
+            // 删除正在使用的作品时一起结束会话，避免基础预设在下一刻接管输入。
+            if (旧.当前().equals(id)) 魔力技能.INSTANCE.关闭时(p,p.level());
+            技能条目.卸下(p,id);
+        }
         p.setData(模组附件.魔力作品记录,新);
     }
 }

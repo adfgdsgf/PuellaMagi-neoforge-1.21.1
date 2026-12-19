@@ -1,0 +1,58 @@
+package com.v2t.puellamagi.foundation.geometry;
+
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import java.util.List;
+
+/** 一个物体的局部接触域。各球只描述轮廓，不持有质量、速度或独立实体。 */
+public final class 球组 {
+    public record 球(Vec3 偏移,double 半径) {
+        public 球 {
+            if (!(半径>0 && Double.isFinite(半径+偏移.lengthSqr()))) throw new IllegalArgumentException("无效球体");
+        }
+        public AABB 范围() { return new AABB(偏移,偏移).inflate(半径); }
+    }
+
+    private final List<球> 各球;
+    private final AABB 局部范围;
+    private final double[] 占比;
+    private final int 哈希;
+
+    public 球组(List<球> 列表) {this(列表,null);}
+
+    /** 每个样本代表的弧长或面积份额。加密采样不增加实际份量。 */
+    球组(List<球> 列表,double[] 权重) {
+        各球=List.copyOf(列表);
+        var 盒=各球.getFirst().范围();
+        for(var 球:各球) 盒=盒.minmax(球.范围());
+        局部范围=盒;
+        占比=new double[各球.size()];
+        double 总和=权重==null?0:java.util.Arrays.stream(权重).sum();
+        for(int i=0;i<占比.length;i++) 占比[i]=总和>0?权重[i]/总和:1.0/占比.length;
+        哈希=31*各球.hashCode()+java.util.Arrays.hashCode(占比);
+    }
+
+    public static 球组 单球(double 半径) {return new 球组(List.of(new 球(Vec3.ZERO,半径)));}
+    @Override public boolean equals(Object obj) { return obj instanceof 球组 另 && 各球.equals(另.各球) && java.util.Arrays.equals(占比,另.占比); }
+    @Override public int hashCode() { return 哈希; }
+    public List<球> 各球() {return 各球;}
+    public double 占比(int i) {return 占比[i];}
+    public AABB 范围(Vec3 中心) {return 局部范围.move(中心);}
+
+    public boolean 相交(Vec3 中心,AABB 盒) {
+        if (!范围(中心).intersects(盒)) return false;
+        var 局部=盒.move(中心.reverse());
+        for(var 球:各球) if (球形表面.相交(球.偏移,球.半径,局部)) return true;
+        return false;
+    }
+
+    public 射线球体相交.相交结果 首碰(Vec3 中心,Vec3 从,Vec3 到,double 半径) {
+        var 近=射线球体相交.相交结果.未相交;
+        if (!范围(中心).inflate(半径+1e-8).intersects(new AABB(从,到))) return 近;
+        for(var 球:各球) {
+            var 交=射线球体相交.检测线段与球相交(从,到,中心.add(球.偏移),球.半径+半径);
+            if (交.相交() && (!近.相交() || 交.参数t()<近.参数t())) 近=交;
+        }
+        return 近;
+    }
+}

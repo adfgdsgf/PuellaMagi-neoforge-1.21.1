@@ -5,6 +5,14 @@ import com.v2t.puellamagi.client.heartseed.flow.构思草稿.类别;
 import com.v2t.puellamagi.client.heartseed.flow.构思草稿.状态;
 import com.v2t.puellamagi.client.heartseed.flow.构思草稿.选项;
 import com.v2t.puellamagi.core.network.packets.c2s.魔力作品包;
+import com.v2t.puellamagi.client.heartseed.workspace.魔力团绘制;
+import com.v2t.puellamagi.foundation.client.surface.正交取景;
+import com.v2t.puellamagi.foundation.geometry.球组;
+import com.v2t.puellamagi.foundation.geometry.空间参照;
+import com.v2t.puellamagi.foundation.geometry.预览视角;
+import com.v2t.puellamagi.system.heartseed.flow.造型姿态;
+import com.v2t.puellamagi.system.heartseed.flow.魔力对象;
+import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.foundation.client.ui.GUI输入框;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
@@ -51,7 +59,7 @@ public final class 魔力构思界面 extends 星盘页面 {
     @Override protected void init() {
         super.init();
         var 原件=魔力作品.读取(minecraft.player).查找(编号);
-        if(草稿==null) 草稿=new 构思草稿(原件.map(技能作品集.作品::参数).orElse(魔力构思.默认));
+        if(草稿==null) 草稿=new 构思草稿(原件.map(技能作品集.作品::参数).orElse(魔力构思.空白));
         var 原名=名称==null?原件.map(技能作品集.作品::名称).orElse(""):名称.getValue();
         名称=addRenderableWidget(new GUI输入框(font,横-64,12,128,18,文("name")));
         名称.setMaxLength(技能条目.名称长度);
@@ -59,7 +67,7 @@ public final class 魔力构思界面 extends 星盘页面 {
         名称.setHint(文("name"));
         名称.启用清空();
         名称.状态(()->名称.getValue().isEmpty()||可命名(),()->false);
-        重置=addRenderableWidget(重置按钮.全部(32,高-37,()->草稿=new 构思草稿(魔力构思.默认)));
+        重置=addRenderableWidget(重置按钮.全部(32,高-37,()->草稿=new 构思草稿(魔力构思.空白)));
         星环.clear();
         for(var 栏:类别.values()) {
             var 项目=Arrays.stream(选项.values()).filter(v->v.栏==栏).toList();
@@ -159,6 +167,24 @@ public final class 魔力构思界面 extends 星盘页面 {
         }
     }
 
+    private 魔力构思 上次构思;
+    private 球组 缩影;
+    private void 显示缩影(GuiGraphics g,魔力构思 作品,int 径,long 时间) {
+        if(!作品.equals(上次构思)) {
+            var 姿态=作品.布置().map(布置->{
+                var 目标=作品.目标().flatMap(v->魔力对象.选取(minecraft.player,v)).orElse(minecraft.player);
+                var 系=new 空间参照(Vec3.ZERO,魔力对象.参照(目标).半轴(),0,0);
+                return 造型姿态.取(作品.造型(),系,布置);
+            }).orElse(造型姿态.初始);
+            缩影=姿态.展开();
+            上次构思=作品;
+        }
+        var 盒=缩影.范围(Vec3.ZERO);
+        var 角=new 预览视角(18,24);
+        var 镜头=new 正交取景(角,径*1.65/Math.max(盒.getXsize(),Math.max(盒.getYsize(),盒.getZsize())));
+        魔力团绘制.预览(g,镜头,缩影,盒.getCenter().reverse(),横,纵-5,时间/1000.);
+    }
+
     @Override protected void 绘制页面(GuiGraphics g,int mx,int my,float partial) {
         long 现在=Util.getMillis();
         float 渐变=1-(float)Math.exp(-Math.max(0,现在-上帧)/95.);
@@ -166,7 +192,8 @@ public final class 魔力构思界面 extends 星盘页面 {
         天幕.显示(g,0,0,宽,高,1,1);
         int r=33+(int)Math.round(1.5*Math.sin(现在/740.));
         boolean 摆放=!确认 && 命中中心(mx,my);
-        心种.显示(g,横-r,纵-r-5,2*r,2*r,1,摆放?1.28f:1);
+        var 作品=草稿.作品();
+        显示缩影(g,作品,摆放?r+3:r,现在);
         居中(g,魔力摆放界面.文("title"),横,纵+33,94,摆放?白:金);
         居中(g,文("target"),栏中(类别.对象栏),34,92,金);
         居中(g,文("control"),栏中(类别.控制栏),34,92,蓝);
@@ -176,7 +203,6 @@ public final class 魔力构思界面 extends 星盘页面 {
             星.画(g,热,渐变);
             if(热) 悬停=星;
         }
-        var 作品=草稿.作品();
         居中(g,作品.对象摘要(),横,纵-54,123,作品.有效()?金:红);
         居中(g,作品.来源摘要(),横,纵+54,125,蓝);
         for(var 控件:renderables) 控件.render(g,mx,my,partial);
@@ -193,7 +219,7 @@ public final class 魔力构思界面 extends 星盘页面 {
             return;
         }
         if(摆放) 居中(g,魔力摆放界面.文("enter",作品.布置摘要()),横,高-27,212,金);
-        else if(悬停!=null) 居中(g,文(悬停.项.键+".hint"),横,高-27,212,白);
+        else if(悬停!=null) 居中(g,文(悬停.项.键+".hint",Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识)),横,高-27,212,白);
         else if(!作品.有效()) 居中(g,文("empty"),横,高-27,212,红);
         else if(!名称.getValue().isBlank() && !可命名()) 居中(g,文("invalid"),横,高-27,212,红);
         else if(名称.getValue().isBlank() && GUI按钮.命中检测(mx,my,宽-80,高-37,48,17))

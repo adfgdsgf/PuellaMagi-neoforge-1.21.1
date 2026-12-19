@@ -16,7 +16,6 @@ abstract class 星盘页面 extends 自适应界面 {
     static final int 宽=480,高=288,横=宽/2,纵=高/2;
     static final int 金=0xffe2aa,蓝=0xa5eeff,白=0xf7f0ff,暗=0xafa8c8,红=0xff928e;
     static final 图块 天幕=new 图块(资源工具.GUI纹理("heart_seed/astral_sky"),2240,1344,0,0,2240,1344,0);
-    static final 图块 心种=new 图块(资源工具.GUI纹理("heart_seed/heart_seed"),1254,1254,0,0,1254,1254,0);
     final List<按键> 按键组=new ArrayList<>();
 
     星盘页面(Component 标题) { super(标题,宽,高); }

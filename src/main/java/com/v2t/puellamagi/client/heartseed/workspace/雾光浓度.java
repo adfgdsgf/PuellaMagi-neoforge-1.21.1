@@ -14,6 +14,14 @@ import static java.lang.Math.*;
 
 /** 只在作品分布改变时采样。用同一扩散核在稀疏网格累加，重叠再多也不用两两查询。 */
 final class 雾光浓度 {
+    /** 颜色由实空间面密度决定，同一局部的光学厚度按各份占比分摊。 */
+    record 显影(float 面密度,double 贡献) {}
+
+    static 显影 显影(double 份量,double 实际,double 叠光,double 光径比) {
+        double 叠量=max(实际,叠光);
+        return new 显影((float)(实际/(光径比*光径比)),叠量>0?份量/(叠量*光径比):0);
+    }
+
     private static final double 间距=魔力分布.扩散半径/2;
     static final float 基准=初始平均();
     private final Long2DoubleOpenHashMap 密度=new Long2DoubleOpenHashMap();

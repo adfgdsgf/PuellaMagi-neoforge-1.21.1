@@ -27,7 +27,7 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
 
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }
-    @Override public Component 获取描述() { return Component.translatable(id.toLanguageKey("skill") + ".desc",魔力构思.停驻键()); }
+    @Override public Component 获取描述() { return 魔力构思.基础预设.说明(); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 可以使用(Player 玩家) {
         return 可开发技能.super.可以使用(玩家) && 试样操纵.读取(玩家)==null;
@@ -49,7 +49,8 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
     @Override public boolean 支持修饰键() { return true; }
     @Override public boolean 支持面板修饰() { return false; }
     @Override public void 修饰键按下时(Player 玩家,Level 世界) {
-        if (玩家 instanceof ServerPlayer 人) 运用入口.交互(人,id,技能交互.使用,0,拖动输入.空);
+        if (玩家 instanceof ServerPlayer 人 && 接收交互(人,技能交互.使用))
+            运用入口.交互(人,id,技能交互.使用,0,拖动输入.空);
     }
     @Override public Map<技能交互,技巧> 交互表() {return 操纵规则.交互;}
     @Override public 运用会话<ServerPlayer,?> 创建会话() {return new 运用会话<>(new 操纵规则(id));}

@@ -15,7 +15,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.minecraft.world.phys.Vec3;
 
-import com.v2t.puellamagi.foundation.geometry.射线球体相交;
 import com.v2t.puellamagi.foundation.physics.双体冲量;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,14 +57,14 @@ public final class 魔力场 {
     }
 
     static List<VoxelShape> 收集表面(
-            ServerLevel 世界,AABB 盒,List<VoxelShape> 原有) {
+            ServerLevel 世界,net.minecraft.world.entity.Entity 实体,AABB 盒,List<VoxelShape> 原有) {
         var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
         if(场==null) return 原有;
         var 结果=原有;
         for(var 体:场.活跃) {
             if(!(体 instanceof 维持体 团) || !团.有效(世界) || !团.相交(盒)) continue;
             if(结果==原有) 结果=new ArrayList<>(原有);
-            结果.add(团.表面().形状());
+            团.表面().追加(盒,结果,实体,团.平移参照());
         }
         return 结果;
     }
@@ -89,7 +88,7 @@ public final class 魔力场 {
         double 时间=Double.POSITIVE_INFINITY;
         for(var 体:场.活跃) {
             if(!(体 instanceof 维持体 团) || !团.有效(世界)) continue;
-            var 碰=射线球体相交.检测线段与球相交(起点,终点,团.位置(),半径+团.截面().半径());
+            var 碰=团.轮廓().首碰(团.位置(),起点,终点,半径);
             if(!碰.相交() || 碰.参数t()>=时间) continue;
             var 响应=团.接触(速度,质量,碰.球面法向());
             if(响应.乙速度().equals(速度)) continue;

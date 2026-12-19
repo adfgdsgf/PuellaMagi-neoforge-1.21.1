@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.energy;
 
 import com.v2t.puellamagi.foundation.geometry.相对扫掠;
+import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.foundation.physics.双体冲量;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
@@ -32,6 +33,7 @@ public final class 脉冲干涉 {
         Vec3 位置();
         Vec3 速度();
         能量截面 截面();
+        default 球组 轮廓() {return null;}
         double 余时();
         void 前进(double 时长);
         void 响应(响应 变化);
@@ -50,7 +52,7 @@ public final class 脉冲干涉 {
             行段.clear();
             for (var 弹 : 在场) {
                 if (弹.余时() <= 0) continue;
-                行段.add(new 相对扫掠.行段<>(弹, 弹.位置(), 弹.速度(), 弹.截面().半径(), Math.min(时长, 弹.余时())));
+                行段.add(new 相对扫掠.行段<>(弹, 弹.位置(), 弹.速度(), 弹.截面().半径(), Math.min(时长, 弹.余时()),弹.轮廓()));
             }
             var 相遇 = 相对扫掠.最早(行段);
             double 步长 = 相遇.isEmpty() ? 时长 : 相遇.getFirst().时刻();
@@ -62,8 +64,8 @@ public final class 脉冲干涉 {
                 var 甲 = 对.甲();
                 var 乙 = 对.乙();
                 if (甲.余时() <= 0 || 乙.余时() <= 0) continue;
-                var 差 = 乙.位置().subtract(甲.位置());
-                if (差.length() > 甲.截面().半径() + 乙.截面().半径() + 1e-8
+                var 差 = 乙.位置().subtract(甲.位置()).add(对.局部差());
+                if (差.length() > 对.接触距离() + 1e-8
                         || 差.dot(甲.速度().subtract(乙.速度())) <= 0) continue;
                 var 结果 = 交汇(甲.速度(), 甲.截面(), 乙.速度(), 乙.截面(), 差);
                 甲.响应(结果.甲());

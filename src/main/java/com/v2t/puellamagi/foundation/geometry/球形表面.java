@@ -43,6 +43,9 @@ public final class 球形表面 extends ArrayVoxelShape {
         // 移动物体相对球的位移，等价于球相对物体的反向位移。允许离开已接触的面。
         double 坐标=中心.get(轴);
         if(位移==0 || (位移>0 ? 坐标<=盒.max(轴) : 坐标>=盒.min(轴))) return 位移;
+        // 垂直于运动轴的投影必须有重叠。刚好擦过球冠时，切点没有反向的法向分量。
+        double 垂距平方=球体扫掠.离盒向量(中心,盒).with(轴,0).lengthSqr();
+        if(垂距平方>=半径*半径) return 位移;
         var 终点=中心.with(轴,坐标-位移);
         double t=new 球体扫掠(中心,终点,半径).首次接触(盒);
         return 位移*Math.min(1,t);

@@ -32,5 +32,28 @@ public record 选择名单<E extends Enum<E>>(boolean 排除, Set<E> 标记) {
                 .apply(i,(排除,项目) -> new 选择名单<>(排除,Set.copyOf(项目))));
     }
 
+    /**
+     * 控制权等需要明确授权的名单，按实际生效项保存。增加候选后，旧排除名单也不会自动取得新权限。
+     * 排除与否只决定还原到编辑界面时的勾选方式。
+     */
+    public static <E extends Enum<E>> Codec<选择名单<E>> 按生效项编码(Codec<E> 单项, Class<E> 类型) {
+        var 候选=List.of(类型.getEnumConstants());
+        return RecordCodecBuilder.create(i -> i.group(
+                Codec.BOOL.fieldOf("exclude").forGetter(选择名单::排除),
+                单项.listOf(0,候选.size()).fieldOf("allowed")
+                        .forGetter(v -> 候选.stream().filter(v::允许).toList()))
+                .apply(i,(排除,生效) -> {
+                    var 名单=new 选择名单<>(false,Set.copyOf(生效));
+                    return 排除 ? 名单.反选(类型) : 名单;
+                }));
+    }
+
+    /** 改变名单表示，保留原有的生效项。 */
+    private 选择名单<E> 反选(Class<E> 类型) {
+        var 新=EnumSet.allOf(类型);
+        新.removeAll(标记);
+        return new 选择名单<>(!排除,新);
+    }
+
     private List<E> 有序标记() { return 标记.stream().sorted().toList(); }
 }

@@ -53,6 +53,14 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
         }
     }
 
+    造型姿态 姿态(ServerPlayer 人,boolean 引导) {
+        return 姿态(读取(人,引导,方案.造型().半径()).坐标());
+    }
+
+    造型姿态 姿态(空间参照 系) {
+        return 方案.布置().map(v->造型姿态.取(方案.造型(),系,v)).orElse(造型姿态.初始);
+    }
+
     导向 读取(ServerPlayer 人, boolean 引导, double 半径) {
         boolean 看向=引导 || 方案.使用视线();
         if (方案.布置().isEmpty()) {

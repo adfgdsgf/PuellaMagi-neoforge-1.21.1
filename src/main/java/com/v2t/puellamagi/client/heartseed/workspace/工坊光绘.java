@@ -83,8 +83,11 @@ public final class 工坊光绘 {
         private final 空间取景 视;
         private final double 时间;
         云(RenderLevelStageEvent 事件,空间取景 视,double 时间) {
+            this(事件.getPoseStack().last().pose(),视,时间);
+        }
+        云(Matrix4f 矩阵,空间取景 视,double 时间) {
             this.视=视; this.时间=时间;
-            矩阵=事件.getPoseStack().last().pose();
+            this.矩阵=矩阵;
             图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
         void 落点(Vec3 位置,double 核径,double 晕径,double 提示,double 贡献,float 浓度) {

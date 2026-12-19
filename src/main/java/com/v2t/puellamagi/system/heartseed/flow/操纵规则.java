@@ -89,7 +89,7 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
     }
 
     @Override public Optional<Component> 结算(ServerPlayer p,操纵意图 前,操纵意图 后,Runnable 撤销) {
-        if(团==null && !在场魔力团.可以引出(p)) return Optional.of(Component.translatable("mana_flow.obstructed"));
+        if(团==null && !在场魔力团.可以引出(p,后)) return Optional.of(Component.translatable("mana_flow.obstructed"));
         return 投入.调整(p,操纵规则::需求,撤销);
     }
 
@@ -98,7 +98,7 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
             团=new 在场魔力团(p);
             魔力场.加入(团);
         }
-        团.显现(意图);
+        if(!团.显现(意图)) 团.收回();
         出力管理器.更新(p);
     }
 
@@ -111,8 +111,12 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
                 p.displayClientMessage(Component.translatable("mana_design.miss"),true);
                 return 初态();
             }
-            团.重置位移();
             意图=操纵意图.引出(新.get());
+            if(!团.显现(意图)) {
+                p.displayClientMessage(Component.translatable("mana_flow.obstructed"),true);
+                return 初态();
+            }
+            团.重置位移();
         }
         if(!意图.参照().有效(p)) return 初态();
         var 原速=团.速度();
