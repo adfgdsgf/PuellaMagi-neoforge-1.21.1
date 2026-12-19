@@ -22,7 +22,7 @@ import java.util.function.UnaryOperator;
 public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意图> {
     public static final Map<技能交互,技巧> 交互=Map.of(
             技能交互.左键按下,技巧.组合("guide"),技能交互.左键松开,技巧.组合("release"),
-            技能交互.右键按下,技巧.组合("stay"),
+            技能交互.右键按下,技巧.组合("stay"),技能交互.中键按下,技巧.组合("launch"),
             技能交互.滚轮向前,技巧.组合("far"),技能交互.滚轮向后,技巧.组合("near"));
     private static final 技巧 引出=技巧.组合("draw");
     private final String 来源;
@@ -45,6 +45,7 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
         return Map.of("draw",(p,s)->初态().equals(s)?Optional.of(操纵意图.随行(Math.min(3,在场魔力团.范围()))):Optional.empty(),
                 "guide",调整(操纵意图::接手),"release",调整(操纵意图::放手),
                 "stay",调整(s->s.驻留(团.位置())),
+                "launch",调整(s->s.发射(团.瞄准点())),
                 "far",调整(s->s.调距(1,在场魔力团.最近,在场魔力团.范围())),
                 "near",调整(s->s.调距(-1,在场魔力团.最近,在场魔力团.范围())));
     }
@@ -80,8 +81,10 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
 
     @Override public 操纵意图 推进(ServerPlayer p,操纵意图 意图) {
         if(!团.有效(p.serverLevel()) || !团.可维持() || !投入.维持(p,操纵规则::需求)) return 初态();
-        记录负荷(p,团.操纵(意图));
-        return 意图;
+        var 原速=团.速度();
+        var 后续=团.操纵(意图);
+        记录负荷(p,原速.distanceTo(团.速度())*团.截面().份量());
+        return 后续;
     }
 
     @Override public void 结束(ServerPlayer p,操纵意图 前) {

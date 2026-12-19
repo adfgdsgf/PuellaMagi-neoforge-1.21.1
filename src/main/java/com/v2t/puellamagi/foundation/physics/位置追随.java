@@ -19,4 +19,16 @@ public record 位置追随(double 惯性,double 每刻冲量,double 巡航速度
         var 期望=距离<=加速 && 距离<=巡航速度?差:差.normalize().scale(速度);
         return new 速度修正(原速,期望).施力(惯性,每刻冲量);
     }
+
+    public record 通过结果(Vec3 速度,boolean 完成) {}
+
+    /** 以目标为通过点。达到巡航速度或本步将越过目标所在截面时停止施力，不减速折返。 */
+    public 通过结果 穿过(Vec3 位置,Vec3 原速,Vec3 目标) {
+        var 差=目标.subtract(位置);
+        var 方向=差.normalize();
+        if(每刻冲量==0 || 巡航速度==0 || 方向.lengthSqr()==0) return new 通过结果(原速,true);
+        var 调整=速度修正.顺势(原速,方向.scale(巡航速度));
+        var 新速=调整.施力(惯性,每刻冲量);
+        return new 通过结果(新速,新速.equals(调整.目标()) || 新速.dot(差)>=差.lengthSqr());
+    }
 }

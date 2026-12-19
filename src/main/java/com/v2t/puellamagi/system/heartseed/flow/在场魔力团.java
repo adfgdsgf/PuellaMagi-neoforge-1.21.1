@@ -6,6 +6,7 @@ import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.位置追随;
+import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.magic.维持体;
@@ -21,6 +22,7 @@ final class 在场魔力团 extends 维持体 {
     private static final 魔力结构 原型=new 魔力结构(new 能量截面(1,.36),1);
     static final double 最近=2*原型.截面().半径();
     private boolean 在场=true;
+    private boolean 受扰;
     private 操纵意图.方式 模式;
 
     static double 范围() {return 心之种配置.操纵范围.get();}
@@ -42,16 +44,20 @@ final class 在场魔力团 extends 维持体 {
                 && 来源().serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(位置()));
     }
 
-    /** 返回本刻驱动实际施加的冲量，外界碰撞不计入驱动。 */
-    double 操纵(操纵意图 意图) {
+    /** 从准星取一次可见落点，实际飞行仍从魔力团所在位置开始。 */
+    Vec3 瞄准点() {
+        return 交互工具.准星(来源(),范围(),this::可触及).终点();
+    }
+
+    @Override protected void 运动受扰() {受扰=true;}
+
+    操纵意图 操纵(操纵意图 意图) {
         var 人=来源();
-        var 目标=意图.目标(人.getEyePosition(),人.getLookAngle());
         var 推力=new 位置追随(截面().份量(),心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),
                 心之种配置.操纵速度.get());
-        var 新速=推力.驱动(位置(),速度(),目标);
-        double 冲量=速度().distanceTo(新速)*截面().份量();
-        驱动(新速);
-        return 冲量;
+        var 步=意图.推进(推力,位置(),速度(),人.getEyePosition(),人.getLookAngle(),受扰);
+        驱动(步.速度());
+        return 步.后续();
     }
 
     @Override protected boolean 可触及(Entity e) {
@@ -61,6 +67,7 @@ final class 在场魔力团 extends 维持体 {
     }
 
     void 显现(操纵意图 意图) {
+        受扰=false;
         模式=意图.模式();
         同步();
     }

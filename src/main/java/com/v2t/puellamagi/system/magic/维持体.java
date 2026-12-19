@@ -23,7 +23,7 @@ public abstract class 维持体 implements 魔力场.载体 {
     private 魔力结构 结构;
     private Vec3 前刻, 位置, 速度 = Vec3.ZERO;
     private double 时间;
-    private boolean 触壁, 逸散;
+    private boolean 逸散;
 
     protected 维持体(ServerPlayer 主人, 魔力结构 结构, Vec3 起点, double 恢复系数) {
         this.主人 = 主人;
@@ -49,11 +49,12 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     protected final void 驱动(Vec3 新速) {
         速度 = 新速;
-        触壁 = false;
         时间 = 1;
     }
 
-    protected final boolean 触壁() { return 触壁; }
+    /** 地形、实体、投射物和其他魔力都由同一处报告外界对运动的改变。 */
+    protected void 运动受扰() {}
+
     @Override public final ServerPlayer 来源() { return 主人; }
     @Override public final 魔力结构 结构() { return 结构; }
     @Override public final Vec3 位置() { return 位置; }
@@ -99,7 +100,6 @@ public abstract class 维持体 implements 魔力场.载体 {
             受力(交换.甲速度());
             return;
         }
-        触壁=true;
         if(法向.lengthSqr()==0) {受力(Vec3.ZERO);return;}
         位置=碰.位置().add(法向.scale(1e-6));
         受力(接触运动.计算(速度,Vec3.ZERO,法向).离面速度(法向,恢复系数));
@@ -111,6 +111,7 @@ public abstract class 维持体 implements 魔力场.载体 {
             时间 = 0;
             return;
         }
+        if (!速度.equals(变化.速度())) 运动受扰();
         速度 = 变化.速度();
         if (变化.保留比例() < 1)
             结构 = new 魔力结构(截面().保留(变化.保留比例()), 结构.维持比例());

@@ -1,15 +1,18 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
+import com.v2t.puellamagi.foundation.physics.位置追随;
 import net.minecraft.world.phys.Vec3;
 
 /** 只记录控制来源与参照，速度、实际落点和外界冲量由场内的魔力团持有。 */
 public record 操纵意图(方式 模式,double 距离,Vec3 锚点) {
-    public enum 方式 { 收回, 随行, 引导, 自由, 停驻 }
+    public enum 方式 { 收回, 随行, 引导, 自由, 停驻, 发射 }
     static final 操纵意图 空=new 操纵意图(方式.收回,0,Vec3.ZERO);
 
     static 操纵意图 随行(double 距离) {return new 操纵意图(方式.随行,距离,Vec3.ZERO);}
     操纵意图 接手() {return new 操纵意图(方式.引导,距离,Vec3.ZERO);}
-    操纵意图 放手() {return 模式==方式.引导?new 操纵意图(方式.自由,距离,Vec3.ZERO):this;}
+    private 操纵意图 自由() {return new 操纵意图(方式.自由,距离,Vec3.ZERO);}
+    操纵意图 放手() {return 模式==方式.引导?自由():this;}
+    操纵意图 发射(Vec3 落点) {return new 操纵意图(方式.发射,距离,落点);}
     操纵意图 驻留(Vec3 当前) {
         return 模式==方式.停驻?随行(距离):new 操纵意图(方式.停驻,距离,当前);
     }
@@ -20,9 +23,20 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点) {
 
     Vec3 目标(Vec3 眼,Vec3 朝向) {
         return switch(模式) {
-            case 停驻 -> 锚点;
+            case 停驻,发射 -> 锚点;
             case 随行,引导 -> 眼.add(朝向.scale(距离));
             case 自由,收回 -> null;
         };
+    }
+
+    record 一步(Vec3 速度,操纵意图 后续) {}
+
+    /** 停驻要刹车，直发只借用推力加速，接触或达到发射速度后交给惯性。 */
+    一步 推进(位置追随 推力,Vec3 位置,Vec3 原速,Vec3 眼,Vec3 朝向,boolean 受扰) {
+        if(模式!=方式.发射)
+            return new 一步(推力.驱动(位置,原速,目标(眼,朝向)),this);
+        if(受扰) return new 一步(原速,自由());
+        var 步=推力.穿过(位置,原速,锚点);
+        return new 一步(步.速度(),步.完成()?自由():this);
     }
 }

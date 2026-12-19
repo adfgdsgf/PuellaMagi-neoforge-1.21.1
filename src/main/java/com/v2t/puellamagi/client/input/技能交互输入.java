@@ -62,6 +62,7 @@ public final class 技能交互输入 {
         return switch(button) {
             case GLFW.GLFW_MOUSE_BUTTON_LEFT -> 直接(技能交互.左键按下);
             case GLFW.GLFW_MOUSE_BUTTON_RIGHT -> 直接(技能交互.右键按下);
+            case GLFW.GLFW_MOUSE_BUTTON_MIDDLE -> !modified && 直接(技能交互.中键按下);
             default -> false;
         };
     }
