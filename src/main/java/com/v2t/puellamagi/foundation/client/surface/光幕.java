@@ -30,6 +30,24 @@ public record 光幕(Vec3 中心,Vec3 右,Vec3 下,Vec3 前,double 单位) {
         }
     }
 
+    /** 绕横轴放平。明确的世界向上方向让同一桌面不随观察者的视角倾斜。 */
+    public 光幕 平放(double 进度,double 下移) {
+        if(进度<=0) return this;
+        double t=min(1,进度);
+        var 竖=new Vec3(0,-1,0);
+        var 水平=new Vec3(前.x,0,前.z);
+        水平=水平.lengthSqr()>1e-8?水平.normalize():右.cross(竖).normalize();
+        var 横=竖.cross(水平).normalize();
+        double 仰=asin(clamp(前.dot(竖),-1,1));
+        double 角=仰+(PI/2-仰)*t;
+        var 向=水平.scale(cos(角)).add(竖.scale(sin(角)));
+        return new 光幕(中心.add(竖.scale(下移*单位*t)),横,向.cross(横),向,单位);
+    }
+
+    public 光幕 缩放(double 比例) {
+        return new 光幕(中心,右,下,前,单位*比例);
+    }
+
     public Vec3 世界(Vec3 点) { return 中心.add(右.scale(点.x*单位)).add(下.scale(点.y*单位)).subtract(前.scale(点.z*单位)); }
     public Vec3 局部(Vec3 点) {
         var v=点.subtract(中心);

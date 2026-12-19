@@ -13,6 +13,7 @@ import net.minecraft.Util;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 import java.util.*;
+import java.util.function.IntPredicate;
 import static java.lang.Math.*;
 import static com.v2t.puellamagi.client.heartseed.workspace.工坊幕.*;
 
@@ -31,9 +32,19 @@ final class 工坊操纵 {
     手势 使用;
     private 光幕组<工坊幕> 各幕;
     private 雾团操作 雾;
+    private 雾团投影 投影;
+    private com.v2t.puellamagi.foundation.client.surface.编辑空间.握持 握持;
+    private 局部笔触 拿住;
+    private java.util.function.Function<Vec3,魔力分布> 局部牵引;
+    private 雾团操作.一笔 描绘中;
+    boolean 操纵深度() {return 握持!=null && 握持.深度()!=null
+            && (使用==手势.移动 || 使用==手势.塑形 || 使用==手势.描绘);}
+    private 光幕 转动面;
+    boolean 悬于空间() {return 投影!=null && 投影.立体(悬停);}
+    boolean 掌上() {return 投影!=null && 投影.收在手边();}
+    boolean 正在旋转(工坊幕 幕) {return 使用==手势.转身 && 各幕.起手().名()==幕;}
     private 光幕作品 当前,原稿,预览;
     final 雾团画笔 笔=new 雾团画笔();
-    private final List<魔力分布.笔点> 轨迹=new ArrayList<>();
     private Vec3 上次涂抹;
     private long 会话,下次预览;
     private boolean 已预览,转头,已拖动,定形起笔;
@@ -56,12 +67,17 @@ final class 工坊操纵 {
 
     工坊操纵(空间操纵 通道) {this.通道=通道;}
 
-    void 更新(魔力试样 样,光幕作品 稿,光幕组<工坊幕> 各幕,Map<工坊幕,操作表面> 表面,光幕.光标射线 射线) {
+    void 更新(魔力试样 样,光幕作品 稿,光幕组<工坊幕> 各幕,Map<工坊幕,操作表面> 表面,雾团投影 投影,光幕.光标射线 射线) {
         if(this.各幕!=各幕) {
             取消();
             this.各幕=各幕;
-            雾=new 雾团操作(表面,笔);
+            this.投影=投影;
+            雾=null;
             会话=样.起始();
+        }
+        if(雾==null || 雾.方式(塑造).表面()!=表面.get(塑造)) {
+            if(使用!=null) 取消();
+            雾=new 雾团操作(表面,笔);
         }
         当前=稿;
         if(使用==null) {
@@ -70,6 +86,9 @@ final class 工坊操纵 {
         }
         this.射线=射线;
         悬停=各幕.命中(射线);
+        if(!翻开() && 使用!=手势.转身 && 使用!=手势.移幕) {
+            悬停=投影.命中(射线,悬停,当前.雾(),选组,握持==null?null:握持.深度());
+        }
         按钮=null;
         指向=翻开() && 悬停!=null && 悬停.名()==塑造?-1:雾.选取(当前.雾(),悬停,-1);
         if(使用==null) return;
@@ -135,12 +154,15 @@ final class 工坊操纵 {
         笔触=null;
         推量=浓淡变化=0;
         预览=原稿=null;
-        轨迹.clear();
         拿起=-1;
         持键=-1;
         已预览=false;
         已拖动=false;
         定形起笔=false;
+        握持=null;
+        局部牵引=null;
+        拿住=null;
+        描绘中=null;
         上次预览=null;
     }
     private 魔力试样 已通知;
@@ -171,8 +193,26 @@ final class 工坊操纵 {
         if(指向<0 || 悬停==null) return false;
         var 图=当前.雾();
         var 中=雾.幕点(悬停.名(),图.形心(指向));
-        double 径=max(4,(图.有定形(指向) || 悬停.名()==对象?10:24)*sqrt(图.占比(指向)));
+        double 径=max(4,(悬停.名()==对象?10:魔力分布.扩散半径*1.5)*sqrt(图.占比(指向)));
         return hypot(悬停.点().x-中.x,悬停.点().y-中.y)<=径;
+    }
+
+    private static final IntPredicate 无选区=i->false;
+
+    /** 预览和实际落笔读取相同的点集。拿起后随这批点移动，途中的雾不会被重新选中。 */
+    IntPredicate 笔下() {
+        if(翻开() || 当前==null) return 无选区;
+        if(拿住!=null) return 拿住::选中;
+        if(使用==手势.描绘 && 各幕.起手().名()==塑造) {
+            int 起始=原稿.雾().各份().size();
+            return i->i>=起始;
+        }
+        if(推拉中()) return 各幕.起手().名()==塑造?笔触::选中:无选区;
+        if(!悬于空间() || !雾团操作.内容(悬停) || 使用!=null && !定形中()) return 无选区;
+        int 组=定形中()?拿起:指向;
+        if(组<0 || 使用==null && !查看定形() && 抓住整体()) return 无选区;
+        var 触=new 局部笔触(当前.雾(),组,雾.方式(塑造).表面(),笔);
+        return 触.轻扫(悬停.点(),悬停.点())?触::选中:无选区;
     }
 
     private void 按下(int 键,boolean 修饰) {
@@ -199,7 +239,7 @@ final class 工坊操纵 {
         } else if(右) {
             计划=手势.切分;
         } else if(悬停.点().y<-79) 计划=手势.移幕;
-        else if(幕==对象 && 悬停.点().y>=79) 计划=手势.转身;
+        else if(悬停.点().y>=79) 计划=手势.转身;
         else if(!雾团操作.内容(悬停)) return;
         else if(指向>=0) 计划=抓住整体()?手势.移动:手势.塑形;
         else if(!雾.可落笔(悬停)) 计划=手势.转身;
@@ -214,18 +254,33 @@ final class 工坊操纵 {
         }
         if(!各幕.开始(悬停)) return;
         使用=计划;
+        if(计划==手势.转身) {
+            // 和竖直的人物光幕共用拖动尺度。桌面本身的透视压缩不放大俯仰量。
+            var 面=悬停.幕().面();
+            var 向=幕==塑造?投影.空间().取景():面;
+            转动面=new 光幕(面.世界(悬停.点()),向.右(),向.下(),向.前(),面.单位());
+        }
         定形起笔=保持;
         持键=键;
         起横=指针.横(); 起纵=指针.纵();
         原稿=预览=当前;
         if(指向>=0) 选组=指向;
         拿起=使用==手势.描绘?选组:指向;
-        if(使用==手势.描绘) 轨迹.add(笔.记录(悬停.点()));
+        var 笔尖=悬停.点();
+        if(使用==手势.描绘) {
+            描绘中=雾.起笔(原稿.雾(),拿起,幕);
+            笔尖=描绘中.起点(笔尖);
+        }
+        if(计划!=手势.转身 && 计划!=手势.移幕) 握持=雾.方式(幕).抓取(笔尖);
+        if(使用==手势.塑形 && 握持.锁定选区()) {
+            拿住=new 局部笔触(原稿.雾(),拿起,雾.方式(幕).表面(),笔);
+            局部牵引=拿住.牵起(笔尖);
+        }
         if(推拉中()) {
             指针.定住();
             锁定笔尖();
         }
-        上次涂抹=悬停.点();
+        上次涂抹=笔尖;
         if(定形中()) 刷过(幕,上次涂抹);
         下次预览=0;
     }
@@ -264,11 +319,12 @@ final class 工坊操纵 {
         var 分布=原稿.雾();
         double dx=指针.横()-起横,dy=指针.纵()-起纵;
         if(使用==手势.转身) {
-            var 面=起.幕().面();
-            var 终=面.相交(射线);
+            var 终=转动面.相交(new 光幕.光标射线(射线.眼(),射线.向(),Double.MAX_VALUE));
             if(终==null) return 预览;
-            var 差=终.点().subtract(起.点());
-            return 原稿.转动(原稿.视角().拖动(差.x,差.y,起.幕().半高()*4));
+            var 差=终.点();
+            已拖动|=差.lengthSqr()>=4;
+            if(!已拖动) return 原稿;
+            return 幕.转动(原稿,幕.视角(原稿).拖动(差.x,差.y,起.幕().半高()*4));
         }
         if(使用==手势.移幕) return 幕.摆放(原稿,各幕.移幕(幕.位置(原稿),射线));
         if(推拉中()) return 推拉();
@@ -279,6 +335,8 @@ final class 工坊操纵 {
         }
         已拖动|=hypot(dx,dy)>=拖动阈值;
         if(!已拖动) return 原稿;
+        // 已经抓住的表层不会因为掠出取景区突然改成整团搬运。
+        if(局部牵引!=null && (!雾团操作.内容(悬停) || 悬停.名()!=幕)) return 预览;
         if(使用==手势.移动 || 使用==手势.塑形 && (悬停==null || 悬停.名()!=幕)) {
             if(使用==手势.塑形) 上次涂抹=起.点();
             if(翻开() && 悬停!=null && 悬停.名()==塑造) return null;
@@ -294,6 +352,11 @@ final class 工坊操纵 {
         var 终=悬停.点();
         return switch(使用) {
             case 塑形 -> {
+                if(局部牵引!=null) {
+                    var 现=局部牵引.apply(终);
+                    if(查看定形()) 现=现.定形(拿起,拿住::选中,true);
+                    yield 原稿.加工(现);
+                }
                 // 连续拖抹。增量沿弧长细分，快速划过时同样会带动途中的雾。
                 var 上=上次涂抹;
                 if(终.distanceToSqr(上)<.12) yield 预览;
@@ -306,16 +369,10 @@ final class 工坊操纵 {
                 yield 原稿.加工(现);
             }
             case 描绘 -> {
-                if(雾.可续绘(分布,拿起,幕)) {
-                    var 上=上次涂抹==null?终:上次涂抹;
-                    if(上次涂抹!=null && 上.distanceToSqr(终)<.12) yield 预览;
-                    上次涂抹=终;
-                    yield 原稿.加工(雾.续绘(预览.雾(),拿起,幕,上,终,幕==塑造 && 查看定形()));
-                }
-                if(雾.可落笔(悬停) && 终.distanceToSqr(轨迹.getLast().点())>1) 轨迹.add(笔.记录(终));
-                if(轨迹.size()>=1024) for(int i=1;i<轨迹.size();i++) 轨迹.remove(i);
-                if(轨迹.size()<2 || 轨迹.stream().allMatch(p->p.点().distanceToSqr(起.点())<4)) yield 原稿;
-                yield 原稿.加工(雾.描绘(分布,拿起,幕,轨迹,幕==塑造 && 查看定形()));
+                var 上=上次涂抹==null?终:上次涂抹;
+                if(上次涂抹!=null && 上.distanceToSqr(终)<.12) yield 预览;
+                上次涂抹=终;
+                yield 原稿.加工(描绘中.延伸(上,终,幕==塑造 && 查看定形()));
             }
             case 切分 -> 原稿.加工(雾.切开(分布,幕,起.点(),终));
             default -> throw new IllegalStateException();
@@ -326,7 +383,7 @@ final class 工坊操纵 {
     private boolean 可点涂() {
         if(定形中() || 已拖动 || 拿起<0 || 持键!=GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
         var 起=各幕.起手();
-        return 雾团操作.内容(起) && 雾.可续绘(原稿.雾(),拿起,起.名());
+        return 雾团操作.内容(起) && (使用==手势.描绘 || 雾.方式(起.名()).表面().附着());
     }
 
     private 光幕作品 放开后() {
@@ -347,13 +404,20 @@ final class 工坊操纵 {
         if(状态==GLFW.GLFW_RELEASE) {
             if(键==GLFW.GLFW_MOUSE_BUTTON_RIGHT) 转头=false;
             if(使用!=null && 持键==键) {
+                if(正在旋转(塑造) && !已拖动 && 各幕.起手().点().y>=79) {
+                    结束();
+                    发送(动作.收放投影,0);
+                    return true;
+                }
                 if(推拉中()) {
                     预览=推拉();
                     if(!已拖动) {召回();return true;}
                 }
                 if(可点涂()) {
                     var 起=各幕.起手();
-                    预览=原稿.加工(雾.续绘(原稿.雾(),拿起,起.名(),起.点(),起.点(),起.名()==塑造 && 查看定形()));
+                    var 画=描绘中!=null?描绘中:雾.起笔(原稿.雾(),拿起,起.名());
+                    var 点=描绘中!=null?画.起点(起.点()):起.点();
+                    预览=原稿.加工(画.延伸(点,点,起.名()==塑造 && 查看定形()));
                     预显至=Util.getMillis()+450;
                 }
                 if(预览!=null && !原稿.equals(预览)) 预览=放开后();
@@ -392,6 +456,12 @@ final class 工坊操纵 {
             return;
         }
         if(悬停==null) return;
+        if(操纵深度() && 悬于空间() && 握持.推拉(刻度)) {
+            已拖动=true;
+            悬停=投影.命中(射线,各幕.命中(射线),原稿.雾(),选组,握持.深度());
+            预览=试算();
+            return;
+        }
         boolean 作画=定形中() || 使用==手势.塑形 || 使用==手势.描绘;
         if(使用!=null && (!作画 || 各幕.起手().名()!=悬停.名())) return;
         int 步=刻度>0?1:-1;

@@ -1,12 +1,10 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
-import com.v2t.puellamagi.client.animation.操作手位;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
 import com.v2t.puellamagi.system.heartseed.workspace.试样场地;
 import com.v2t.puellamagi.system.heartseed.workspace.空间笔迹;
 import com.v2t.puellamagi.foundation.geometry.球形摆放;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import java.util.EnumMap;
@@ -67,7 +65,7 @@ final class 空间样品 {
             double 分开=clamp((样.中心().distanceTo(体.位置)-.17)/.46,0,1);
             if (分开>0) 空间标记.环弧(笔,视,样,体.位置,时,件.色);
             if (样.正抓(件) || 样.手中()<0 && 样.引导中((long)刻) && 件==部件.星核) {
-                var 手=掌心(视,人,眼,向,第一人称);
+                var 手=投影手位.掌心(视,人,眼,向,第一人称);
                 空间标记.牵引(笔,视,手,体.位置,视.下(),时,件.色,true);
             }
             if (中.z()>件.半径*尺度+5) continue;
@@ -92,10 +90,5 @@ final class 空间样品 {
         空间描线.显示(笔,视,点.stream().map(v->样.中心().add(样.转向(v))).toList(),时,预览);
     }
 
-    private static Vec3 掌心(空间取景 视, Player 人,Vec3 眼,Vec3 向,boolean 近景) {
-        double s=操作手位.优先空手(人)==HumanoidArm.RIGHT ? 1 : -1;
-        if (近景) return 视.眼().add(视.前().scale(.52)).add(视.右().scale(s*.21)).add(视.下().scale(.165));
-        var 右=Vec3.directionFromRotation(0,人.getYRot()+90);
-        return 眼.add(向.scale(.54)).add(右.scale(s*.272)).add(0,-.385,0);
-    }
+
 }

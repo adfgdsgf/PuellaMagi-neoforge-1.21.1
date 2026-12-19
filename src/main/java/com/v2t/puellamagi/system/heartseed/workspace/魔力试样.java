@@ -13,14 +13,19 @@ import static java.lang.Math.*;
 
 /** 一个临时世界锚点。操作者与旁观者都只读取这份快照，抓取期间复用玩家已有的视线同步。 */
 public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, long 变动刻, 试样构图 构图,
-                    int 手中, double 距离, Vec3 抓取偏移,Optional<回形过程> 回形) {
+                    int 手中, double 距离, Vec3 抓取偏移,Optional<回形过程> 回形,boolean 掌上) {
     public 魔力试样(Vec3 环心,Vec3 中心,Vec3 朝向,long 起始,long 变动刻,试样构图 构图,int 手中,double 距离,Vec3 抓取偏移) {
-        this(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,Optional.empty());
+        this(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,Optional.empty(),false);
     }
 
     public 魔力试样 带回形(Optional<回形过程> 过程) {
         if(过程.equals(回形)) return this;
-        return new 魔力试样(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,过程);
+        return new 魔力试样(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,过程,掌上);
+    }
+
+    public 魔力试样 收放(boolean 近) {
+        if(近==掌上) return this;
+        return new 魔力试样(环心,中心,朝向,起始,变动刻,构图,手中,距离,抓取偏移,回形,近);
     }
 
     public 光幕作品 此刻(long 刻) {
@@ -62,7 +67,7 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
     }
 
     public 魔力试样 更新(试样构图 图,long 刻) {
-        return new 魔力试样(环心,中心,朝向,起始,刻,图,-1,0,Vec3.ZERO);
+        return new 魔力试样(环心,中心,朝向,起始,刻,图,-1,0,Vec3.ZERO,Optional.empty(),掌上);
     }
 
     public static 魔力试样 引出(Vec3 位置,Vec3 朝向,long 时刻) {
@@ -84,7 +89,7 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
     }
     public Vec3 下() { return 朝向.cross(右()).normalize(); }
     public 局部 读取(部件 件) { return 构图.布局().get(件.ordinal()); }
-    public boolean 引导中(long 现在) { return 手中>=0 || 现在-变动刻<7; }
+    public boolean 引导中(long 现在) { return 掌上 || 手中>=0 || 现在-变动刻<7; }
     public boolean 正抓(部件 件) { return 手中==件.ordinal(); }
 
     public Vec3 默认位置(部件 件) {
@@ -154,6 +159,7 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
         写(b,s.抓取偏移);
         试样构图.传输.encode(b,s.构图);
         过程编码.encode(b,s.回形);
+        b.writeBoolean(s.掌上);
     },b -> {
         var 中心=new Vec3(b.readDouble(),b.readDouble(),b.readDouble());
         var 环心=中心.add(读(b));
@@ -162,6 +168,6 @@ public record 魔力试样(Vec3 环心, Vec3 中心, Vec3 朝向, long 起始, l
         int 手=b.readByte();
         float 距=b.readFloat();
         var 偏移=读(b);
-        return new 魔力试样(环心,中心,朝向,起始,变动刻,试样构图.传输.decode(b),手,距,偏移,过程编码.decode(b));
+        return new 魔力试样(环心,中心,朝向,起始,变动刻,试样构图.传输.decode(b),手,距,偏移,过程编码.decode(b),b.readBoolean());
     });
 }

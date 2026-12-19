@@ -34,6 +34,12 @@ vec3 currentLight(vec2 p, float detail, float spark) {
     return blue + shine + spark * vec3(1.,.73,.3)*(.63+.68*detail);
 }
 
+// 选区只替换色相。雾芯、外晕、流纹和星芒共用同一份轮廓和光学厚度。
+vec3 mistTint(vec3 light) {
+    vec3 warm = vec3(1.36*light.b, .91*light.g+.12*light.r, .48*light.r);
+    return mix(light,warm,dust.w);
+}
+
 void main() {
     vec2 corner = dust.xy * 2. - 1.;
     float r2 = dot(corner, corner);
@@ -58,11 +64,7 @@ void main() {
             float spark = .97*exp(-r2*9.) + .32*ray;
             heart = mix(heart,currentLight(field,detail,spark),focus);
         }
-        // 只在定形操作期间显示约束，松开后恢复实际的魔力底色。
-        float held = dust.w * Flow.w;
-        heart = mix(heart,vec3(1.14,.74,.29),held);
-        alpha = mix(alpha,1.-exp(-depth-share*profile),held);
-        fragColor = vec4(heart*alpha,alpha);
+        fragColor = vec4(mistTint(heart)*alpha,alpha);
         return;
     }
     float t = Flow.x * .42;
@@ -91,5 +93,5 @@ void main() {
     float glint = pow(.5+.5*sin(t*3.4+dust.z*73.),9.);
     float star = exp(-r2*1450.)+.34*exp(-z.x*z.y*1800.-r2*71.);
     glow += vec3(.8,.97,1.)*star*glint*.68*(1.-exp(-share*5.));
-    fragColor = vec4(glow*(1.+.13*dust.w),veil);
+    fragColor = vec4(mistTint(glow),veil);
 }

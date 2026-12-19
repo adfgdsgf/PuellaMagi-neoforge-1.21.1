@@ -31,8 +31,10 @@ public final class 雾团回形 {
             加权和=加权和.add(v.点().scale(v.份额()));
         }
 
-        double 自由半径() {return 初生半径*sqrt(自由量/份数);}
-        boolean 零散() {return 定形点号.isEmpty() && 自由半径()<扩散半径;}
+        double 自由半径() {return 初生半径*cbrt(自由量/份数);}
+        // 碎雾的可见程度按投影面积估算，立体半径按体积求。
+        boolean 微小() {return 初生半径*sqrt(自由量/份数)<扩散半径;}
+        boolean 零散() {return 定形点号.isEmpty() && 微小();}
 
         void 回圆(List<微元> 新) {
             int n=自由点号.size();
@@ -40,7 +42,7 @@ public final class 雾团回形 {
             // 补偿求和，避免多次分摊、回团后舍入量累积。
             double 量=自由点号.stream().mapToDouble(i->新.get(i).份额()).sum();
             Vec3 中心=加权和.scale(1/量);
-            if(!定形点号.isEmpty() && 自由半径()<扩散半径) {
+            if(!定形点号.isEmpty() && 微小()) {
                 var 此处=中心;
                 var 近=定形点号.stream().map(i->新.get(i).点())
                         .min(Comparator.comparingDouble(此处::distanceToSqr)).orElseThrow();
@@ -62,9 +64,16 @@ public final class 雾团回形 {
             var 移=中心.subtract(偏移和.scale(1d/n));
             double x=clamp(移.x,-塑造半宽-左,塑造半宽-右);
             double y=clamp(移.y,-塑造半高-上,塑造半高-下);
+            double 后=Double.NEGATIVE_INFINITY,前=Double.POSITIVE_INFINITY;
+            for(int i:自由点号) {
+                var p=新.get(i).点();
+                double 深=sqrt(max(0,pow(空间半径-.02,2)-pow(p.x+x,2)-pow(p.y+y,2)));
+                后=max(后,-深-p.z);前=min(前,深-p.z);
+            }
+            double z=clamp(移.z,后,前);
             for(int i:自由点号) {
                 var v=新.get(i);
-                新.set(i,v.移至(v.点().add(x,y,0)));
+                新.set(i,v.移至(v.点().add(x,y,z)));
             }
         }
     }

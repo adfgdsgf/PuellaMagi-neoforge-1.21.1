@@ -5,6 +5,9 @@ import com.v2t.puellamagi.system.heartseed.workspace.魔力分布;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力分布.微元;
 import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
+import it.unimi.dsi.fastutil.ints.IntArrays;
+import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.foundation.client.surface.立体投影;
 import static java.lang.Math.*;
 
 /** 只在作品分布改变时采样。用同一扩散核在稀疏网格累加，重叠再多也不用两两查询。 */
@@ -14,6 +17,49 @@ final class 雾光浓度 {
     private final Long2DoubleOpenHashMap 密度=new Long2DoubleOpenHashMap();
     private 魔力分布 上次;
     private float[] 局部=new float[0];
+    private 魔力分布 上次投影;
+    private Vec3 视点;
+    private int[] 顺序=new int[0];
+    private double[] 深度=new double[0];
+    private 微元[] 列=new 微元[0];
+
+    int 从后往前(int 序) {return 顺序[顺序.length-1-序];}
+
+    // 光路重叠只分摊像素的曝光量，不能把视线上的多层当成物理上的高浓度。
+    void 沿视线(魔力分布 图,立体投影 空间) {
+        var 眼=空间.观察点();
+        if(上次投影==图 && 视点.distanceToSqr(眼)<.04) return;
+        视点=眼;
+        上次投影=图;
+        int n=图.各份().size();
+        if(顺序.length!=n) {
+            顺序=new int[n];
+            深度=new double[n];
+            列=new 微元[n];
+            局部=new float[n];
+        }
+        for(int i=0;i<n;i++) {
+            顺序[i]=i;
+            var v=图.各份().get(i);
+            if(v.所属()==魔力分布.参照.自身) {
+                列[i]=null;
+                深度[i]=Double.NEGATIVE_INFINITY;
+                continue;
+            }
+            var p=空间.投影(v.点());
+            深度[i]=p.z;
+            列[i]=v.移至(new Vec3(p.x,p.y,0));
+        }
+        IntArrays.quickSort(顺序,(a,b)->Double.compare(深度[b],深度[a]));
+        密度.clear();
+        // 只有前方及同一层内的雾会遮光，后面的厚雾不会冲淡最前面的一笔。
+        int j=0;
+        for(int i:顺序) {
+            if(列[i]==null) break;
+            while(j<n && 深度[顺序[j]]>=深度[i]-魔力分布.扩散半径) 累加(列[顺序[j++]]);
+            局部[i]=(float)插值(列[i]);
+        }
+    }
 
     private static float 初始平均() {
         var 图=光幕作品.初始.雾();

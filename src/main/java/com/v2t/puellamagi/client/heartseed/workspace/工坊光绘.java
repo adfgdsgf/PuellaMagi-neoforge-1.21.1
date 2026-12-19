@@ -60,11 +60,11 @@ public final class 工坊光绘 {
         }
     }
 
-    static void 底幕(RenderLevelStageEvent 事件,光幕组.幕<?> 页,double 时) {
+    static void 底幕(RenderLevelStageEvent 事件,光幕组.幕<?> 页,double 时,double 明度) {
         if(幕==null || 页.进度()<.01) return;
         var m=页.面().矩阵(事件.getPoseStack().last().pose(),事件.getCamera().getPosition());
         float w=(float)页.半宽(),h=(float)页.半高();
-        幕.safeGetUniform("Flow").set(w,h,(float)时,(float)页.进度());
+        幕.safeGetUniform("Flow").set(w,h,(float)时,(float)(页.进度()*明度));
         RenderSystem.setShaderTexture(0,星空);
         var 图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
         w+=9; h+=9;
@@ -89,7 +89,7 @@ public final class 工坊光绘 {
             矩阵=事件.getPoseStack().last().pose();
             图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
-        void 落点(Vec3 位置,double 核径,double 晕径,int 序号,boolean 指向,double 份额,float 浓度) {
+        void 落点(Vec3 位置,double 核径,double 晕径,int 序号,double 提示,double 份额,float 浓度) {
             if(份额<=0 || 核径<=0 || 浓度<=0) return;
             var v=位置.subtract(视.眼());
             if(v.dot(视.前())<.12) return;
@@ -102,9 +102,9 @@ public final class 工坊光绘 {
                 var p=v.add(视.右().scale(a*r)).add(视.下().scale(b*r));
                 // 同处各份按贡献分摊光学厚度，浓度由实际分布决定。
                 图.addVertex(矩阵,(float)p.x,(float)p.y,(float)p.z).setUv((float)贡献,浓度)
-                        .setColor(a>0?255:0,b>0?255:0,(序号*137)&255,指向?255:0);
+                        .setColor(a>0?255:0,b>0?255:0,(序号*137)&255,(int)(提示*255));
             }
         }
-        void 显示(double 定形提示) {显现(雾,图,时间,定形提示,当前==层.光心);}
+        void 显示() {显现(雾,图,时间,1,当前==层.光心);}
     }
 }

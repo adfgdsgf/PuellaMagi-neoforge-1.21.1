@@ -3,6 +3,7 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 import com.v2t.puellamagi.foundation.animation.阻尼跟随;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力分布;
 import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.foundation.client.surface.光幕;
 import java.util.Arrays;
 import static java.lang.Math.*;
 
@@ -37,9 +38,9 @@ final class 雾团过渡 {
     double 贴合(int i) {return 贴合[i];}
     long 版本() {return 版本;}
 
-    void 推进(int i,Vec3 起点,Vec3 目标,double 秒,double 单位,boolean 落下,boolean 定形,boolean 握住) {
+    void 推进(int i,Vec3 起点,Vec3 目标,double 秒,double 单位,boolean 落下,boolean 握住) {
         if(运动[i]==null) 运动[i]=new 阻尼跟随(起点);
-        boolean 自由=!落下 && !定形 && !握住;
+        boolean 自由=!落下 && !握住;
         double 跟手=握住?43:自由?4.6:23;
         double 衰减=落下?12+(跟手-12)*贴合[i]:跟手;
         var 现=运动[i].推进(目标,秒,衰减,自由?3.4:落下?7:12);
@@ -53,13 +54,20 @@ final class 雾团过渡 {
         if(贴合[i]!=比) 版本++;
         贴合[i]=比;
         位置[i]=现;
-        // 魔力的实际扩散范围决定实心部分。外沿可以飘散，定形时收束。
+        // 魔力的实际扩散范围决定实心部分。外沿随贴合程度收束。
         double 跟随=-expm1(-秒*(握住?28:16));
         核径[i]+=(半径-核径[i])*跟随;
-        晕径[i]+=(半径*(1+(1-比)*(定形?1:2))-晕径[i])*跟随;
+        晕径[i]+=(半径*(1+(1-比)*2)-晕径[i])*跟随;
     }
 
-    void 显示(工坊光绘.云 云,int i,boolean 近,double 份额,float 浓度,boolean 显影) {
+    /** 在另一个基座重放同一帧，连拖动时的弹性与微动也共用。 */
+    void 映现(工坊光绘.云 云,int i,double 提示,double 份额,float 浓度,光幕 原,光幕 至) {
+        var 点=至.世界(原.局部(位置[i]));
+        double 比=至.单位()/原.单位();
+        云.落点(点,核径[i]*比,晕径[i]*比,i,提示,份额*(1-贴合[i]),浓度);
+    }
+
+    void 显示(工坊光绘.云 云,int i,double 近,double 份额,float 浓度,boolean 显影) {
         // 落到模型的部分由表面接管，避免同一份魔力叠亮两次。
         云.落点(位置[i],核径[i],晕径[i],i,近,份额*(显影?1-贴合[i]:1),浓度);
     }

@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid=常量.MOD_ID)
 public final class 试样操纵 {
     private 试样操纵() {}
-    public enum 动作 { 引出, 分合, 抓住, 松手, 上滚, 下滚, 召回, 收回, 描线, 撤回, 新建, 保存, 载入, 删除, 翻页, 还原, 暂停回形, 继续回形 }
+    public enum 动作 { 引出, 分合, 抓住, 松手, 上滚, 下滚, 召回, 收回, 描线, 撤回, 新建, 保存, 载入, 删除, 翻页, 还原, 暂停回形, 继续回形, 收放投影 }
 
     public static @Nullable 魔力试样 读取(Player 玩家) {
         return 玩家.getExistingData(模组附件.空间试样).orElse(null);
@@ -77,6 +77,10 @@ public final class 试样操纵 {
         }
         if (旧==null && 动!=动作.引出 || 旧!=null && 动==动作.引出) return;
         var 册=p.getData(模组附件.空间作品);
+        if(动==动作.收放投影) {
+            if(旧.构图().光幕().isPresent()) p.setData(模组附件.空间试样,旧.收放(!旧.掌上()));
+            return;
+        }
         if(动==动作.暂停回形 || 动==动作.继续回形) {
             if(旧.回形().isEmpty()) return;
             册.暂停(动==动作.暂停回形,p.level().getGameTime());

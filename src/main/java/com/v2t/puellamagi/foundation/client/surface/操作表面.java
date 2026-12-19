@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** 工具只看幕内坐标。承载物负责投影、遮挡和落点，空白处可以拒绝接收。 */
 public interface 操作表面 {
+    default 编辑空间 操作() {return new 平面操作(this);}
     Vec3 投影(Vec3 局部);
     @Nullable Vec3 落点(Vec3 幕内,double 容差);
     /** 贴附表面保留已有覆盖。自由空间允许将尚未定形的雾直接描成第一笔。 */

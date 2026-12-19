@@ -11,12 +11,15 @@ import java.util.stream.IntStream;
 final class 雾团分配 {
     private 雾团分配() {}
 
-    static 魔力分布 铺开(魔力分布 原,int 组,List<微元> 点) {
+    /** 只向本笔覆盖的来源借份额，背后的落点不参与分摊。 */
+    static 魔力分布 铺开(魔力分布 原,int 组,List<微元> 点,IntPredicate 来源) {
         int 旧点数=原.各份().size();
         if(点.size()==旧点数) return 原;
-        double 总额=原.份额(组);
-        double 新点权重=总额/原.数量(组);
-        return 分配(点,组,总额,i->true,i->i<旧点数?点.get(i).份额():新点权重);
+        var 供给=IntStream.range(组,旧点数).filter(i->点.get(i).组()==组 && 来源.test(i))
+                .mapToDouble(i->点.get(i).份额()).summaryStatistics();
+        if(供给.getCount()==0) return 原;
+        return 分配(new ArrayList<>(点),组,供给.getSum(),i->i>=旧点数 || 来源.test(i),
+                i->i<旧点数?点.get(i).份额():供给.getAverage());
     }
 
     /** 分摊修正也按笔触的权重衰减。若对全选区统一乘一个系数，笔圈处会跳变。 */
