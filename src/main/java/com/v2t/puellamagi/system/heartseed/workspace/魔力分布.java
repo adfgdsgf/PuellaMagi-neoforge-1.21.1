@@ -72,7 +72,7 @@ public record 魔力分布(List<微元> 各份) {
         return abs(各份.stream().mapToDouble(微元::份额).sum()-份数)<=Math.ulp((double)份数)*8;
     }
 
-    /** 只要这团里还有原来的笔迹，继续落笔就保留已有的走向。回成自由雾后重新从整团开始。 */
+    /** 查询全组是否仍有笔迹。空间接画由实际命中处决定。 */
     public boolean 有笔迹(int 组) {
         for(int i=组;i<各份.size();i++) {
             var v=各份.get(i);
@@ -255,41 +255,29 @@ public record 魔力分布(List<微元> 各份) {
 
     public record 笔点(Vec3 点,double 半径) {}
 
-    /** 按弧长分配原有魔力。鼠标采样快慢不会改变局部份量。 */
-    public 魔力分布 描绘(int 组,List<笔点> 轨迹) {return 描绘(组,轨迹,笔形.圆面);}
-
-    /** 自由雾的第一笔沿弧长重排。已经有笔迹时只从落笔点延伸，同组分摊用量，旧落点不动。 */
-    public 魔力分布 描绘(int 组,List<笔点> 轨迹,笔形 笔锋) {
-        if(轨迹.size()<2) return this;
-        double[] 路=new double[轨迹.size()];
-        for(int i=1;i<路.length;i++) 路[i]=路[i-1]+轨迹.get(i).点.distanceTo(轨迹.get(i-1).点);
-        double 长=路[路.length-1];
+    /** 平面笔迹记录实际笔径，空间塑形另由魔力塑形从材料分布量出截面。 */
+    public 魔力分布 描绘(int 组,List<笔点> 轨迹) {
+        var 路=轨迹.stream().map(笔点::点).toList();
+        double 长=0;
+        for(int i=1;i<路.size();i++) 长+=路.get(i).distanceTo(路.get(i-1));
         if(长<2) return this;
-        boolean 接笔=有笔迹(组);
-        int n=接笔?雾团铺展.沿线采样数(长,轨迹.getFirst().半径):数量(组);
-        var 新=new ArrayList<>(各份);
-        int 段=1,i=组;
-        var 面=笔锋.沿线(笔形.初始,轨迹.get(1).点.subtract(轨迹.getFirst().点));
-        for(int k=0;k<n;k++) {
-            double t=长*(k+.5)/n;
-            while(段<路.length-1 && 路[段]<t) {
-                段++;
-                面=笔锋.沿线(面,轨迹.get(段).点.subtract(轨迹.get(段-1).点));
-            }
-            var 从=轨迹.get(段-1);
-            var 至=轨迹.get(段);
-            double 比=(t-路[段-1])/max(1e-8,路[段]-路[段-1]);
-            var 点=从.点.lerp(至.点,比);
-            double 径=从.半径+(至.半径-从.半径)*比;
-            var 落点=点.add(面.偏移(k,径));
-            if(接笔) 新.add(微元.新笔迹(组,各份.get(组).所属,落点));
-            else {
-                while(各份.get(i).组!=组) i++;
-                新.set(i,各份.get(i).入笔(落点));
-                i++;
-            }
+        var 采样=new 笔形.沿程(路,笔形.圆面);
+        if(有笔迹(组)) {
+            var 铺展=new 雾团铺展(this,组);
+            double 宽=2*轨迹.stream().mapToDouble(笔点::半径).max().orElse(0);
+            int 数=(int)ceil(长/雾团铺展.间距*max(1,宽/雾团铺展.间距));
+            for(int k=0;k<数;k++) 铺展.纳入(采样.取点(k,长*(k+.5)/数,j->轨迹.get(j).半径));
+            return 铺展.结果();
         }
-        return 接笔?雾团分配.铺开(this,组,新,k->true):new 魔力分布(新);
+        var 新=new ArrayList<>(各份);
+        int n=数量(组),k=0;
+        for(int i=组;i<新.size();i++) {
+            var v=新.get(i);
+            if(v.组()!=组) continue;
+            新.set(i,v.入笔(采样.取点(k,长*(k+.5)/n,j->轨迹.get(j).半径)));
+            k++;
+        }
+        return new 魔力分布(新);
     }
 
     public static final Codec<魔力分布> 编码=分布编解码.存档;

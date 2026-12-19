@@ -38,7 +38,7 @@ final class 局部笔触 {
             var v=原.各份().get(i);
             if(v.组()!=组 || !可用.test(i)) continue;
             double 力度=笔.带动(编辑空间.线距平方(空间.工作点(v.点()),a,b));
-            if(力度<=影响[i] || !空间.可触及(v.点(),魔力分布.扩散半径)) continue;
+            if(力度<=影响[i] || 空间.可触投影(v.点(),魔力分布.扩散半径)==null) continue;
             影响[i]=力度;
             变动=true;
         }

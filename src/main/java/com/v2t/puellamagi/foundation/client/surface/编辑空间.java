@@ -19,7 +19,10 @@ public interface 编辑空间 {
 
     default Vec3 聚散中心(Vec3 指针,Vec3 重心) {return 笔尖(指针);}
     default Vec3 移动(Vec3 原,Vec3 目标,double 跨距) {return 放置(目标);}
-    default boolean 可触及(Vec3 局部,double 范围) {return 表面().可见(表面().投影(局部));}
+    default Vec3 可触投影(Vec3 局部,double 范围) {
+        var 屏=表面().投影(局部);
+        return 表面().可见(屏)?屏:null;
+    }
     default 可见表层 表层(int 总数,java.util.function.IntFunction<Vec3> 取点,double 半径) {
         return 可见表层.无遮挡(总数);
     }

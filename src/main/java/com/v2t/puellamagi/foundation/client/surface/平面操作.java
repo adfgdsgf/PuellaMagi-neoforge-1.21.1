@@ -14,11 +14,11 @@ public record 平面操作(操作表面 表面) implements 编辑空间 {
     @Override public Vec3 刀面(Vec3 p) {return 工作点(p);}
     @Override public Vec3 放置(Vec3 p) {return 表面.落点(p,0);}
 
-    @Override public boolean 可触及(Vec3 局部,double 范围) {
+    @Override public Vec3 可触投影(Vec3 局部,double 范围) {
         var 投=表面.投影(局部);
-        if(!表面.可见(投)) return false;
+        if(!表面.可见(投)) return null;
         var p=放置(投);
-        return p!=null && p.distanceToSqr(局部)<范围*范围;
+        return p!=null && p.distanceToSqr(局部)<范围*范围?投:null;
     }
 
     @Override public Vec3 移动(Vec3 原,Vec3 目标,double 跨距) {

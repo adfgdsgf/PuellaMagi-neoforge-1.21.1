@@ -28,4 +28,39 @@ public enum 笔形 {
         var 纵=切向.cross(横).normalize();
         return new 截面(纵.cross(切向),纵);
     }
+
+    /** 按弧长顺序前进。同一条轨迹分成多少帧，取样的位置与朝向都一致。 */
+    public static final class 沿程 {
+        private final java.util.List<Vec3> 路;
+        private final 笔形 笔;
+        private int 段;
+        private double 起,止;
+        private 截面 面=初始;
+
+        public 沿程(java.util.List<Vec3> 路,笔形 笔) {
+            this.路=路;
+            this.笔=笔;
+            下一段();
+        }
+
+        private void 下一段() {
+            var 向=路.get(段+1).subtract(路.get(段));
+            段++;
+            起=止;
+            止+=向.length();
+            面=笔.沿线(面,向);
+        }
+
+        public Vec3 取点(int 序号,double 距离, double 半径) {
+            return 取点(序号,距离,i->半径);
+        }
+
+        public Vec3 取点(int 序号,double 距离,java.util.function.IntToDoubleFunction 半径) {
+            while(段<路.size()-1 && 止<距离) 下一段();
+            double 比=(距离-起)/max(1e-8,止-起);
+            double 首=半径.applyAsDouble(段-1);
+            var 中=路.get(段-1).lerp(路.get(段),比);
+            return 中.add(面.偏移(序号,首+(半径.applyAsDouble(段)-首)*比));
+        }
+    }
 }

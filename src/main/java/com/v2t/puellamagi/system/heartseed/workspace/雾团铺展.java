@@ -8,12 +8,6 @@ import java.util.List;
 /** 续画对原覆盖取并集。新增位置只改变同组分摊，不能移动、覆盖或抹掉旧落点。 */
 public final class 雾团铺展 {
     public static final double 间距=魔力分布.扩散半径/Math.sqrt(2);
-    /** 同样的采样间距覆盖笔迹的截面和长度。细笔也要沿中心线连续取样。 */
-    static int 沿线采样数(double 长,double 半径) {
-        double 截面数=Math.max(1,Math.PI*半径*半径/(间距*间距));
-        return (int)Math.ceil(长/间距*截面数);
-    }
-
     private final 魔力分布 原;
     private final int 组;
     private final List<魔力分布.微元> 点;

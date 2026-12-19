@@ -57,7 +57,7 @@ final class 投影星轨 {
         var 面=空间.取景();
         double r=面.单位()*半径;
         var 前=视.投影(位置.add(面.右().scale(r)));
-        for(int j=1;j<=48;j++) {
+        for(int j=1;r>0 && j<=48;j++) {
             double a=j*TAU/48;
             var 点=视.投影(位置.add(面.右().scale(r*cos(a))).add(面.下().scale(r*sin(a))));
             笔.线(前,点,.78,雪,.58);
