@@ -19,7 +19,7 @@ final class 雾层显影 {
     private 魔力分布 上次;
     private long 过渡版本;
     private final int 横,纵,宽;
-    private final float[] 场,已到达;
+    private final float[] 范围,场,已到达;
     private final Vec3[] 采样;
     private final int[] 有面;
     private int 数量;
@@ -30,6 +30,7 @@ final class 雾层显影 {
         this.横=横;this.纵=纵;
         宽=横*2+1;
         场=new float[宽*(纵*2+1)];
+        范围=new float[场.length];
         已到达=new float[场.length];
         采样=new Vec3[场.length];
         有面=new int[场.length];
@@ -60,6 +61,7 @@ final class 雾层显影 {
         上次=图;
         过渡版本=帧;
         有雾=false;
+        Arrays.fill(范围,0);
         Arrays.fill(场,0);
         Arrays.fill(已到达,0);
         for(int i=0;i<图.各份().size();i++) {
@@ -68,8 +70,10 @@ final class 雾层显影 {
             double 比=过渡==null?1:过渡.贴合(i);
             for(int j=0;j<数量;j++) {
                 int k=有面[j];
-                float 强度=(float)(微.强度(采样[k])/魔力分布.单份峰值);
-                if(强度<=0) continue;
+                double 核=微.覆盖(采样[k]);
+                if(核<=0) continue;
+                范围[k]=max(范围[k],(float)核);
+                float 强度=(float)(核*微.相对份量());
                 场[k]+=强度;
                 已到达[k]+=(float)(强度*比);
                 有雾=true;
@@ -78,6 +82,7 @@ final class 雾层显影 {
         return 有雾;
     }
 
+    float 覆盖(int x,int y) {return 范围[(y+纵)*宽+x+横];}
     float 浓淡(int x,int y) {return 场[(y+纵)*宽+x+横];}
 
     void 显示(RenderLevelStageEvent 事件,光幕 幕,double 时,double 亮) {
@@ -104,6 +109,6 @@ final class 雾层显影 {
         int i=(y+纵)*宽+x+横;
         double 进度=场[i]>0?min(1,已到达[i]/场[i]):0;
         图.addVertex(轴,x,y,0).setUv(场[i],(float)(y*.22+sin(x*.22+y*.14)+.7*cos(y*.33-x*.11)))
-                .setColor(255,255,255,(int)round(255*进度));
+                .setColor((int)round(255*范围[i]),255,255,(int)round(255*进度));
     }
 }

@@ -8,10 +8,17 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 原版已应用灵敏度与反转设置。先分派手势，再按玩家设置保留镜头转向。 */
+/** 窗口光标接收桌面位移，角度手势接收原版处理后的视角位移。 */
 @Mixin(MouseHandler.class)
 public abstract class PointerMotionMixin {
+    @Inject(method = "turnPlayer", at = @At("HEAD"), cancellable = true)
+    private void puellamagi$cursor(double seconds, CallbackInfo ci) {
+        if (指向输入.窗口移动((MouseHandler)(Object)this)) ci.cancel();
+    }
+
     @WrapOperation(method = "turnPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void puellamagi$turn(LocalPlayer player, double x, double y, Operation<Void> original, double seconds) {

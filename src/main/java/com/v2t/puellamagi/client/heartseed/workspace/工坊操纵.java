@@ -6,7 +6,6 @@ import com.v2t.puellamagi.foundation.client.surface.光幕;
 import com.v2t.puellamagi.foundation.client.surface.光幕组;
 import com.v2t.puellamagi.foundation.client.surface.光幕组.落点;
 import com.v2t.puellamagi.foundation.client.surface.幕间指针;
-import com.v2t.puellamagi.foundation.input.指向移动;
 import com.v2t.puellamagi.foundation.network.网络工具;
 import com.v2t.puellamagi.system.heartseed.workspace.*;
 import com.v2t.puellamagi.system.heartseed.workspace.试样操纵.动作;
@@ -29,7 +28,7 @@ final class 工坊操纵 {
     private final List<魔力分布.笔点> 轨迹=new ArrayList<>();
     private Vec3 上次涂抹;
     private long 会话,下次预览;
-    private boolean 已预览,转头;
+    private boolean 已预览,转头,已拖动;
     private 光幕作品 上次预览;
     private int 持键=-1,选组;
     private double 起横,起纵;
@@ -105,6 +104,7 @@ final class 工坊操纵 {
         if(已预览) 传递(null,false);
         结束();
         转头=false;
+        指针.桌面模式(false);
         按钮=null;
         悬停=null;
         指向=-1;
@@ -119,6 +119,7 @@ final class 工坊操纵 {
         拿起=-1;
         持键=-1;
         已预览=false;
+        已拖动=false;
         上次预览=null;
     }
     void 清空() {
@@ -130,11 +131,7 @@ final class 工坊操纵 {
         选组=0;
     }
 
-    double 移动(指向移动 量) {
-        if(转头) return 1;
-        指针.移动(量);
-        return 0;
-    }
+    boolean 使用指针() {return !转头;}
 
     /** 握中心移动整团，牵外缘改变局部。只有抓住时才锁定，越过别的目标不会换手。 */
     boolean 抓住整体() {
@@ -149,7 +146,11 @@ final class 工坊操纵 {
         if(使用!=null) { 取消();return; }
         boolean 右=键==GLFW.GLFW_MOUSE_BUTTON_RIGHT;
         if(!右 && 按钮!=null) {按钮.run();return;}
-        if(悬停==null) {转头=右;return;}
+        if(悬停==null) {
+            转头=右;
+            if(右) 指针.桌面模式(false);
+            return;
+        }
         var 幕=悬停.名();
         if(翻开() && 幕==塑造) {
             if(右) 翻至(书页.创作);
@@ -197,7 +198,8 @@ final class 工坊操纵 {
             return 原稿.转动(原稿.视角().拖动(差.x,差.y,起.幕().半高()*4));
         }
         if(使用==手势.移幕) return 幕.摆放(原稿,各幕.移幕(幕.位置(原稿),射线));
-        if(hypot(dx,dy)<.002 && 轨迹.size()<2 && 起.点().equals(上次涂抹)) return 原稿;
+        已拖动|=hypot(dx,dy)>=.002;
+        if(!已拖动) return 原稿;
         if(使用==手势.移动 || 使用==手势.塑形 && (悬停==null || 悬停.名()!=幕)) {
             if(使用==手势.塑形) 上次涂抹=起.点();
             if(翻开() && 悬停!=null && 悬停.名()==塑造) return null;
@@ -243,11 +245,23 @@ final class 工坊操纵 {
         };
     }
 
+    /** 同一个左键手势，松手前没有拖动才点涂。允许从已有覆盖上补画，不移走整团。 */
+    private boolean 可点涂() {
+        if(已拖动 || 拿起<0 || 持键!=GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
+        var 起=各幕.起手();
+        return 雾团操作.内容(起) && 雾.可续绘(原稿.雾(),拿起,起.名());
+    }
+
     boolean 按键(int 键,int 状态) {
         if(键<0 || 键>2) return false;
         if(状态==GLFW.GLFW_RELEASE) {
             if(键==GLFW.GLFW_MOUSE_BUTTON_RIGHT) 转头=false;
             if(使用!=null && 持键==键) {
+                if(可点涂()) {
+                    var 起=各幕.起手();
+                    预览=原稿.加工(雾.续绘(原稿.雾(),拿起,起.名(),起.点(),起.点()));
+                    预显至=Util.getMillis()+450;
+                }
                 if(预览!=null && 预览.有效() && !原稿.equals(预览)) {
                     传递(预览,true);
                     if(拿起>=0) 选组=预览.雾().各份().get(拿起).组();
@@ -264,7 +278,7 @@ final class 工坊操纵 {
     private long 预显至;
     boolean 显示笔尖() {
         if(!雾团操作.内容(悬停) || 翻开() && 悬停.名()==塑造) return false;
-        if(使用!=null) return (使用==手势.描绘 || 使用==手势.塑形) && 各幕.起手().名()==悬停.名();
+        if(使用!=null) return (可点涂() || 使用==手势.描绘 || 使用==手势.塑形) && 各幕.起手().名()==悬停.名();
         return Util.getMillis()<预显至;
     }
 

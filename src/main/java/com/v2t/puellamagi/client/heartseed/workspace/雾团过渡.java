@@ -3,14 +3,34 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 import com.v2t.puellamagi.foundation.animation.阻尼跟随;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力分布;
 import net.minecraft.world.phys.Vec3;
+import java.util.Arrays;
 import static java.lang.Math.*;
 
 /** 一份雾有同一个运动轨迹。游离的雾和表面显影按抵达程度交接，不修改作品或计费。 */
 final class 雾团过渡 {
-    private final 阻尼跟随[] 运动=new 阻尼跟随[魔力分布.份数];
-    private final Vec3[] 位置=new Vec3[运动.length];
-    private final double[] 贴合=new double[运动.length],大小=new double[运动.length];
+    private 阻尼跟随[] 运动=new 阻尼跟随[魔力分布.份数];
+    private Vec3[] 位置=new Vec3[运动.length];
+    private double[] 贴合=new double[运动.length],大小=new double[运动.length];
     private long 版本;
+
+    private int 已用;
+
+    void 准备(int 数量) {
+        if(数量>运动.length) {
+            int 长度=max(数量,运动.length*2);
+            运动=Arrays.copyOf(运动,长度);
+            位置=Arrays.copyOf(位置,长度);
+            贴合=Arrays.copyOf(贴合,长度);
+            大小=Arrays.copyOf(大小,长度);
+        }
+        if(数量<已用) {
+            Arrays.fill(运动,数量,已用,null);
+            Arrays.fill(位置,数量,已用,null);
+            Arrays.fill(贴合,数量,已用,0);
+            Arrays.fill(大小,数量,已用,0);
+        }
+        已用=数量;
+    }
 
     double 贴合(int i) {return 贴合[i];}
     long 版本() {return 版本;}

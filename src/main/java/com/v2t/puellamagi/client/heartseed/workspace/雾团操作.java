@@ -51,12 +51,12 @@ final class 雾团操作 {
         var 局部=面.落点(处.点(),0);
         if(局部==null) return -1;
         int 编号=-1;
-        double 限=魔力分布.扩散半径*魔力分布.扩散半径;
+        double 最强=0;
         for(var v:雾.各份()) {
             if(v.所属()!=幕.区域 || v.组()==排除) continue;
             // 与显影一致，检查指针所指表面收到的贡献，不以雾心是否可见判断。
-            double 距=面.附着()?局部.distanceToSqr(v.点()):展开(幕,v.点()).distanceToSqr(处.点());
-            if(距<限) {限=距;编号=v.组();}
+            double 强度=v.强度(局部);
+            if(强度>最强) {最强=强度;编号=v.组();}
         }
         return 编号;
     }
@@ -100,15 +100,17 @@ final class 雾团操作 {
     魔力分布 续绘(魔力分布 雾,int 组,工坊幕 幕,Vec3 起,Vec3 止) {
         var 面=表面.get(幕);
         var 铺展=new 雾团铺展(雾,组);
-        double 笔径=笔.半径(),步=笔.步长();
+        double 笔径=笔.半径();
+        var 笔尖=面.落点(止,0);
+        if(笔尖!=null) 铺展.纳入(笔尖);
         double dx=止.x-起.x,dy=止.y-起.y;
         double 长方=max(1e-9,dx*dx+dy*dy);
-        for(double y=ceil((min(起.y,止.y)-笔径)/步)*步;y<=max(起.y,止.y)+笔径;y+=步)
-            for(double x=ceil((min(起.x,止.x)-笔径)/步)*步;x<=max(起.x,止.x)+笔径;x+=步) {
+        for(int y=(int)ceil(min(起.y,止.y)-笔径);y<=max(起.y,止.y)+笔径;y++)
+            for(int x=(int)ceil(min(起.x,止.x)-笔径);x<=max(起.x,止.x)+笔径;x++) {
                 double t=clamp(((x-起.x)*dx+(y-起.y)*dy)/长方,0,1);
                 if(pow(x-起.x-t*dx,2)+pow(y-起.y-t*dy,2)>笔径*笔径) continue;
                 var 落=面.落点(new Vec3(x,y,0),0);
-                if(落!=null) 铺展.铺向(落,步*.8);
+                if(落!=null) 铺展.纳入(落);
             }
         return 铺展.结果();
     }

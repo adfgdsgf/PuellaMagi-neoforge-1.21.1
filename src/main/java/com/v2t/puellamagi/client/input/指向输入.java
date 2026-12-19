@@ -104,11 +104,15 @@ public final class 指向输入 {
                 && !客户端复刻管理器.本地玩家是否输入回放中() && !客户端复刻管理器.是否正在重放事件();
     }
 
+    /** 窗口指针在原版将位移换成镜头转角前消费，和背包拖动共享输入单位。 */
+    public static boolean 窗口移动(net.minecraft.client.MouseHandler 鼠标) {
+        return 可输入() && com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.移动光标(鼠标);
+    }
+
     /** 返回原版应保留的转向比例。瞄准、选方案、划动和甩动只分派一次。 */
     public static double 鼠标移动(LocalPlayer p, 指向移动 sample) {
         if (!sample.有效() || !可输入()) return 1;
-        if (com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.光幕中())
-            return com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.转向(sample);
+        if (com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.光幕中()) return 1;
         if (划线 != null) {
             var pen = 划线.识别;
             pen.移动(p.getYRot(),p.getXRot(),sample).ifPresent(划线::发送);

@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.foundation.client.surface;
 
-import com.v2t.puellamagi.foundation.input.指向移动;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.MouseHandler;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -13,6 +15,7 @@ import org.joml.Vector4f;
 /** 采用画面归一化坐标。用实际渲染矩阵反投影，兼容走动摇晃、视野变化和第三人称。 */
 public final class 幕间指针 {
     private double x=.5,y=.5;
+    private boolean 桌面,恢复原始输入;
     public double 横() {return x;}
     public double 纵() {return y;}
     public void 复位() { x=y=.5; }
@@ -20,18 +23,28 @@ public final class 幕间指针 {
         this.x=Math.clamp(x,.008,.992);
         this.y=Math.clamp(y,.01,.99);
     }
-    public void 移动(指向移动 输入) {
+
+    /** 保持游戏内鼠标捕获，临时走桌面指针的加速路径，不改玩家保存的原始输入选项。 */
+    public void 桌面模式(boolean 启用) {
+        if(桌面==启用) return;
+        桌面=启用;
+        if(!InputConstants.isRawMouseInputSupported()) return;
         var 窗=Minecraft.getInstance().getWindow();
-        移动(输入,窗.getScreenWidth(),窗.getScreenHeight(),Minecraft.getInstance().options.invertYMouse().get());
+        if(启用) 恢复原始输入=GLFW.glfwGetInputMode(窗.getWindow(),GLFW.GLFW_RAW_MOUSE_MOTION)==GLFW.GLFW_TRUE;
+        if(恢复原始输入) 窗.updateRawMouseInput(!启用);
     }
 
-    /** 原版已应用玩家的鼠标灵敏度。还原成窗口位移，反转视角只影响镜头。 */
-    void 移动(指向移动 输入,int 宽,int 高,boolean 反转视角) {
-        if(宽<=0 || 高<=0 || !输入.有效()) return;
-        double dx=输入.横移()/指向移动.单位角度;
-        double dy=输入.纵移()/指向移动.单位角度;
-        移到(x+dx/宽,y+(反转视角?-dy:dy)/高);
+    /** 原版容器取本帧窗口位移，换到 GUI 坐标后再除以画幅，GUI 缩放恰好抵消。 */
+    public void 移动(MouseHandler 鼠标) {
+        var 窗=Minecraft.getInstance().getWindow();
+        移动(鼠标.getXVelocity(),鼠标.getYVelocity(),窗.getScreenWidth(),窗.getScreenHeight());
     }
+
+    void 移动(double dx,double dy,int 宽,int 高) {
+        if(宽<=0 || 高<=0 || !Double.isFinite(dx) || !Double.isFinite(dy)) return;
+        移到(x+dx/宽,y+dy/高);
+    }
+
     public 光幕.光标射线 投射(RenderLevelStageEvent 事件, Player 玩家,double 最远) {
         var 逆=new Matrix4f(事件.getProjectionMatrix()).mul(事件.getModelViewMatrix()).mul(事件.getPoseStack().last().pose()).invert();
         var v=逆.transform(new Vector4f((float)(x*2-1),(float)(1-y*2),0,1));

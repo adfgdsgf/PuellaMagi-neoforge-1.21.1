@@ -60,7 +60,12 @@ public final class 魔力开发空间 {
 
     public static com.v2t.puellamagi.foundation.client.surface.幕间指针 指针() {return 工坊.指针;}
     public static boolean 显示笔尖() {return 光幕中() && 工坊.显示笔尖();}
-    public static double 转向(com.v2t.puellamagi.foundation.input.指向移动 量) {return 工坊.移动(量);}
+    public static boolean 移动光标(net.minecraft.client.MouseHandler 鼠标) {
+        boolean 绘制=光幕中() && 工坊.使用指针();
+        工坊.指针.桌面模式(绘制);
+        if(绘制) 工坊.指针.移动(鼠标);
+        return 绘制;
+    }
 
     private static void 退出() {
         if(光幕中()) {

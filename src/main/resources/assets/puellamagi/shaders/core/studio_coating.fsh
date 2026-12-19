@@ -7,10 +7,12 @@ out vec4 fragColor;
 void main() {
     // 暗衬与浅边成对出现，密度独立控制内部的明度和流纹。
     float amount = uv.x;
-    float feather = clamp(fwidth(amount), .015, .23);
-    float band = smoothstep(.025, .10 + feather, amount);
-    float inner = smoothstep(.19, .36 + feather, amount);
-    float rim = smoothstep(.08, .18 + feather, amount) * (1. - inner);
+    // 覆盖取各落点的并集，浓度只控制内部光色。分摊后旧区域不会重新长出金边。
+    float coverage = dust.r;
+    float feather = clamp(fwidth(coverage), .01, .09);
+    float band = smoothstep(.015, .055 + feather, coverage);
+    float inner = smoothstep(.13, .16 + feather, coverage);
+    float rim = smoothstep(.04, .09 + feather, coverage) * (1. - inner);
     float depth = 1. - exp(-.32 * amount);
     float wave = .5 + .5 * sin(uv.y + 3.1 * depth - Flow.x * 1.3);
     vec3 mist = mix(vec3(.13,.26,.66), vec3(.41,1.,1.), depth);
