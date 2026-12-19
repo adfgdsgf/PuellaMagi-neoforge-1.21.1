@@ -35,7 +35,8 @@ public final class 心之种HUD implements LayeredDraw.Layer, I可编辑HUD {
     @Override public void render(GuiGraphics g, DeltaTracker time) {
         var mc = Minecraft.getInstance();
         var p = mc.player;
-        if (!当前是否显示(p) || (mc.options.hideGui && !编辑中)) return;
+        if (!当前是否显示(p) || !编辑中 && (mc.options.hideGui ||
+                com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.光幕中())) return;
         var data = 预览 != null ? 预览 : 心之种读数.读取(p.getData(模组附件.变身能力).获取当前阶段索引(),
                 p.getData(模组附件.资源池能力));
         if (!编辑中 && 预览 == null && mc.screen == null) 灵思显现.绘制(g, p, data, time.getGameTimeDeltaPartialTick(false));

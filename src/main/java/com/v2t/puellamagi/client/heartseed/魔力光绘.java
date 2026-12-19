@@ -26,7 +26,7 @@ public final class 魔力光绘 {
     private final BufferBuilder mesh;
     private final Matrix4f matrix;
     private final Vec3 eye, right, up;
-    static final int 银白 = 0xebfaff, 冰蓝 = 0x58dfff, 湛蓝 = 0x225fff, 紫 = 0x957bff;
+    public static final int 银白 = 0xebfaff, 冰蓝 = 0x58dfff, 湛蓝 = 0x225fff, 紫 = 0x957bff;
 
     private 魔力光绘(RenderLevelStageEvent event) {
         var camera = event.getCamera();

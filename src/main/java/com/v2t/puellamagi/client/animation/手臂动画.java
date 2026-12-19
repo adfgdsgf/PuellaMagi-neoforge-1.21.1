@@ -33,6 +33,9 @@ public final class 手臂动画 {
         var stack = new PoseStack();
         stack.last().pose().set(source.last().pose());
         stack.last().normal().set(source.last().normal());
+        // 光幕中让手留在视野下沿，避免预览时抬手挡住对象。
+        if(com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.光幕中())
+            stack.translate(.13f*side*w,-.18f*w,0);
         float pivot = .4f * side;
         stack.translate(pivot + (.24f * x - .18f * side) * w, -.36f + (.105f + .235f * y + .05f * x * side) * w, -.65f);
         stack.mulPose(Axis.ZP.rotationDegrees((13 * side - 18 * x) * w));

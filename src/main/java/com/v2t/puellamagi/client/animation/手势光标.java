@@ -64,7 +64,11 @@ public final class 手势光标 {
         float cx=w*.5f,cy=h*.5f;
         var frame=手势动画.当前帧();
         var path=指向输入.笔迹();
-        if (path!=null) {
+        if (魔力开发空间.光幕中()) {
+            var 指针=魔力开发空间.指针();
+            cx=(float)(指针.横()*w);
+            cy=(float)(指针.纵()*h);
+        } else if (path!=null) {
             var start=投影(path.起点方向(),w,h);
             var end=投影(path.终点方向(),w,h);
             cx=end[0]; cy=end[1];

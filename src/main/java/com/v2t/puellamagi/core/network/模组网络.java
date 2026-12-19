@@ -16,6 +16,7 @@ public final class 模组网络 {
         registrar.playToServer(变身请求包.TYPE,
                 StreamCodec.ofMember(变身请求包::encode, 变身请求包::decode), 变身请求包::handle);
 
+        registrar.playToServer(光幕编辑包.TYPE, 光幕编辑包.编码, 光幕编辑包::handle);
         registrar.playToServer(试样操纵包.TYPE, 试样操纵包.编码, 试样操纵包::handle);
         registrar.playToServer(魔力构型包.TYPE, 魔力构型包.CODEC, 魔力构型包::handle);
         registrar.playToServer(飞行调配包.TYPE, 飞行调配包.CODEC, 飞行调配包::handle);

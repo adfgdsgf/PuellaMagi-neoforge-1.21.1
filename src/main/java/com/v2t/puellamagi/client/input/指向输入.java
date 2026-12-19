@@ -107,6 +107,8 @@ public final class 指向输入 {
     /** 返回原版应保留的转向比例。瞄准、选方案、划动和甩动只分派一次。 */
     public static double 鼠标移动(LocalPlayer p, 指向移动 sample) {
         if (!sample.有效() || !可输入()) return 1;
+        if (com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.光幕中())
+            return com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间.转向(sample);
         if (划线 != null) {
             var pen = 划线.识别;
             pen.移动(p.getYRot(),p.getXRot(),sample).ifPresent(划线::发送);

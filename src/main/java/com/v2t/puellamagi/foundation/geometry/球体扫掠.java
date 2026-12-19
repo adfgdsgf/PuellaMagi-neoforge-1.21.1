@@ -31,6 +31,7 @@ public record 球体扫掠(Vec3 起点, Vec3 终点, double 半径) {
         public boolean 命中() { return 表面 != null; }
         public double 时刻() { return 时刻; }
         public T 目标() { return 目标; }
+        public double 重叠深度() { return Math.max(0,半径-Math.sqrt(表面.distanceToSqr(位置()))); }
         public Vec3 位置() { return 球心(时刻); }
 
         /** 离球心最近的点给出面、棱、角上各自的法线。 */

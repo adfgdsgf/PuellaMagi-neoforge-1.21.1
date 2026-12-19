@@ -1,0 +1,110 @@
+package com.v2t.puellamagi.client.heartseed.workspace;
+
+import com.v2t.puellamagi.client.heartseed.魔力光绘;
+import com.v2t.puellamagi.client.transformation.preview.模型表面;
+import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.foundation.client.surface.*;
+import com.v2t.puellamagi.foundation.animation.阻尼跟随;
+import com.v2t.puellamagi.foundation.geometry.球形摆放;
+import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.system.heartseed.workspace.*;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+import static com.v2t.puellamagi.client.heartseed.workspace.工坊幕.*;
+import static com.v2t.puellamagi.client.heartseed.workspace.样品光绘.*;
+import static java.lang.Math.*;
+
+/** 两幕共享一份分布。每个微元的插值位置跨幕连续，取消、撤回与重新落下均从当前帧接续。 */
+final class 魔力光幕 {
+    private final 光幕组<工坊幕> 幕组=new 光幕组<>();
+    private final 模型表面 人偶=new 模型表面(130);
+    private final java.util.Map<工坊幕,操作表面> 表面=java.util.Map.of(塑造,new 操作表面.平面(103,62),对象,人偶);
+    private final 阻尼跟随[] 位置=new 阻尼跟随[魔力分布.份数];
+    private final double[] 大小=new double[位置.length];
+    private final 空间画笔 笔=new 空间画笔();
+    final long 起始;
+    private long 前帧;
+    private double 时,亮,角,书页;
+
+    魔力光幕(魔力试样 样) {
+        起始=样.起始();
+        for (var 幕:工坊幕.values()) 幕组.加入(幕,幕.半宽,幕.半高,幕==对象?.105:0);
+        角=样.构图().光幕().orElseThrow().转角();
+    }
+
+    void 绘制(RenderLevelStageEvent 事件,空间取景 视,魔力试样 样,AbstractClientPlayer 人,工坊操纵 手,boolean 收起) {
+        long now=System.nanoTime();
+        double 秒=前帧==0?.016:clamp((now-前帧)*1e-9,0,.06);
+        前帧=now;
+        时+=秒;
+        var 原=样.构图().光幕().orElseThrow();
+        var 布局=手==null?原:手.显示(原);
+        var 环境=new 光幕.环境(样.环心(),样.右(),样.下(),样.朝向(),new 球形摆放(new 方块碰撞(人)));
+        幕组.收起(收起);
+        幕组.更新(环境,幕->幕.位置(布局),秒);
+        var 模型幕=幕组.读取(对象);
+        角+=IEEEremainder(布局.转角()-角,360)*-expm1(-秒*21);
+        人偶.更新(人,模型幕.面(),视.眼(),角,手!=null && 模型幕.进度()>.45);
+        if (手!=null) 手.更新(样,幕组,表面,手.指针.投射(事件,人,12));
+        var 图=手==null?原:手.显示(原);
+        书页+=((手!=null && 手.展开?1:0)-书页)*-expm1(-秒*16);
+        for (var 名:工坊幕.values()) {
+            var 幕=幕组.读取(名);
+            if(幕.进度()<.01) continue;
+            工坊光绘.底幕(事件,幕,时);
+            if(名==对象) 人偶.绘制(事件,人,幕.面());
+            if(幕.进度()<.22) continue;
+            var 页=new 悬浮书页(幕.面());
+            笔.清空();
+            var 画=页.new 绘制(笔,视);
+            var 栏=new 光幕工具条(画,名,手,时);
+            栏.标题();
+            if(手!=null) 栏.内容(人.getExistingData(模组附件.空间目录).orElse(试样册.目录.空),书页);
+            if(手!=null && 手.指向>=0 && 手.悬停!=null && 手.悬停.名()==名 && 手.使用==null && !手.展开) {
+                var 点=手.悬停.点();
+                double 量=图.雾().数量(手.指向)/(double)位置.length;
+                double x=clamp(点.x+16,10-名.半宽,名.半宽-10),y=点.y-13;
+                画.底(x,y,7,7,0x131933,.72);
+                画.弧(x,y,7,7,-PI/2,TAU*量-PI/2,金,1);
+                if(手.抓住整体()) 画.星(x,y,4,雪);
+                else 画.弧(x,y,3.5,3.5,0,TAU,蓝,.93);
+            }
+            画.提交(事件);
+        }
+        亮+=((手!=null && 手.展开?0:1)-亮)*-expm1(-秒*17);
+        var 云=new 工坊光绘.云(事件,视,时);
+        int i=0;
+        for(var 微:图.雾().各份()) {
+            boolean 贴=微.所属()==对象.区域;
+            var 页=幕组.读取(贴?对象:塑造);
+            var 点=贴?人偶.转向(微.点()):微.点().add(0,0,4);
+            if(手!=null) 点=手.分雾(页.名(),点);
+            if (!贴) {
+                // 同一位置的雾沿同一股气流运动，定形后只留下微弱起伏。
+                double u=点.x*.054,v=点.y*.054;
+                double 幅=微.定形()?1.35:4.7;
+                点=点.add(幅*sin(时*.96+v+sin(u+时*.43)),幅*cos(u-时*.78+cos(v+时*.64)),幅*sin(v-u+时*.75));
+            }
+            var 目标=页.面().世界(点);
+            boolean 握=手!=null && 手.拿起==微.组();
+            if(握 && 手.悬空()) 目标=手.持起(贴?人偶.投影(微.点()):点);
+            boolean 近=手!=null && 手.指向==微.组() && !手.展开;
+            if(近 && 手.使用==null && 手.悬停!=null && !贴) {
+                var 指=页.面().世界(手.悬停.点().add(0,0,12));
+                目标=目标.lerp(指,.19*exp(-指.distanceToSqr(目标)*20));
+            }
+            double t=-expm1(-秒*(握?33:16));
+            if(位置[i]==null) 位置[i]=new 阻尼跟随(页.面().中心());
+            boolean 自由=!微.定形() && !贴 && !握;
+            var 现=位置[i].推进(目标,秒,握?43:自由?8:23,自由?9:12);
+            double 径=页.面().单位()*(贴?7.8:微.定形()?16:24);
+            if(握 && 手.悬空()) 径=.095;
+            大小[i]+=(径-大小[i])*t;
+            云.落点(现,大小[i],i,贴,近||握,页.进度()*(贴?1:亮));
+            i++;
+        }
+        云.显示(魔力光绘.冰蓝);
+    }
+}

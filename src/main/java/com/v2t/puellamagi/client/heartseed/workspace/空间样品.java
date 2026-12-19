@@ -2,6 +2,10 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 
 import com.v2t.puellamagi.client.animation.操作手位;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
+import com.v2t.puellamagi.system.heartseed.workspace.试样场地;
+import com.v2t.puellamagi.system.heartseed.workspace.空间笔迹;
+import com.v2t.puellamagi.foundation.geometry.球形摆放;
+import com.v2t.puellamagi.foundation.world.方块碰撞;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -39,23 +43,29 @@ final class 空间样品 {
         体.点亮+=((悬停?1:0)-体.点亮)*t;
     }
 
-    void 画(空间画笔 笔,空间取景 视,魔力试样 样,Player 人,float 部分,double 刻,部件 悬停,boolean 第一人称) {
+    void 画(空间画笔 笔,空间取景 视,魔力试样 样,Player 人,float 部分,double 刻,空间操纵 操纵,boolean 第一人称) {
         double 秒=Double.isNaN(上次) ? .05 : clamp((刻-上次)/20,0,.1);
         上次=刻;
         double 时=max(0,(刻-起始)/20);
         var 眼=人.getEyePosition(部分);
         var 向=人.getViewVector(部分);
+        var 场地=new 球形摆放(new 方块碰撞(人));
         for(var 件:各部) {
-            更新(样,件,样.位置(件,眼,向),秒,件==悬停);
+            var 目标=样.正抓(件)?new 试样场地(场地,眼,向).手持(样):样.位置(件,眼,向);
+            更新(样,件,目标,秒,操纵!=null && 件==操纵.指向);
             var 体=布局.get(件);
-            double 展径=件.展径+(max(件.展径,144)-件.展径)*max(0,体.焦点)
-                    +(件.展径-76)*.54*min(0,体.焦点);
-            double 展幅=1+体.分离*(展径/件.半径-1);
+            double 展幅=1+体.分离*((double)件.展径/件.半径-1);
             double 尺度=体.半径*展幅*(1-.82*exp(-时*8));
-            var 位=new 空间取景.姿态(视,样,体.位置,尺度);
+            // 插值阶段的外缘也参与摆放，不能从两个安全的位置之间抄近路穿过地面。
+            if (体.位置.distanceToSqr(目标)>1e-7) {
+                double 径=试样场地.外缘(尺度*件.半径*单位);
+                if (场地.占用(体.位置,径))
+                    体.位置=场地.靠近(目标,体.位置,径).orElse(目标);
+            }
+            var 位=空间取景.姿态.朝内(视,样,体.位置,尺度,体.分离);
             var 中=视.投影(体.位置);
             double 分开=clamp((样.中心().distanceTo(体.位置)-.17)/.46,0,1);
-            if (分开>0) 空间标记.牵引(笔,视,样.中心(),体.位置,样.下(),时,件.色,false);
+            if (分开>0) 空间标记.环弧(笔,视,样,体.位置,时,件.色);
             if (样.正抓(件) || 样.手中()<0 && 样.引导中((long)刻) && 件==部件.星核) {
                 var 手=掌心(视,人,眼,向,第一人称);
                 空间标记.牵引(笔,视,手,体.位置,视.下(),时,件.色,true);
@@ -72,7 +82,14 @@ final class 空间样品 {
             笔.切换(null,1);
             if(体.点亮>.01) 笔.晕(中,比*件.半径*1.23,件.色,.17*体.点亮);
         }
+        for (var 线:样.构图().笔迹()) 画笔迹(线,样,笔,视,时,false);
+        if (操纵!=null) 操纵.预览().ifPresent(线->画笔迹(线,样,笔,视,时,true));
         展开=样.已展开();
+    }
+
+    private void 画笔迹(空间笔迹 线,魔力试样 样,空间画笔 笔,空间取景 视,double 时,boolean 预览) {
+        var 点=线.形状(件->样.相对(布局.get(件).位置.subtract(样.中心())));
+        空间描线.显示(笔,视,点.stream().map(v->样.中心().add(样.转向(v))).toList(),时,预览);
     }
 
     private static Vec3 掌心(空间取景 视, Player 人,Vec3 眼,Vec3 向,boolean 近景) {

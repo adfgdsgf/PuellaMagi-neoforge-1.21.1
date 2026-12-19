@@ -5,6 +5,7 @@ import com.v2t.puellamagi.system.heartseed.flow.星图册;
 import com.v2t.puellamagi.system.heartseed.flow.星光运转;
 import com.v2t.puellamagi.system.heartseed.flow.星光;
 import com.v2t.puellamagi.system.heartseed.workspace.魔力试样;
+import com.v2t.puellamagi.system.heartseed.workspace.试样册;
 import com.v2t.puellamagi.system.heartseed.飞行调配;
 import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
@@ -101,8 +102,14 @@ public final class 模组附件 {
                     .sync((主体, 接收人) -> 主体 == 接收人, ResourceLocation.STREAM_CODEC).build());
     public static final Supplier<AttachmentType<java.util.Optional<星光运转>>> 魔力运行 =
             TYPES.register("active_flow", () -> AttachmentType.builder(java.util.Optional::<星光运转>empty).build());
+    public static final Supplier<AttachmentType<试样册>> 空间作品 =
+            TYPES.register("mana_sketches", () -> AttachmentType.builder(试样册::new)
+                    .serialize(试样册.编码).copyOnDeath().build());
+    public static final Supplier<AttachmentType<试样册.目录>> 空间目录 =
+            TYPES.register("mana_sketch_page", () -> AttachmentType.builder(() -> 试样册.目录.空)
+                    .sync((主体,接收人) -> 主体 == 接收人,ByteBufCodecs.fromCodec(试样册.目录.编码)).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
-            TYPES.register("mana_studio", () -> AttachmentType.builder(() -> 魔力试样.空).sync(魔力试样.编码).build());
+            TYPES.register("mana_studio", () -> AttachmentType.builder(魔力试样::空).sync(魔力试样.编码).build());
     public static final Supplier<AttachmentType<星光>> 魔力显现 =
             TYPES.register("flow_light", () -> AttachmentType.builder(() -> 星光.空).sync(星光.编码).build());
     public static final Supplier<AttachmentType<飞行调配>> 飞行偏好 =

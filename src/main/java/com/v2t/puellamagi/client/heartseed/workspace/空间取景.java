@@ -29,6 +29,15 @@ record 空间取景(Vec3 眼, Vec3 右, Vec3 下, Vec3 前) {
             this(视,位置,样.右(),样.下(),样.朝向().reverse(),比例,
                     焦距*单位/max(.45,位置.subtract(视.眼).dot(视.前)));
         }
+        static 姿态 朝内(空间取景 视,魔力试样 样,Vec3 位置,double 尺度,double 展开) {
+            var 差=位置.subtract(样.环心());
+            var 朝外=样.朝向().lerp(差.normalize(),展开);
+            var 横=样.下().cross(朝外);
+            if (横.lengthSqr()<1e-6) return new 姿态(视,样,位置,尺度);
+            横=横.normalize();
+            var 向内=朝外.normalize().reverse();
+            return new 姿态(视,位置,横,横.cross(向内),向内,尺度,焦距*单位/max(.45,位置.subtract(视.眼()).dot(视.前())));
+        }
         点 投影(Vec3 局部) {
             double k=单位*尺度;
             return 视点.投影(中心.add(横.scale(k*局部.x)).add(纵.scale(k*局部.y)).add(向外.scale(k*局部.z)));

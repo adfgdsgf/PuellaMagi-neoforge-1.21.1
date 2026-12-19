@@ -119,9 +119,13 @@ final class 空间画笔 {
     }
 
     void 绘制(RenderLevelStageEvent event,空间取景 视) {
+        提交图面(event,视,true);
+    }
+
+    void 提交图面(RenderLevelStageEvent event,空间取景 视,boolean 按深度排序) {
         图.removeIf(b -> b.a.z()>-18 || b.b!=null && b.b.z()>-18 || b.c!=null && b.c.z()>-18);
         if (图.isEmpty()) return;
-        图.sort(Comparator.comparingDouble(笔划::深));
+        if (按深度排序) 图.sort(Comparator.comparingDouble(笔划::深));
         var 轴=new Matrix4f();
         for(int i=0;i<3;i++) {
             var v=i==0?视.右():i==1?视.下():视.前();

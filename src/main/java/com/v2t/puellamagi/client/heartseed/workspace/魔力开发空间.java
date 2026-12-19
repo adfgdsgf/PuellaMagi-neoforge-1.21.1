@@ -15,6 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.lwjgl.glfw.GLFW;
@@ -26,6 +27,9 @@ import java.util.Map;
 @EventBusSubscriber(modid=常量.MOD_ID,value=Dist.CLIENT)
 public final class 魔力开发空间 {
     private static final 空间操纵 手=new 空间操纵();
+    private static final 工坊操纵 工坊=new 工坊操纵(手);
+    private static final Map<Player,魔力光幕> 在场=new HashMap<>();
+    private static long 收束至;
     private static final 空间画笔 笔=new 空间画笔();
     private static final Map<Player,空间样品> 动画=new HashMap<>();
     private static boolean 离开中;
@@ -33,20 +37,38 @@ public final class 魔力开发空间 {
     private 魔力开发空间() {}
 
     public static void 开启() {
-        手.清空();
+        var mc=Minecraft.getInstance();
+        if (mc.player==null) return;
         离开中=false;
-        Minecraft.getInstance().setScreen(null);
-        手.发送(动作.引出);
+        mc.setScreen(null);
+        if (试样操纵.读取(mc.player)==null) {
+            手.清空();
+            手.发送(动作.引出);
+        }
     }
 
     public static boolean 操纵中() {
         var mc=Minecraft.getInstance();
-        return !离开中 && mc.player!=null && mc.screen==null && mc.getOverlay()==null
+        return !离开中 && mc.player!=null && mc.isWindowActive() && mc.screen==null && mc.getOverlay()==null
                 && mc.getCameraEntity()==mc.player && 试样操纵.读取(mc.player)!=null
                 && !客户端复刻管理器.本地玩家是否输入回放中();
     }
 
+    public static boolean 光幕中() {
+        return 操纵中() && 试样操纵.读取(Minecraft.getInstance().player).构图().光幕().isPresent();
+    }
+
+    public static com.v2t.puellamagi.foundation.client.surface.幕间指针 指针() {return 工坊.指针;}
+    public static double 转向(com.v2t.puellamagi.foundation.input.指向移动 量) {return 工坊.移动(量);}
+
     private static void 退出() {
+        if(光幕中()) {
+            工坊.取消();
+            收束至=net.minecraft.Util.getMillis()+240;
+            离开中=true;
+            return;
+        }
+        手.挂起();
         手.清空();
         离开中=true;
         手.发送(动作.收回);
@@ -54,37 +76,51 @@ public final class 魔力开发空间 {
 
     public static boolean 键盘(int 键,int 状态) {
         if (键!=GLFW.GLFW_KEY_ESCAPE || 状态!=GLFW.GLFW_PRESS || !操纵中()) return false;
-        退出();
+        if(光幕中() && (工坊.使用!=null || 工坊.展开)) { 工坊.取消();工坊.展开=false; }
+        else 退出();
         return true;
     }
 
     public static boolean 鼠标(int 键,int 状态) {
-        return 操纵中() && 手.按键(键,状态);
+        return 操纵中() && (光幕中()?工坊.按键(键,状态):手.按键(键,状态));
     }
 
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         if (!操纵中() || event.getScrollDeltaY()==0) return;
-        if (手.指向!=null || 手.握住!=null)
-            手.发送(event.getScrollDeltaY()>0?动作.上滚:动作.下滚);
+        int 步=event.getScrollDeltaY()>0?1:-1;
+        if(光幕中()) 工坊.滚动(步);
+        else 手.滚动(步);
         event.setCanceled(true);
+    }
+
+    // 单机暂停会停止客户端刻，在界面打开时立即释放，不等下一刻。
+    @SubscribeEvent public static void 暂停(ScreenEvent.Opening event) {
+        if (event.getNewScreen()!=null) { 手.挂起();工坊.取消(); }
     }
 
     @SubscribeEvent public static void 检查(ClientTickEvent.Post event) {
         var mc=Minecraft.getInstance();
         if(mc.player==null || 试样操纵.读取(mc.player)==null) {
             手.清空();
+            工坊.清空();
             离开中=false;
-        } else if (!离开中) {
-            if (mc.screen!=null || !mc.player.isAlive() || mc.getCameraEntity()!=mc.player) 退出();
-            else if (!mc.isWindowActive()) 手.松开();
-        }
+            收束至=0;
+        } else if(离开中 && 收束至!=0 && net.minecraft.Util.getMillis()>=收束至) {
+            手.发送(动作.收回);
+            收束至=0;
+        } else if (!离开中 && !操纵中()) {手.挂起();工坊.取消();}
+        if(!在场.isEmpty()) 在场.keySet().removeIf(p->p.isRemoved() || 试样操纵.读取(p)==null
+                || 试样操纵.读取(p).构图().光幕().isEmpty());
         if (!动画.isEmpty()) 动画.keySet().removeIf(p->p.isRemoved() || 试样操纵.读取(p)==null);
     }
 
     @SubscribeEvent public static void 卸载(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             动画.clear();
+            在场.clear();
+            工坊.清空();
+            收束至=0;
             笔.清空();
             手.清空();
             离开中=false;
@@ -103,6 +139,15 @@ public final class 魔力开发空间 {
                     || 样.中心().distanceToSqr(相机.getPosition())>64*64) continue;
             if (视==null) 视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
                     new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
+            if(样.构图().光幕().isPresent()) {
+                var 屏=在场.get(人);
+                if(屏==null || 屏.起始!=样.起始()) {
+                    屏=new 魔力光幕(样);
+                    在场.put(人,屏);
+                }
+                屏.绘制(event,视,样,人,人==mc.player && 操纵中()?工坊:null,人==mc.player && 离开中);
+                continue;
+            }
             var 现=动画.get(人);
             if (现==null || 现.起始!=样.起始()) {
                 现=new 空间样品(样);
@@ -110,13 +155,15 @@ public final class 魔力开发空间 {
             }
             boolean 本人=人==mc.player;
             笔.清空();
-            现.画(笔,视,样,人,帧,mc.level.getGameTime()+帧,本人?手.指向:null,本人 && !相机.isDetached());
+            现.画(笔,视,样,人,帧,mc.level.getGameTime()+帧,本人?手:null,本人 && !相机.isDetached());
             笔.绘制(event,视);
-            if (本人) {
+            if (本人 && 操纵中()) {
                 var 终=视.眼().add(视.前().scale(12));
                 var 界=mc.level.clip(new ClipContext(视.眼(),终,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,人));
                 double 限=界.getType()==HitResult.Type.MISS?12:视.眼().distanceTo(界.getLocation());
-                手.指向=笔.选取(0,0,限);
+                var 部件=笔.选取(0,0,限);
+                手.面板.画(event,笔,视,人,样,手,限);
+                手.指向(样,视,限,部件);
             }
         }
     }

@@ -7,6 +7,30 @@ import static java.lang.Math.*;
 final class 空间标记 {
     private 空间标记() {}
 
+    static void 环弧(空间画笔 笔,空间取景 视,com.v2t.puellamagi.system.heartseed.workspace.魔力试样 样,
+                   Vec3 端,double 时,int 色) {
+        var a=样.中心().subtract(样.环心());
+        var b=端.subtract(样.环心());
+        double 长=a.distanceTo(b);
+        if (长<.08) return;
+        for (int 侧:new int[]{-1,1}) {
+            var 上=视.投影(样.中心());
+            for (int i=1;i<=56;i++) {
+                double t=i/56d;
+                var 差=a.lerp(b,t);
+                double 径=a.length()*(1-t)+b.length()*t;
+                double 幅=sin(PI*t)*min(1,长*.5);
+                var 点=样.环心().add(差.lerp(差.normalize().scale(径),min(1,差.length()/max(.01,径)*2)))
+                        .add(样.下().scale(幅*(.12+侧*.093*cos(时*.64+3*t))));
+                var 下=视.投影(点);
+                double 波=abs(t-(时*.31+.5*侧+1)%1);
+                笔.线(上,下,1.52,色,.39+.56*exp(-波*波*280));
+                if(波<.009) 笔.星(下,4,色,.95);
+                上=下;
+            }
+        }
+    }
+
     static void 牵引(空间画笔 笔,空间取景 视,Vec3 从,Vec3 到,Vec3 侧,double 时,int 色,boolean 手持) {
         double 长=从.distanceTo(到);
         if (长 < .08) return;

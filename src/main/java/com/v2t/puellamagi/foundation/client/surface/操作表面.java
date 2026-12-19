@@ -1,0 +1,19 @@
+package com.v2t.puellamagi.foundation.client.surface;
+
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/** 工具只看幕内坐标。承载物负责投影、遮挡和落点，空白处可以拒绝接收。 */
+public interface 操作表面 {
+    Vec3 投影(Vec3 局部);
+    @Nullable Vec3 落点(Vec3 幕内,double 容差);
+    default boolean 可见(Vec3 投影) {return true;}
+    default boolean 可落笔(Vec3 点) {return 落点(点,1)!=null;}
+
+    record 平面(double 横界,double 纵界) implements 操作表面 {
+        @Override public Vec3 投影(Vec3 局部) {return 局部;}
+        @Override public Vec3 落点(Vec3 点,double 容差) {
+            return new Vec3(Math.clamp(点.x,-横界,横界),Math.clamp(点.y,-纵界,纵界),0);
+        }
+    }
+}
