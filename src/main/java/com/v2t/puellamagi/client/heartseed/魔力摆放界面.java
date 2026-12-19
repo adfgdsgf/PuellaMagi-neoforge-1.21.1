@@ -7,6 +7,7 @@ import com.v2t.puellamagi.foundation.client.render.渲染工具;
 import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
 import com.v2t.puellamagi.system.heartseed.flow.魔力对象;
+import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -82,6 +83,7 @@ final class 魔力摆放界面 extends 星盘页面 {
         居中(g,文("position"),74,96,86,金);
         居中(g,文("direction"),宽-74,96,86,蓝);
         居中(g,标注,74,70,106,白);
+        居中(g,文(图.贴面()?"surface":"free"),宽-74,70,100,图.贴面()?金:蓝);
         显示摆放(g);
         int 中=宽-74;
         居中(g,文("far"),中-34,204,19,暗);
@@ -110,7 +112,7 @@ final class 魔力摆放界面 extends 星盘页面 {
         }
         var 人=镜头.投影(对象.中心());
         var 中心=镜头.投影(系.中心());
-        var 球=镜头.投影(关系.世界(系));
+        var 球=镜头.投影(关系.世界(系,魔力构思.半径()));
         var 角=new 预览视角(镜头.视角().横转()-转角,镜头.视角().俯仰());
         渲染工具.局部裁剪(g,横-半径-32,纵-半径-3,横+半径+32,纵+半径+3);
         try {
@@ -124,7 +126,7 @@ final class 魔力摆放界面 extends 星盘页面 {
             int r=Math.max(4,(int)Math.round(图.球半径()));
             boolean 后方=球.z<人.z-.5;
             心种.显示(g,x-r,y-r,r*2,r*2,后方?.46f:.93f,1.22f);
-            int 色=图.相切()?0xfffee5ad:后方?0xb5bbafff:0xff9ffaff;
+            int 色=图.贴面()?0xfffee5ad:后方?0xb5bbafff:0xff9ffaff;
             for (int i=0;i<4;i++) {
                 double a=i*Math.PI/2;
                 画板图元.弧(g,x,y,r+2,r+2,a-.38,a+.38,色);
@@ -140,13 +142,13 @@ final class 魔力摆放界面 extends 星盘页面 {
         if (操作!=-1 || !盘内(x,y) || button<0 || button>2) return false;
         试动=false;
         操作=button;
-        if (button==0) 图.开始(x-横,y-纵);
+        if (button==0) 图.开始(x-横,y-纵,hasShiftDown());
         return true;
     }
 
     @Override protected boolean 拖动页面(double x,double y,int button,double dx,double dy) {
         if (button!=操作) return false;
-        if (button==0) 图.拖动(x-横,y-纵);
+        if (button==0) 图.拖动(x-横,y-纵,hasShiftDown());
         else 图.旋转(dx,dy,半径*3);
         return true;
     }
@@ -161,7 +163,7 @@ final class 魔力摆放界面 extends 星盘页面 {
     @Override protected boolean 滚动页面(double x,double y,double dx,double dy) {
         if (!盘内(x,y) && 操作!=0) return false;
         试动=false;
-        图.调深(dy);
+        图.调深(dy,hasShiftDown());
         return true;
     }
 }

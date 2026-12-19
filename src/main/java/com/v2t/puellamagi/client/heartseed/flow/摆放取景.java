@@ -1,10 +1,9 @@
 package com.v2t.puellamagi.client.heartseed.flow;
 
 import com.v2t.puellamagi.foundation.client.surface.正交取景;
-import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.geometry.球形摆放;
-import net.minecraft.world.phys.AABB;
 import com.v2t.puellamagi.foundation.geometry.相对布置;
+import com.v2t.puellamagi.foundation.geometry.空间参照;
 import com.v2t.puellamagi.foundation.geometry.预览视角;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import net.minecraft.world.phys.Vec3;
@@ -14,23 +13,26 @@ import static java.lang.Math.*;
 public final class 摆放取景 {
     private final 空间参照 基准;
     private final double 范围;
-    private final AABB 边界;
     private 正交取景 镜头;
-    private Vec3 局部;
+    // 指针的原始位置供连续滚轮和拖动积分。已选落点单独保存，避免每帧把吸附结果当成新输入。
+    private Vec3 指针;
+    private Vec3 已选点;
+    private boolean 贴面;
     private Vec3 抓取;
     private boolean 随位置,随方向,视线;
 
     public 摆放取景(空间参照 物体, 魔力构思 原稿, double 画幅) {
         基准=new 空间参照(Vec3.ZERO,物体.半轴(),0,0);
         var 边=基准.半轴();
-        边界=new AABB(边.reverse(),边);
         var 关系=原稿.布置().orElseGet(()->new 相对布置(
                 基准.记录(new Vec3(边.x+魔力构思.半径()*1.8,边.y*.45,0)),true,false));
-        局部=关系.局部(基准);
+        已选点=关系.落点();
+        贴面=关系.贴面();
+        指针=关系.目标偏移(基准,魔力构思.半径());
         随位置=关系.随位置();
         随方向=关系.随方向();
         视线=原稿.使用视线();
-        double 尺度=max(局部.length(),max(边.x,max(边.y,边.z))+魔力构思.半径()*2);
+        double 尺度=max(指针.length(),max(边.x,max(边.y,边.z))+魔力构思.半径()*2);
         double 比例=画幅/(尺度+魔力构思.半径());
         范围=尺度*比例;
         镜头=new 正交取景(预览视角.正面,比例);
@@ -38,7 +40,7 @@ public final class 摆放取景 {
 
     public 空间参照 基准() {return 基准;}
     public 正交取景 镜头() {return 镜头;}
-    public Vec3 屏幕点() {return 镜头.投影(局部);}
+    public Vec3 屏幕点() {return 镜头.投影(结果().目标偏移(基准,魔力构思.半径()));}
     public double 球半径() {return 魔力构思.半径()*镜头.单位();}
     public boolean 视线() {return 视线;}
     public boolean 随方向() {return 随方向;}
@@ -49,41 +51,43 @@ public final class 摆放取景 {
         视线=看向;
     }
 
-    private Vec3 落点() {
-        double 容差=min(3,球半径()*.15)/镜头.单位();
-        return 球形摆放.对齐(局部,魔力构思.半径(),边界,容差);
-    }
-
     public double 相对深度() { return 屏幕点().z/范围; }
+    public boolean 贴面() { return 贴面; }
+    public 相对布置 结果() {return new 相对布置(已选点,随位置,随方向,贴面);}
 
-    public boolean 相切() {
-        return abs(sqrt(边界.distanceToSqr(落点()))-魔力构思.半径())<1e-7;
+    private void 放置(Vec3 屏,boolean 自由) {
+        指针=镜头.还原(屏);
+        var 接触=自由 ? java.util.Optional.<Vec3>empty()
+                : 球形摆放.选取表面(指针,魔力构思.半径(),基准.局部边界());
+        贴面=接触.isPresent();
+        已选点=基准.记录(接触.orElse(指针));
     }
 
-    public 相对布置 结果() {return new 相对布置(基准.记录(落点()),随位置,随方向);}
-
-    public void 开始(double x,double y) {
+    public void 开始(double x,double y,boolean 自由) {
         var 点=屏幕点();
         boolean 按住球=hypot(x-点.x,y-点.y)<=max(8,球半径());
         抓取=按住球 ? 点.subtract(x,y,0) : new Vec3(0,0,点.z);
-        if (!按住球) 拖动(x,y);
+        if (!按住球) 拖动(x,y,自由);
     }
 
-    public void 拖动(double x,double y) {
+    public void 拖动(double x,double y,boolean 自由) {
         if (抓取==null) return;
         var 目标=抓取.add(x,y,0);
         double 最大=sqrt(max(0,范围*范围-目标.z*目标.z));
         double 比=最大/max(1e-8,hypot(目标.x,目标.y));
-        局部=镜头.还原(比<1 ? 目标.multiply(比,比,1) : 目标);
+        放置(比<1 ? 目标.multiply(比,比,1) : 目标,自由);
     }
 
-    public void 松开() {抓取=null;}
+    public void 松开() {
+        if (抓取!=null) 指针=结果().目标偏移(基准,魔力构思.半径());
+        抓取=null;
+    }
 
-    public void 调深(double 步) {
-        var 点=屏幕点();
+    public void 调深(double 步,boolean 自由) {
+        var 点=镜头.投影(指针);
         double 最大=sqrt(max(0,范围*范围-点.x*点.x-点.y*点.y));
         double 深=clamp(点.z+步*球半径()/3,-最大,最大);
-        局部=镜头.还原(new Vec3(点.x,点.y,深));
+        放置(new Vec3(点.x,点.y,深),自由);
         if(抓取!=null) 抓取=new Vec3(抓取.x,抓取.y,深);
     }
 

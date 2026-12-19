@@ -3,6 +3,7 @@ package com.v2t.puellamagi.system.heartseed.flow;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.v2t.puellamagi.foundation.geometry.相对布置;
+import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.foundation.input.技能交互;
 import com.v2t.puellamagi.foundation.operation.选择名单;
 import net.minecraft.network.chat.Component;
@@ -74,7 +75,14 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
         if (布置.isEmpty()) return Component.translatable("mana_layout.auto");
         var 位置=跟随位置() ? "follow" : "fixed";
         var 方向=使用视线() ? "look" : 跟随转身() ? "turn" : "initial";
-        return Component.translatable("mana_layout."+位置).append(" · ").append(Component.translatable("mana_layout."+方向));
+        var 标签=Component.translatable("mana_layout."+位置).append(" · ").append(Component.translatable("mana_layout."+方向));
+        if (布置.get().贴面()) 标签.append(" · ").append(Component.translatable("mana_layout.surface"));
+        return 标签;
+    }
+
+    public static Component 停驻键() {
+        return Component.keybind(常量.技能修饰键标识)
+                .withStyle(net.minecraft.ChatFormatting.AQUA);
     }
 
     public Component 说明() {
@@ -85,7 +93,7 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
         if (控制.允许(来源.移动)) 文本.append(Component.translatable("mana_design.keys.motion")).append(" ");
         if (控制.允许(来源.手势)) 文本.append(Component.translatable("mana_design.keys.gesture")).append(" ");
         if (控制.允许(来源.准星)) 文本.append(Component.translatable("mana_design.keys.aim")).append(" ");
-        return 文本.append(Component.translatable("mana_design.keys.common"));
+        return 文本.append(Component.translatable("mana_design.keys.common",停驻键()));
     }
 
     public boolean 有效() {

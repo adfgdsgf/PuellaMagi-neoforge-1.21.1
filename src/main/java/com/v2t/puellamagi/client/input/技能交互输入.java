@@ -90,14 +90,17 @@ public final class 技能交互输入 {
         var mc=Minecraft.getInstance();
         if(!可交互(mc)) return false;
         var p=mc.player;
+        可开发技能 接收者=null;
         for (var id : 客户端技能开启缓存.获取开启集合(p.getUUID())) {
-            if (技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill
-                    && skill.接收交互(p,input)) {
-                if(input==技能交互.左键按下 && skill.接收交互(p,技能交互.左键松开)) 左键归属=id;
-                网络工具.发送到服务端(new 技能交互请求包(id, input));
-                return true;
-            }
+            if (!(技能注册表.获取实例(id).orElse(null) instanceof 可开发技能 skill)
+                    || !skill.接收交互(p,input)) continue;
+            接收者=skill;
+            if (!skill.备用交互(input)) break;
         }
-        return false;
+        if (接收者==null) return false;
+        var 编号=接收者.获取ID();
+        if (input==技能交互.左键按下 && 接收者.接收交互(p,技能交互.左键松开)) 左键归属=编号;
+        网络工具.发送到服务端(new 技能交互请求包(编号,input));
+        return true;
     }
 }

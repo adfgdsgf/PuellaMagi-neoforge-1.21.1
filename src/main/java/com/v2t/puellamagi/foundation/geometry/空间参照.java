@@ -10,6 +10,8 @@ public record 空间参照(Vec3 中心, Vec3 半轴, float 偏航, float 俯仰)
                 new Vec3(边界.getXsize(),边界.getYsize(),边界.getZsize()).scale(.5),朝向,0);
     }
 
+    public AABB 局部边界() { return new AABB(半轴.reverse(),半轴); }
+
     public Vec3 转到世界(Vec3 向量) {
         return 向量.xRot((float)-Math.toRadians(俯仰)).yRot((float)-Math.toRadians(偏航));
     }

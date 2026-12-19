@@ -23,6 +23,8 @@ public interface 可开发技能 extends I技能 {
     @Override default 消耗时机 获取消耗时机() { return 消耗时机.无; }
     default Map<技能交互, 技巧> 交互表() { return Map.of(); }
     default boolean 接收交互(Player player, 技能交互 input) { return 交互表().containsKey(input); }
+    /** 共享组合键可让位给另一项已开启技能的主要操作。 */
+    default boolean 备用交互(技能交互 input) { return false; }
     @Override default boolean 回放重演时跳过执行() { return true; }
     @Override default boolean 可以使用(Player player) { return !player.isSleeping(); }
 

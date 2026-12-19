@@ -23,7 +23,7 @@ import java.util.function.UnaryOperator;
 public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意图> {
     public static final Map<技能交互,技巧> 交互=Map.of(
             技能交互.左键按下,技巧.组合("guide"),技能交互.左键松开,技巧.组合("release"),
-            技能交互.右键按下,技巧.组合("stay"),技能交互.中键按下,技巧.组合("launch"),
+            技能交互.使用,技巧.组合("stay"),技能交互.中键按下,技巧.组合("launch"),
             技能交互.滚轮向前,技巧.组合("far"),技能交互.滚轮向后,技巧.组合("near"));
     private static final 技巧 引出=技巧.组合("draw");
     private final String 来源;
@@ -62,7 +62,7 @@ public final class 操纵规则 implements 运用规则<ServerPlayer,操纵意�
                 Map.entry(引出.编码(), this::尝试引出),
                 调整(技能交互.左键按下, 操纵意图::接手),
                 调整(技能交互.左键松开, 操纵意图::放手),
-                调整(技能交互.右键按下, s->s.驻留(团.位置())),
+                调整(技能交互.使用, s->s.驻留(团.位置())),
                 调整(技能交互.中键按下, s->s.发射(团.瞄准点())),
                 调整(技能交互.滚轮向前, s->s.调距(1,在场魔力团.最近,在场魔力团.范围())),
                 调整(技能交互.滚轮向后, s->s.调距(-1,在场魔力团.最近,在场魔力团.范围())));

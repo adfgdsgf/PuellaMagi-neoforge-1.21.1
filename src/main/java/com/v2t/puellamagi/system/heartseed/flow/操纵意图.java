@@ -30,10 +30,10 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 
         return 模式==方式.引导?跟随(新).接手():跟随(新);
     }
 
-    Vec3 目标(Vec3 眼,Vec3 朝向) {
+    Vec3 目标(Vec3 随行点) {
         return switch(模式) {
             case 停驻,发射 -> 锚点;
-            case 随行,引导 -> 眼.add(朝向.scale(距离));
+            case 随行,引导 -> 随行点;
             case 自由,收回 -> null;
         };
     }
@@ -41,9 +41,9 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 
     record 一步(Vec3 速度,操纵意图 后续) {}
 
     /** 停驻要刹车，直发只借用推力加速，接触或达到发射速度后交给惯性。 */
-    一步 推进(位置追随 推力,Vec3 位置,Vec3 原速,Vec3 眼,Vec3 朝向,boolean 受扰) {
+    一步 推进(位置追随 推力,Vec3 位置,Vec3 原速,Vec3 随行点,boolean 受扰) {
         if(模式!=方式.发射)
-            return new 一步(推力.驱动(位置,原速,目标(眼,朝向)),this);
+            return new 一步(推力.驱动(位置,原速,目标(随行点)),this);
         if(受扰) return new 一步(原速,自由());
         var 步=推力.穿过(位置,原速,锚点);
         return new 一步(步.速度(),步.完成()?自由():this);

@@ -10,10 +10,34 @@ public record 球形摆放(碰撞场景 场景) {
 
     /** 近似相切时消除摆放误差。远离表面和主动放进内部的落点不变。 */
     public static Vec3 对齐(Vec3 球心, double 半径, AABB 参照, double 容差) {
-        var 径向=球体扫掠.离盒向量(球心,参照);
+        return 接触点(球心,球体扫掠.离盒向量(球心,参照),半径,容差).orElse(球心);
+    }
+
+    private static Optional<Vec3> 接触点(Vec3 球心, Vec3 径向, double 半径, double 容差) {
         double 距离=径向.length();
-        if (距离==0 || Math.abs(距离-半径)>容差) return 球心;
-        return 球心.add(径向.scale((半径-距离)/距离));
+        if (距离==0 || Math.abs(距离-半径)>容差) return Optional.empty();
+        return Optional.of(球心.add(径向.scale((半径-距离)/距离)));
+    }
+
+    /** 以球本身为尺度选取附近的表面。正投影罩住面心时对准面心，棱角保留各自的方向。 */
+    public static Optional<Vec3> 选取表面(Vec3 球心, double 半径, AABB 参照) {
+        var 径向=球体扫掠.离盒向量(球心,参照);
+        return 接触点(球心,径向,半径,半径).map(点->{
+            var 中=参照.getCenter();
+            var 投影=new Vec3(径向.x==0?中.x:点.x,径向.y==0?中.y:点.y,径向.z==0?中.z:点.z);
+            return 点.distanceToSqr(投影)<=半径*半径 ? 投影 : 点;
+        });
+    }
+
+    /** 沿中心到落点的射线，从外向内找真实相切点。即使方位或尺寸变化也复用运动碰撞的边界。 */
+    public static Vec3 贴面(Vec3 方向, double 半径, AABB 边界) {
+        if (Math.abs(边界.distanceToSqr(方向)-半径*半径)<1e-12) return 方向;
+        var 轴=方向.subtract(边界.getCenter());
+        if (轴.lengthSqr()==0) return 方向;
+        double 外距=边界.getCenter().distanceTo(new Vec3(边界.maxX,边界.maxY,边界.maxZ))+2*半径;
+        var 射线=new 球体扫掠(边界.getCenter().add(轴.normalize().scale(外距)),边界.getCenter(),半径);
+        double 触及=射线.首次接触(边界);
+        return Double.isFinite(触及) ? 射线.球心(触及) : 方向;
     }
 
     public Optional<Vec3> 靠近(Vec3 起点, Vec3 目标, double 半径) {

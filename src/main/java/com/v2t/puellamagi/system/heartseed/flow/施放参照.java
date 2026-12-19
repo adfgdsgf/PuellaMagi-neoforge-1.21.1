@@ -46,22 +46,27 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
     }
 
     /** 调距沿摆放方向，移动输入改变参照系内的偏移。旋转一次即可同时带动两者。 */
-    record 导向(空间参照 坐标, Vec3 朝向) {
-        Vec3 原点(Vec3 偏移) { return 坐标.中心().add(坐标.转到世界(偏移)); }
+    record 导向(空间参照 坐标, Vec3 朝向, double 距离变化) {
+        Vec3 目标(double 调定距离, Vec3 偏移) {
+            double 有效距离=Math.clamp(调定距离+距离变化,0,在场魔力团.范围());
+            return 坐标.中心().add(朝向.scale(有效距离)).add(坐标.转到世界(偏移));
+        }
     }
 
-    导向 读取(ServerPlayer 人, boolean 引导) {
+    导向 读取(ServerPlayer 人, boolean 引导, double 半径) {
         boolean 看向=引导 || 方案.使用视线();
         if (方案.布置().isEmpty()) {
             var 中心=指定.map(e->e.getBoundingBox().getCenter()).orElseGet(()->以眼为原点(引导) ? 人.getEyePosition() : 起点);
             var 方向=看向 ? (指定.orElse(人)==人 ? 人.getLookAngle() : 人.getLookAngle().reverse()) : 初向;
-            return new 导向(new 空间参照(中心,初始.半轴(),0,0),方向);
+            return new 导向(new 空间参照(中心,初始.半轴(),0,0),方向,0);
         }
         var 当前=指定.map(魔力对象::参照).orElse(初始);
         var 关系=方案.布置().orElseThrow();
         var 系=关系.解析(初始,当前);
         if (看向) 系=new 空间参照(系.中心(),系.半轴(),人.getYRot(),人.getXRot());
-        var 局部=关系.局部(系);
-        return new 导向(系,系.转到世界(局部.lengthSqr()<1e-10 ? 前 : 局部.normalize()));
+        var 目标=关系.目标偏移(系,半径);
+        double 长度=目标.length();
+        var 方向=长度>1e-8 ? 目标.scale(1/长度) : 系.转到世界(前);
+        return new 导向(系,方向,关系.贴面() ? 长度-初距() : 0);
     }
 }
