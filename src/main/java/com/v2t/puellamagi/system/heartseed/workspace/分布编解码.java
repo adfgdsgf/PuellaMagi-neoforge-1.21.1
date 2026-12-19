@@ -19,6 +19,10 @@ import static com.v2t.puellamagi.system.heartseed.workspace.魔力分布.*;
 final class 分布编解码 {
     private 分布编解码() {}
     private static final int 精度=64;
+    private static final int 贴身=1,保持=2,已画=4;
+    private static int 标记(微元 v) {
+        return (v.所属()==参照.自身?贴身:0) | (v.定形()?保持:0) | (v.笔迹()?已画:0);
+    }
     static final StreamCodec<ByteBuf,魔力分布> 传输=StreamCodec.of(分布编解码::写,分布编解码::读);
     static final Codec<魔力分布> 存档=Codec.either(Codec.BYTE_BUFFER.fieldOf("runs").codec(),Codec.INT_STREAM)
             .comapFlatMap(值->值.map(分布编解码::读取,分布编解码::旧稿),图->Either.left(保存(图)));
@@ -31,12 +35,12 @@ final class 分布编解码 {
             int 末=i+1;
             while(末<点.size()) {
                 var v=点.get(末);
-                if(v.组()!=首.组() || v.份额()!=首.份额() || v.定形()!=首.定形()) break;
+                if(v.组()!=首.组() || v.份额()!=首.份额() || 标记(v)!=标记(首)) break;
                 末++;
             }
             VarInt.write(b,末-i);
             VarInt.write(b,首.组());
-            b.writeByte((首.所属()==参照.自身?1:0)|(首.定形()?2:0));
+            b.writeByte(标记(首));
             b.writeDouble(首.份额());
             for(;i<末;i++) {
                 Vec3 p=点.get(i).点();
@@ -55,11 +59,11 @@ final class 分布编解码 {
         while(点.size()<n) {
             int 长=VarInt.read(b),组=VarInt.read(b),标记=b.readUnsignedByte();
             double 量=b.readDouble();
-            if(长<=0 || 长>n-点.size() || 组<0 || 组>点.size() || 标记>3 || !微元.份额有效(量))
+            if(长<=0 || 长>n-点.size() || 组<0 || 组>点.size() || (标记&~(贴身|保持|已画))!=0 || !微元.份额有效(量))
                 throw new DecoderException("无效的魔力分段");
             for(int i=0;i<长;i++) {
                 Vec3 p=坐标(b.readShort(),b.readShort(),b.readShort());
-                点.add(new 微元(组,(标记&1)==0?参照.空间:参照.自身,p,(标记&2)!=0,量));
+                点.add(new 微元(组,(标记&贴身)==0?参照.空间:参照.自身,p,(标记&保持)!=0,量,(标记&已画)!=0));
             }
         }
         var 图=new 魔力分布(点);

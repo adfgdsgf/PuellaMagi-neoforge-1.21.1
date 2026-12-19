@@ -33,7 +33,7 @@ public record 回形过程(魔力分布 起形,long 起刻,long 暂停刻) {
             var 终=终稿.各份().get(i);
             if(v.equals(终)) continue;
             double 量=v.份额()==终.份额()?v.份额():v.份额()*(1-比)+终.份额()*比;
-            点.set(i,new 魔力分布.微元(v.组(),v.所属(),v.点().lerp(终.点(),比),v.定形(),量));
+            点.set(i,v.移至(v.点().lerp(终.点(),比)).分得(量));
         }
         return new 魔力分布(点);
     }

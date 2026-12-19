@@ -138,16 +138,36 @@ final class 雾团操作 {
         return new 聚散笔触(原,组,方式(幕).表面(),笔,锚);
     }
 
+    /** 保留光标的横纵坐标。只在命中层内求局部笔迹的深度，避免每接一笔就向相机偏移一个半径。 */
+    Vec3 接点(魔力分布 图,int 组,工坊幕 幕,Vec3 命中) {
+        if(!图.有笔迹(组)) return 命中;
+        var 面=方式(幕).表面();
+        double 权重=0,深度=0;
+        for(var v:图.各份()) {
+            if(v.组()!=组 || !v.笔迹()) continue;
+            var q=面.投影(v.点());
+            if(!面.可见(q) || abs(q.z-命中.z)>2*魔力分布.扩散半径) continue;
+            var 圈=面.取圈(q,魔力分布.扩散半径);
+            double 比=圈.相对距离(命中);
+            double 量=雾团画笔.衰减(比*比)*v.份额();
+            权重+=量;
+            深度+=q.z*量;
+        }
+        return 权重>0?new Vec3(命中.x,命中.y,深度/权重):命中;
+    }
+
     魔力分布 描绘(魔力分布 雾,int 组,工坊幕 幕,List<魔力分布.笔点> 轨迹) {
         var 空间=方式(幕);
         var 路=轨迹.stream().map(v->new 魔力分布.笔点(空间.笔尖(v.点()),v.半径())).toList();
         var 画=雾.描绘(组,路,空间.笔形状());
         if(画==雾) return 雾;
         var 新=new ArrayList<>(画.各份());
-        for(int i=组;i<新.size();i++) {
+        int 原数=雾.各份().size();
+        for(int i=新.size()>原数?原数:组;i<新.size();i++) {
             var v=新.get(i);
             if(v.组()!=组) continue;
             var 落=空间.放置(v.点());
+            if(落==null && i>=原数) return 雾;
             新.set(i,v.移至(落==null?雾.各份().get(i).点():落));
         }
         return new 魔力分布(新);

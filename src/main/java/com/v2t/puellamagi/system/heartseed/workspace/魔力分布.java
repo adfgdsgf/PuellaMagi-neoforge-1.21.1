@@ -29,7 +29,8 @@ public record 魔力分布(List<微元> 各份) {
     private static final double 黄金角=PI*(3-sqrt(5));
     public enum 参照 { 空间, 自身 }
     /** 定形只让微元退出自然回形。主动编辑照常更新它的位置、份额和归属，且不留下旧形状的锚点。 */
-    public record 微元(int 组,参照 所属,Vec3 点,boolean 定形,double 份额) {
+    public record 微元(int 组,参照 所属,Vec3 点,boolean 定形,double 份额,boolean 笔迹) {
+        public 微元(int 组,参照 所属,Vec3 点,boolean 定形,double 份额){this(组,所属,点,定形,份额,false);}
         public 微元(int 组,参照 所属,Vec3 点){this(组,所属,点,false);}
         public 微元(int 组,参照 所属,Vec3 点,boolean 定形){this(组,所属,点,定形,1);}
         static boolean 份额有效(double 值) {return 值>0 && 值<=份数;}
@@ -37,8 +38,12 @@ public record 魔力分布(List<微元> 各份) {
         public double 覆盖(Vec3 位置) {return 覆盖(点.distanceToSqr(位置));}
         public double 覆盖(double 距离平方) {return 单份.相对密度(距离平方);}
         public double 强度(Vec3 位置) {return 覆盖(位置)*单份峰值*份额;}
-        public 微元 移至(Vec3 位置) {return new 微元(组,所属,位置,定形,份额);}
-        微元 分得(double 量) {return new 微元(组,所属,点,定形,量);}
+        public 微元 移至(Vec3 位置) {return 安放(组,所属,位置);}
+        微元 安放(int 归入,参照 目标,Vec3 位置) {return new 微元(归入,目标,位置,定形,份额,笔迹);}
+        微元 分得(double 量) {return new 微元(组,所属,点,定形,量,笔迹);}
+        微元 保形(boolean 保持) {return new 微元(组,所属,点,保持,份额,笔迹);}
+        static 微元 新笔迹(int 组,参照 所属,Vec3 点) {return new 微元(组,所属,点,false,1,true);}
+        微元 入笔(Vec3 位置) {return new 微元(组,所属,位置,定形,份额,true);}
     }
     public 魔力分布 { 各份=List.copyOf(各份); }
 
@@ -65,6 +70,15 @@ public record 魔力分布(List<微元> 各份) {
         }
         // 补偿求和，允许二进制除法带来的舍入误差。
         return abs(各份.stream().mapToDouble(微元::份额).sum()-份数)<=Math.ulp((double)份数)*8;
+    }
+
+    /** 只要这团里还有原来的笔迹，继续落笔就保留已有的走向。回成自由雾后重新从整团开始。 */
+    public boolean 有笔迹(int 组) {
+        for(int i=组;i<各份.size();i++) {
+            var v=各份.get(i);
+            if(v.组==组 && v.笔迹) return true;
+        }
+        return false;
     }
 
     public int 数量(int 组) {
@@ -178,7 +192,7 @@ public record 魔力分布(List<微元> 各份) {
         var 新=new ArrayList<>(各份);
         for(int i=0;i<各份.size();i++) {
             var v=各份.get(i);
-            if(v.组==组 && 选中.test(i)) 新.set(i,new 微元(组,去向,映射.apply(i,v.点),v.定形,v.份额));
+            if(v.组==组 && 选中.test(i)) 新.set(i,v.安放(组,去向,映射.apply(i,v.点)));
         }
         return new 魔力分布(新);
     }
@@ -187,7 +201,7 @@ public record 魔力分布(List<微元> 各份) {
         if(a==b || 各份.get(a).所属!=各份.get(b).所属) return this;
         int 归入=min(a,b),移出=max(a,b);
         return new 魔力分布(各份.stream().map(v->v.组==移出?
-                new 微元(归入,v.所属,v.点,v.定形,v.份额):v).toList());
+                v.安放(归入,v.所属,v.点):v).toList());
     }
 
     public 魔力分布 定形(int 组) {return 定形(组,i->true,true);}
@@ -198,7 +212,7 @@ public record 魔力分布(List<微元> 各份) {
             var v=各份.get(i);
             if(v.组!=组 || v.定形==保持 || !选中.test(i)) continue;
             if(新==null) 新=new ArrayList<>(各份);
-            新.set(i,new 微元(组,v.所属,v.点,保持,v.份额));
+            新.set(i,v.保形(保持));
         }
         return 新==null?this:new 魔力分布(新);
     }
@@ -234,7 +248,7 @@ public record 魔力分布(List<微元> 各份) {
             if(v.组!=组) continue;
             boolean 左=v.点.subtract(起).dot(垂)>=0;
             var 点=v.点.add(偏.scale(左?负量:-正量));
-            新.set(i,new 微元(左?正:负,v.所属,点,v.定形,v.份额));
+            新.set(i,v.安放(左?正:负,v.所属,点));
         }
         return new 魔力分布(新);
     }
@@ -244,21 +258,20 @@ public record 魔力分布(List<微元> 各份) {
     /** 按弧长分配原有魔力。鼠标采样快慢不会改变局部份量。 */
     public 魔力分布 描绘(int 组,List<笔点> 轨迹) {return 描绘(组,轨迹,笔形.圆面);}
 
-    /** 仅重排原有微元的位置，沿用各自的份额、归属和自然回形状态。 */
+    /** 自由雾的第一笔沿弧长重排。已经有笔迹时只从落笔点延伸，同组分摊用量，旧落点不动。 */
     public 魔力分布 描绘(int 组,List<笔点> 轨迹,笔形 笔锋) {
         if(轨迹.size()<2) return this;
         double[] 路=new double[轨迹.size()];
         for(int i=1;i<路.length;i++) 路[i]=路[i-1]+轨迹.get(i).点.distanceTo(轨迹.get(i-1).点);
         double 长=路[路.length-1];
         if(长<2) return this;
+        boolean 接笔=有笔迹(组);
+        int n=接笔?雾团铺展.沿线采样数(长,轨迹.getFirst().半径):数量(组);
         var 新=new ArrayList<>(各份);
-        int 段=1,n=数量(组),k=0;
+        int 段=1,i=组;
         var 面=笔锋.沿线(笔形.初始,轨迹.get(1).点.subtract(轨迹.getFirst().点));
-        for(int i=0;i<各份.size();i++) {
-            var v=各份.get(i);
-            if(v.组!=组) continue;
+        for(int k=0;k<n;k++) {
             double t=长*(k+.5)/n;
-            k++;
             while(段<路.length-1 && 路[段]<t) {
                 段++;
                 面=笔锋.沿线(面,轨迹.get(段).点.subtract(轨迹.get(段-1).点));
@@ -268,9 +281,15 @@ public record 魔力分布(List<微元> 各份) {
             double 比=(t-路[段-1])/max(1e-8,路[段]-路[段-1]);
             var 点=从.点.lerp(至.点,比);
             double 径=从.半径+(至.半径-从.半径)*比;
-            新.set(i,v.移至(点.add(面.偏移(k-1,径))));
+            var 落点=点.add(面.偏移(k,径));
+            if(接笔) 新.add(微元.新笔迹(组,各份.get(组).所属,落点));
+            else {
+                while(各份.get(i).组!=组) i++;
+                新.set(i,各份.get(i).入笔(落点));
+                i++;
+            }
         }
-        return new 魔力分布(新);
+        return 接笔?雾团分配.铺开(this,组,新,k->true):new 魔力分布(新);
     }
 
     public static final Codec<魔力分布> 编码=分布编解码.存档;

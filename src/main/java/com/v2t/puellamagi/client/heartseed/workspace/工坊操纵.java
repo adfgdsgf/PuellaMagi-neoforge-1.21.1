@@ -210,9 +210,9 @@ final class 工坊操纵 {
         if(!使用指针()) 转向距离+=hypot(dx,dy);
     }
 
-    boolean 整团预览() {
+    boolean 画线预览() {
         return 使用==手势.整形 || 使用==null && 指向>=0 && 悬于空间()
-                && !查看定形() && net.minecraft.client.gui.screens.Screen.hasControlDown();
+                && !查看定形() && !net.minecraft.client.gui.screens.Screen.hasControlDown();
     }
 
     /** 握中心移动整团，牵外缘改变局部。只有抓住时才锁定，越过别的目标不会换手。 */
@@ -241,7 +241,7 @@ final class 工坊操纵 {
         return new 工坊起手(区,指向>=0,抓住整体());
     }
 
-    private void 按下(int 键,boolean 修饰,boolean 描线) {
+    private void 按下(int 键,boolean 修饰,boolean 局部) {
         if(使用!=null) return;
         完成缩放();
         if(键==GLFW.GLFW_MOUSE_BUTTON_LEFT && 按钮!=null) {按钮.run();return;}
@@ -249,7 +249,7 @@ final class 工坊操纵 {
             if(键==GLFW.GLFW_MOUSE_BUTTON_RIGHT) 翻至(书页.创作);
             if(键!=GLFW.GLFW_MOUSE_BUTTON_LEFT || 悬停.点().y>=-79) return;
         }
-        var 计划=起手().判断(键,修饰,描线);
+        var 计划=起手().判断(键,修饰,局部);
         if(计划==null) return;
         if(计划==手势.看向) {
             使用=计划;
@@ -280,7 +280,10 @@ final class 工坊操纵 {
         if(指向>=0) 选组=指向;
         拿起=使用==手势.描绘?选组:指向;
         var 笔尖=悬停.点();
-        if(使用==手势.整形) 整形笔迹.add(笔.记录(笔尖));
+        if(使用==手势.整形) {
+            笔尖=雾.接点(原稿.雾(),拿起,幕,笔尖);
+            整形笔迹.add(笔.记录(笔尖));
+        }
         if(使用==手势.描绘) {
             描绘中=雾.起笔(原稿.雾(),拿起,幕);
             笔尖=描绘中.起点(笔尖);
@@ -432,7 +435,7 @@ final class 工坊操纵 {
         return 按键(键,状态,修饰,net.minecraft.client.gui.screens.Screen.hasControlDown());
     }
 
-    boolean 按键(int 键,int 状态,boolean 修饰,boolean 描线) {
+    boolean 按键(int 键,int 状态,boolean 修饰,boolean 局部) {
         if(键<0 || 键>2) return false;
         if(状态==GLFW.GLFW_RELEASE) {
             if(使用!=null && 持键==键) {
@@ -465,7 +468,7 @@ final class 工坊操纵 {
                 结束();
             }
         } else if(状态==GLFW.GLFW_PRESS) {
-            按下(键,修饰,描线);
+            按下(键,修饰,局部);
         }
         return true;
     }
@@ -477,7 +480,7 @@ final class 工坊操纵 {
         if(悬停==null) return 使用==null && 射线!=null && 投影!=null && (Util.getMillis()<预显至 || 查看定形());
         if(!雾团操作.内容(悬停)) return false;
         if(使用!=null) return (定形中() || 可点涂() || 使用==手势.描绘 || 使用==手势.塑形) && 各幕.起手().名()==悬停.名();
-        return 整团预览() || Util.getMillis()<预显至 || 悬停.名()==塑造 && 查看定形();
+        return 画线预览() || Util.getMillis()<预显至 || 悬停.名()==塑造 && 查看定形();
     }
 
     void 完成缩放() {

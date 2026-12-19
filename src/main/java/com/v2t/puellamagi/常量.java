@@ -28,7 +28,7 @@ public final class 常量 {
     // 注意：预设数量不设上限，由List动态管理
 
     // ==================== 网络 ====================
-    public static final String 网络协议版本 = "53";
+    public static final String 网络协议版本 = "54";
 
     // ==================== 游戏机制 ====================
     public static final int 变身冷却 = 100;          // tick (5秒)

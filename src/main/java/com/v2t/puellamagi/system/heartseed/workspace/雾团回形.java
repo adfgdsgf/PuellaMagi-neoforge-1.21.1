@@ -99,7 +99,7 @@ public final class 雾团回形 {
         for(int i=0;i<点.size();i++) {
             var v=点.get(i);
             var 终=新.get(i);
-            if(v.组()!=终.组() || v.份额()!=终.份额() || !分布编解码.同一落点(v.点(),终.点()))
+            if(v.组()!=终.组() || v.笔迹()!=终.笔迹() || v.份额()!=终.份额() || !分布编解码.同一落点(v.点(),终.点()))
                 return new 魔力分布(新);
         }
         return 当前;
@@ -120,7 +120,7 @@ public final class 雾团回形 {
             var v=新.get(i);
             if(v.所属()!=参照.空间 || v.组()==归入) continue;
             if(v.组()==主.getKey() || 各团.get(v.组()).零散())
-                新.set(i,new 微元(归入,v.所属(),v.点(),v.定形(),v.份额()));
+                新.set(i,v.安放(归入,v.所属(),v.点()));
         }
         return true;
     }
