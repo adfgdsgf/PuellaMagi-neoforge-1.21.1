@@ -3,6 +3,7 @@ package com.v2t.puellamagi.client.heartseed;
 import com.v2t.puellamagi.client.transformation.model.角色骨架;
 import com.v2t.puellamagi.client.transformation.model.悬物渲染;
 import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.foundation.animation.操作手位;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -117,8 +118,8 @@ public record 丝线挂点(Player player, int side, boolean floating) {
             var pair = 挂点.get(p);
             var palm = pair == null ? null : pair[side < 0 ? 0 : 1];
             if (!local && palm != null && palm.时刻 == p.tickCount) return p.getPosition(partial).add(palm.点);
-            return origin.add(right.scale(side * (local ? .26 : .36)))
-                    .add(up.scale(local ? -.23 : -p.getEyeHeight() * .48)).add(forward.scale(local ? .44 : 0));
+            if(!local) return 操作手位.出线(p,partial,side);
+            return origin.add(right.scale(side*.26)).add(up.scale(-.23)).add(forward.scale(.44));
         }
     }
 }

@@ -23,7 +23,9 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
     }
 
     /** 实体号仅用于同一世界同刻配对。没有动态实体的端点不参与分担。 */
-    public record 端(Vec3 位置, Vec3 速度, double 逆质量, int 实体号) {
+    public record 端(Vec3 位置, Vec3 速度, double 逆质量, int 实体号, int 随体段数) {
+        public 端(Vec3 position, Vec3 velocity, double inverseMass,int id) { this(position,velocity,inverseMass,id,0); }
+        public 端 随体(int count) { return count==随体段数 ? this : new 端(位置,速度,逆质量,实体号,count); }
         public 端(Vec3 position, Vec3 velocity, double inverseMass) { this(position,velocity,inverseMass,0); }
     }
     public record 侧压(受载路径.受力点 点, Vec3 速度, double 逆质量) {
@@ -101,8 +103,9 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             var shape = 截面.曲线(弹性模量).拉伸(length,绕线路径.长度(a.位置,b.位置,pivots),永久应变);
             塑性 = shape.永久应变();
             stretch = shape.弹性伸长();
-            da = (pivots.isEmpty() ? b.位置 : pivots.getFirst()).subtract(a.位置).normalize();
-            db = (pivots.isEmpty() ? a.位置 : pivots.getLast()).subtract(b.位置).normalize();
+            int left=a.随体段数,right=pivots.size()-b.随体段数;
+            da=点(left+1).subtract(点(left)).normalize();
+            db=点(right).subtract(点(right+1)).normalize();
             double rate = -a.速度.dot(da) - b.速度.dot(db);
             double inverse = a.逆质量 + b.逆质量;
             for (var side : loads) {
@@ -112,6 +115,10 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
             geometryRate = rate;
             inverseMass = inverse;
             独立 = 计算载荷(1);
+        }
+
+        private Vec3 点(int index) {
+            return index==0 ? a.位置 : index>pivots.size() ? b.位置 : pivots.get(index-1);
         }
 
         结果 单独求解() {
@@ -132,7 +139,7 @@ public record 张力(double 弹性模量, double 限速, 受拉材料.截面 截
         }
 
         private 端 更新端(端 point, Map<Integer,Vec3> delta) {
-            return new 端(point.位置,point.速度.add(速度修正(point,delta)),point.逆质量,point.实体号);
+            return new 端(point.位置,point.速度.add(速度修正(point,delta)),point.逆质量,point.实体号,point.随体段数);
         }
 
         约束 更新(Map<Integer,Vec3> delta) {

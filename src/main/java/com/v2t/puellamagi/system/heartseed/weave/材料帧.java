@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.rope.弧长路径;
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
+import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 
@@ -56,6 +58,38 @@ public record 材料帧(List<Vec3> 点) {
         points.add(buf.readVec3());
         for(int i=1;i<n;i++) points.add(points.getLast().add(读轴(buf),读轴(buf),读轴(buf)));
         return new 材料帧(points);
+    }
+
+    /** 客户端的手、目标和材料快照可能来自不同采样时刻。按材料里程消化端差，
+     * 避免让第一段折回旧端点。过渡长度取两倍位差，使平滑权重的最大位移梯度小于一。 */
+    public static List<Vec3> 接续(Vec3 root,List<Vec3> inside,Vec3 end,
+                                  Vec3 start,Vec3 target,碰撞场景 world) {
+        if(inside.isEmpty()) return inside;
+        var a=start.subtract(root);
+        var b=target.subtract(end);
+        double left=2*a.length(),right=2*b.length();
+        if(left+right<1e-6) return inside;
+        double length=com.v2t.puellamagi.foundation.rope.绕线路径.长度(root,end,inside);
+        var result=new ArrayList<Vec3>(inside.size());
+        var space=new 滑移碰撞(world,0);
+        double s=0;
+        var prev=root;
+        for(var point:inside) {
+            s+=prev.distanceTo(point);
+            prev=point;
+            double wa=权重(s,Math.min(length,left)),wb=权重(length-s,Math.min(length,right));
+            var p=point;
+            if(wa>0) p=p.add(a.scale(wa));
+            if(wb>0) p=p.add(b.scale(wb));
+            result.add(space.出口(p));
+        }
+        return result;
+    }
+
+    private static double 权重(double s,double range) {
+        if(s>=range || range<=0) return 0;
+        double t=Math.max(0,s/range);
+        return (1-t)*(1-t)*(1+2*t);
     }
 
     public 材料帧 插值(材料帧 old,double t) {

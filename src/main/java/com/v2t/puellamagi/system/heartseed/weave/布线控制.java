@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 final class 布线控制 {
     void 位置(int 编号,java.util.function.Consumer<Vec3> 收集) { 在场.get(编号).位置(收集); }
     丝线快照 轨迹(int 编号) { return 在场.get(编号).快照(); }
+    List<Vec3> 固定支点(int 编号) { return 在场.get(编号).固定支点(); }
     材料帧 线形(int 编号) { return 在场.get(编号).线形(); }
     void 恢复(int 编号,List<Vec3> 支点,double 应变,材料帧 形状) { 在场.get(编号).恢复(支点,应变,形状); }
 

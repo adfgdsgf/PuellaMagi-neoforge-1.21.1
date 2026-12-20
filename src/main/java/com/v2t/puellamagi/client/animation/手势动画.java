@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.client.animation;
 
+import com.v2t.puellamagi.foundation.animation.操作手位;
+
 import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
 import com.v2t.puellamagi.client.input.指向输入;
 import com.v2t.puellamagi.core.config.客户端配置;

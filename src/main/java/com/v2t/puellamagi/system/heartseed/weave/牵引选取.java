@@ -93,13 +93,14 @@ public final class 牵引选取 {
         if (anchor.选中.编号() != 0) return anchor.选中;
 
         var wire = new 最近();
-        var world = new 方块碰撞(p);
+        var terrain = new 方块碰撞(p);
         for (var entry : group.各线().reversed()) {
             var frame = entry.轨迹();
             if (entry.编号() == 0 || !eligible.test(frame)) continue;
             var a = frame.起点(p,1).orElse(null);
             var b = frame.终点(p,1).orElse(null);
             if (a == null || b == null) continue;
+            var world = frame.场景(p,1).加入(terrain,a,b);
             var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();

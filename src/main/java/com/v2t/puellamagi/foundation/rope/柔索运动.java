@@ -15,7 +15,8 @@ public final class 柔索运动 {
     private double 静长;
     private int 静止,休眠;
 
-    public List<Vec3> 点列() { return 位置; }
+    private List<Vec3> 完整;
+    public List<Vec3> 点列() { return 完整==null ? 位置 : 完整; }
 
     public void 清空() {
         恢复(List.of());
@@ -23,6 +24,7 @@ public final class 柔索运动 {
     }
 
     public void 恢复(List<Vec3> points) {
+        完整=null;
         位置=List.copyOf(points);
         静长=points.isEmpty()?0:new 弧长路径(points).长度();
         动力=null;
@@ -31,6 +33,7 @@ public final class 柔索运动 {
     }
 
     public 受载路径 推进(受载路径 path,double rest,绳材 material,碰撞场景 world,垂度.帧 fall) {
+        完整=null;
         var a=path.起点();
         var b=path.终点();
         double span=绕线路径.长度(a,b,path.支点());
@@ -66,6 +69,33 @@ public final class 柔索运动 {
         静止=平稳(位置,result) ? 静止+1 : 0;
         位置=result;
         return 按里程分跨(path,位置);
+    }
+
+    /** 松垂的材料保留自身里程。随体折点只约束当前接触区，不把转角换边的位移当成端点速度。 */
+    public 受载路径 推进(附着跨度 span,double rest,绳材 material,碰撞场景 terrain,碰撞场景 world,垂度.帧 fall) {
+        var path=span.完整();
+        if(terrain==world || !path.受力().isEmpty()) return 推进(path,rest,material,world,fall);
+        var a=path.起点();
+        var b=path.终点();
+        var fixed=span.自由().支点();
+        double tight=绕线路径.长度(a,b,path.支点());
+        double chord=绕线路径.长度(a,b,fixed);
+        // 先扣除绕过身体多用的里程。自由段按同一重力时钟积分，只继承真实的地形支点。
+        var base=fixed==path.支点() ? path : 受载路径.空载(a,b,fixed);
+        推进(base,chord+(rest-tight),material,terrain,fall);
+        if(位置.isEmpty()) return path;
+        var inside=new ArrayList<Vec3>();
+        for(int i=1;i+1<位置.size();i++) {
+            var point=位置.get(i);
+            if(world.空闲(point)) inside.add(point);
+        }
+        var safe=绕线路径.补齐(a,b,inside,world).orElse(null);
+        if(safe==null || safe.size()<path.支点().size()) {
+            完整=List.of();
+            return path;
+        }
+        完整=List.copyOf(path.点列(safe));
+        return 按里程分跨(path,完整);
     }
 
     private 受载路径 初形(受载路径 path,double rest,绳材 material,碰撞场景 world,垂度.帧 fall) {

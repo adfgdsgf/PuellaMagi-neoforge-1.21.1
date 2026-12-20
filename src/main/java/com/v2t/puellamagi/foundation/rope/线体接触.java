@@ -35,8 +35,8 @@ public record 线体接触(受载路径.受力点 点, Vec3 位置, 接触运动
             路径 = new 弧长路径(points);
             速度 = new Vec3[points.size()];
             java.util.Arrays.fill(速度,Vec3.ZERO);
-            速度[0] = a.速度();
-            速度[速度.length-1] = b.速度();
+            java.util.Arrays.fill(速度,0,1+a.随体段数(),a.速度());
+            java.util.Arrays.fill(速度,速度.length-1-b.随体段数(),速度.length,b.速度());
             for (var load : loads)
                 java.util.Arrays.fill(速度,load.点().首点(),load.点().末点()+1,load.速度());
         }

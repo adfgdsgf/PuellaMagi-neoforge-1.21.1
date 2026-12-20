@@ -6,6 +6,7 @@ import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.foundation.rope.松弛线;
+import com.v2t.puellamagi.foundation.animation.操作手位;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.悬丝;
 import com.v2t.puellamagi.system.heartseed.weave.环绕图;
@@ -120,8 +121,13 @@ public final class 断丝回弹 {
             var camera = event.getCamera();
             float t = camera.getPartialTickTime();
             long now = p.level().getGameTime();
-            var anchor = 固定 == null ? null : 位置(p,camera,1);
+            boolean hand=固定!=null && 固定.类型值()==悬丝.类型.手持;
+            var anchor = 固定 == null ? null : hand ? 操作手位.出线(p,1) : 位置(p,camera,1);
             if (固定 != null && anchor == null) return;
+            if(固定!=null && 固定.类型值()==悬丝.类型.实体) {
+                var entity=p.level().getEntity(固定.实体号());
+                if(entity!=null && entity!=p) world=world.包含(entity.getBoundingBox());
+            }
             线.定位(anchor,world);
             上刻 = Math.max(上刻,now-补算上限);
             while (上刻<now) {
@@ -129,7 +135,15 @@ public final class 断丝回弹 {
                 上刻++;
                 if (线.已触地()) 消散开始 = Math.min(消散开始,上刻);
             }
-            var path = 线.插值(t,固定 == null ? null : 位置(p,camera,t));
+            var visible=固定 == null ? null : 位置(p,camera,t);
+            if(hand) {
+                var pose=丝线手位.读取(p);
+                if(!pose.悬浮()) {
+                    var frame=丝线挂点.取景(p,camera,t);
+                    visible=frame.出线点(pose.方向(),event.getProjectionMatrix(),visible.add(线.首段方向(t)));
+                }
+            }
+            var path = 线.插值(t,visible,world);
             float age = Math.max(0,now-开始+t);
             float gain = 固定 == null ? Mth.clamp(1-(now-消散开始+t)/消散刻数,0,1) : .85f;
             if (camera.getEntity()==p && !camera.isDetached()) gain *= .48f;

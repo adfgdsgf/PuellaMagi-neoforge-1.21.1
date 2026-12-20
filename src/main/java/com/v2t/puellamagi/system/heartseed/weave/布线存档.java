@@ -27,7 +27,7 @@ final class 布线存档 {
             out.writeDouble(线.限长().orElse(0));
             线材存档.写入(out,线.材料());
             悬丝.集合.CODEC.encode(out,new 悬丝.集合(线.垂线()));
-            out.writeCollection(轨迹.支点(),FriendlyByteBuf::writeVec3);
+            out.writeCollection(控制.固定支点(线.编号()),FriendlyByteBuf::writeVec3);
             out.writeDouble(轨迹.永久应变());
             控制.线形(线.编号()).写入(out);
         });

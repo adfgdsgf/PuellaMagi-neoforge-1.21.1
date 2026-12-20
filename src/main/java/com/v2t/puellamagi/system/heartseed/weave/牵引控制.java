@@ -6,6 +6,7 @@ import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.受载路径;
 import com.v2t.puellamagi.foundation.rope.柔索运动;
+import com.v2t.puellamagi.foundation.rope.附着跨度;
 import com.v2t.puellamagi.foundation.rope.垂度;
 import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
@@ -16,6 +17,7 @@ import com.v2t.puellamagi.foundation.rope.绳摆;
 import com.v2t.puellamagi.foundation.rope.联合张力;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.world.游离方块;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.方块锚点;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
@@ -36,6 +38,8 @@ final class 牵引控制 {
 
     boolean 可见() { return !等待端点; }
     private 受载路径 上刻线形;
+    private 线端场景 上刻附着=new 线端场景(null,null);
+    List<Vec3> 固定支点() { return 上刻附着.固定(轨迹.支点()); }
     private final 柔索运动 运动=new 柔索运动();
     private List<Vec3> 已采样=List.of();
     private 材料帧 形状=材料帧.空;
@@ -94,8 +98,8 @@ final class 牵引控制 {
     boolean 已限长() { return 当前 != null && 当前.限长().isPresent(); }
     List<Vec3> 继承支点(线端 head) {
         if (当前 == null || 当前.已断()) return List.of();
-        if (当前.线头().equals(head)) return 轨迹.支点();
-        return 当前.线根().filter(head::equals).isPresent() ? 轨迹.支点().reversed() : List.of();
+        if (当前.线头().equals(head)) return 固定支点();
+        return 当前.线根().filter(head::equals).isPresent() ? 固定支点().reversed() : List.of();
     }
 
     void 更新(ServerPlayer p, 连线 next) {
@@ -200,15 +204,18 @@ final class 牵引控制 {
         if (等待端点) {
             var 旧=当前;
             var 先前=轨迹;
+            var 地形=固定支点();
             var 旧形=线形();
             当前=null;
             更新(p,旧.停手());
-            恢复(先前.支点(),先前.永久应变(),旧形);
+            恢复(地形,先前.永久应变(),旧形);
         }
         var a = pair.起();
         var b = pair.止();
-        var world = new 方块碰撞(p);
-        var bends = 绕线路径.求解(a.位置(), b.位置(), 轨迹.支点(), world).orElse(null);
+        var attached=pair.场景(p);
+        var terrain=new 方块碰撞(p);
+        var world = attached.加入(terrain,a.位置(),b.位置());
+        var bends = 绕线路径.求解(a.位置(), b.位置(), 固定支点(), world).orElse(null);
         if (bends == null) return 等待();
         var material = 当前.材料();
         var rope = material.物性();
@@ -248,11 +255,12 @@ final class 牵引控制 {
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
         var load = 丝线承载.检测(p,轨迹.根实体(),轨迹.目标实体(),a.位置(),b.位置(),bends,last,reach,world).orElse(null);
         if (load == null) return 等待();
-        var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile);
-        var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
-        var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量()) : Vec3.ZERO;
+        var span=attached.分跨(load.路径());
+        var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile).随体(span.根段());
+        var end = 受力端(b,last == null ? null : last.终点(),reach,!self).随体(span.头段());
+        var drive = swinging && 传力.有信号() ? 驱动(p,span.自由(),material,velocity,end.逆质量()) : Vec3.ZERO;
         var swing = swinging
-                ? 绳摆.求解(load.路径(),松弛长度(),velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
+                ? 绳摆.求解(span.自由(),Math.max(0,松弛长度()-span.贴附长()),velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
                 : 绳摆.静止;
         double reserve = next.随行() && !returning ? Math.max(0,next.上限()-自然长度) : 0;
         var sample = spring.采样(start,end,load.路径().支点(),自然长度,load.侧压(),reel,swing,reserve);
@@ -263,40 +271,51 @@ final class 牵引控制 {
             var change = ticket.结果();
             if (!线.已断()) 丝线掌控.反馈(p,rope,sample,change.拉力(),load.路径());
             if (!change.断裂() && !线.已断()) 线.延展(sample.永久应变());
-            return 落实(p,result,a,b,bends,spring,load,drive,change,forces);
+            var geometry=new 本刻线形(pair,attached,bends,load,span,terrain,world);
+            return 落实(p,result,geometry,spring,drive,change,forces);
         };
     }
 
-    private Optional<连线> 落实(ServerPlayer p, 连线 next, 线端.落点 a, 线端.落点 b,
-                            List<Vec3> bends, 张力 spring, 丝线承载 load, Vec3 drive, 张力.结果 change, 实体动力.合力 forces) {
+    /** 联算前采集的同一刻几何。施力、分断、拦截和同步都使用这次采样。 */
+    private record 本刻线形(连线.两端 两端,线端场景 附着,List<Vec3> 支点,丝线承载 负载,
+                         附着跨度 跨度,碰撞场景 地形,碰撞场景 场景) {}
+
+    private Optional<连线> 落实(ServerPlayer p, 连线 next, 本刻线形 geometry, 张力 spring,
+                            Vec3 drive, 张力.结果 change, 实体动力.合力 forces) {
         if (线.已断()) return 当前.保留(线.挂住());
         魔力观测.记录(p, 指标.张力, change.拉力());
+        var a=geometry.两端.起();
+        var b=geometry.两端.止();
+        var bends=geometry.支点;
+        var load=geometry.负载;
         var contact = load.接触();
         var path = load.路径();
         a.实体().ifPresent(first -> b.实体().ifPresent(second -> forces.相连(first,second)));
         a.实体().ifPresent(e -> forces.加入(e,change.起点增速()));
         b.实体().ifPresent(e -> forces.加入(e,change.终点增速()));
         load.汇入(p,forces,change.接触(),next.材料().物性());
-        if (change.断裂()) {
-            var recoil = 断裂运动.释放(next.材料().物性(),change.拉力(),spring.限速(),Vec3.ZERO,自然长度);
-            线.拉断(p,next.材料().股数(),path.点列(),load.路径().受力里程(load.路径().主要受力体()),recoil);
-            return 当前.保留(线.挂住());
-        }
-
+        上刻附着=geometry.附着;
         if (!bends.equals(轨迹.支点()) || !contact.equals(轨迹.接触())) {
             轨迹 = 轨迹.绕过(bends, contact);
         }
         轨迹 = 轨迹.延展(线.永久应变());
         // 张力只取拉直所需的最短路径，拦截、切断与选线取实际铺开的材料。
         var fall = 松垂.推进(绕线路径.长度(path.起点(),path.终点(),path.支点()),松弛长度());
-        上刻线形 = 运动.推进(path,松弛长度(),next.材料().物性(),new 方块碰撞(p),fall);
+        上刻线形 = 运动.推进(geometry.跨度,松弛长度(),next.材料().物性(),geometry.地形,geometry.场景,fall);
         var points=运动.点列().isEmpty() ? path.点列() : 运动.点列();
+        if (change.断裂()) {
+            var recoil = 断裂运动.释放(next.材料().物性(),change.拉力(),spring.限速(),Vec3.ZERO,自然长度);
+            double cut=path.受力里程(path.主要受力体());
+            // 有明确受力里程时沿承力弧分割。自由甩断沿本刻真实的材料路径分割。
+            线.拉断(p,next.材料().股数(),cut<0 ? points : path.点列(),cut,recoil);
+            return 当前.保留(线.挂住());
+        }
         线.布设(p,points,next.材料(),change.拉力());
         if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);
             if (loose != null) {
-                double span = 绕线路径.长度(a.位置(),loose.getBoundingBox().getCenter(),bends);
-                return Optional.of(当前.换头(线端.附着(loose,Vec3.ZERO),span));
+                double distance = 绕线路径.长度(a.位置(),loose.getBoundingBox().getCenter(),bends);
+                return Optional.of(当前.换头(线端.附着(loose,Vec3.ZERO),distance));
             }
         }
         return Optional.of(next);
@@ -338,7 +357,7 @@ final class 牵引控制 {
         if (e == null) return new 张力.端(end.位置(), Vec3.ZERO, 0);
         // 受控端参与线速和扫掠，但不分摊冲量。
         double inverse = dynamic ? 实体动力.逆质量(e) : 0;
-        // 手持端以眼睛、实体端以实际挂点为准。传送和支点切换不折算成一刻的速度。
+        // 手持端以操作手位、实体端以实际挂点为准。传送和支点切换不折算成一刻的速度。
         var velocity = previous != null && end.位置().distanceToSqr(previous)<=reach*reach
                 ? end.位置().subtract(previous) : e.getDeltaMovement();
         return new 张力.端(end.位置(),velocity,inverse,e.getId());

@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
-import com.v2t.puellamagi.client.animation.操作手位;
+import com.v2t.puellamagi.foundation.animation.操作手位;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 

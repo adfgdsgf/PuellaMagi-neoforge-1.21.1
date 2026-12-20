@@ -36,7 +36,8 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
                              碰撞场景 world,垂度.帧 fall,材料帧 frame) {
             var points=frame.点();
             if(points.size()>2) {
-                var safe=绕线路径.补齐(a,b,points.subList(1,points.size()-1),world);
+                var inside=材料帧.接续(points.getFirst(),points.subList(1,points.size()-1),points.getLast(),a,b,world);
+                var safe=绕线路径.补齐(a,b,inside,world);
                 if(safe.isPresent()) return safe.get();
             }
             double radius = 心之种配置.丝线半径.get()*轨迹.线径倍率();

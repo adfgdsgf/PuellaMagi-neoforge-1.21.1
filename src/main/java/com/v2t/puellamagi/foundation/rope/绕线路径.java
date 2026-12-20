@@ -14,6 +14,18 @@ public final class 绕线路径 {
     public static final int 支点上限 = 10;
     private static final double 间隙 = .035;
 
+    /** 与切点求解共用棱边偏移，供移动障碍区分随体接触与外部支点。 */
+    public static boolean 棱上(AABB box,Vec3 point) {
+        if(box==null) return false;
+        var edge=box.inflate(间隙);
+        if(!edge.inflate(1e-5).contains(point)) return false;
+        int faces=0;
+        if(Math.min(point.x-edge.minX,edge.maxX-point.x)<1e-5) faces++;
+        if(Math.min(point.y-edge.minY,edge.maxY-point.y)<1e-5) faces++;
+        if(Math.min(point.z-edge.minZ,edge.maxZ-point.z)<1e-5) faces++;
+        return faces>=2;
+    }
+
     private 绕线路径() {}
 
     public static Optional<List<Vec3>> 求解(Vec3 start, Vec3 end, List<Vec3> old, 碰撞场景 world) {

@@ -126,6 +126,9 @@ public final class 牵引丝线 {
                 float gain = opacity*(.18f+.82f*fade);
                 float w0 = root != 端点.引出 ? w : w * 引出倍率(traveled + offset - span/steps);
                 float w1 = root != 端点.引出 ? w : w * 引出倍率(traveled + offset);
+                // 近眼时限制的是光带的视角宽度，避免透视放大把光丝铺成三角面。
+                w0=Math.min(w0,a.length()*width);
+                w1=Math.min(w1,b.length()*width);
                 线段(out,pose,a,b,side,w0*1.35f,w1*1.35f,t,time,color,gain*.22f);
                 线段(out,pose,a,b,side,w0*.55f,w1*.55f,t,time,color,gain);
                 a.set(b);

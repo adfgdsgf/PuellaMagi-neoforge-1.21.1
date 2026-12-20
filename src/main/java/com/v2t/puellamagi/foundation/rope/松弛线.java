@@ -109,13 +109,26 @@ public final class 松弛线 {
         静止 = Math.min(入眠刻数,静止+1);
     }
 
+    public Vec3 首段方向(float t) {
+        return 上帧[1].subtract(上帧[0]).lerp(当前位置[1].subtract(当前位置[0]),t);
+    }
+
     public List<Vec3> 插值(double t) { return 插值(t,null); }
 
     /** 第一人称手部和旋转中的挂点按渲染帧采样，仍须遵守与整刻求解相同的长度约束。 */
     public List<Vec3> 插值(double t,Vec3 anchor) {
+        return 插值(t,anchor,碰撞场景.空);
+    }
+
+    /** 两个合法姿态的直线插值仍可能横穿棱角。逐段从已确认的上一点滑行，保留真实材料长度。 */
+    public List<Vec3> 插值(double t,Vec3 anchor,碰撞场景 world) {
+        var space=new 滑移碰撞(world,半径);
         var points = new ArrayList<Vec3>(末+1);
-        points.add(固定 && anchor!=null ? anchor : 上帧[0].lerp(当前位置[0],t));
-        for (int i=1; i<=末; i++) points.add(滑移碰撞.限长(points.getLast(),上帧[i].lerp(当前位置[i],t),间距));
+        points.add(固定 && anchor!=null ? anchor : space.出口(上帧[0].lerp(当前位置[0],t)));
+        for (int i=1; i<=末; i++) {
+            var target=上帧[i].lerp(当前位置[i],t);
+            points.add(space.接续(points.getLast(),target,间距));
+        }
         return points;
     }
 }

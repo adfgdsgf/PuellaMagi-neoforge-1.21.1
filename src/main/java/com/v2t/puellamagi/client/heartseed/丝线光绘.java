@@ -14,6 +14,8 @@ import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.foundation.rope.弧长路径;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.system.heartseed.weave.线端场景;
+import com.v2t.puellamagi.system.heartseed.weave.材料帧;
 import com.v2t.puellamagi.system.heartseed.weave.线组快照;
 import com.v2t.puellamagi.system.heartseed.weave.丝线技能;
 import com.v2t.puellamagi.system.heartseed.weave.悬丝;
@@ -124,7 +126,7 @@ public final class 丝线光绘 {
         }
     }
 
-    private record 线路(Vec3 起点, List<Vec3> 支点, Vec3 终点, boolean 手持) {
+    private record 线路(Vec3 起点, List<Vec3> 支点, Vec3 终点, boolean 手持, 线端场景 附着, boolean 材料) {
         Vec3 首点() { return 支点.isEmpty() ? 终点 : 支点.getFirst(); }
     }
     private record 线身(出线轨迹.帧 发射, float 线径, float 张紧, boolean 选中, boolean 物品) {
@@ -191,7 +193,7 @@ public final class 丝线光绘 {
         var routes = new LinkedHashMap<线路,List<线身>>();
         var tips = new LinkedHashMap<Vec3,线身>();
         float progress = 0;
-        var world = new 方块碰撞(p);
+        var terrain = new 方块碰撞(p);
         for (var entry : group.各线()) {
             var state = entry.轨迹();
             var target = state.目标实体() == 0 ? null : p.level().getEntity(state.目标实体());
@@ -200,7 +202,9 @@ public final class 丝线光绘 {
             var root = state.起点(p,partial).orElse(null);
             if (root == null) continue;
             int id = entry.编号();
-            var anchors = 丝线贴合.支点(p,id,state,root,end,partial);
+            var attached=state.场景(p,partial);
+            var world=attached.加入(terrain,root,end);
+            var anchors = 丝线贴合.支点(p,id,state,root,end,partial,world);
             var pivots = 绕线路径.补齐(root,end,anchors,world).orElse(null);
             if (pivots == null) continue;
             double span = 绕线路径.长度(root,end,state.支点());
@@ -213,7 +217,7 @@ public final class 丝线光绘 {
             var line = new 线身(cast,state.线径倍率(),taut,id == selected,target instanceof ItemEntity);
             var fall = 丝线贴合.垂度采样(p,id,partial,entry.下落(),required,length);
             var inside = entry.展开(root,end,pivots,length,world,fall,丝线贴合.采样(p,id,entry.线形(),partial));
-            var route = new 线路(root,inside,end,state.手持());
+            var route = new 线路(root,inside,end,state.手持(),attached,entry.线形().点().size()>2);
             routes.computeIfAbsent(route,key -> new ArrayList<>()).add(line);
             if (cast.进度() >= 1) tips.merge(end,line,(a,b) -> b.选中 ? b : a);
         }
@@ -224,16 +228,10 @@ public final class 丝线光绘 {
                            List<线身> lines, float time, int color, float gain) {
         var pivots = route.支点;
         var end = route.终点;
-        // 骨骼手位与服务端眼位有偏差。只补手到首个支点的一跨，保留后续绕障和受力弧。
-        var first = route.首点();
-        var world = new 方块碰撞(p);
-        if (world.首个(start, first).isPresent()) {
-            var prefix = 绕线路径.求解(start, first, List.of(), world).orElse(null);
-            if (prefix == null) return;
-            var path = new ArrayList<>(prefix);
-            path.addAll(pivots);
-            pivots = path;
-        }
+        var world=route.附着.加入(new 方块碰撞(p),start,end);
+        if(route.材料) pivots=材料帧.接续(route.起点,pivots,end,start,end,world);
+        pivots=绕线路径.补齐(start,end,pivots,world).orElse(null);
+        if(pivots==null) return;
         连线(stack,buffers,view,start,pivots,end,lines,time,color,gain,true);
     }
 

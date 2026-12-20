@@ -97,8 +97,13 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
     }
 
     record 两端(线端.落点 起, 线端.落点 止) {
+        线端场景 场景(ServerPlayer p) {
+            return new 线端场景(起.实体().filter(e -> e!=p).map(e -> e.getBoundingBox()).orElse(null),
+                    止.实体().map(e -> e.getBoundingBox()).orElse(null));
+        }
+
         Optional<受载路径> 布设(ServerPlayer p, List<Vec3> previous) {
-            return 绕线路径.求解(起.位置(),止.位置(),previous,new 方块碰撞(p))
+            return 绕线路径.求解(起.位置(),止.位置(),previous,场景(p).加入(new 方块碰撞(p),起.位置(),止.位置()))
                     .map(bends -> 受载路径.空载(起.位置(),止.位置(),bends));
         }
     }

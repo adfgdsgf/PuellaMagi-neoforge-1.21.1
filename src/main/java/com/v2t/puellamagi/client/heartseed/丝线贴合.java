@@ -1,6 +1,6 @@
 package com.v2t.puellamagi.client.heartseed;
 
-import com.v2t.puellamagi.foundation.world.方块碰撞;
+import com.v2t.puellamagi.foundation.geometry.碰撞场景;
 import com.v2t.puellamagi.foundation.client.render.出线轨迹;
 import com.v2t.puellamagi.foundation.rope.横向接触;
 import com.v2t.puellamagi.foundation.rope.垂度;
@@ -95,7 +95,7 @@ final class 丝线贴合 {
         if (materials!=null) materials.keySet().retainAll(active);
     }
 
-    static List<Vec3> 支点(Player p, int id, 丝线快照 state, Vec3 root, Vec3 end, float partial) {
+    static List<Vec3> 支点(Player p, int id, 丝线快照 state, Vec3 root, Vec3 end, float partial,碰撞场景 world) {
         // 服务器的线端实体可能尚未进入本机追踪范围。
         if (end == null) return List.of();
         var map = 上次.computeIfAbsent(p,key -> new HashMap<>());
@@ -119,7 +119,7 @@ final class 丝线贴合 {
         }
         if (old == null) map.put(id, new 贴合(state, cache));
         var contacts = cache.values().stream().map(记录::接触).toList();
-        var path = state.重建(root,end,contacts,key -> 碰撞箱(p,key,partial),new 方块碰撞(p));
+        var path = state.重建(root,end,contacts,key -> 碰撞箱(p,key,partial),world);
         cache.values().removeIf(item -> item.时刻 < p.tickCount && path.受力里程(item.接触.实体()) < 0);
         return path.支点();
     }
