@@ -30,6 +30,7 @@ public record 魔力造型(List<球组.球> 截点, double 展幅, Vec3 法向, 
     }
 
     public 种类 类别() {return 展幅>0 ? 种类.面 : 截点.size()>1 ? 种类.线 : 种类.点;}
+    public boolean 直段或点() {return 截点.size()<=2 && 类别()!=种类.面;}
     public double 半径() {return 截点.getFirst().半径();}
 
     public double 路径长度() {

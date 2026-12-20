@@ -19,6 +19,7 @@ public final class 模组网络 {
         registrar.playToServer(光幕编辑包.TYPE, 光幕编辑包.编码, 光幕编辑包::handle);
         registrar.playToServer(试样操纵包.TYPE, 试样操纵包.编码, 试样操纵包::handle);
         registrar.playToServer(魔力调色包.TYPE, 魔力调色包.编码, 魔力调色包::接收);
+        registrar.playToServer(放出方案包.TYPE, 放出方案包.CODEC, 放出方案包::handle);
         registrar.playToServer(强化方案包.TYPE, 强化方案包.CODEC, 强化方案包::handle);
         registrar.playToServer(临场塑造包.TYPE, 临场塑造包.编码, 临场塑造包::接收);
         registrar.playToServer(魔力作品包.TYPE, 魔力作品包.CODEC, 魔力作品包::handle);
@@ -99,6 +100,8 @@ public final class 模组网络 {
         registrar.playToClient(魔力回声包.TYPE, 魔力回声包.编码, 魔力回声包::接收);
         registrar.playToClient(魔力回馈包.TYPE,
                 StreamCodec.ofMember(魔力回馈包::encode, 魔力回馈包::decode), 魔力回馈包::handle);
+        registrar.playToClient(放出流光包.TYPE,
+                StreamCodec.ofMember(放出流光包::encode, 放出流光包::decode), 放出流光包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,
                 StreamCodec.ofMember(魔力弹事件包::encode, 魔力弹事件包::decode), 魔力弹事件包::handle);
 

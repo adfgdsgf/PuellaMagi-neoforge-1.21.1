@@ -9,7 +9,6 @@ import java.util.Optional;
 
 /** 只在引出、切换作品时拍下初始参照。不跟随的量始终读取这份快照。 */
 record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, Vec3 初向, 空间参照 初始) {
-    private static final Vec3 前=new Vec3(0,0,1);
 
     private boolean 以眼为原点(boolean 引导) {
         return 方案.布置().isEmpty() && 方案.目标().isEmpty() && (引导 || 方案.使用视线());
@@ -74,7 +73,7 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
         if (看向) 系=new 空间参照(系.中心(),系.半轴(),人.getYRot(),人.getXRot());
         var 目标=关系.目标偏移(系,半径);
         double 长度=目标.length();
-        var 方向=长度>1e-8 ? 目标.scale(1/长度) : 系.转到世界(前);
+        var 方向=关系.朝向(系,半径);
         return new 导向(系,方向,关系.贴面() ? 长度-初距() : 0);
     }
 }

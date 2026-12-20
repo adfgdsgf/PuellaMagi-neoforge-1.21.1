@@ -23,7 +23,7 @@ import java.util.Map;
 /** 面板与槽位共用同一次世界操纵。技能不持有玩家状态。 */
 public enum 魔力技能 implements 可开发技能, 可定制技能 {
     INSTANCE;
-    private final ResourceLocation id = 资源工具.本mod("mana_flow");
+    private final ResourceLocation id = 资源工具.本mod(com.v2t.puellamagi.system.heartseed.flow.魔力作用.种类.阻隔.getSerializedName());
 
     @Override public 造物显现包 远处显现(ServerPlayer 来源,java.util.UUID 编号) {
         var 雾=来源.getExistingData(模组附件.魔力显现).orElse(null);

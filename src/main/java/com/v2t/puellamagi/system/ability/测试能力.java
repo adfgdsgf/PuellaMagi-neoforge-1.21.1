@@ -50,7 +50,7 @@ public class 测试能力 implements I能力 {
     public void 激活时(Player player) {
         已激活 = true;
         tick计数 = 0;
-        魔法少女模组.LOGGER.info("测试能力激活 -玩家: {}（已解锁所有技能）", player.getName().getString());
+        魔法少女模组.LOGGER.info("测试能力激活 -玩家: {}（已解锁全部开放技能）", player.getName().getString());
     }
 
     @Override
@@ -78,10 +78,10 @@ public class 测试能力 implements I能力 {
     @Override
     public boolean 豁免施法资源() { return true; }
 
-    // ==================== 派生技能（解锁所有）====================
+    // ==================== 派生技能（解锁所有开放技能）====================
 
     @Override
-    public List<ResourceLocation> 获取派生技能ID() { return 技能注册表.获取所有技能ID(); }
+    public List<ResourceLocation> 获取派生技能ID() { return 技能注册表.获取开放技能ID(); }
 
     @Override
     public List<I技能> 获取派生技能() {

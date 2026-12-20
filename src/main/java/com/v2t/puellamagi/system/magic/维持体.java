@@ -75,9 +75,8 @@ public abstract class 维持体 implements 魔力场.载体 {
     public 约束场 约束场() {return null;}
     public long 约束编号() {return 0;}
     public 接触感应 感应器() {return null;}
-    final 路径约束 路径() {
-        return 约束场.路径(接触轮廓(),位置());
-    }
+    public 路径约束 接触路径(Vec3 中心) {return 约束场.路径(接触轮廓(),位置());}
+    public double 感应位置(Vec3 碰) {return 约束场.路径(接触轮廓(),位置()).位置比例(碰);}
     protected final double 驱动冲量() {return 驱动力==null?0:驱动力.每刻冲量();}
     final double 巡航速度() {return 驱动力==null?0:驱动力.巡航速度();}
     protected 移动表面 接触面(Entity 实体,AABB 盒) {

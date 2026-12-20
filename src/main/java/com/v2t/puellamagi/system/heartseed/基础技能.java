@@ -11,6 +11,7 @@ import com.v2t.puellamagi.foundation.energy.转换效率;
 import com.v2t.puellamagi.system.heartseed.cost.魔力掌控;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.可定制技能;
+import com.v2t.puellamagi.system.development.玩家方案库;
 import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
 import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
 import com.v2t.puellamagi.system.heartseed.enhance.强化分配.部位;
@@ -43,21 +44,14 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         }
     },
     身体强化("enhancement", 心之种配置.强化, 按键类型.切换, true) {
-        @Override public java.util.Map<ResourceLocation,String> 变体(Player p) { return 强化方案.读取(p).名册(); }
-        @Override public ResourceLocation 当前变体(Player p) { return 强化方案.读取(p).当前(); }
+        @Override 玩家方案库<?> 方案库() {return 强化方案.方案库;}
         @Override public Component 变体描述(Player p,ResourceLocation id,Component 槽位) {
             if(id.equals(获取ID())) return 获取描述(槽位);
-            var 分配=强化方案.查询(p,id);
+            var 分配=强化方案.方案库.查询(p,id);
             return 分配.名称().copy().withStyle(net.minecraft.ChatFormatting.AQUA)
                     .append("\n").append(分配.指点());
         }
-        @Override public void 选用(ServerPlayer p,ResourceLocation id) {
-            var 旧=强化方案.读取(p);
-            var 新=旧.选用(id);
-            if(旧==新) return;
-            p.setData(模组附件.强化作品记录,新);
-            刷新强化(p);
-        }
+        @Override void 选用后(ServerPlayer p) {刷新强化(p);}
         @Override void 生效(ServerPlayer p, int level) { 身体能力.强化(p, level); }
         @Override void 结束(ServerPlayer p) { 身体能力.强化(p, 0); }
         @Override public boolean 需要开启tick() { return true; }
@@ -67,9 +61,26 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         }
     },
     魔力放出("mana_burst", 心之种配置.放出, 按键类型.瞬发, true) {
+        @Override 玩家方案库<?> 方案库() {return 魔力放出器.方案库;}
+        @Override public Component 变体描述(Player p,ResourceLocation id,Component 槽位) {
+            if(id.equals(获取ID())) return 获取描述(槽位);
+            var 图=魔力放出器.方案库.查询(p,id);
+            var 规则=图.节奏();
+            var 说明=规则.说明().copy();
+            if(图.各点().size()>1) 说明.append("\n").append(Component.translatable("burst.pattern.desc",图.各点().size()));
+            else {
+                String 提示=规则.持续()?(规则.要蓄力()?"beam_charge":"form"):规则.要蓄力()?(规则.次数()>1?"share":"charge"):
+                        规则.弹射()>0?"bounce":规则.延迟()>0?"delay":规则.触发().getSerializedName();
+                说明.append("\n").append(Component.translatable("burst.flow."+提示+".hint"));
+            }
+            return 说明;
+        }
         @Override int 供能刻数() { return 魔力弹道.凝聚时间; }
         @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力放出器.正在凝聚(玩家); }
 
+        @Override public 施放过程 创建施放过程(ServerPlayer 玩家) {
+            return 魔力放出器.开始(玩家,获取投入档位(玩家));
+        }
         @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
             int 档位 = 获取投入档位(玩家);
             return 脉冲(玩家, 标称出力(档位), 供能刻数(), Float.POSITIVE_INFINITY,
@@ -98,9 +109,17 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         可调 = adjustable;
     }
 
-    @Override public java.util.Map<ResourceLocation,String> 变体(Player p) { return java.util.Map.of(); }
-    @Override public ResourceLocation 当前变体(Player p) { return id; }
-    @Override public void 选用(ServerPlayer p,ResourceLocation id) {}
+    玩家方案库<?> 方案库() {return null;}
+    void 选用后(ServerPlayer p) {}
+    @Override public java.util.Map<ResourceLocation,String> 变体(Player p) {
+        return 方案库()==null?java.util.Map.of():方案库().读取(p).名册();
+    }
+    @Override public ResourceLocation 当前变体(Player p) {
+        return 方案库()==null?id:方案库().读取(p).当前();
+    }
+    @Override public void 选用(ServerPlayer p,ResourceLocation id) {
+        if(方案库()!=null && 方案库().选用(p,id)) 选用后(p);
+    }
     /** 活跃技能只重分配原有投入，不重复开启或结算。 */
     public void 刷新强化(ServerPlayer p) {
         if(this==身体强化 && 是否开启(p)) 生效(p,档位(p));

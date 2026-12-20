@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.WeakHashMap;
 import com.v2t.puellamagi.foundation.client.surface.正交取景;
 import com.v2t.puellamagi.system.heartseed.flow.魔力造型;
+import com.v2t.puellamagi.system.heartseed.flow.造型姿态;
 import com.v2t.puellamagi.system.heartseed.flow.魔力作用;
 import net.minecraft.client.gui.GuiGraphics;
 import com.v2t.puellamagi.system.heartseed.flow.操纵意图;
@@ -42,8 +43,7 @@ public final class 魔力团绘制 {
         var 项=雾群快照.读取(人).各团().get(编号);
         if(项==null || !项.作用().有(魔力作用.种类.感应)) return;
         var 团=项.雾();
-        var 列=团.轮廓().各球();
-        var 碰=团.位置().add(列.getFirst().偏移().lerp(列.getLast().偏移(),位置));
+        var 碰=团.位置().add(团.轮廓().样本位置(位置));
         var 刻=人.level().getGameTime();
         var 动=过渡.computeIfAbsent(new 标识(人,编号),k->new 显现(刻,编号));
         动.取样(团,人,刻);
@@ -84,7 +84,7 @@ public final class 魔力团绘制 {
                 现中=补偿.位置();
             }
             var 新扰动=雾光浓度.扰动(自由形,现形);
-            if(团.模式()==操纵意图.方式.临场) 余波.更新(扰动,新扰动,团.姿态().形().路径长度()/团.姿态().形().半径(),时);
+            if(星纱绘制.适用(团.姿态().形())) 余波.更新(扰动,新扰动,团.姿态().形().路径长度()/团.姿态().形().半径(),时);
             扰动=新扰动;
             if(前形==null || 前形.各球().size()!=现形.各球().size()) {
                 前中=现中;
@@ -130,10 +130,9 @@ public final class 魔力团绘制 {
                 }
                 var 色=魔力底色.读取(人);
                 double 进度=clamp((时-动.出现)/4,0,1);
-                if(星纱绘制.就绪() && 团.模式()==操纵意图.方式.临场 && 团.姿态().形().截点().size()<=2
-                        && 团.姿态().形().类别()!=魔力造型.种类.面) {
+                if(星纱绘制.适用(团.姿态().形())) {
                     星纱.加入(new 星纱绘制.光段(中,动.自由形,动.前形,动.现形,帧,项.作用(),
-                            项.作用().方向(团.姿态().形(),项.法向()),色.值(),进度,选中,null,动.余波,项.约束()));
+                            项.作用().方向(团.姿态(),项.法向()),色.值(),进度,选中,null,动.余波,项.约束()));
                     if(选中) 标出两端(视,命中.固定端(),命中.活动端(),色,进度);
                     continue;
                 }
@@ -175,7 +174,9 @@ public final class 魔力团绘制 {
                     }
                     序++;
                 }
-                流向(视,中,形,项.作用(),项.作用().方向(团.姿态().形(),项.法向()),时,色,进度);
+                var 推向=项.作用().方向(团.姿态(),项.法向());
+                if(星纱绘制.就绪()) 星纱.显出作用(中,形,团.姿态().形(),项.作用(),推向,色.值(),进度,动.余波);
+                else 流向(视,中,形,项.作用(),推向,时,色,进度);
                 if(深<.12) continue;
                 if(选中) {
                     var 端=命中.活动端();
@@ -251,8 +252,17 @@ public final class 魔力团绘制 {
     private static final 空间取景 画面=new 空间取景(Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,1,0),new Vec3(0,0,1));
 
     /** 编辑器的轮廓、流纹和世界物体共用同一雾场。 */
-    public static void 预览(GuiGraphics g,正交取景 镜头,球组 形,Vec3 支点,int x,int y,double 秒) {
+    public static void 预览(GuiGraphics g,正交取景 镜头,造型姿态 姿态,球组 形,Vec3 支点,Vec3 点向,
+                          魔力作用 作用,int x,int y,double 秒) {
+        if(作用.各项().isEmpty()) return;
         g.flush();
+        var 色=魔力底色.读取(Minecraft.getInstance().player);
+        if(星纱绘制.适用(姿态.形())) {
+            var 星纱=new 星纱绘制();
+            星纱.加入(new 星纱绘制.光段(支点,形,形,形,1,作用,作用.方向(姿态,点向),色.值(),1,false,null,null,null));
+            星纱.预览(g,镜头,x,y,秒*20);
+            return;
+        }
         var 云=new 工坊光绘.云(g.pose().last().pose(),画面,秒);
         var 影=显影(形,0);
         int i=0;
@@ -260,7 +270,12 @@ public final class 魔力团绘制 {
             var 点=镜头.投影(支点.add(球.偏移()));
             雾片(云,画面,点.add(x,y,140),球.半径()*镜头.单位(),球.横径()*镜头.单位(),1,影.get(i++),秒*20,形.各球().size()==1?预览雾:null,0,i);
         }
-        云.显示();
+        云.显示(色);
+        if(星纱绘制.就绪()) {
+            var 星纱=new 星纱绘制();
+            星纱.显出作用(支点,形,姿态.形(),作用,作用.方向(姿态,点向),色.值(),1,null);
+            星纱.预览(g,镜头,x,y,秒*20);
+        }
     }
 
     private static List<雾光浓度.显影> 显影(球组 形,double 延展) {

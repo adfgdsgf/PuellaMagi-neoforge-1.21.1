@@ -13,13 +13,13 @@ import java.util.Optional;
 
 /** 槽位提供操作意图。世界里产生的魔力仍由同一份魔力会话持有。 */
 public enum 临场技能 implements I技能 {
-    施力("mana_force",种类.施力),阻滞("mana_drag",种类.阻滞),
-    约束("mana_constraint",种类.约束),感应("mana_sensor",种类.感应);
+    施力(种类.施力),阻滞(种类.阻滞),
+    约束(种类.约束),感应(种类.感应);
 
     private final ResourceLocation id;
     private final 种类 作用;
-    临场技能(String 路径,种类 作用) {
-        id=资源工具.本mod(路径);
+    临场技能(种类 作用) {
+        id=资源工具.本mod(作用.getSerializedName());
         this.作用=作用;
     }
 
@@ -30,7 +30,7 @@ public enum 临场技能 implements I技能 {
     }
     @Override public ResourceLocation 获取ID() {return id;}
     @Override public ResourceLocation 获取图标() {return 魔力技能.INSTANCE.获取图标();}
-    @Override public Component 获取名称() {return Component.translatable(id.toLanguageKey("skill"));}
+    @Override public Component 获取名称() {return 作用.名称();}
     static Component 操作说明(ResourceLocation 技能,String 选取操作) {
         var 修饰键=Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识);
         return Component.translatable(技能.toLanguageKey("skill")+".desc").append("\n")

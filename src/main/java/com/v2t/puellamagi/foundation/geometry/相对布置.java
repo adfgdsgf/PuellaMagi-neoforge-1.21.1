@@ -32,5 +32,10 @@ public record 相对布置(Vec3 落点, boolean 随位置, boolean 随方向, bo
         return 贴面 ? 球形摆放.贴面(向量,半径,参照.局部边界()) : 向量;
     }
 
+    public Vec3 朝向(空间参照 参照,double 半径) {
+        var 偏移=目标偏移(参照,半径);
+        return 偏移.lengthSqr()>1e-16?偏移.scale(1/偏移.length()):参照.转到世界(new Vec3(0,0,1));
+    }
+
     public Vec3 世界(空间参照 参照, double 半径) { return 参照.中心().add(目标偏移(参照,半径)); }
 }

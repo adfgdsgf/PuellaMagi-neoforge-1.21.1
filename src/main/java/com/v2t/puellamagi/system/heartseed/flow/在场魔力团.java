@@ -7,6 +7,7 @@ import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.承托展开;
 import com.v2t.puellamagi.foundation.physics.环境动力;
+import com.v2t.puellamagi.foundation.physics.路径约束;
 import com.v2t.puellamagi.foundation.physics.位置追随;
 import com.v2t.puellamagi.foundation.physics.随动参照;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -40,6 +41,14 @@ final class 在场魔力团 extends 维持体 {
     private 约束场 约束;
     @Override public 接触感应 感应器() {return 感应;}
     @Override public 约束场 约束场() {return 约束;}
+    @Override public 路径约束 接触路径(Vec3 中心) {
+        return 姿态.接触路径(接触轮廓(),位置(),中心);
+    }
+    @Override public double 感应位置(Vec3 碰) {
+        if(姿态.形().直段或点()) return super.感应位置(碰);
+        var 形=接触轮廓();
+        return (double)形.最近样本(碰.subtract(位置()))/Math.max(1,形.各球().size()-1);
+    }
     @Override public long 约束编号() {return 编号;}
 
     void 标记(long 编号,Vec3 法向,魔力作用 作用) {
@@ -48,8 +57,9 @@ final class 在场魔力团 extends 维持体 {
         约束=作用.约束场();
         this.作用=作用;
         this.编号=编号;
-        this.法向=法向;
+        if(编号!=雾群快照.作品 || this.法向.lengthSqr()==0) this.法向=法向;
     }
+    Vec3 放置方向() {return 法向;}
     private boolean 受扰;
     private int 平移参照;
     private final 随动参照 随动=new 随动参照();
@@ -79,7 +89,7 @@ final class 在场魔力团 extends 维持体 {
         var 形=姿态.展开();
         var 目标=导向.目标(意图.距离(),Vec3.ZERO);
         var 边界=系.局部边界().move(系.中心());
-        if(参照.方案().布置().filter(v->v.贴面()).isPresent() && 承托展开.贴底(边界,目标,形)) {
+        if(作用.实体化() && 参照.方案().布置().filter(v->v.贴面()).isPresent() && 承托展开.贴底(边界,目标,形)) {
             if(!场景.已加载(形.范围(目标).minmax(边界))) return Optional.empty();
             return 承托展开.求解(场景,边界,目标,形).map(展开->{
                 var 初=展开.初始();
@@ -164,7 +174,7 @@ final class 在场魔力团 extends 维持体 {
                 return 意图;
             }
         }
-        if(意图.接手中()) 更新造型(参照.姿态(系));
+        if(意图.接手中()) 更新姿态(参照,导向);
         if (意图.接手中() && 本刻移动.lengthSqr()>0) {
             // 按输入积分相对位移。遇阻不积攒指令，解除阻挡后不会补走整段行程。
             double 步长=Math.min(推力.巡航速度(),推力.每刻冲量()/推力.惯性());
@@ -202,7 +212,7 @@ final class 在场魔力团 extends 维持体 {
         if(!作用.有施力或阻滞()) return 环境动力.空;
         double 冲量=驱动冲量();
         double 阻力=作用.有(魔力作用.种类.阻滞)?冲量:0;
-        return new 环境动力(作用.方向(姿态.形(),法向).scale(冲量),阻力,阻力/(截面().份量()*截面().半径()));
+        return new 环境动力(作用.方向(姿态,法向).scale(冲量),阻力,阻力/(截面().份量()*截面().半径()));
     }
 
     @Override public boolean 实体化() {return 作用.实体化();}
@@ -233,10 +243,17 @@ final class 在场魔力团 extends 维持体 {
         return true;
     }
 
+    private boolean 更新姿态(施放参照 参照,施放参照.导向 导向) {
+        if(!更新造型(参照.姿态(导向.坐标()))) return false;
+        if(作用.有(魔力作用.种类.施力) && 参照.方案().造型().类别()==魔力造型.种类.点)
+            法向=导向.朝向();
+        return true;
+    }
+
     boolean 显现(操纵意图 意图) {
         var 参照=意图.参照();
         if(意图.接手中()
-                && !更新造型(参照.姿态(来源(),意图.模式()==操纵意图.方式.引导))) return false;
+                && !更新姿态(参照,参照.读取(来源(),意图.模式()==操纵意图.方式.引导,参照.方案().造型().半径()))) return false;
         受扰=false;
         模式=意图.模式();
         int 新参照=参照.平移参照(来源(),模式);

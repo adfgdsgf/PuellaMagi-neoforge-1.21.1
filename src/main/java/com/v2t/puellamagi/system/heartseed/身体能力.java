@@ -27,7 +27,7 @@ final class 身体能力 {
     }
 
     static void 强化(ServerPlayer p, int level) {
-        var 状态 = new 强化状态(强化方案.当前(p),level);
+        var 状态 = new 强化状态(强化方案.方案库.当前(p),level);
         var 效果 = 强化效果.计算(p, 状态);
         增幅(p, Attributes.MOVEMENT_SPEED, 效果.移速());
         增幅(p, Attributes.ATTACK_DAMAGE, 效果.攻击());

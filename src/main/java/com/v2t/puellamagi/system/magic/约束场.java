@@ -21,11 +21,11 @@ public record 约束场(double 冲量,double 限速,double 点半径) {
         return new 路径约束(原点.add(列.getFirst().偏移()),原点.add(列.getLast().偏移()));
     }
 
-    引导 取样(Entity 物,Vec3 速度,球组 形,Vec3 原点,double 接触) {
+    引导 取样(Entity 物,Vec3 速度,球组 形,Vec3 原点,double 接触,java.util.function.Function<Vec3,路径约束> 接触路径) {
         if(冲量<=0) return null;
         var 首=形.各球().getFirst();
         if(形.各球().size()!=1 || 点半径<=首.半径())
-            return 接触>0?new 引导(路径(形,原点),冲量,限速,接触):null;
+            return 接触>0?new 引导(接触路径.apply(物.getBoundingBox().getCenter()),冲量,限速,接触):null;
         var 盒=物.getBoundingBox();
         double 外延=点半径-首.半径();
         var 经过=扫过时长.扫过(形,原点,盒,速度,外延);

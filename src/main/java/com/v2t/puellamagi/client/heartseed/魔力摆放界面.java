@@ -167,8 +167,9 @@ final class 魔力摆放界面 extends 星盘页面 {
         try {
             对象预览.绘制(g,示意,角,(float)(横+人.x),(float)(纵+人.y),(float)镜头.单位());
         } finally {g.disableScissor();}
-        var 形=造型姿态.取(图.造型(),系,关系).展开();
-        魔力团绘制.预览(g,镜头,形,支点,横,纵,Util.getMillis()/1000.);
+        var 姿态=造型姿态.取(图.造型(),系,关系);
+        魔力团绘制.预览(g,镜头,姿态,姿态.展开(),支点,关系.朝向(系,图.造型().半径()),
+                草稿.作用(),横,纵,Util.getMillis()/1000.);
         if(!试动) {
             var 栈=g.pose();
             栈.pushPose();

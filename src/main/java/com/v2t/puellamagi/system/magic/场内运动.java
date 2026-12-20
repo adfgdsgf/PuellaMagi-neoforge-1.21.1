@@ -43,7 +43,7 @@ public final class 场内运动 {
             var 过=扫过时长.扫过(体.接触轮廓(),体.位置(),盒,步,体.实体化()?移动表面.探距:0);
             if(过.时长()<=0 || !允许(体.来源(),物)) continue;
             var 碰=盒.getCenter().add(步.scale(过.首入()));
-            感应.记录(世界.getGameTime(),物.getId(),体.路径().位置比例(碰),步.length()*过.时长(),体.截面().半径());
+            感应.记录(世界.getGameTime(),物.getId(),体.感应位置(碰),步.length()*过.时长(),体.截面().半径());
         }
     }
 
@@ -73,7 +73,8 @@ public final class 场内运动 {
                 if(区!=null && !区.各项().contains(new 受约束区域.标识(人.getUUID(),项.编号()))) continue;
                 var 形=体.轮廓();
                 double 时长=扫过时长.测量(形,体.位置(),物.getBoundingBox(),速度,项.作用().实体化()?移动表面.探距:0);
-                var 规则=场.取样(物,速度,形,体.位置(),时长);
+                var 规则=场.取样(物,速度,形,体.位置(),时长,
+                        中心->体.姿态().接触路径(形,体.位置(),中心));
                 if(规则==null) continue;
                 if(各约束==null) 各约束=new ArrayList<>();
                 各约束.add(规则);
@@ -108,7 +109,8 @@ public final class 场内运动 {
             if(!体.有效(世界)) continue;
             double 时长=扫过时长.测量(体.接触轮廓(),体.位置(),盒,速度,体.实体化()?移动表面.探距:0);
             var 场=体.约束场();
-            var 规则=场==null?null:场.取样(物,速度,体.接触轮廓(),体.位置(),时长);
+            var 规则=场==null?null:场.取样(物,速度,体.接触轮廓(),体.位置(),时长,
+                    体::接触路径);
             if((时长<=0 && 规则==null) || !允许(体.来源(),物)) continue;
             if(规则!=null) {
                 if(各约束==null) 各约束=new ArrayList<>();

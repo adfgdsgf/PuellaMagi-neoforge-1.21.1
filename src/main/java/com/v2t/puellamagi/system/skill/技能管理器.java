@@ -51,7 +51,7 @@ public final class 技能管理器 {
         var 共用 = 契约管理器.获取所属系列(玩家).stream().flatMap(系列 -> 系列.系列技能(玩家).stream());
         var 个人 = 契约管理器.固有能力ID(玩家).flatMap(com.v2t.puellamagi.system.ability.能力注册表::创建实例)
                 .stream().flatMap(能力 -> 能力.获取派生技能ID().stream());
-        return java.util.stream.Stream.concat(共用,个人).filter(技能注册表::是否已注册).distinct().toList();
+        return java.util.stream.Stream.concat(共用,个人).filter(技能注册表::是否开放).distinct().toList();
     }
 
     private static boolean 支付(ServerPlayer 玩家, I技能 技能, float 数量) {
@@ -113,12 +113,16 @@ public final class 技能管理器 {
     }
 
     public static void 槽位松开(ServerPlayer 玩家, int 槽位) {
+        槽位松开(玩家, 槽位, false);
+    }
+
+    public static void 槽位松开(ServerPlayer 玩家, int 槽位, boolean 中断) {
         var 归属 = 槽位按键归属.get(玩家.getUUID());
         if (归属 == null) return;
         ResourceLocation 技能 = 归属.remove(槽位);
         if (归属.isEmpty()) 槽位按键归属.remove(玩家.getUUID());
         // 同一技能绑定多个槽位时，最后一个按键松开才结束引导。
-        if (技能 != null && !归属.containsValue(技能)) 按键松开(玩家, 技能);
+        if (技能 != null && !归属.containsValue(技能)) 按键松开(玩家, 技能, 中断);
     }
 
     private record 连击状态(int 已完成段数, long 结束时刻) {}
@@ -127,6 +131,14 @@ public final class 技能管理器 {
     /** 划动属于一次按住。松手、切换维度或打断时一起销毁。 */
     private static final class 按住状态 {
         int 持续刻数;
+        I技能.施放过程 过程;
+        ResourceLocation 入口;
+
+        boolean 推进(boolean 松开) {
+            if (过程.推进(松开)) return true;
+            过程.结束();
+            return false;
+        }
         long 最后划动 = Long.MIN_VALUE;
     }
     private static final Map<UUID, Map<ResourceLocation, 按住状态>> 按键状态表 = new HashMap<>();
@@ -232,6 +244,13 @@ public final class 技能管理器 {
             if (!variants.可选用(player,entryId)) return;
             variants.选用(player,entryId);
             if (active) return;
+            // 一次施放绑定起手时的作品。换槽后立即交还输入，新槽不吞掉第一次按下。
+            var 进行中 = 按键状态表.get(player.getUUID());
+            var 旧 = 进行中 == null ? null : 进行中.get(skillId);
+            if (旧 != null && 旧.过程 != null && !entryId.equals(旧.入口)) {
+                进行中.remove(skillId);
+                旧.过程.结束();
+            }
         }
 
         if (action == 面板操作.选择方案 && skill instanceof com.v2t.puellamagi.api.可选方案 plans) {
@@ -256,7 +275,8 @@ public final class 技能管理器 {
         }
 
         // 同一按键按住期间的重复网络包不得重置计时或重复扣费。
-        if (skill.需要按键追踪() && 按键状态表.getOrDefault(player.getUUID(), Map.of()).containsKey(skillId)) return;
+        var 已按 = 按键状态表.getOrDefault(player.getUUID(), Map.of()).get(skillId);
+        if (已按 != null && (已按.过程 != null || skill.需要按键追踪())) return;
 
         if (skill.正在施放(player)) return;
 
@@ -324,6 +344,16 @@ public final class 技能管理器 {
             return;
         }
 
+        var 过程 = skill.创建施放过程(player);
+        if (过程 != null) {
+            var 追踪 = new 按住状态();
+            追踪.过程 = 过程;
+            追踪.入口 = entryId;
+            if (追踪.推进(false))
+                按键状态表.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).put(skillId, 追踪);
+            return;
+        }
+
         // ===== 默认行为：直接执行（瞬发类及其他） =====
         if (!结算瞬发(player, skill, skill.准备瞬发(player))) return;
         应用冷却(player, skill);
@@ -338,6 +368,10 @@ public final class 技能管理器 {
      * 只处理正在追踪的技能
      */
     public static void 按键松开(Player player, ResourceLocation skillId) {
+        按键松开(player, skillId, false);
+    }
+
+    private static void 按键松开(Player player, ResourceLocation skillId, boolean 中断) {
         if (!(player instanceof ServerPlayer serverPlayer)) return;
 
         var 开关 = 技能条目.基础(player,skillId).flatMap(技能注册表::获取实例).orElse(null);
@@ -353,6 +387,17 @@ public final class 技能管理器 {
         var playerStates = 按键状态表.get(player.getUUID());
         if (playerStates == null) return;
 
+        // 输入按槽位条目归还。作品被删掉或换了方案，也不能误放另一轮。
+        for (var 项 : java.util.List.copyOf(playerStates.entrySet())) {
+            var 状态 = 项.getValue();
+            if (状态.过程 == null || !skillId.equals(状态.入口)) continue;
+            if (中断 || !允许继续(serverPlayer)) 状态.过程.结束();
+            else if (状态.推进(true)) return;
+            playerStates.remove(项.getKey(), 状态);
+            return;
+        }
+        var 占用 = playerStates.get(skillId);
+        if (占用 != null && 占用.过程 != null) return;
         var held = playerStates.remove(skillId);
         if (held == null) return;
         int holdTime = held.持续刻数;
@@ -428,13 +473,21 @@ public final class 技能管理器 {
     /**
      * 更新按键状态
      */
+    private static boolean 允许继续(ServerPlayer p) {
+        return p.isAlive() && !p.isSpectator() && 玩家能力.是否已变身(p)
+                && !行动限制管理器.是否被限制(p, 限制类型.释放技能);
+    }
+
     private static void 更新按键状态(ServerPlayer player) {
         var playerStates = 按键状态表.get(player.getUUID());
         if (playerStates == null || playerStates.isEmpty()) return;
 
-        // 检查是否被限制释放技能
-        if (行动限制管理器.是否被限制(player, 限制类型.释放技能)) {
+        if (!允许继续(player)) {
             for (var entry : playerStates.entrySet()) {
+                if (entry.getValue().过程 != null) {
+                    entry.getValue().过程.结束();
+                    continue;
+                }
                 ResourceLocation skillId = entry.getKey();
                 Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
                 optSkill.ifPresent(skill -> {
@@ -455,6 +508,10 @@ public final class 技能管理器 {
         while (iterator.hasNext()) {
             var entry = iterator.next();
             ResourceLocation skillId = entry.getKey();
+            if (entry.getValue().过程 != null) {
+                if (!entry.getValue().推进(false)) iterator.remove();
+                continue;
+            }
             int holdTime = ++entry.getValue().持续刻数;
 
             Optional<I技能> optSkill = 技能注册表.创建实例(skillId);
@@ -772,6 +829,7 @@ public final class 技能管理器 {
      */
     private static void 同步开启状态(ServerPlayer player) {
         Set<ResourceLocation> 本次开启 = 收集开启技能(player);
+        本次开启.removeIf(技能注册表::仅留存);
         UUID uuid = player.getUUID();
         Set<ResourceLocation> 上次开启 = 上次开启集合表.get(uuid);
 
@@ -936,6 +994,10 @@ public final class 技能管理器 {
         var 按住 = 按键状态表.remove(uuid);
         if (按住 != null) {
             for (ResourceLocation id : java.util.List.copyOf(按住.keySet())) {
+                if (按住.get(id).过程 != null) {
+                    按住.get(id).过程.结束();
+                    continue;
+                }
                 技能注册表.获取实例(id).ifPresent(skill -> {
                     if (skill.支持蓄力()) {
                         if (skill.是否开启(player)) skill.退出保护期(player);

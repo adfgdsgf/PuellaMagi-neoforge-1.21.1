@@ -3,6 +3,9 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.geometry.球组;
+import com.v2t.puellamagi.foundation.client.surface.正交取景;
+import com.v2t.puellamagi.system.heartseed.flow.魔力造型;
+import net.minecraft.client.gui.GuiGraphics;
 import com.v2t.puellamagi.system.heartseed.flow.布置空间;
 import com.v2t.puellamagi.system.heartseed.flow.魔力作用;
 import com.v2t.puellamagi.system.magic.约束场;
@@ -35,17 +38,42 @@ public final class 星纱绘制 {
 
     static boolean 就绪() {return 程序!=null;}
 
+    static boolean 适用(魔力造型 形) {
+        return 就绪() && 形.直段或点();
+    }
+
     record 光段(Vec3 中心,球组 原形,球组 前形,球组 现形,double 帧,魔力作用 作用,Vec3 推向,
               int 底色,double 亮,boolean 选中,布置空间 预检,星纱余波 余波,约束场 约束) {}
 
     void 加入(光段 段) {各段.add(段);}
 
+    /** 复杂轮廓保留原来的体雾，在实际支点显出运作纹理，不把面采样的首尾连成直线。 */
+    void 显出作用(Vec3 中心,球组 轮廓,魔力造型 形,魔力作用 作用,Vec3 推向,int 色,double 亮,星纱余波 余波) {
+        if(作用.equals(魔力作用.普通)) return;
+        var 首=轮廓.各球().getFirst();
+        var 核=球组.单球(形.类别()==魔力造型.种类.面 ? Math.max(首.半径(),形.展幅()*.56) : 首.半径());
+        加入(new 光段(中心.add(首.偏移()),核,核,核,1,作用,推向,色,亮,false,null,余波,null));
+    }
+
     void 绘制(RenderLevelStageEvent 事件,空间取景 视,double 刻) {
         if(各段.isEmpty() || !就绪()) return;
-        var 矩阵=事件.getPoseStack().last().pose();
+        绘制(事件.getPoseStack().last().pose(),视,刻,false);
+    }
+
+    /** 预览和世界使用相同的材质、相位与形状，正交镜头的观察方向处处相同。 */
+    void 预览(GuiGraphics g,正交取景 镜头,int x,int y,double 刻) {
+        if(各段.isEmpty()) return;
+        var 视=new 空间取景(Vec3.ZERO,镜头.还原(new Vec3(1,0,0)).normalize(),
+                镜头.还原(new Vec3(0,1,0)).normalize(),镜头.还原(new Vec3(0,0,-1)).normalize());
+        var 矩阵=new Matrix4f(g.pose().last().pose()).translate(x,y,140).scale((float)镜头.单位())
+                .rotate(镜头.视角().旋转()).scale(1,-1,1);
+        绘制(矩阵,视,刻,true);
+    }
+
+    private void 绘制(Matrix4f 矩阵,空间取景 视,double 刻,boolean 正交) {
         var 图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.NEW_ENTITY);
         var 交织=各段.size()>1?new 星纱交织():null;
-        for(int i=0;i<各段.size();i++) 铺开(图,矩阵,视,各段.get(i),刻,交织,i);
+        for(int i=0;i<各段.size();i++) 铺开(图,矩阵,视,各段.get(i),刻,交织,i,正交);
         if(交织!=null) 交织.遍历(结->绣合(图,矩阵,视,结));
         int 色=魔力底色.默认.值();
         程序.safeGetUniform("BaseTint").set((色>>16&255)/255f,(色>>8&255)/255f,(色&255)/255f);
@@ -55,14 +83,14 @@ public final class 星纱绘制 {
 
     record 列(Vec3 中,Vec3 边,float 横,float 压,float 波,int 色) {}
 
-    private static void 铺开(BufferBuilder 图,Matrix4f 矩阵,空间取景 视,光段 段,double 刻,星纱交织 交织,int 序) {
+    private static void 铺开(BufferBuilder 图,Matrix4f 矩阵,空间取景 视,光段 段,double 刻,星纱交织 交织,int 序,boolean 正交) {
         var 列表=段.原形.各球();
         int 末=列表.size()-1;
         var 起=列表.getFirst();
         var 轴=列表.getLast().偏移().subtract(起.偏移());
         double 径=起.半径(),长=轴.length();
         var 首=段.中心.add(起.偏移()).subtract(视.眼());
-        var 眼向=首.add(轴.scale(.5)).normalize();
+        var 眼向=正交?视.前():首.add(轴.scale(.5)).normalize();
         var 基向=长>1e-6?轴.scale(1/长):段.推向;
         var 横=基向.cross(眼向);
         double 侧见=横.length();

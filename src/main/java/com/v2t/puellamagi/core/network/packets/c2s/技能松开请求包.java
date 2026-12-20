@@ -25,21 +25,27 @@ public class 技能松开请求包 implements CustomPacketPayload {
 
     private final int 槽位索引;
 
-    public 技能松开请求包(int slotIndex) {
+    private final boolean 中断;
+
+    public 技能松开请求包(int slotIndex) { this(slotIndex, false); }
+
+    public 技能松开请求包(int slotIndex, boolean 中断) {
         this.槽位索引 = slotIndex;
+        this.中断 = 中断;
     }
 
     public static void encode(技能松开请求包 packet, FriendlyByteBuf buf) {
         buf.writeInt(packet.槽位索引);
+        buf.writeBoolean(packet.中断);
     }
 
     public static 技能松开请求包 decode(FriendlyByteBuf buf) {
-        return new 技能松开请求包(buf.readInt());
+        return new 技能松开请求包(buf.readInt(), buf.readBoolean());
     }
 
     public static void handle(技能松开请求包 packet, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer player)) return;
 
-        技能管理器.槽位松开(player, packet.槽位索引);
+        技能管理器.槽位松开(player, packet.槽位索引, packet.中断);
     }
 }

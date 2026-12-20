@@ -14,11 +14,12 @@ import java.util.function.Supplier;
 public final class 技能注册表 {
     private 技能注册表() {}
 
-    // 技能ID -> 技能工厂
-    private static final Map<ResourceLocation, Supplier<? extends I技能>> 注册表 = new HashMap<>();
+    /** 仅留存的定义仍供存档恢复和在场实例使用，不接受新的玩家操作。 */
+    public enum 范围 { 开放, 仅留存 }
+    private record 登记(Supplier<? extends I技能> 工厂, 范围 入口) {}
+    private static final Map<ResourceLocation, 登记> 注册表 = new HashMap<>();
 
-    //缓存
-    private static List<ResourceLocation> 技能ID缓存 = null;
+    private static List<ResourceLocation> 技能ID缓存, 开放ID缓存;
 
     /**
      * 注册一个技能
@@ -26,12 +27,16 @@ public final class 技能注册表 {
      * @param factory 技能工厂，每次调用创建新实例
      */
     public static void 注册(ResourceLocation id, Supplier<? extends I技能> factory) {
+        注册(id, factory, 范围.开放);
+    }
+
+    public static void 注册(ResourceLocation id, Supplier<? extends I技能> factory, 范围 入口) {
         if (注册表.containsKey(id)) {
             魔法少女模组.LOGGER.warn("技能 {} 已存在，将被覆盖", id);
         }
-        注册表.put(id, factory);
+        注册表.put(id, new 登记(factory, 入口));
         实例缓存.remove(id);
-        技能ID缓存 = null;
+        技能ID缓存 = 开放ID缓存 = null;
         魔法少女模组.LOGGER.debug("注册技能: {}", id);
     }
 
@@ -43,13 +48,13 @@ public final class 技能注册表 {
      * 适用于需要独立状态的场景
      */
     public static Optional<I技能> 创建实例(ResourceLocation id) {
-        Supplier<? extends I技能> factory = 注册表.get(id);
-        if (factory == null) {
+        var 定义 = 注册表.get(id);
+        if (定义 == null) {
             魔法少女模组.LOGGER.warn("尝试创建不存在的技能: {}", id);
             return Optional.empty();
         }
         try {
-            return Optional.of(factory.get());
+            return Optional.of(定义.工厂().get());
         } catch (Exception e) {
             魔法少女模组.LOGGER.error("创建技能实例失败: {}", id, e);
             return Optional.empty();
@@ -82,6 +87,21 @@ public final class 技能注册表 {
         return 注册表.containsKey(id);
     }
 
+    public static boolean 是否开放(ResourceLocation id) {
+        var 定义 = 注册表.get(id);
+        return 定义 != null && 定义.入口() == 范围.开放;
+    }
+
+    public static boolean 仅留存(ResourceLocation id) {
+        var 定义 = 注册表.get(id);
+        return 定义 != null && 定义.入口() == 范围.仅留存;
+    }
+
+    public static List<ResourceLocation> 获取开放技能ID() {
+        if (开放ID缓存 == null) 开放ID缓存 = 获取所有技能ID().stream().filter(技能注册表::是否开放).toList();
+        return 开放ID缓存;
+    }
+
     /**
      * 获取所有已注册技能的ID
      */
@@ -105,6 +125,6 @@ public final class 技能注册表 {
     public static void 清空() {
         注册表.clear();
         实例缓存.clear();
-        技能ID缓存 = null;
+        技能ID缓存 = 开放ID缓存 = null;
     }
 }

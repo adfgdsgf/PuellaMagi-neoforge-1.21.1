@@ -267,6 +267,14 @@ public interface I技能 {
         return 获取消耗时机() == 消耗时机.无 ? 0 : 获取激活消耗(玩家);
     }
 
+    /** 需要在松手后完成一轮的施法。每次输入独立持有进程，强制中断不触发松手效果。 */
+    interface 施放过程 {
+        /** 返回是否仍需追踪。 */
+        boolean 推进(boolean 松开);
+        void 结束();
+    }
+    @Nullable default 施放过程 创建施放过程(ServerPlayer 玩家) {return null;}
+
     /** 同一次释放的消耗、额外资源预留与效果共享一个快照。 */
     record 瞬发方案(float 消耗, @Nullable java.util.function.BooleanSupplier 附加支付, Runnable 生效) {}
 

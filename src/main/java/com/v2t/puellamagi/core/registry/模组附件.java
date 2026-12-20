@@ -2,6 +2,9 @@ package com.v2t.puellamagi.core.registry;
 
 import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.v2t.puellamagi.system.heartseed.enhance.强化分配;
+import com.v2t.puellamagi.system.heartseed.放出阵列;
+import com.v2t.puellamagi.system.heartseed.魔力放出器;
+import com.v2t.puellamagi.system.development.玩家方案库;
 import com.v2t.puellamagi.system.heartseed.enhance.强化方案;
 import com.v2t.puellamagi.system.heartseed.enhance.强化状态;
 
@@ -103,10 +106,17 @@ public final class 模组附件 {
                     .serialize(魔力底色.编码).copyOnDeath()
                     .sync(ByteBufCodecs.VAR_INT.map(魔力底色::new,魔力底色::值)).build());
 
+    private static <T> Supplier<AttachmentType<技能作品集<T>>> 个人作品(String 名称,Supplier<玩家方案库<T>> 库) {
+        return TYPES.register(名称, () -> {
+            var 方案=库.get();
+            return AttachmentType.builder(() -> 方案.空).serialize(方案.编码).copyOnDeath()
+                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(方案.编码)).build();
+        });
+    }
     public static final Supplier<AttachmentType<技能作品集<强化分配>>> 强化作品记录 =
-            TYPES.register("enhancement_designs", () -> AttachmentType.builder(() -> 强化方案.空)
-                    .serialize(强化方案.编码).copyOnDeath()
-                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(强化方案.编码)).build());
+            个人作品("enhancement_designs",()->强化方案.方案库);
+    public static final Supplier<AttachmentType<技能作品集<放出阵列>>> 放出作品记录 =
+            个人作品("burst_designs",()->魔力放出器.方案库);
 
     // 仅镜像正在生效的强化强度。交给追踪同步处理初见与离场，不保存到玩家存档。
     public static final Supplier<AttachmentType<强化状态>> 强化显现 =

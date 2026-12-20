@@ -37,7 +37,7 @@ public class 变身命令 {
     private static final int OP_LEVEL = 2;
 
     private static final SuggestionProvider<CommandSourceStack> 技能补全 = (context, builder) ->SharedSuggestionProvider.suggest(
-            技能注册表.获取所有技能ID().stream()
+            技能注册表.获取开放技能ID().stream()
                     .map(ResourceLocation::getPath)
                     .collect(Collectors.toList()),
             builder
@@ -230,14 +230,14 @@ public class 变身命令 {
     // ==================== 技能命令实现 ====================
 
     private static int 列出技能(CommandSourceStack source) {
-        var skills = 技能注册表.获取所有技能ID();
+        var skills = 技能注册表.获取开放技能ID();
 
         if (skills.isEmpty()) {
             source.sendSuccess(() -> Component.literal("当前没有注册任何技能"), false);
             return 1;
         }
 
-        StringBuilder sb = new StringBuilder("=== 已注册技能 ===\n");
+        StringBuilder sb = new StringBuilder("=== 已开放技能 ===\n");
         for (ResourceLocation id : skills) {
             sb.append("- ").append(id.toString()).append("\n");
         }
@@ -255,7 +255,7 @@ public class 变身命令 {
 
         var skillId = 资源工具.本mod(skill);
 
-        if (!技能注册表.是否已注册(skillId)) {
+        if (!技能注册表.是否开放(skillId)) {
             source.sendFailure(Component.literal("技能不存在: " + skillId));
             return 0;
         }

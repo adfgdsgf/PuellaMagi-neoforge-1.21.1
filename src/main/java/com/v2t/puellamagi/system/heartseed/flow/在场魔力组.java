@@ -98,7 +98,7 @@ final class 在场魔力组 {
                 意=意.定点(团.位置());
             new 魔力团存档(意,团.留影()).写入(b);
             b.writeLong(e.getKey());
-            b.writeVec3(e.getValue().法向());
+            b.writeVec3(团.放置方向());
             e.getValue().作用().写入(b);
         }
     }

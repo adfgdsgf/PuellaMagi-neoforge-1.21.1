@@ -4,6 +4,7 @@ import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.operation.选择名单;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.flow.魔力造型;
+import com.v2t.puellamagi.system.heartseed.flow.魔力作用;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思.对象;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思.来源;
 import java.util.Optional;
@@ -16,6 +17,7 @@ public final class 构思草稿 {
     private boolean 独立;
     private Optional<相对布置> 布置;
     private 魔力造型 造型;
+    private 魔力作用 作用;
 
     public 构思草稿(魔力构思 方案) {
         目标=方案.目标().orElseGet(()->new 选择名单<对象>(false,Set.of()));
@@ -23,6 +25,7 @@ public final class 构思草稿 {
         独立=方案.目标().isEmpty();
         布置=方案.布置();
         造型=方案.造型();
+        作用=方案.作用();
     }
 
     public enum 类别 { 对象栏, 控制栏 }
@@ -58,6 +61,11 @@ public final class 构思草稿 {
             目标组=Set.of();
             this.输入=输入;
         }
+    }
+
+    public 魔力作用 作用() {return 作用;}
+    public void 切换(魔力作用.种类 项) {
+        作用=作用.调整(项,!作用.有(项));
     }
 
     public void 切换(选项 项) {
@@ -99,6 +107,6 @@ public final class 构思草稿 {
     }
 
     public 魔力构思 作品() {
-        return new 魔力构思(独立?Optional.empty():Optional.of(目标),控制,布置,造型);
+        return new 魔力构思(独立?Optional.empty():Optional.of(目标),控制,布置,造型,作用);
     }
 }

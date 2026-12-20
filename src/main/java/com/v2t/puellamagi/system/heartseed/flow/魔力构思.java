@@ -15,8 +15,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-/** 作品保存选取、输入和可选的相对布置。世界对象与施放坐标只在使用时解析。 */
-public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<来源> 控制, Optional<相对布置> 布置, 魔力造型 造型) {
+/** 作品保存作用、选取、输入和可选的相对布置。世界对象与施放坐标只在使用时解析。 */
+public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<来源> 控制, Optional<相对布置> 布置, 魔力造型 造型, 魔力作用 作用) {
+    public 魔力构思(Optional<选择名单<对象>> 目标,选择名单<来源> 控制,Optional<相对布置> 布置,魔力造型 造型) {
+        this(目标,控制,布置,造型,魔力作用.普通);
+    }
     public 魔力构思(Optional<选择名单<对象>> 目标,选择名单<来源> 控制,Optional<相对布置> 布置) {
         this(目标,控制,布置,魔力造型.初始);
     }
@@ -80,7 +83,8 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
                     .optionalFieldOf("target").forGetter(魔力构思::目标),
             控制编码.fieldOf("control").forGetter(魔力构思::控制),
             相对布置.编码.optionalFieldOf("placement").forGetter(魔力构思::布置),
-            魔力造型.编码.optionalFieldOf("shape",魔力造型.初始).forGetter(魔力构思::造型)).apply(i,魔力构思::new));
+            魔力造型.编码.optionalFieldOf("shape",魔力造型.初始).forGetter(魔力构思::造型),
+            魔力作用.编码.optionalFieldOf("effects",魔力作用.普通).forGetter(魔力构思::作用)).apply(i,魔力构思::new));
 
     private static <E extends Enum<E> & StringRepresentable> Component 列出(选择名单<E> 规则,E[] 选项,String 空白键) {
         var 生效=Arrays.stream(选项).filter(规则::允许).toList();
@@ -97,6 +101,10 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
         return 目标.map(v->列出(v,对象.values(),"empty")).orElseGet(()->Component.translatable("mana_design.free"));
     }
     public Component 来源摘要() {return 列出(控制,来源.values(),"still");}
+
+    public 魔力构思 采用(魔力作用 选择) {
+        return 作用.equals(选择)?this:new 魔力构思(目标,控制,布置,造型,选择);
+    }
 
     public static double 半径() { return 在场魔力团.半径; }
 
@@ -125,7 +133,7 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
     }
 
     public Component 说明() {
-        var 文本=Component.empty()
+        var 文本=作用.摘要().copy().append("\n")
                 .append(对象摘要().copy().withStyle(net.minecraft.ChatFormatting.GOLD)).append("\n")
                 .append(来源摘要().copy().withStyle(net.minecraft.ChatFormatting.AQUA));
         if (布置.isPresent()) 文本.append("\n").append(布置摘要());
@@ -140,7 +148,7 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
     }
 
     public boolean 有效() {
-        return 目标.map(名单->名单.有可用项(对象.values())).orElse(true)
+        return !作用.各项().isEmpty() && 目标.map(名单->名单.有可用项(对象.values())).orElse(true)
                 && 造型.适合构思() && (布置.isPresent() || 造型.equals(魔力造型.初始))
                 && (!造型.沿面() || 布置.filter(相对布置::贴面).isPresent());
     }

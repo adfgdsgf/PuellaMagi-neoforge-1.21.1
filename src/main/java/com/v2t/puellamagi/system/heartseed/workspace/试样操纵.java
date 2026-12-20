@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.workspace;
 
 import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.system.heartseed.基础技能;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import com.v2t.puellamagi.常量;
@@ -30,7 +31,10 @@ public final class 试样操纵 {
     }
 
     private static boolean 可用(ServerPlayer p) {
-        return p.isAlive() && !p.isSpectator() && 技能管理器.获取可用技能(p).contains(魔力技能.INSTANCE.获取ID());
+        if(!p.isAlive() || p.isSpectator()) return false;
+        // 调试工坊使用基础魔力的授权，独立于临场原型的开放状态。
+        var 可用技能=技能管理器.获取可用技能(p);
+        return 基础技能.全部.stream().allMatch(技能->可用技能.contains(技能.获取ID()));
     }
 
     /** 旧造型试验仅由调试命令进入，不能与正在供能的魔力团争用输入。 */

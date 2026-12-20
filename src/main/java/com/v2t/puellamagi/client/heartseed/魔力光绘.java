@@ -48,12 +48,15 @@ public final class 魔力光绘 {
 
     /** 界面使用与世界同一套预乘光带。角色身高归一化到预览坐标。 */
     static void 预览(net.minecraft.client.gui.GuiGraphics g,int x,int y,float 高度,java.util.function.Consumer<魔力光绘> 绘制) {
+        平面(g,x,y+高度/2,高度/1.875f,绘制);
+    }
+
+    static void 平面(net.minecraft.client.gui.GuiGraphics g,float x,float y,float 比,java.util.function.Consumer<魔力光绘> 绘制) {
         g.flush();
         var 栈=g.pose();
         栈.pushPose();
         try {
-            栈.translate(x,y+高度/2,210);
-            float 比=高度/1.875f;
+            栈.translate(x,y,210);
             栈.scale(比,-比,1);
             var 画=new 魔力光绘(栈.last().pose());
             绘制.accept(画);
@@ -70,6 +73,10 @@ public final class 魔力光绘 {
             感应微光.绘制(draw, draw.eye, world.getGameTime() + event.getCamera().getPartialTickTime());
         }
         for (var player : world.players()) {
+            if (放出流光.可见(player)) {
+                if (draw == null) draw = new 魔力光绘(event);
+                放出流光.绘制(draw, player, draw.eye, event.getCamera().getPartialTickTime());
+            }
             var 反馈 = 强化流光.可见(player,event);
             if (反馈 == null) continue;
             if (draw == null) draw = new 魔力光绘(event);
@@ -211,7 +218,7 @@ public final class 魔力光绘 {
         }
     }
 
-    private void 星芒(Vec3 p, double r, double brightness) {
+    void 星芒(Vec3 p, double r, double brightness) {
         晕(p, 4*r, .29*brightness, 湛蓝, .10, 20);
         晕(p, 1.6*r, brightness, 湛蓝, .96, 20);
         晕(p, r, brightness, 冰蓝, .82, 20);

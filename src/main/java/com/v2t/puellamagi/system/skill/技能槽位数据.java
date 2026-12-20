@@ -49,7 +49,8 @@ public class 技能槽位数据 {
 
     @Nullable
     public ResourceLocation 获取技能ID() {
-        return 技能ID;
+        // 仅遮蔽操作与显示。复制和存档读取原始绑定，玩家仍可主动覆盖槽位。
+        return 技能条目.仅留存(技能ID) ? null : 技能ID;
     }
 
     public int 获取X() {
@@ -61,7 +62,7 @@ public class 技能槽位数据 {
     }
 
     public boolean 是否为空() {
-        return 技能ID == null;
+        return 获取技能ID() == null;
     }
 
     // ==================== Setter ====================

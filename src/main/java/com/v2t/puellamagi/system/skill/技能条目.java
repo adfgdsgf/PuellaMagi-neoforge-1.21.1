@@ -64,11 +64,22 @@ public final class 技能条目 {
 
     public static List<ResourceLocation> 可装备(Player p) { return 装备清单(p).条目(); }
 
-    public static Optional<ResourceLocation> 基础(Player p,ResourceLocation id) {
+    private static ResourceLocation 来源(ResourceLocation id) {
         int index = id.getPath().indexOf(分隔);
-        if (index < 0) return Optional.of(id);
-        if (index==0 || p==null) return Optional.empty();
-        var base = id.withPath(id.getPath().substring(0,index));
+        return index > 0 ? id.withPath(id.getPath().substring(0,index)) : id;
+    }
+
+    /** 所有自定义作品继承基础技能的开放范围，不需要读取玩家的作品集。 */
+    static boolean 仅留存(ResourceLocation id) {
+        return id != null && 技能注册表.仅留存(来源(id));
+    }
+
+    public static Optional<ResourceLocation> 基础(Player p,ResourceLocation id) {
+        if (id == null || id.getPath().startsWith(分隔)) return Optional.empty();
+        var base = 来源(id);
+        if (技能注册表.仅留存(base)) return Optional.empty();
+        if (base.equals(id)) return Optional.of(id);
+        if (p==null) return Optional.empty();
         if (技能注册表.获取实例(base).orElse(null) instanceof 可定制技能 skill && skill.变体(p).containsKey(id))
             return Optional.of(base);
         return Optional.empty();

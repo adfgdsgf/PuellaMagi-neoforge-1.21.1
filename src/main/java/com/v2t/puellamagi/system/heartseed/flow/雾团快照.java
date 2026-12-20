@@ -13,6 +13,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.system.skill.技能注册表;
+import com.v2t.puellamagi.system.heartseed.魔力技能;
 import net.minecraft.world.phys.AABB;
 
 /** 只同步已经结算的世界位置。观察者不重复推演操作者的鼠标与碰撞。 */
@@ -29,7 +31,8 @@ public record 雾团快照(Vec3 位置,操纵意图.方式 模式,int 平移参�
     public float 半径() {return 模式==操纵意图.方式.收回 ? 0 : (float)姿态.形().半径();}
 
     public static boolean 牵引中(net.minecraft.world.entity.player.Player p) {
-        return p!=null && 雾群快照.读取(p).取(雾群快照.作品).模式.接手中();
+        return p!=null && 技能注册表.是否开放(魔力技能.INSTANCE.获取ID())
+                && 雾群快照.读取(p).取(雾群快照.作品).模式.接手中();
     }
 
     public static final 雾团快照 空=new 雾团快照(Vec3.ZERO,(float)魔力造型.初始半径,操纵意图.方式.收回,移动表面.无参照);

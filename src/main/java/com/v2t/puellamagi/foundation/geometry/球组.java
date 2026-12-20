@@ -59,6 +59,19 @@ public final class 球组 {
     @Override public boolean equals(Object obj) { return obj instanceof 球组 另 && 各球.equals(另.各球) && java.util.Arrays.equals(占比,另.占比); }
     @Override public int hashCode() { return 哈希; }
     public List<球> 各球() {return 各球;}
+    /** 使用轮廓的采样顺序定位。局部空间中的曲线、折面不一定经过首尾连线。 */
+    public int 最近样本(Vec3 局部) {
+        int 近=0;
+        for(int i=1;i<各球.size();i++)
+            if(各球.get(i).偏移.distanceToSqr(局部)<各球.get(近).偏移.distanceToSqr(局部)) 近=i;
+        return 近;
+    }
+    public Vec3 样本位置(double 比例) {
+        double 序=Math.clamp(比例,0,1)*(各球.size()-1);
+        int 前=(int)序;
+        return 各球.get(前).偏移.lerp(各球.get((int)Math.ceil(序)).偏移,序-前);
+    }
+
     public double 占比(int i) {return 占比[i];}
     /** 仅移动材料样本。弧长、面积分配由原始造型决定，受挤后不会重新均分。 */
     public 球组 移点(Vec3[] 偏移) {return 变形(偏移,null);}

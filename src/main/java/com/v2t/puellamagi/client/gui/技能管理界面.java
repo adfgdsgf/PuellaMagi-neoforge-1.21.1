@@ -15,6 +15,7 @@ import com.v2t.puellamagi.client.heartseed.环绕画板;
 import com.v2t.puellamagi.client.heartseed.丝线开发界面;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.魔力构思界面;
+import com.v2t.puellamagi.client.heartseed.放出编排界面;
 import com.v2t.puellamagi.client.heartseed.魔力调色界面;
 import com.v2t.puellamagi.client.heartseed.强化调配界面;
 import com.v2t.puellamagi.system.skill.技能条目;
@@ -457,6 +458,8 @@ public class 技能管理界面 extends 自适应界面 {
         } else if (技能 == 丝线技能.INSTANCE) {
             按钮.add(new 侧边按钮(id.equals(技能.获取ID()) ? "thread.design.create" : "thread.design.edit",
                     () -> minecraft.setScreen(new 丝线开发界面(this,id))));
+        } else if (技能 == 基础技能.魔力放出) {
+            按钮.add(new 侧边按钮("burst.pattern.edit", () -> minecraft.setScreen(new 放出编排界面(this,id))));
         } else if (技能 == 基础技能.身体强化) {
             按钮.add(new 侧边按钮("enhance.edit", () -> minecraft.setScreen(new 强化调配界面(this,id,""))));
         } else if (技能 == 基础技能.飞行) {
