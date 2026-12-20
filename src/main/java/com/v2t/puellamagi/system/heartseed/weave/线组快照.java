@@ -14,7 +14,11 @@ import java.util.List;
 public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓阻力) {
     public 线组快照(List<条目> lines, boolean active) { this(lines,active,Vec3.ZERO); }
     public 线组快照(List<条目> lines) { this(lines,true); }
-    public record 条目(int 编号, 丝线快照 轨迹, boolean 甩动中, boolean 多支点, 垂度.帧 下落) {
+    public record 条目(int 编号, 丝线快照 轨迹, boolean 甩动中, boolean 多支点, 垂度.帧 下落, List<Integer> 铺向) {
+        public 条目 { 铺向=List.copyOf(铺向); }
+        public 条目(int id, 丝线快照 frame, boolean active,boolean multi,垂度.帧 fall) {
+            this(id,frame,active,multi,fall,List.of());
+        }
         public 条目(int id, 丝线快照 frame, boolean active,boolean multi) {
             this(id,frame,active,multi,垂度.帧.平衡);
         }
@@ -27,7 +31,7 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
         public List<Vec3> 展开(Vec3 a,Vec3 b,List<Vec3> pivots,double length,
                              碰撞场景 world,垂度.帧 fall) {
             double radius = 心之种配置.丝线半径.get()*轨迹.线径倍率();
-            return 悬链线.展开(a,b,pivots,length,radius,world,fall,1);
+            return 悬链线.求解(a,b,pivots,length,radius,world,fall,1,铺向).内点();
         }
 
         public 条目(int id, 丝线快照 frame, boolean active) { this(id,frame,active,false); }
@@ -54,6 +58,7 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
                 buf.writeDouble(entry.下落.上刻());
                 buf.writeDouble(entry.下落.本刻());
             }
+            buf.writeCollection(entry.铺向,(out,side) -> out.writeByte(side));
         }
     }
 
@@ -64,7 +69,8 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
         if (count < 1 || count > buf.readableBytes()) throw new IllegalArgumentException("Invalid thread count");
         var list = new ArrayList<条目>(count);
         for (int i = 0; i < count; i++) list.add(new 条目(buf.readVarInt(),丝线快照.CODEC.decode(buf),buf.readBoolean(),buf.readBoolean(),
-                buf.readBoolean() ? new 垂度.帧(buf.readDouble(),buf.readDouble()) : 垂度.帧.绷紧));
+                buf.readBoolean() ? new 垂度.帧(buf.readDouble(),buf.readDouble()) : 垂度.帧.绷紧,
+                buf.readList(in -> (int)in.readByte())));
         return new 线组快照(list,active,resistance);
     }
 }

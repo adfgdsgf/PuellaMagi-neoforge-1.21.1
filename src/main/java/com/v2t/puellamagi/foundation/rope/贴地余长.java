@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.foundation.rope;
 
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
+import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -22,48 +23,88 @@ final class 贴地余长 {
         抬升.add(lift);
     }
 
-    void 铺入(List<Vec3> out,double length,double radius,碰撞场景 world) {
+    int 铺入(List<Vec3> out,List<Integer> turns,double length,double radius,碰撞场景 world,int side) {
         if (最大抬升>1e-6 && 末点()>1) {
-            var force=new Vec3[落点.size()];
-            force[0]=force[末点()]=Vec3.ZERO;
-            for(int i=1;i<末点();i++) {
-                var tangent=落点.get(i+1).subtract(落点.get(i-1));
-                force[i]=new Vec3(-tangent.z,0,tangent.x).normalize().scale(抬升.get(i));
+            var nodes=落点.toArray(Vec3[]::new);
+            var force=new Vec3[nodes.length];
+            var weights=new double[nodes.length];
+            double step=length/末点();
+            压力(nodes,force,weights,step);
+            // 新落地时才决定方向。近似直线有两个等价解，选定后保持到余量耗尽。
+            if(side==0) {
+                double left=候选(nodes,force,length,1),right=候选(nodes,force,length,-1);
+                side=代价(nodes,force,left,world)<=代价(nodes,force,right,world) ? 1 : -1;
             }
-            // 相邻材料分担弯曲。平滑基线和位移场，保留原来的高度及两端约束。
-            var base=落点.toArray(Vec3[]::new);
-            for(int pass=0;pass<6;pass++) {
-                松弛(base);
-                松弛(force);
-            }
-            // 曲率只能在无障碍的范围内扩散。逐次缩小平滑位移，每次重新满足弧长约束。
-            for (double weight=1;weight>=1.0/64;weight*=.5) {
-                double positive=候选(base,force,length,1);
-                double negative=候选(base,force,length,-1);
-                if (Math.abs(negative)<positive) {
-                    double swap=positive;
-                    positive=negative;
-                    negative=swap;
-                }
-                if (铺设(base,force,positive,radius,world) || 铺设(base,force,negative,radius,world)) break;
-                for (int i=1;i<末点();i++) base[i]=base[i].lerp(落点.get(i),.5);
-            }
-        }
-        out.addAll(落点.subList(1,末点()));
+            铺设(nodes,force,weights,side,length,radius,world);
+        } else side=0;
+        if (side==0) out.addAll(落点.subList(1,末点()));
+        else 接续(out,turns,world);
+        return side;
     }
 
-    private void 松弛(Vec3[] values) {
-        var prev=values[0];
+    /** 两个节点分处棱的两侧时，只为跨过该棱的短段补绕点，保持原材料的经过顺序。 */
+    private void 接续(List<Vec3> out,List<Integer> turns,碰撞场景 world) {
+        int start=out.size();
+        int cursor=turns.size();
+        while(cursor>0 && turns.get(cursor-1)>start) cursor--;
+        for(int i=1;i<=末点();i++) {
+            if(抬升.get(i)>0 || 抬升.get(i-1)>0) {
+                var local=绕线路径.求解(落点.get(i-1),落点.get(i),List.of(),world);
+                local.ifPresent(out::addAll);
+            }
+            if (i<末点()) out.add(落点.get(i));
+            if (cursor<turns.size() && turns.get(cursor)==start+i) turns.set(cursor++,out.size());
+        }
+    }
+
+    /** 初次贴地优先选择位移小、障碍少的一侧，后续移动只调整已选一侧的线形。 */
+    private double 代价(Vec3[] nodes,Vec3[] force,double scale,碰撞场景 world) {
+        double cost=0;
         for(int i=1;i<末点();i++) {
-            var p=values[i];
-            if (抬升.get(i)>0) {
-                var mean=prev.lerp(values[i+1],.5);
-                values[i]=new Vec3((p.x+mean.x)*.5,p.y,(p.z+mean.z)*.5);
-            }
-            prev=p;
+            if(抬升.get(i)<=0) continue;
+            var delta=force[i].scale(scale);
+            var blocked=world.首个(nodes[i],nodes[i].add(delta)).isPresent();
+            cost+=delta.lengthSqr()*(blocked ? 2 : 1);
         }
+        return cost;
     }
 
+    /** 法向取自当前弧段。切向在松弛段内平均，避免沿原始棱角的两条固定法向挤出折痕。 */
+    private void 压力(Vec3[] nodes,Vec3[] force,double[] weights,double step) {
+        force[0]=force[末点()]=Vec3.ZERO;
+        double range=Math.max(1,最大抬升/step);
+        for(int i=1;i<末点();i++) {
+            var tangent=取点(nodes,i+range).subtract(取点(nodes,i-range));
+            force[i]=new Vec3(-tangent.z,0,tangent.x).normalize().scale(抬升.get(i));
+        }
+        松弛(force,weights,step);
+    }
+
+    private static Vec3 取点(Vec3[] nodes,double index) {
+        if (index<=0) return nodes[0];
+        if (index>=nodes.length-1) return nodes[nodes.length-1];
+        int i=(int)index;
+        return nodes[i].lerp(nodes[i+1],index-i);
+    }
+
+    /** 隐式求解相邻节点的弯曲平衡。可侧移的余量越多，弯曲在越长的材料上分担。 */
+    private void 松弛(Vec3[] values,double[] weights,double step) {
+        for(int i=1;i<末点();i++) {
+            double k=抬升.get(i)/step;
+            double inverse=1/(1+k*(2-weights[i-1]));
+            weights[i]=k*inverse;
+            if (k==0) continue;
+            var p=values[i];
+            var prev=values[i-1];
+            values[i]=new Vec3((p.x+k*prev.x)*inverse,p.y,(p.z+k*prev.z)*inverse);
+        }
+        for(int i=末点()-1;i>0;i--) {
+            if(weights[i]==0) continue;
+            var p=values[i];
+            var next=values[i+1];
+            values[i]=new Vec3(p.x+weights[i]*next.x,p.y,p.z+weights[i]*next.z);
+        }
+    }
     /** 给定横移方向，沿整条折线求满足弧长约束的最小位移。 */
     private double 候选(Vec3[] base,Vec3[] force,double length,double sign) {
         double variation=0;
@@ -85,18 +126,104 @@ final class 贴地余长 {
         return sign*lo;
     }
 
-    private boolean 铺设(Vec3[] base,Vec3[] force,double scale,double radius,碰撞场景 world) {
-        if (scale==0) return false;
-        var result=new Vec3[base.length];
-        result[0]=base[0];
-        for(int i=1;i<=末点();i++) {
-            var p=base[i].add(force[i].scale(scale));
-            if (抬升.get(i)>0 && (world.首个(p,p.add(0,-radius-1e-5,0)).isEmpty()
-                    || world.首个(落点.get(i),p).isPresent())) return false;
-            if ((抬升.get(i)>0 || 抬升.get(i-1)>0) && world.首个(result[i-1],p).isPresent()) return false;
-            result[i]=p;
+    /** 在实际铺开的材料上分散弯曲，再把缩短的余量还给可滑动的节点。 */
+    private void 铺设(Vec3[] nodes,Vec3[] force,double[] weights,int side,double length,double radius,碰撞场景 world) {
+        var contact=滑移碰撞.水平截面(world,radius);
+        var last=new Vec3[nodes.length];
+        var arc=new double[nodes.length];
+        double step=length/末点();
+        // 分步释放余量，让障碍反力先传到相邻材料，避免一次大跨度推过转角。
+        double initial=0;
+        for(int i=1;i<nodes.length;i++) initial+=nodes[i].distanceTo(nodes[i-1]);
+        int iterations=6;
+        for(int pass=0;pass<iterations;pass++) {
+            System.arraycopy(nodes,0,last,0,nodes.length);
+            if(pass>0) {
+                等距(nodes,last,arc);
+                松弛(nodes,weights,step);
+                压力(nodes,force,weights,step);
+            }
+            double target=initial+(length-initial)*(pass+1)/iterations;
+            double scale=候选(nodes,force,target,side);
+            for(int i=1;i<末点();i++) nodes[i]=nodes[i].add(force[i].scale(scale));
+            约束(nodes,last,contact);
         }
-        for(int i=1;i<末点();i++) 落点.set(i,result[i]);
-        return true;
+        // 接触投影也会改变弧长。用实际可达的位移重新分配材料，不把反力误当成新增的线。
+        for(int i=0;i<=末点();i++) {
+            last[i]=落点.get(i);
+            force[i]=nodes[i].subtract(last[i]);
+        }
+        double amount=候选(last,force,length,1);
+        for(int i=1;i<末点();i++) {
+            last[i]=nodes[i];
+            nodes[i]=nodes[i].add(force[i].scale(amount-1));
+        }
+        约束(nodes,last,contact);
+        // 缺少支撑时只限制当前节点的位移。不能因一处缺口撤销整段的解。
+        for(int i=1;i<末点();i++) {
+            if(抬升.get(i)<=0) continue;
+            var p=nodes[i];
+            if(world.首个(p,p.add(0,-radius-1e-5,0)).isEmpty()) {
+                var start=落点.get(i);
+                double lo=0,hi=1;
+                for(int j=0;j<12;j++) {
+                    double mid=(lo+hi)*.5;
+                    var next=start.lerp(p,mid);
+                    if(world.首个(next,next.add(0,-radius-1e-5,0)).isEmpty()) hi=mid;
+                    else lo=mid;
+                }
+                p=start.lerp(p,lo);
+            }
+            落点.set(i,p);
+        }
+    }
+    /** 按真实里程重新分配同一支撑面上的采样点，避免弯曲集中在原折线的一两个点。 */
+    private void 等距(Vec3[] nodes,Vec3[] last,double[] arc) {
+        for(int i=1;i<末点();i++) {
+            if(抬升.get(i)<=0) continue;
+            int first=i;
+            arc[i]=0;
+            while(i+1<末点() && 抬升.get(i+1)>0 && last[i].y==last[i+1].y) {
+                arc[i+1]=arc[i]+last[i].distanceTo(last[i+1]);
+                i++;
+            }
+            int edge=first+1;
+            for(int j=first+1;j<i;j++){
+                double d=arc[i]*(j-first)/(i-first);
+                while(edge<i && arc[edge]<d) edge++;
+                double span=arc[edge]-arc[edge-1];
+                if(span>1e-9) nodes[j]=last[j].lerp(last[edge-1].lerp(last[edge],(d-arc[edge-1])/span),.25);
+            }
+        }
+    }
+
+    /** 接触反力也会传给相邻材料，避免一个点贴住墙、相邻点却向墙后急折。 */
+    private void 约束(Vec3[] nodes,Vec3[] last,滑移碰撞 contact) {
+        Vec3[] correction=null;
+        for(int i=1;i<末点();i++) {
+            if (抬升.get(i)<=0) continue;
+            var p=contact.滑动(last[i],nodes[i]);
+            var delta=p.subtract(nodes[i]).multiply(1,0,1);
+            if(delta.lengthSqr()<1e-14) continue;
+            if(correction==null) {
+                correction=new Vec3[nodes.length];
+                java.util.Arrays.fill(correction,Vec3.ZERO);
+            }
+            correction[i]=delta;
+        }
+        if(correction==null) return;
+        for(int pass=0;pass<6;pass++){
+            for(int i=1;i<末点();i++) {
+                if(抬升.get(i)<=0) continue;
+                var support=correction[i];
+                var mean=correction[i-1].lerp(correction[i+1],.5);
+                correction[i]=support.add(滑移碰撞.沿面分量(mean.subtract(support),support.normalize()));
+            }
+        }
+        for(int i=1;i<末点();i++) {
+            if (抬升.get(i)<=0) continue;
+            var p=contact.滑动(last[i],nodes[i].add(correction[i]));
+            nodes[i]=new Vec3(p.x,last[i].y,p.z);
+        }
     }
 }

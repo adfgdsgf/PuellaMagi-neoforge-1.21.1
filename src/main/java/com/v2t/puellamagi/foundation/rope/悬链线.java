@@ -25,15 +25,22 @@ public final class 悬链线 {
     }
 
     /** 经过位置按材料顺序记录，松开后不再依赖与绷紧时转角坐标相等。 */
-    public record 走线(List<Vec3> 内点,List<Integer> 经过) {}
+    public record 走线(List<Vec3> 内点,List<Integer> 经过,List<Integer> 铺向) {}
 
     public static 走线 求解(Vec3 start, Vec3 end,List<Vec3> supports,double length,double radius,
                           碰撞场景 world,垂度.帧 fall,double partial) {
+        return 求解(start,end,supports,length,radius,world,fall,partial,List.of());
+    }
+
+    /** 每个受地面支撑的跨段沿用先前的展开方向。收尽余量才释放这份历史。 */
+    public static 走线 求解(Vec3 start, Vec3 end,List<Vec3> supports,double length,double radius,
+                          碰撞场景 world,垂度.帧 fall,double partial,List<Integer> history) {
         double span = 绕线路径.长度(start,end,supports);
         length = fall.展开长度(span,length,partial);
-        if (length <= span + 容差 || span < 容差) return new 走线(supports,List.of());
+        if (length <= span + 容差 || span < 容差) return new 走线(supports,List.of(),List.of());
         var result = new ArrayList<Vec3>();
         var turns = new ArrayList<Integer>();
+        var sides = new ArrayList<Integer>();
         // 将绕行路线沿水平里程展开。侧棱挡住横移，但不提供向上的支撑力。
         var route = new ArrayList<Vec3>(supports.size()+2);
         route.add(start);
@@ -53,17 +60,21 @@ public final class 悬链线 {
             if (l.subtract(p).horizontalDistance()>容差 && r.subtract(p).horizontalDistance()>容差
                     && !world.遮挡(new 三角面(l,p,bottom))
                     && !world.遮挡(new 三角面(r,p,bottom))) continue;
-            铺跨(result,turns,route,floors,first,i,length/span,radius,world);
+            sides.add(铺跨(result,turns,route,floors,first,i,length/span,radius,world,历史(history,sides.size())));
             result.add(p);
             turns.add(result.size());
             first=i;
         }
-        铺跨(result,turns,route,floors,first,route.size()-1,length/span,radius,world);
-        return new 走线(result,turns);
+        sides.add(铺跨(result,turns,route,floors,first,route.size()-1,length/span,radius,world,历史(history,sides.size())));
+        return new 走线(result,turns,List.copyOf(sides));
     }
 
-    private static void 铺跨(List<Vec3> out,List<Integer> turns,List<Vec3> route,double[] floors,int first,int last,double ratio,
-                            double radius,碰撞场景 world) {
+    private static int 历史(List<Integer> sides,int index) {
+        return index<sides.size() ? sides.get(index) : 0;
+    }
+
+    private static int 铺跨(List<Vec3> out,List<Integer> turns,List<Vec3> route,double[] floors,int first,int last,double ratio,
+                            double radius,碰撞场景 world,int side) {
         var a=route.get(first);
         var b=route.get(last);
         double width=0,span=0;
@@ -79,7 +90,7 @@ public final class 悬链线 {
             if (floor.isPresent()) bottom = bottom.with(net.minecraft.core.Direction.Axis.Y,
                     Math.min(Math.min(a.y,b.y),floor.get().maxY+radius));
             out.add(bottom);
-            return;
+            return 0;
         }
         // 水平展开会抹掉绕行中的起伏。只把超过真实路径的余量放进悬链方程，
         // 再把相对展开弦的下沉量映回原路径，余量趋零时必须连续回到原支点。
@@ -95,13 +106,13 @@ public final class 悬链线 {
             double to=i==last ? arc : Math.clamp(curve.里程(x),from,arc);
             double freeY=i==last ? b.y : p.y-curve.下沉(to);
             var right=i==last ? b : new Vec3(p.x,Math.max(freeY,floors[i]),p.z);
-            采样(bed,left,right,curve,from,to,route.get(i-1).y,p.y,radius,world,last-first>1);
+            采样(bed,left,right,curve,from,to,route.get(i-1).y,p.y,radius,world);
             bed.添加(right,freeY);
             if (i<last) turns.add(out.size()+bed.末点());
             left=right;
             from=to;
         }
-        bed.铺入(out,length,radius,world);
+        return bed.铺入(out,turns,length,radius,world,side);
     }
 
     /** 水平张力与单位重力之比、两端高差和弧长共同确定悬链线。 */
@@ -125,12 +136,12 @@ public final class 悬链线 {
     }
 
     private static void 采样(贴地余长 bed,Vec3 a,Vec3 b,曲线 curve,double from,double to,
-                           double startY,double endY,double radius,碰撞场景 world,boolean bending) {
+                           double startY,double endY,double radius,碰撞场景 world) {
         var delta=b.subtract(a);
         double width=delta.horizontalDistance();
         double length=to-from;
         double turn=Math.clamp(-curve.原点-from,0,length);
-        double step=bending ? Math.min(线形.采样间距,Math.max(线形.采样间距/4,2*radius)) : 线形.采样间距;
+        double step=Math.clamp(2*radius,线形.采样间距/4,线形.采样间距);
         int before=(int)Math.ceil(turn/step);
         int after=(int)Math.ceil((length-turn)/step);
         int count=Math.max(2,before+after);

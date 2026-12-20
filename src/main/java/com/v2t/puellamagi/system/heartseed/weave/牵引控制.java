@@ -36,6 +36,8 @@ final class 牵引控制 {
 
     boolean 可见() { return !等待端点; }
     private 受载路径 上刻线形;
+    private List<Integer> 铺向 = List.of();
+    List<Integer> 铺向() { return 铺向; }
     private final 垂度 松垂 = new 垂度();
     垂度.帧 垂度帧() { return 松垂.当前帧(); }
     private 丝线快照 轨迹 = 丝线快照.准备;
@@ -113,6 +115,7 @@ final class 牵引控制 {
         if (!same) {
             上刻线形 = null;
             松垂.清空();
+            铺向 = List.of();
         }
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
@@ -274,7 +277,8 @@ final class 牵引控制 {
         // 张力只取拉直所需的最短路径，拦截、切断与选线取实际铺开的材料。
         var fall = 松垂.推进(绕线路径.长度(path.起点(),path.终点(),path.支点()),松弛长度());
         var shape = 悬链线.求解(path.起点(),path.终点(),path.支点(),
-                松弛长度(),next.材料().物性().半径(),new 方块碰撞(p),fall,1);
+                松弛长度(),next.材料().物性().半径(),new 方块碰撞(p),fall,1,铺向);
+        铺向 = shape.铺向();
         var points = path.点列(shape.内点());
         上刻线形 = path.铺设(points,shape.经过());
         线.布设(p,points,next.材料(),change.拉力());

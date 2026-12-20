@@ -13,11 +13,22 @@ public final class 滑移碰撞 {
     public static final int 最大接触次数=3;
     private final 碰撞场景 世界;
     private final double 半径;
+    private final boolean 水平;
     private final ArrayList<AABB> 形状 = new ArrayList<>();
     private AABB 邻域;
     private boolean 触地;
 
     public 滑移碰撞(碰撞场景 world, double radius) {
+        this(world,radius,false);
+    }
+
+    /** 已由支撑面限定高度的质点只在该水平截面滑动，地板不重复参与挤出。 */
+    public static 滑移碰撞 水平截面(碰撞场景 world,double radius) {
+        return new 滑移碰撞(world,radius,true);
+    }
+
+    private 滑移碰撞(碰撞场景 world,double radius,boolean horizontal) {
+        水平 = horizontal;
         世界 = world;
         半径 = radius + 容差;
     }
@@ -28,7 +39,7 @@ public final class 滑移碰撞 {
         if (邻域 != null && 邻域.contains(a) && 邻域.contains(b)) return;
         邻域 = new AABB(a,b).inflate(1);
         形状.clear();
-        世界.收集(邻域.inflate(半径), box -> 形状.add(box.inflate(半径)));
+        世界.收集(邻域.inflate(半径), box -> 形状.add(box.inflate(半径,水平 ? 0 : 半径,半径)));
     }
 
     private record 接触(Vec3 点, Vec3 法向) {}
@@ -48,6 +59,7 @@ public final class 滑移碰撞 {
         for (var box : 形状) {
             if (!box.contains(point)) continue;
             for (var face : 各面) {
+                if (水平 && face.getAxis()==Direction.Axis.Y) continue;
                 double depth = 深度(box,point,face);
                 if (depth >= min) continue;
                 var axis = Vec3.atLowerCornerOf(face.getNormal());
@@ -75,6 +87,7 @@ public final class 滑移碰撞 {
             var hit = box.clip(a,b).orElse(null);
             if (hit == null || a.distanceToSqr(hit) >= min) continue;
             for (var face : 各面) {
+                if (水平 && face.getAxis()==Direction.Axis.Y) continue;
                 if (深度(box,a,face) > 0 || Math.abs(深度(box,hit,face)) > 容差) continue;
                 var normal = Vec3.atLowerCornerOf(face.getNormal());
                 best = new 接触(hit.add(normal.scale(容差)),normal);
