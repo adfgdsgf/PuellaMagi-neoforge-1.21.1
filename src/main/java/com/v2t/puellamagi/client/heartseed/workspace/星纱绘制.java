@@ -74,7 +74,8 @@ public final class 星纱绘制 {
         float 亮=(float)clamp(段.亮,0,1);
         float 展=(float)(长/径);
         if(段.余波!=null) 段.余波.清理(刻);
-        var 光=new 光性(展,亮,施,滞,段.选中,false);
+        int 标记=(段.选中?1:0) | (段.作用.有(魔力作用.种类.约束)?2:0) | (段.作用.有(魔力作用.种类.感应)?4:0);
+        var 光=new 光性(展,亮,施,滞,标记,false);
         var 反向=基向.reverse();
         列 前=null;
         for(int i=0;i<=末;i++) {
@@ -114,10 +115,10 @@ public final class 星纱绘制 {
         var 边=切.cross(法).scale(2.1);
         var 左=new 列(心.subtract(切),边,-1,0,0,结.甲().色());
         var 右=new 列(心.add(切),边,1,0,0,结.乙().色());
-        接(图,矩阵,左,右,new 光性(0,min(结.甲().亮(),结.乙().亮()),0,0,false,true));
+        接(图,矩阵,左,右,new 光性(0,min(结.甲().亮(),结.乙().亮()),0,0,0,true));
     }
 
-    private record 光性(float 长,float 亮,float 推,float 滞,boolean 选,boolean 结) {}
+    private record 光性(float 长,float 亮,float 推,float 滞,int 标记,boolean 结) {}
 
     private static void 接(BufferBuilder 图,Matrix4f 矩阵,列 a,列 b,光性 光) {
         顶点(图,矩阵,a,-1,光);
@@ -130,7 +131,7 @@ public final class 星纱绘制 {
         var 点=a.中.add(a.边.scale(边));
         图.addVertex(矩阵,(float)点.x,(float)点.y,(float)点.z)
                 .setColor(a.色>>16&255,a.色>>8&255,a.色&255,round(255*光.亮))
-                .setUv(a.横,光.长).setUv1(边,光.选?1:0).setUv2(round(a.压*32767),round(a.波*32767))
+                .setUv(a.横,光.长).setUv1(边,光.标记).setUv2(round(a.压*32767),round(a.波*32767))
                 .setNormal(光.推,光.滞,光.结?1:0);
     }
 }

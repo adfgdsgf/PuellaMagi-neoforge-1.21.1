@@ -38,6 +38,20 @@ public final class 魔力团绘制 {
     private static final 能量截面 基准截面=new 能量截面(1,魔力造型.初始半径);
     public static void 清空() {过渡.clear();材质.clear();笔.清空();}
 
+    public static void 回响(Player 人,long 编号,float 位置,float 强度) {
+        var 项=雾群快照.读取(人).各团().get(编号);
+        if(项==null || !项.作用().有(魔力作用.种类.感应)) return;
+        var 团=项.雾();
+        var 列=团.轮廓().各球();
+        var 碰=团.位置().add(列.getFirst().偏移().lerp(列.getLast().偏移(),位置));
+        var 刻=人.level().getGameTime();
+        var 动=过渡.computeIfAbsent(new 标识(人,编号),k->new 显现(刻,编号));
+        动.取样(团,人,刻);
+        var 形=团.姿态().形();
+        动.余波.激起(位置*形.路径长度()/形.半径(),刻,强度);
+        com.v2t.puellamagi.client.heartseed.感应微光.回响(碰.subtract(人.getEyePosition()),强度,刻);
+    }
+
     private static final class 显现 {
         private 雾团快照 上次;
         private Vec3 前中,现中,参照;
@@ -286,7 +300,7 @@ public final class 魔力团绘制 {
 
     /** 方向取自施力本身。流星沿推力前行，向内收束的一对微光表示阻滞。 */
     private static void 流向(空间取景 视,Vec3 中,球组 形,魔力作用 作用,Vec3 方向,double 时,魔力底色 色,double 亮) {
-        if(!作用.作用中() || 亮<=0) return;
+        if(!作用.有施力或阻滞() || 亮<=0) return;
         var 列=形.各球();
         var 起=中.add(列.getFirst().偏移());
         var 终=中.add(列.getLast().偏移());

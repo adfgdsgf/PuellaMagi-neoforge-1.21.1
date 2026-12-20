@@ -16,7 +16,11 @@ final class 星纱余波 {
             double 变化=sqrt(今[i])-sqrt(前[i]);
             if(变化>最大) {最大=变化;源=i;}
         }
-        if(最大>.002) 波列.add(new 波(展长*源/max(1,今.length-1),刻,min(1,最大*4)));
+        if(最大>.002) 激起(展长*源/max(1,今.length-1),刻,min(1,最大*4));
+    }
+
+    void 激起(double 源,double 刻,double 幅) {
+        波列.add(new 波(源,刻,幅));
     }
 
     void 清理(double 刻) {

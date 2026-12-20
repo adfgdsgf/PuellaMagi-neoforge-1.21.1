@@ -15,6 +15,7 @@ import com.v2t.puellamagi.client.heartseed.环绕画板;
 import com.v2t.puellamagi.client.heartseed.丝线开发界面;
 import com.v2t.puellamagi.system.heartseed.魔力技能;
 import com.v2t.puellamagi.client.heartseed.魔力构思界面;
+import com.v2t.puellamagi.client.heartseed.魔力调色界面;
 import com.v2t.puellamagi.client.heartseed.强化调配界面;
 import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.heartseed.weave.环绕技能;
@@ -41,6 +42,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -126,6 +128,8 @@ public class 技能管理界面 extends 自适应界面 {
 
     // 滚动条
     private GUI滚动条 滚动条;
+    private final GUI滚动条 简介滚动条 = new GUI滚动条(0, 0, 1);
+    @Nullable private ResourceLocation 简介目标;
 
     // 拖拽上下文
     private final 拖拽上下文<技能槽位内容> 拖拽 = new 拖拽上下文<>();
@@ -439,43 +443,38 @@ public class 技能管理界面 extends 自适应界面 {
         }
     }
 
-    private 侧边按钮 开发按钮() {
-        var skill = 显示技能();
-        if (skill == null) return null;
-        var id = skill.获取ID();
-        if (skill.获取技能() == 魔力技能.INSTANCE)
-            return new 侧边按钮(id.equals(魔力技能.INSTANCE.获取ID()) ? "mana_design.create" : "mana_design.edit",
-                    () -> minecraft.setScreen(new 魔力构思界面(this,id)));
-        if (skill.获取技能() != 丝线技能.INSTANCE) return null;
-        return new 侧边按钮(id.equals(丝线技能.INSTANCE.获取ID()) ? "thread.design.create" : "thread.design.edit",
-                () -> minecraft.setScreen(new 丝线开发界面(this,id)));
+    /** 详情只排正文。侧栏绘制和点击共同读取当前条目的入口及位置。 */
+    private List<侧边按钮> 可见按钮() {
+        var 内容 = 显示技能();
+        if (内容 == null) return 右侧按钮列表;
+        var 按钮 = new ArrayList<>(右侧按钮列表);
+        var id = 内容.获取ID();
+        var 技能 = 内容.获取技能();
+        if (技能 == 魔力技能.INSTANCE) {
+            按钮.add(new 侧边按钮(id.equals(技能.获取ID()) ? "mana_design.create" : "mana_design.edit",
+                    () -> minecraft.setScreen(new 魔力构思界面(this,id))));
+            按钮.add(new 侧边按钮("mana_tint.title", () -> minecraft.setScreen(new 魔力调色界面(this))));
+        } else if (技能 == 丝线技能.INSTANCE) {
+            按钮.add(new 侧边按钮(id.equals(技能.获取ID()) ? "thread.design.create" : "thread.design.edit",
+                    () -> minecraft.setScreen(new 丝线开发界面(this,id))));
+        } else if (技能 == 基础技能.身体强化) {
+            按钮.add(new 侧边按钮("enhance.edit", () -> minecraft.setScreen(new 强化调配界面(this,id,""))));
+        } else if (技能 == 基础技能.飞行) {
+            按钮.add(new 侧边按钮("flight.edit", () -> minecraft.setScreen(new 飞行调配界面(this))));
+        } else if (技能 == 环绕技能.INSTANCE) {
+            按钮.add(new 侧边按钮("coil.edit", () -> minecraft.setScreen(new 环绕画板(this))));
+        }
+        return 按钮;
     }
 
-    private List<侧边按钮> 可见按钮() {
-        var entry = 开发按钮();
-        if (entry == null) return 右侧按钮列表;
-        var result = new ArrayList<>(右侧按钮列表);
-        result.add(entry);
-        return result;
-    }
+    private int 侧栏Y(int 行) { return guiTop + 行 * (SIDE_BTN_HEIGHT + SIDE_BTN_GAP); }
 
     private void 绘制右侧按钮栏(GuiGraphics graphics, int mouseX, int mouseY) {
         if (右侧按钮列表 == null) return;
-
-        int baseX = 侧栏X();
-        int baseY = guiTop;
-
         var buttons = 可见按钮();
         for (int i = 0; i < buttons.size(); i++) {
-            侧边按钮 btn = buttons.get(i);
-            int y = baseY + i * (SIDE_BTN_HEIGHT + SIDE_BTN_GAP);
-
-            boolean isHover = mouseX >= baseX && mouseX < baseX + SIDE_BTN_WIDTH
-                    && mouseY >= y && mouseY < y + SIDE_BTN_HEIGHT;
-
-            界面外观.按钮(graphics, baseX, y, SIDE_BTN_WIDTH, SIDE_BTN_HEIGHT, isHover, false, 1);
-            Component text = Component.translatable(btn.翻译键());
-            GUI按钮.绘制标签(graphics, font, text, baseX, y, SIDE_BTN_WIDTH, SIDE_BTN_HEIGHT, 0xFFFFFF);
+            GUI按钮.绘制(graphics, font, 侧栏X(), 侧栏Y(i), SIDE_BTN_WIDTH, SIDE_BTN_HEIGHT,
+                    Component.translatable(buttons.get(i).翻译键()), mouseX, mouseY);
         }
     }
 
@@ -490,37 +489,47 @@ public class 技能管理界面 extends 自适应界面 {
         int x = guiLeft + DETAIL_X, y = guiTop + DETAIL_Y;
         界面外观.详情(graphics, x, y, DETAIL_WIDTH, DETAIL_HEIGHT);
         var skill = 显示技能();
-        if (skill == null) return;
-
-        int inset = DETAIL_INSET, w = DETAIL_WIDTH - 2 * inset;
-        int cursor = y + inset, bottom = y + DETAIL_HEIGHT - inset;
-        var 入口 = 编辑入口(skill);
-        if (!入口.isEmpty()) bottom -= 16;
-        for (var 键 : 入口) GUI按钮.绘制(graphics,font,键.x(),键.y(),键.宽(),15,键.名称(),mx,my);
-        int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
-        boolean title = true;
-        for (Component line : skill.获取详情()) {
-            if (line.getString().isBlank()) {
-                if (cursor + 4 <= bottom) 界面外观.分隔线(graphics, x + inset, cursor, w);
-                cursor += 6;
-                continue;
-            }
-            if (title && font.width(line)>titleWidth) {
-                if (GUI按钮.命中检测(mx,my,x+inset,cursor,titleWidth,font.lineHeight))
-                    setTooltipForNextRenderPass(line);
-                line = Component.literal(font.plainSubstrByWidth(line.getString(),titleWidth-font.width("…"))+"…");
-            }
-            for (var part : font.split(line, title ? titleWidth : w)) {
-                if (cursor + font.lineHeight > bottom) return;
-                graphics.drawString(font, part, x + inset, cursor, title ? 0xFFE1A6 : 0xE4D9ED);
-                cursor += font.lineHeight + 2;
-            }
-            if (title) {
-                界面外观.分隔线(graphics, x + inset, cursor, w);
-                cursor += 6;
-                title = false;
-            }
+        if (skill == null) {
+            简介目标 = null;
+            简介滚动条.滚动范围(0, 1);
+            return;
         }
+        if (!skill.获取ID().equals(简介目标)) {
+            简介目标 = skill.获取ID();
+            简介滚动条.设置当前行(0);
+        }
+
+        int left = x + DETAIL_INSET, top = y + DETAIL_INSET, w = DETAIL_WIDTH - 2 * DETAIL_INSET;
+        int titleWidth = w - 操作栏.绘制(graphics, font, skill, mx, my);
+        var 详情 = skill.获取详情();
+        var 标题 = 详情.getFirst();
+        if (font.width(标题) > titleWidth) {
+            if (GUI按钮.命中检测(mx,my,left,top,titleWidth,font.lineHeight))
+                setTooltipForNextRenderPass(标题);
+            标题 = Component.literal(font.plainSubstrByWidth(标题.getString(), Math.max(0,titleWidth-font.width("…"))) + "…");
+        }
+        graphics.drawString(font, 标题, left, top, 0xFFE1A6);
+        int 行高 = font.lineHeight + 2;
+        界面外观.分隔线(graphics, left, top + 行高, w);
+
+        int 首行Y = top + 行高 + 6;
+        int 底边 = y + DETAIL_HEIGHT - DETAIL_INSET;
+        int 可见行 = (底边 - 首行Y + 行高 - font.lineHeight) / 行高;
+        var 正文 = 详情.subList(1, 详情.size());
+        var 各行 = 简介折行(正文, w);
+        if (各行.size() > 可见行) 各行 = 简介折行(正文, w - SCROLL_WIDTH - GRID_GAP);
+        简介滚动条.位置(left + w - SCROLL_WIDTH, 首行Y).尺寸(SCROLL_WIDTH, 底边 - 首行Y)
+                .滚动范围(各行.size(), 可见行);
+        int 首行 = 简介滚动条.获取当前行();
+        for (int i = 0; i < 可见行 && 首行 + i < 各行.size(); i++)
+            graphics.drawString(font, 各行.get(首行 + i), left, 首行Y + i * 行高, 0xE4D9ED);
+        简介滚动条.绘制(graphics, mx, my);
+    }
+
+    private List<FormattedCharSequence> 简介折行(List<Component> 正文, int 宽) {
+        var 各行 = new ArrayList<FormattedCharSequence>();
+        for (var 段 : 正文) 各行.addAll(font.split(段, 宽));
+        return 各行;
     }
 
     private 技能槽位内容 显示技能() { return 悬停的技能 != null ? 悬停的技能 : 详情目标(); }
@@ -583,28 +592,8 @@ public class 技能管理界面 extends 自适应界面 {
         return 锁定技能 != null ? 锁定技能 : 最近查看;
     }
 
-    private record 编辑按钮(int x, int y, int 宽, Component 名称, Runnable 打开) {
-        boolean 命中(int mx,int my) { return GUI按钮.命中检测(mx,my,x,y,宽,15); }
-    }
-
-    private List<编辑按钮> 编辑入口(技能槽位内容 内容) {
-        if (内容 == null) return List.of();
-        int x=guiLeft+DETAIL_X+DETAIL_INSET, y=guiTop+DETAIL_Y+DETAIL_HEIGHT-DETAIL_INSET-14;
-        int w=DETAIL_WIDTH-2*DETAIL_INSET;
-        if (内容.获取技能() == 魔力技能.INSTANCE)
-            return List.of(new 编辑按钮(x,y,w,Component.translatable("mana_tint.title"),
-                    () -> minecraft.setScreen(new com.v2t.puellamagi.client.heartseed.魔力调色界面(this))));
-        if (内容.获取技能() == 基础技能.身体强化)
-            return List.of(new 编辑按钮(x,y,w,Component.translatable("enhance.edit"),
-                    () -> minecraft.setScreen(new 强化调配界面(this,内容.获取ID(),""))));
-        if (内容.获取技能() == 基础技能.飞行)
-            return List.of(new 编辑按钮(x,y,w,Component.translatable("flight.edit"), () -> minecraft.setScreen(new 飞行调配界面(this))));
-        if (内容.获取技能() == 环绕技能.INSTANCE)
-            return List.of(new 编辑按钮(x,y,w,Component.translatable("coil.edit"), () -> minecraft.setScreen(new 环绕画板(this))));
-        return List.of();
-    }
-
     private void 更新悬停状态(int mouseX, int mouseY) {
+        if (简介滚动条.是否正在拖动()) return;
         悬停的技能 = null;
         更新槽位状态(网格槽位列表, mouseX, mouseY);
         更新槽位状态(装备槽位列表, mouseX, mouseY);
@@ -626,7 +615,7 @@ public class 技能管理界面 extends 自适应界面 {
         int my = (int) mouseY;
 
         //滚动条点击
-        if (button == 0 && 滚动条.mouseClicked(mouseX, mouseY, button)) {
+        if (简介滚动条.mouseClicked(mouseX, mouseY, button) || 滚动条.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
 
@@ -638,11 +627,6 @@ public class 技能管理界面 extends 自适应界面 {
         if (!拖拽.是否鼠标按下中()) {
             var 视角栏=取视角栏();
             if (button == 0 && 视角栏!=null && 视角栏.点击(mx, my)) return true;
-            if (button == 0) for (var 键 : 编辑入口(详情目标())) {
-                if (!键.命中(mx,my)) continue;
-                键.打开().run();
-                return true;
-            }
             if (button == 0 && 详情目标() != null && 操作栏.点击(详情目标(), mx, my)) return true;
             if (button == 1) {
                 for (var slot : 网格槽位列表) {
@@ -851,15 +835,9 @@ public class 技能管理界面 extends 自适应界面 {
     private boolean 处理右侧按钮点击(int mx, int my) {
         if (右侧按钮列表 == null) return false;
 
-        int baseX = 侧栏X();
-        int baseY = guiTop;
-
         var buttons = 可见按钮();
         for (int i = 0; i < buttons.size(); i++) {
-            int y = baseY + i * (SIDE_BTN_HEIGHT + SIDE_BTN_GAP);
-
-            if (mx >= baseX && mx < baseX + SIDE_BTN_WIDTH
-                    && my >= y && my < y + SIDE_BTN_HEIGHT) {
+            if (GUI按钮.命中检测(mx,my,侧栏X(),侧栏Y(i),SIDE_BTN_WIDTH,SIDE_BTN_HEIGHT)) {
                 buttons.get(i).点击动作().run();
                 return true;
             }
@@ -870,7 +848,8 @@ public class 技能管理界面 extends 自适应界面 {
     @Override
     protected boolean 拖动页面(double mouseX, double mouseY, int button, double dragX, double dragY) {
         // 滚动条拖动
-        if (button == 0 && 滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
+        if (简介滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY)
+                || 滚动条.mouseDragged(mouseX, mouseY, button, dragX, dragY)) {
             return true;
         }
 
@@ -885,7 +864,7 @@ public class 技能管理界面 extends 自适应界面 {
     protected boolean 松开页面(double mouseX, double mouseY, int button) {
         操作栏.松开(button);
         // 滚动条释放
-        if (滚动条.mouseReleased(mouseX, mouseY, button)) {
+        if (简介滚动条.mouseReleased(mouseX, mouseY, button) || 滚动条.mouseReleased(mouseX, mouseY, button)) {
             return true;
         }
 
@@ -946,6 +925,9 @@ public class 技能管理界面 extends 自适应界面 {
         int gridLeft = guiLeft + GRID_X;
         int gridTop = guiTop + GRID_Y;
 
+        boolean 在简介 = 简介滚动条.坐标在滚动区域内(mouseX, mouseY, guiLeft + DETAIL_X, guiTop + DETAIL_Y,
+                DETAIL_WIDTH, DETAIL_HEIGHT);
+        if (简介滚动条.mouseScrolled(mouseX, mouseY, scrollX, delta, 在简介)) return true;
         boolean 在网格 = 滚动条.坐标在滚动区域内(mouseX, mouseY, gridLeft, gridTop,
                 获取网格宽度(), 获取网格高度());
         if (滚动条.mouseScrolled(mouseX, mouseY, scrollX, delta, 在网格)) return true;

@@ -4,7 +4,6 @@ in vec2 uv;
 #moj_import <puellamagi:mana_tint.glsl>
 in vec2 rest;
 in vec3 tint;
-in float fringe;
 in vec3 flow;
 in vec3 normal;
 in float phase;
@@ -28,10 +27,5 @@ void main() {
     vec3 hue = mix(deep,cyan,.32+sheen*.48+.18*edge);
     hue += vec3(.44,.49,.27)*thread + vec3(.44,.45,.20)*front;
     float alpha = (.21+.89*flow.x)*(.16+.3*sheen+.28*edge+.43*thread+.39*drive+.49*front);
-    if(fringe>.5) {
-        float outside=smoothstep(.052,.135,abs(rest.x));
-        float rise=1.-smoothstep(.67,.99,rest.y);
-        alpha*=outside*rise*(.24+.56*sheen+.35*thread);
-    }
     fragColor = vec4(manaTone(hue,tint)+fabric.rgb*.22,clamp(alpha,0.,.85)*fabric.a*smoothstep(0.,.28,flow.x));
 }

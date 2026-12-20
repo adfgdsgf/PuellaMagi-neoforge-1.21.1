@@ -11,6 +11,7 @@ in float alpha;
 flat in float span;
 flat in vec2 drive;
 flat in float selected;
+flat in vec2 effects;
 out vec4 fragColor;
 
 float glow(float x) {return exp2(-x*x);}
@@ -137,6 +138,20 @@ void main(){
         light+=mix(pearl,gold,step(.78,r))*star(p,size,px)*(.66+.47*cos(r*43.+t*2.));
     }
     light+=stress*(glow(v*.94)*mix(dye,pearl,.35)*.72+pearl*fibre(v-seam,.062,px));
+    // Fold light towards the constraint axis. The passing echo rides the same wave as compression.
+    if(effects.x>0.){
+        float gather=fract(t*.65+.06*sin(s*2.));
+        float stitch=sin(gather*3.14159)*fibre(abs(y)-(.09+.71*(1.-gather))*w,.025,px);
+        float core=fibre(y,.021,px)*(.68+.23*cos(s*3.));
+        light+=mix(pearl,dye,.38)*(stitch+core);
+        opacity+=.23*(stitch+core);
+    }
+    if(effects.y>0.){
+        float breath=.52+.22*sin(t*1.65+s*.64);
+        float fleck=pow(.5+.5*cos(x*6.2),7.)*fibre(v+thread*.56,.04,px);
+        light+=gold*fleck*breath+load.y*(gold*.75+pearl*.36)*glow(y*1.55);
+        opacity+=.21*fleck+.26*load.y*glow(y*1.4);
+    }
     float ends=star(vec2(min(abs(x),abs(x-span)),y),.47,px);
     float tip=glow(length(vec2(min(abs(x),abs(x-span)),y))*3.6);
     float fade=1.-smoothstep(.09,1.56,outside);

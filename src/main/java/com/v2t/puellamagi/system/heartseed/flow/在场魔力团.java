@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
+import com.v2t.puellamagi.system.magic.接触感应;
 import java.util.Optional;
 
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
@@ -34,7 +35,13 @@ final class 在场魔力团 extends 维持体 {
     private Vec3 法向=Vec3.ZERO;
 
     private 魔力作用 作用=魔力作用.普通;
+    private 接触感应 感应;
+    @Override public 接触感应 感应器() {return 感应;}
+    @Override public boolean 约束中() {return 作用.有(魔力作用.种类.约束);}
+
     void 标记(long 编号,Vec3 法向,魔力作用 作用) {
+        if(!作用.有(魔力作用.种类.感应)) 感应=null;
+        else if(感应==null || this.编号!=编号) 感应=new 接触感应(编号);
         this.作用=作用;
         this.编号=编号;
         this.法向=法向;
@@ -188,7 +195,7 @@ final class 在场魔力团 extends 维持体 {
     @Override protected int 平移参照() { return 平移参照; }
 
     @Override public 环境动力 动力() {
-        if(!作用.作用中()) return 环境动力.空;
+        if(!作用.有施力或阻滞()) return 环境动力.空;
         double 冲量=驱动冲量();
         double 阻力=作用.有(魔力作用.种类.阻滞)?冲量:0;
         return new 环境动力(作用.方向(姿态.形(),法向).scale(冲量),阻力,阻力/(截面().份量()*截面().半径()));

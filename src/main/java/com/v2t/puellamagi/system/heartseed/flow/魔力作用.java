@@ -7,14 +7,14 @@ import java.util.Set;
 
 /** 每个放置物只保存一组作用。几何、所有权和供能沿用该放置物，重复添加不叠层。 */
 public record 魔力作用(Set<种类> 各项) {
-    public enum 种类 { 阻隔,施力,阻滞 }
+    public enum 种类 { 阻隔,施力,阻滞,约束,感应 }
     public static final 魔力作用 普通=单项(种类.阻隔);
 
     public 魔力作用 { 各项=Set.copyOf(各项); }
     public static 魔力作用 单项(种类 项) {return new 魔力作用(Set.of(项));}
     public boolean 有(种类 项) {return 各项.contains(项);}
     public boolean 实体化() {return 有(种类.阻隔);}
-    public boolean 作用中() {return 有(种类.施力)||有(种类.阻滞);}
+    public boolean 有施力或阻滞() {return 有(种类.施力)||有(种类.阻滞);}
 
     public 魔力作用 调整(种类 项,boolean 添加) {
         if(有(项)==添加) return this;

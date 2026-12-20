@@ -13,7 +13,8 @@ import java.util.Optional;
 
 /** 槽位提供操作意图。世界里产生的魔力仍由同一份魔力会话持有。 */
 public enum 临场技能 implements I技能 {
-    施力("mana_force",种类.施力),阻滞("mana_drag",种类.阻滞);
+    施力("mana_force",种类.施力),阻滞("mana_drag",种类.阻滞),
+    约束("mana_constraint",种类.约束),感应("mana_sensor",种类.感应);
 
     private final ResourceLocation id;
     private final 种类 作用;

@@ -52,7 +52,15 @@ public final class 魔力场 {
     private final HashMap<ServerPlayer, Vec3> 触感 = new HashMap<>();
     private final ArrayList<载体> 活跃 = new ArrayList<>();
 
-    private final ArrayList<维持体> 动力区=new ArrayList<>();
+    private final ArrayList<维持体> 动力区=new ArrayList<>(),感应区=new ArrayList<>();
+
+    @SubscribeEvent
+    public static void 经过(net.neoforged.neoforge.event.tick.EntityTickEvent.Post 事件) {
+        var 物=事件.getEntity();
+        if(!(物.level() instanceof ServerLevel 世界) || !世界.hasData(模组附件.世界魔力)) return;
+        var 区=世界.getData(模组附件.世界魔力).感应区;
+        if(!区.isEmpty()) 场内运动.观察(世界,物,区);
+    }
 
     @SubscribeEvent
     public static void 接触(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre 事件) {
@@ -145,11 +153,20 @@ public final class 魔力场 {
         // 命中回调可以新增载体。新载体从下一步开始参与扫掠。
         var 本刻 = new ArrayList<载体>(活跃.size());
         for (var 体 : 活跃) if (体.有效(世界) && 体.就绪(世界.getGameTime())) 本刻.add(体);
+        for(var 团:场.感应区) {
+            var 感应=团.感应器();
+            if(感应==null || !团.有效(世界)) continue;
+            var 回声=感应.结算(世界.getGameTime());
+            if(回声!=null && 世界.getServer().getPlayerList().getPlayer(团.来源().getUUID())==团.来源())
+                com.v2t.puellamagi.foundation.network.网络工具.发送给玩家(团.来源(),回声);
+        }
+        场.感应区.clear();
         场.动力区.clear();
         var 碰撞=new ArrayList<载体>(本刻.size());
         for(var 体:本刻) {
             if(体 instanceof 维持体 团) {
-                if(!团.动力().equals(com.v2t.puellamagi.foundation.physics.环境动力.空)) 场.动力区.add(团);
+                if(团.感应器()!=null) 场.感应区.add(团);
+                if(团.约束中() || !团.动力().equals(com.v2t.puellamagi.foundation.physics.环境动力.空)) 场.动力区.add(团);
                 if(!团.实体化()) {
                     团.前进(团.余时());
                     continue;

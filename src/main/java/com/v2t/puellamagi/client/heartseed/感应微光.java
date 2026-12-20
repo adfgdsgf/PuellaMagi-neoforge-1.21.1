@@ -22,6 +22,11 @@ public final class 感应微光 {
     private static List<感应> 波 = List.of(), 触 = List.of();
     private static long 接收刻, 触发刻;
 
+    public static void 回响(Vec3 来向,double 强度,long 刻) {
+        触=List.of(new 感应(0,来向.normalize().scale(强度)));
+        触发刻=刻;
+    }
+
     public static void 接收(魔力回馈包 包) {
         var 世界 = Minecraft.getInstance().level;
         if (世界 == null) return;
@@ -57,7 +62,7 @@ public final class 感应微光 {
         for (var 点 : 触) {
             double t = Math.clamp((刻 - 触发刻) / 触感时长, 0, 1);
             double 强 = Math.min(1, 点.来向().length()) * (1 - t);
-            var 位 = 眼.add(点.来向().normalize().scale(.25));
+            var 位 = 绘.触感位置(点.来向());
             绘.晕(位, .018 + .03 * t, 强, 魔力光绘.紫, .15, 16);
             绘.闪光(位, .024 * (1 - t), 强);
         }

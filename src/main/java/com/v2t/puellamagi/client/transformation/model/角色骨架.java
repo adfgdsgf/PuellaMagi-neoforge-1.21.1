@@ -344,7 +344,7 @@ public final class 角色骨架 {
                     // 顶点色携带底色与投入，UV1 是静止模型坐标，UV2 存瞬时负荷、过渡、相位与材质标志。
                     else out.addVertex(pose,v[i]).setColor(底色|((显色>>16&255)<<24)).setUv(点.u,点.v)
                             .setUv1(Math.round(点.pos.x*坐标比例),Math.round(点.pos.y*坐标比例))
-                            .setUv2(显色&65535,时间|((显色&0x02000000)>>>10)).setNormal(pose,normal.x,normal.y,normal.z);
+                            .setUv2(显色&65535,时间).setNormal(pose,normal.x,normal.y,normal.z);
                 }
                 return;
             }

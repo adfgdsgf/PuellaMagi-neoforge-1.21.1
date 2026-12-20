@@ -96,6 +96,7 @@ public final class 模组网络 {
                 StreamCodec.ofMember(丝线断裂包::encode, 丝线断裂包::decode), 丝线断裂包::handle);
         registrar.playToClient(造物显现包.TYPE, 造物显现包.编码, 造物显现包::接收);
         registrar.playToClient(受力显现包.TYPE, 受力显现包.编码, 受力显现包::接收);
+        registrar.playToClient(魔力回声包.TYPE, 魔力回声包.编码, 魔力回声包::接收);
         registrar.playToClient(魔力回馈包.TYPE,
                 StreamCodec.ofMember(魔力回馈包::encode, 魔力回馈包::decode), 魔力回馈包::handle);
         registrar.playToClient(魔力弹事件包.TYPE,

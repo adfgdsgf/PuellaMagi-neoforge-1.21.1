@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.client.heartseed;
 
 import com.v2t.puellamagi.system.heartseed.魔力底色;
+import com.v2t.puellamagi.system.heartseed.enhance.强化分配;
+import com.v2t.puellamagi.api.destruction.人体分区;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -53,16 +55,11 @@ public record 强化辉纹(强化过渡 状态,double 时刻,double 臂,double �
         return switch(名) {
             case "LeftArm","RightArm" -> 调色(状态.强度(双臂,时刻),臂);
             case "LeftLeg","RightLeg" -> 调色(状态.强度(双腿,时刻),腿);
+            // 头发、头饰和面部从 Head 继承同一层辉纹，沿用受击时的身体分区。
+            case "Head" -> 调色(状态.强度(强化分配.对应(人体分区.区域.头),时刻),身);
             case "UpBody","DownBody","AllBody" -> 调色(状态.强度(躯干,时刻),身);
-            // 保留皮肤、眼睛和表情。头颈随躯干供能，让鬓发、发带和帽沿接住少许余光。
-            case "HairFront","HairBack","LongHair","TempleLocks","Fringe","Bonnet" -> 发梢();
-            case "Head" -> -1;
             default -> 0;
         };
-    }
-    private int 发梢() {
-        double 量=状态.强度(躯干,时刻);
-        return 量<=0?-1:调色(量,身)|0x02000000;
     }
 
     private int 调色(double 强,double 脉冲) {

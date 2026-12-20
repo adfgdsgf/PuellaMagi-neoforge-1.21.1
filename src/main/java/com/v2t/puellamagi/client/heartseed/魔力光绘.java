@@ -89,6 +89,17 @@ public final class 魔力光绘 {
         if (draw != null) draw.提交();
     }
 
+    /** 触动落在视野外时沿来向压到视野边缘，正后方落在下沿。 */
+    Vec3 触感位置(Vec3 来向) {
+        var 前=up.cross(right).normalize();
+        var 投影=RenderSystem.getProjectionMatrix();
+        double 横=来向.dot(right),纵=来向.dot(up),深=来向.dot(前);
+        if(深<=0 && Math.hypot(横,纵)<1e-6) 纵=-1;
+        double 比=Math.max(Math.abs(横*投影.m00()),Math.abs(纵*投影.m11()));
+        double 尺度=.25/Math.max(1e-6,Math.max(深,比/.84));
+        return eye.add(前.scale(.25)).add(right.scale(横*尺度)).add(up.scale(纵*尺度));
+    }
+
     private void 提交() {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);

@@ -20,13 +20,15 @@ out float alpha;
 flat out float span;
 flat out vec2 drive;
 flat out float selected;
+flat out vec2 effects;
 
 void main() {
     vec4 view = ModelViewMat * vec4(Position,1.);
     gl_Position = ProjMat * view;
     sheet = vec2(UV0.x, float(UV1.x)*2.1);
     span = UV0.y;
-    selected = float(UV1.y);
+    selected = float(UV1.y & 1);
+    effects = vec2((UV1.y >> 1) & 1,(UV1.y >> 2) & 1);
     drive = Normal.xy;
     load = vec2(UV2)/32767.;
     tint = Color.rgb;
