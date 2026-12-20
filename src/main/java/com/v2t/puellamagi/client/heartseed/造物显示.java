@@ -20,7 +20,7 @@ public final class 造物显示 {
             if (旧!=null) 旧.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
             return;
         }
-        var 人=表.computeIfAbsent(包.编号(),id -> new RemotePlayer(世界,new GameProfile(id,"[Construct]")));
+        var 人=表.computeIfAbsent(包.编号(),id -> new RemotePlayer(世界,new GameProfile(包.归属(),"[Construct]")));
         人.setPos(包.原点());
         人.setOldPosAndRot();
         人.setData(模组附件.个人魔力色,new 魔力底色(包.底色()));

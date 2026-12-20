@@ -69,9 +69,10 @@ public final class 魔力场 {
             场内运动.预测(物);
             return;
         }
-        if(!(物.level() instanceof ServerLevel 世界) || !世界.hasData(模组附件.世界魔力)) return;
-        var 区=世界.getData(模组附件.世界魔力).动力区;
-        if(!区.isEmpty()) 场内运动.推进(世界,物,区);
+        if(!(物.level() instanceof ServerLevel 世界)) return;
+        var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
+        if(场!=null && !场.动力区.isEmpty()) 场内运动.推进(世界,物,场.动力区);
+        else if(物 instanceof ServerPlayer 人) 受约束区域.同步(人,null);
     }
 
     public static void 加入(载体 新) {

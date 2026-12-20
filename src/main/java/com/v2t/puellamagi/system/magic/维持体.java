@@ -73,6 +73,7 @@ public abstract class 维持体 implements 魔力场.载体 {
     public boolean 实体化() {return true;}
     public com.v2t.puellamagi.foundation.physics.环境动力 动力() {return com.v2t.puellamagi.foundation.physics.环境动力.空;}
     public 约束场 约束场() {return null;}
+    public long 约束编号() {return 0;}
     public 接触感应 感应器() {return null;}
     final 路径约束 路径() {
         return 约束场.路径(接触轮廓(),位置());

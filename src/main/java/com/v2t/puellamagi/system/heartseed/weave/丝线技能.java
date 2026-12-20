@@ -41,7 +41,7 @@ public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellama
             线=各线.isEmpty()?null:new 线组快照(各线,false);
         }
         var 尾=来源.getExistingData(模组附件.连线悬丝).orElse(null);
-        return new 造物显现包(来源.level().dimension().location(),编号,
+        return new 造物显现包(来源.level().dimension().location(),编号,来源.getUUID(),
                 com.v2t.puellamagi.system.heartseed.魔力底色.读取(来源).值(),Vec3.ZERO,null,线,尾);
     }
 

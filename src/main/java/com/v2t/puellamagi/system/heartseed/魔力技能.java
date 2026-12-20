@@ -29,7 +29,7 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
         var 雾=来源.getExistingData(模组附件.魔力显现).orElse(null);
         var 维度=来源.level().dimension().location();
         return 雾==null ? 造物显现包.撤下(维度,编号)
-                : new 造物显现包(维度,编号,魔力底色.读取(来源).值(),雾.各团().values().iterator().next().雾().位置(),雾,null,null);
+                : new 造物显现包(维度,编号,来源.getUUID(),魔力底色.读取(来源).值(),雾.各团().values().iterator().next().雾().位置(),雾,null,null);
     }
 
     @Override public ResourceLocation 获取ID() { return id; }

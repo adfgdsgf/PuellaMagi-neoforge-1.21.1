@@ -40,6 +40,7 @@ final class 在场魔力团 extends 维持体 {
     private 约束场 约束;
     @Override public 接触感应 感应器() {return 感应;}
     @Override public 约束场 约束场() {return 约束;}
+    @Override public long 约束编号() {return 编号;}
 
     void 标记(long 编号,Vec3 法向,魔力作用 作用) {
         if(!作用.有(魔力作用.种类.感应)) 感应=null;
