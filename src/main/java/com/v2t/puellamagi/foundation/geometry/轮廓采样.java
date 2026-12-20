@@ -12,14 +12,36 @@ public final class 轮廓采样 {
 
     /** 用相邻弦长限制两端切线。插值经过全部控制点，短段不会被长邻段拉成回环。 */
     public static Vec3 曲线(List<球组.球> 点,int i,double t) {
-        var a=点.get(i).偏移();
-        var b=点.get(i+1).偏移();
-        var 轴=b.subtract(a);
-        double 长=轴.length();
-        var 起=i==0 ? 轴 : b.subtract(点.get(i-1).偏移()).normalize().scale(长);
-        var 末=i+2==点.size() ? 轴 : 点.get(i+2).偏移().subtract(a).normalize().scale(长);
-        double u=1-t;
-        return a.lerp(b,t*t*(3-2*t)).add(起.scale(t*u*u)).subtract(末.scale(u*t*t));
+        return 截面(点,i,t).偏移();
+    }
+
+    /** 球心和半径共用插值权重。这样与同一平面相切的截面在变径时也始终相切。 */
+    public static 球组.球 截面(List<球组.球> 点,int i,double t) {
+        var a=点.get(i);
+        var b=点.get(i+1);
+        double 长=a.偏移().distanceTo(b.偏移());
+        boolean 闭合=点.size()>3 && 点.getFirst().偏移().equals(点.getLast().偏移());
+        int 前=i>0 ? i-1 : 闭合 ? 点.size()-2 : -1;
+        int 后=i+2<点.size() ? i+2 : 闭合 ? 1 : -1;
+        var 前点=前<0 ? a : 点.get(前);
+        var 后点=后<0 ? b : 点.get(后);
+        double u=1-t,比=t*t*(3-2*t),径差=b.半径()-a.半径();
+        double 起=t*u*u*切向比例(前点,b,长,径差);
+        double 末=u*t*t*切向比例(a,后点,长,径差);
+        var 中=a.偏移().lerp(b.偏移(),比)
+                .add(b.偏移().subtract(前点.偏移()).scale(起))
+                .subtract(后点.偏移().subtract(a.偏移()).scale(末));
+        double 径=a.半径()+径差*比+(b.半径()-前点.半径())*起-(后点.半径()-a.半径())*末;
+        return new 球组.球(中,径);
+    }
+
+    /** 限制三次曲线的控制柄不越过本段的半径范围，防止局部反向增粗或负半径。 */
+    private static double 切向比例(球组.球 左,球组.球 右,double 长,double 径差) {
+        double 跨度=左.偏移().distanceTo(右.偏移());
+        if(跨度<1e-8) return 0;
+        double 倍=长/跨度;
+        double 变化=右.半径()-左.半径();
+        return 变化==0 ? 倍 : clamp(3*径差/变化,0,倍);
     }
 
     public static 球组 沿线(List<球组.球> 点) {
@@ -32,7 +54,7 @@ public final class 轮廓采样 {
             int 段数=max(1,(int)ceil(长/min(a.半径(),b.半径())));
             for(int j=1;j<段数;j++) {
                 double t=(double)j/段数;
-                结果.add(new 球组.球(曲线(点,i,t),a.半径()+(b.半径()-a.半径())*t));
+                结果.add(截面(点,i,t));
             }
             结果.add(b);
         }

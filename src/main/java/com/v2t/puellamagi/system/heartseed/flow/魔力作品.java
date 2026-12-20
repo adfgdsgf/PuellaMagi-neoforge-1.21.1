@@ -23,6 +23,8 @@ public final class 魔力作品 {
         return p.getExistingData(模组附件.魔力作品记录).orElse(空);
     }
 
+    public static boolean 使用基础(Player p) {return 读取(p).当前().equals(基础);}
+
     public static 魔力构思 当前(Player p) {
         var 册=读取(p);
         return 册.查找(册.当前()).map(技能作品集.作品::参数).orElse(魔力构思.基础预设);

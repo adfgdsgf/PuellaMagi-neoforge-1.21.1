@@ -54,11 +54,11 @@ public final class 球组 {
 
     /** 每个材料样本都要能从来源直达。空心轮廓的内部不占空间。 */
     public boolean 可直达(碰撞场景 场景,Vec3 来源,Vec3 中心,double 距离) {
-        for(var 球:各球) {
-            var 点=中心.add(球.偏移);
-            if(来源.distanceToSqr(点)>距离*距离 || 场景.首个(来源,点).isPresent()) return false;
-        }
-        return true;
+        return 各球.stream().allMatch(球->点可达(场景,来源,中心.add(球.偏移),距离));
+    }
+
+    public static boolean 点可达(碰撞场景 场景,Vec3 来源,Vec3 点,double 距离) {
+        return 来源.distanceToSqr(点)<=距离*距离 && 场景.首个(来源,点).isEmpty();
     }
 
     public boolean 相交(Vec3 中心,AABB 盒) {

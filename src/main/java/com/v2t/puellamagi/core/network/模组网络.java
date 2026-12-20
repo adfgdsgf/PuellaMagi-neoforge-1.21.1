@@ -20,6 +20,7 @@ public final class 模组网络 {
         registrar.playToServer(试样操纵包.TYPE, 试样操纵包.编码, 试样操纵包::handle);
         registrar.playToServer(魔力调色包.TYPE, 魔力调色包.编码, 魔力调色包::接收);
         registrar.playToServer(强化方案包.TYPE, 强化方案包.CODEC, 强化方案包::handle);
+        registrar.playToServer(临场塑造包.TYPE, 临场塑造包.编码, 临场塑造包::接收);
         registrar.playToServer(魔力作品包.TYPE, 魔力作品包.CODEC, 魔力作品包::handle);
         registrar.playToServer(飞行调配包.TYPE, 飞行调配包.CODEC, 飞行调配包::handle);
         registrar.playToServer(丝线开发包.TYPE,

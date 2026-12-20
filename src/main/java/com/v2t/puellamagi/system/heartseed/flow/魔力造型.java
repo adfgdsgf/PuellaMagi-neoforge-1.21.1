@@ -14,7 +14,7 @@ public record 魔力造型(List<球组.球> 截点, double 展幅, Vec3 法向, 
     public static final double 最大展幅=初始半径*5,最大跨度=最大展幅*2;
     // 边界同时用于交互和服务端解码，避免单条作品制造无界的逐刻碰撞工作。
     public static final int 最大点数=32;
-    private static final double 最大行程=最大跨度*4;
+    public static final double 最大行程=最大跨度*4;
 
     public enum 种类 { 点,线,面 }
     public static final 魔力造型 初始=点(初始半径);

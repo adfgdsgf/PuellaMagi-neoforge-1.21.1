@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.heartseed.workspace;
 
 import com.v2t.puellamagi.system.heartseed.魔力底色;
+import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import net.minecraft.world.entity.player.Player;
@@ -133,6 +134,40 @@ public final class 魔力团绘制 {
                 }
         }
         if(云!=null) {云.显示(底色);笔.绘制(事件,视);}
+        var 预览=临场塑造.取样(相机);
+        if(预览!=null) {
+            if(视==null) 视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
+                    new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
+            落笔(事件,视,预览,时,魔力底色.读取(mc.player));
+        }
+    }
+
+    private static void 落笔(RenderLevelStageEvent 事件,空间取景 视,临场塑造.预览 稿,double 时,魔力底色 色) {
+        笔.清空();
+        var 云=new 工坊光绘.云(事件,视,时/20);
+        var 警示=new 魔力底色(0xff564b);
+        var 影=显影(稿.形());
+        var 球列=稿.形().各球();
+        for(int 轮=0;轮<=1;轮++) {
+            boolean 有雾=false;
+            var 底=轮==0 ? 色 : 警示;
+            for(int i=0;i<球列.size();i++) {
+                if(稿.空间().受阻(i)!=(轮==1)) continue;
+                var 球=球列.get(i);
+                var 点=稿.原点().add(球.偏移());
+                if(点.subtract(视.眼()).dot(视.前())<.12) continue;
+                雾片(云,视,点,球.半径(),.96,影.get(i),时,球列.size()==1,0,i);
+                有雾=true;
+                if(i==0 || i==球列.size()-1)
+                    笔.星(视.投影(点),i==0?4:6,底.值(),.96);
+            }
+            if(有雾) {
+                云.显示(底);
+                if(轮==0 && !稿.空间().可用()) 云=new 工坊光绘.云(事件,视,时/20);
+            }
+        }
+        if(!稿.有效()) 笔.星(视.投影(视.眼().add(视.前())),10,警示.值(),1);
+        笔.绘制(事件,视);
     }
 
     private static final 空间取景 画面=new 空间取景(Vec3.ZERO,new Vec3(1,0,0),new Vec3(0,1,0),new Vec3(0,0,1));

@@ -15,7 +15,6 @@ import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.foundation.world.移动表面;
 import net.minecraft.world.phys.AABB;
 import com.v2t.puellamagi.system.magic.维持体;
-import com.v2t.puellamagi.system.magic.魔力表面;
 import com.v2t.puellamagi.system.magic.魔力接触;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -75,14 +74,7 @@ final class 在场魔力团 extends 维持体 {
         }
         if(参照.方案().定点布置()) {
             // 固定作品在指定空间形成，不能把整个轮廓从眼前扫过途中的实体。
-            var 眼=p.getEyePosition();
-            var 区域=形.范围(目标);
-            if(!场景.已加载(区域.minmax(new AABB(眼,眼))) || !场景.可放置(形,目标)
-                    || !形.可直达(场景,眼,目标,范围())) return Optional.empty();
-            for(var e:p.serverLevel().getEntities((Entity)null,区域,魔力表面::参与碰撞)) {
-                if(形.相交(目标,e.getBoundingBox().deflate(net.minecraft.world.phys.shapes.Shapes.EPSILON)))
-                    return Optional.empty();
-            }
+            if(!布置空间.检查(p,目标,形).可用()) return Optional.empty();
             var 团=new 在场魔力团(p,目标);
             团.姿态=团.待提交=姿态;
             团.设置轮廓(形);

@@ -270,6 +270,8 @@
   "mana_design.remove": "删除「%s」？",
   "mana_design.invalid": "名称重复或无效",
   "mana_design.miss": "没有指向符合条件的对象",
+  "mana_flow.sculpt": "第一人称下，按住技能键塑造魔力，松手成形。滚轮调粗细，右键取消。",
+  "mana_flow.outside": "超出塑造范围，请收回笔尖",
   "mana_flow.obstructed": "这里没有足够的空间展开魔力",
   "mana_space.debug_required": "需拥有魔力技能，请先收回正在操纵的魔力团。",
   "mana_space.title": "魔力空间",

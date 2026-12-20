@@ -6,7 +6,7 @@ import net.minecraft.world.phys.Vec3;
 /** 只记录控制来源与参照，速度、实际落点和外界冲量由场内的魔力团持有。 */
 public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 参照) {
     public enum 方式 {
-        收回,随行,引导,自由,停驻,发射;
+        收回,随行,引导,自由,停驻,发射,临场;
         boolean 接手中() {return this==随行 || this==引导;}
     }
     static final 操纵意图 空=new 操纵意图(方式.收回,0,Vec3.ZERO,null);
@@ -35,7 +35,7 @@ public record 操纵意图(方式 模式,double 距离,Vec3 锚点,施放参照 
 
     Vec3 目标(Vec3 随行点) {
         return switch(模式) {
-            case 停驻,发射 -> 锚点;
+            case 停驻,发射,临场 -> 锚点;
             case 随行,引导 -> 随行点;
             case 自由,收回 -> null;
         };

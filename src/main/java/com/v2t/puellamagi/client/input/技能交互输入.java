@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.input;
 
 import com.v2t.puellamagi.foundation.input.技能交互;
+import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.client.timestop.时停冻结帧;
 import com.v2t.puellamagi.client.客户端技能开启缓存;
@@ -60,7 +61,7 @@ public final class 技能交互输入 {
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         double y = event.getScrollDeltaY();
         if (y == 0 || 客户端复刻管理器.本地玩家是否输入回放中()) return;
-        if (发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)
+        if (临场塑造.调粗细(y) || 发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)
                 || 直接(y > 0 ? 技能交互.滚轮向前 : 技能交互.滚轮向后)) event.setCanceled(true);
     }
 
@@ -69,6 +70,7 @@ public final class 技能交互输入 {
             松开左键();
             return true;
         }
+        if(button==GLFW.GLFW_MOUSE_BUTTON_RIGHT && action==GLFW.GLFW_PRESS && 临场塑造.放弃()) return true;
         boolean modified = 按键绑定.技能修饰键.isDown() || 槽位组合输入.按住中();
         if(解析(button,action,modified).filter(技能交互输入::发送).isPresent()) return true;
         if(action!=GLFW.GLFW_PRESS) return false;

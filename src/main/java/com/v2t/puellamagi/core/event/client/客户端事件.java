@@ -2,6 +2,7 @@
 
 package com.v2t.puellamagi.core.event.client;
 
+import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.v2t.puellamagi.client.input.方案选择;
 import com.v2t.puellamagi.client.input.槽位组合输入;
 import com.v2t.puellamagi.system.ability.玩家能力;
@@ -346,6 +347,7 @@ public class 客户端事件 {
          */
         @SubscribeEvent
         public static void 客户端断开连接(ClientPlayerNetworkEvent.LoggingOut event) {
+            临场塑造.取消();
             com.v2t.puellamagi.client.adaptation.客户端适应界面缓存.清除();
             客户端队伍缓存.清除全部();
             // 队友位置平滑状态：与队伍缓存同期清，防换服后远处队友带着上一局旧坐标出现
@@ -420,7 +422,7 @@ public class 客户端事件 {
                     if (!修饰键 && 检查技能是否冷却中(player, i)) continue;
 
                     技能键按住状态[i] = true;
-                    if (!修饰键 && (槽位组合输入.按下(player,i) || 方案选择.按下(player,i))) continue;
+                    if (!修饰键 && (临场塑造.按下(player,i) || 槽位组合输入.按下(player,i) || 方案选择.按下(player,i))) continue;
                     网络工具.发送到服务端(new 技能按下请求包(i, 修饰键));
                     if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
@@ -431,7 +433,7 @@ public class 客户端事件 {
                     魔法少女模组.LOGGER.debug("技能键{} 按下（修饰键: {}）", i, 修饰键);
                 } else if (!当前按住 && 之前按住) {
                     技能键按住状态[i] = false;
-                    if (槽位组合输入.松开(player,i) || 方案选择.松开(player,i)) continue;
+                    if (临场塑造.松开(player,i) || 槽位组合输入.松开(player,i) || 方案选择.松开(player,i)) continue;
                     指向输入.松开(i);
                     网络工具.发送到服务端(new 技能松开请求包(i));
                     蓄力状态管理.结束槽位蓄力(i);
@@ -458,6 +460,7 @@ public class 客户端事件 {
         }
 
         private static void 释放所有技能键(Player player) {
+            临场塑造.取消();
             指向输入.清除全部();
             for (int i = 0; i < 技能键按住状态.length; i++) {
                 if (技能键按住状态[i]) {

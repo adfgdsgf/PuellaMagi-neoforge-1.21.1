@@ -270,6 +270,8 @@
   "mana_design.remove": "Delete “%s”?",
   "mana_design.invalid": "Name in use or invalid",
   "mana_design.miss": "Aim at an allowed target",
+  "mana_flow.sculpt": "In first person, hold the skill key to shape mana and release to cast. Scroll for thickness, right-click to cancel.",
+  "mana_flow.outside": "Outside the shaping range. Bring the tip closer.",
   "mana_flow.obstructed": "Not enough room for the magic to expand",
   "mana_space.debug_required": "Requires Mana. Recall your active mist first.",
   "mana_space.title": "Mana Studio",
