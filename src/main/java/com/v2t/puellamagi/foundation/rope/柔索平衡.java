@@ -8,6 +8,7 @@ import java.util.List;
 
 /** 一跨材料的弯曲和长度约束。端点固定，内部点按相邻弧段长度分担转向。 */
 final class 柔索平衡 {
+    private static final double 容差平方=1e-12;
     private final List<Double> 抬升;
     private final List<Vec3> 落点;
     private final 滑移碰撞 碰撞;
@@ -55,30 +56,35 @@ final class 柔索平衡 {
     }
 
     void 求解(Vec3[] nodes,Vec3[] last,Vec3[] force,double[] arc,double length,double slack) {
-        弯曲平衡(nodes,last,arc,slack);
-        // 用实际可达的横移补回弯曲缩短的弧长。高度已由重力与接触共同确定。
-        for(int i=0;i<=末点();i++) {
-            var base=落点.get(i);
-            last[i]=new Vec3(base.x,nodes[i].y,base.z);
-            force[i]=nodes[i].subtract(last[i]);
+        double range2=半径*Math.max(0,slack);
+        弯曲平衡(nodes,last,force,arc,range2);
+        // 只有法向位移能一阶改变弧长。切向分量只移动采样点，放大会把贴墙的折角拖到空处。
+        force[0]=force[末点()]=Vec3.ZERO;
+        for(int i=1;i<末点();i++) {
+            var offset=nodes[i].subtract(落点.get(i)).multiply(1,0,1);
+            var tangent=nodes[i+1].subtract(nodes[i-1]).multiply(1,0,1).normalize();
+            force[i]=offset.subtract(tangent.scale(tangent.dot(offset)));
         }
+        平面松弛(force,length/末点());
+        for(int i=0;i<=末点();i++) last[i]=nodes[i].subtract(force[i]);
+        var reaction=new Vec3[nodes.length];
         for(int pass=0;pass<4;pass++){
             double amount=候选(last,force,length,1);
             if(Math.abs(amount-1)<1e-6) break;
-            for(int i=1;i<末点();i++) {
+            // 校长前的整条路径供接触求解读取，固定端也必须保留真实坐标。
+            for(int i=0;i<=末点();i++) {
                 var p=nodes[i];
-                nodes[i]=p.add(force[i].scale(amount-1));
+                if(i>0 && i<末点()) nodes[i]=p.add(force[i].scale(amount-1));
                 force[i]=p;
             }
-            if(!投影(nodes,force)) break;
-            for(int i=1;i<末点();i++) force[i]=nodes[i].subtract(last[i]);
+            if(!接触平衡(nodes,force,reaction,range2)) break;
+            for(int i=0;i<=末点();i++) force[i]=nodes[i].subtract(last[i]);
         }
     }
 
     /** 地面限制向下的位移，但不固定切线。按实际段长把转向分给接触两侧的材料。 */
-    private void 弯曲平衡(Vec3[] nodes,Vec3[] last,double[] arc,double spare) {
-        // 这里采用近似的弯曲尺度。余长趋零时过渡区随之收缩，远离接触处只保留线径尺度。
-        double range2=半径*Math.max(0,spare);
+    private void 弯曲平衡(Vec3[] nodes,Vec3[] last,Vec3[] reaction,double[] arc,double range2) {
+        // 余长趋零时过渡区随之收缩，远离接触处只保留线径尺度。
         if(range2<=0) return;
         double range=Math.sqrt(range2);
         double section=Math.min(4*半径*半径,range2);
@@ -104,15 +110,33 @@ final class 柔索平衡 {
                 before=after;
             }
             回代(nodes,false);
-            投影(nodes,last);
+            接触平衡(nodes,last,reaction,range2);
         }
+    }
+
+    /** 接触点的实际让位量是边界条件。用相邻材料的弯曲约束传递反力，防止只推开一条短弦形成折点。 */
+    private boolean 接触平衡(Vec3[] nodes,Vec3[] last,Vec3[] reaction,double range2) {
+        System.arraycopy(nodes,0,reaction,0,nodes.length);
+        if(!投影(reaction,last)) return false;
+        reaction[0]=reaction[末点()]=Vec3.ZERO;
+        for(int i=1;i<末点();i++) {
+            var delta=reaction[i].subtract(nodes[i]);
+            double span2=last[i].distanceToSqr(last[i-1])+last[i].distanceToSqr(last[i+1]);
+            double k=delta.lengthSqr()>容差平方 ? 0 : range2/Math.max(容差平方,span2);
+            reaction[i]=delta;
+            消元(reaction,i,k,k,false);
+        }
+        回代(reaction,false);
+        for(int i=1;i<末点();i++) nodes[i]=nodes[i].add(reaction[i]);
+        投影(nodes,last);
+        return true;
     }
 
     private boolean 投影(Vec3[] nodes,Vec3[] previous) {
         boolean blocked=false;
         for(int i=1;i<末点();i++) {
             var p=碰撞.滑动(previous[i],nodes[i]);
-            blocked|=nodes[i].distanceToSqr(p)>1e-12;
+            blocked|=nodes[i].distanceToSqr(p)>容差平方;
             nodes[i]=p;
         }
         return 约束线段(nodes,碰撞) || blocked;
@@ -121,6 +145,7 @@ final class 柔索平衡 {
     boolean 约束线段(Vec3[] nodes,滑移碰撞 space) {
         boolean blocked=false;
         for(int i=1;i<=末点();i++) {
+            if(space.仅水平() && 抬升.get(i)<=0 && 抬升.get(i-1)<=0) continue;
             var shift=space.线段分离(nodes[i-1],nodes[i]);
             if(shift.lengthSqr()==0) continue;
             blocked=true;
@@ -135,18 +160,26 @@ final class 柔索平衡 {
         double variation=0;
         for(int i=1;i<=末点();i++) variation+=force[i].distanceTo(force[i-1]);
         if (variation<1e-8) return 0;
-        double lo=0,hi=2*length/variation;
+        // 弧长是横移量的凸函数。从上界沿切线收敛，导数退化时回到区间二分。
+        double lo=0,hi=2*length/variation,amount=hi;
         for(int step=0;step<23;step++) {
-            double scale=sign*(lo+hi)*.5;
-            double total=0;
+            double scale=sign*amount;
+            double total=0,slope=0;
             for(int i=1;i<=末点();i++) {
-                double x=base[i].x-base[i-1].x+scale*(force[i].x-force[i-1].x);
+                double dx=force[i].x-force[i-1].x,dz=force[i].z-force[i-1].z;
+                double x=base[i].x-base[i-1].x+scale*dx;
                 double y=base[i].y-base[i-1].y;
-                double z=base[i].z-base[i-1].z+scale*(force[i].z-force[i-1].z);
-                total+=Math.sqrt(x*x+y*y+z*z);
+                double z=base[i].z-base[i-1].z+scale*dz;
+                double span=Math.sqrt(x*x+y*y+z*z);
+                total+=span;
+                if(span>1e-12) slope+=(x*dx+z*dz)/span;
             }
-            if (total<length) lo=Math.abs(scale);
-            else hi=Math.abs(scale);
+            double error=total-length;
+            if(Math.abs(error)<1e-7) return scale;
+            if(error<0) lo=amount;
+            else hi=amount;
+            double next=sign*slope>1e-10 ? amount-error/(sign*slope) : lo;
+            amount=next>lo && next<hi ? next : (lo+hi)*.5;
         }
         return sign*lo;
     }

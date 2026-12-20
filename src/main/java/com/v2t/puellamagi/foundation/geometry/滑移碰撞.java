@@ -5,6 +5,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 /** 扫掠带半径的点。接触时消除压入表面的分量，保留面内位移。相邻查询共用局部碰撞形状。 */
 public final class 滑移碰撞 {
@@ -13,8 +15,11 @@ public final class 滑移碰撞 {
     public static final int 最大接触次数=3;
     private final 碰撞场景 世界;
     private final double 半径;
-    private final boolean 水平;
-    private final ArrayList<AABB> 形状 = new ArrayList<>();
+    // 仅跨同一次求解的多轮迭代保留截面，下一次读取世界时重新采集。
+    private ArrayList<AABB> 形状 = new ArrayList<>();
+    private record 截面格(int x,double minY,double maxY,int z) {}
+    private record 局部(AABB 范围,ArrayList<AABB> 形状) {}
+    private final Map<截面格,局部> 平面格;
     private AABB 邻域;
     private boolean 触地;
 
@@ -28,18 +33,42 @@ public final class 滑移碰撞 {
     }
 
     private 滑移碰撞(碰撞场景 world,double radius,boolean horizontal) {
-        水平 = horizontal;
+        平面格 = horizontal ? new HashMap<>() : null;
         世界 = world;
         半径 = radius + 容差;
     }
 
+    public boolean 仅水平() { return 平面格!=null; }
     public boolean 已触地() { return 触地; }
 
     private void 查询(Vec3 a, Vec3 b) {
         if (邻域 != null && 邻域.contains(a) && 邻域.contains(b)) return;
-        邻域 = new AABB(a,b).inflate(1);
-        形状.clear();
-        世界.收集(邻域.inflate(半径), box -> 形状.add(box.inflate(半径,水平 ? 0 : 半径,半径)));
+        if(仅水平()) {
+            var key=new 截面格((int)Math.floor(a.x),Math.min(a.y,b.y),Math.max(a.y,b.y),(int)Math.floor(a.z));
+            var cell=平面格.computeIfAbsent(key,this::截面);
+            if(cell.范围.contains(b)){
+                邻域=cell.范围;
+                形状=cell.形状;
+                return;
+            }
+        }
+        邻域 = new AABB(a,b).inflate(1,仅水平() ? 容差 : 1,1);
+        if(仅水平()) 形状=new ArrayList<>();
+        else 形状.clear();
+        收集(邻域,形状);
+    }
+
+    private 局部 截面(截面格 key) {
+        var bounds=new AABB(key.x-1,key.minY-容差,key.z-1,key.x+2,key.maxY+容差,key.z+2);
+        var boxes=new ArrayList<AABB>();
+        收集(bounds,boxes);
+        return new 局部(bounds,boxes);
+    }
+
+    private void 收集(AABB bounds,ArrayList<AABB> boxes) {
+        double y=仅水平() ? 0 : 半径;
+        世界.收集(bounds.inflate(半径,y,半径),box -> boxes.add(box.inflate(半径,y,半径)));
+
     }
 
     private record 接触(Vec3 点, Vec3 法向) {}
@@ -59,7 +88,7 @@ public final class 滑移碰撞 {
         for (var box : 形状) {
             if (!box.contains(point)) continue;
             for (var face : 各面) {
-                if (水平 && face.getAxis()==Direction.Axis.Y) continue;
+                if (仅水平() && face.getAxis()==Direction.Axis.Y) continue;
                 double depth = 深度(box,point,face);
                 if (depth >= min) continue;
                 var axis = Vec3.atLowerCornerOf(face.getNormal());
@@ -84,10 +113,11 @@ public final class 滑移碰撞 {
         接触 best = null;
         double min = Double.POSITIVE_INFINITY;
         for (var box : 形状) {
+            if(!box.intersects(a,b)) continue;
             var hit = box.clip(a,b).orElse(null);
             if (hit == null || a.distanceToSqr(hit) >= min) continue;
             for (var face : 各面) {
-                if (水平 && face.getAxis()==Direction.Axis.Y) continue;
+                if (仅水平() && face.getAxis()==Direction.Axis.Y) continue;
                 if (深度(box,a,face) > 0 || Math.abs(深度(box,hit,face)) > 容差) continue;
                 var normal = Vec3.atLowerCornerOf(face.getNormal());
                 best = new 接触(hit.add(normal.scale(容差)),normal);
@@ -111,7 +141,7 @@ public final class 滑移碰撞 {
             for(var face:各面) {
                 var axis=Vec3.atLowerCornerOf(face.getNormal());
                 if(face.getAxisDirection()==Direction.AxisDirection.NEGATIVE) axis=axis.cross(edge).normalize();
-                if(axis.lengthSqr()==0 || (水平 && axis.y!=0)) continue;
+                if(axis.lengthSqr()==0 || (仅水平() && axis.y!=0)) continue;
                 double offset=center.dot(axis);
                 double depth=接触面.投影半径(box,axis)+Math.abs(edge.dot(axis))*.5-Math.abs(offset);
                 if(depth>=min) continue;

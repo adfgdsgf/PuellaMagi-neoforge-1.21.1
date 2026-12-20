@@ -66,22 +66,14 @@ final class 贴地余长 {
         return cost;
     }
 
-    /** 法向取自当前弧段。切向在松弛段内平均，避免沿原始棱角的两条固定法向挤出折痕。 */
+    /** 取投影面积对节点位置的梯度。两侧线段的投影越短，分到的横向压力越小。 */
     private void 压力(Vec3[] nodes,Vec3[] force,柔索平衡 平衡,double step) {
         force[0]=force[末点()]=Vec3.ZERO;
-        double range=Math.max(1,最大抬升/step);
         for(int i=1;i<末点();i++) {
-            var tangent=取点(nodes,i+range).subtract(取点(nodes,i-range));
-            force[i]=new Vec3(-tangent.z,0,tangent.x).normalize().scale(抬升.get(i));
+            var edge=nodes[i+1].subtract(nodes[i-1]);
+            force[i]=new Vec3(-edge.z,0,edge.x).scale(抬升.get(i)/step);
         }
         平衡.平面松弛(force,step);
-    }
-
-    private static Vec3 取点(Vec3[] nodes,double index) {
-        if (index<=0) return nodes[0];
-        if (index>=nodes.length-1) return nodes[nodes.length-1];
-        int i=(int)index;
-        return nodes[i].lerp(nodes[i+1],index-i);
     }
 
     /** 在实际铺开的材料上分散弯曲，再把缩短的余量还给可滑动的节点。 */
@@ -90,20 +82,24 @@ final class 贴地余长 {
         var last=new Vec3[nodes.length];
         var arc=new double[nodes.length];
         double step=length/末点();
-        // 分步释放余量，让障碍反力先传到相邻材料，避免一次大跨度推过转角。
+        // 逐步放出余长，再在定长下平衡接触。半步松弛防止碰撞和弯曲来回过冲。
         double initial=0;
         for(int i=1;i<nodes.length;i++) initial+=nodes[i].distanceTo(nodes[i-1]);
-        int iterations=6;
-        for(int pass=0;pass<iterations;pass++) {
+        int stages=6;
+        for(int pass=0;pass<2*stages;pass++) {
             System.arraycopy(nodes,0,last,0,nodes.length);
             if(pass>0) {
+                // 换采样位置沿原线走，不把重采样当作材料横穿空间的一次位移。
                 等距(nodes,last,arc);
-                平衡.平面松弛(nodes,step);
+                平衡.约束线段(nodes,contact);
+                System.arraycopy(nodes,0,last,0,nodes.length);
                 压力(nodes,force,平衡,step);
+                平衡.平面松弛(nodes,step);
             }
-            double target=initial+(length-initial)*(pass+1)/iterations;
+            double fraction=Math.min(1.0,(pass+1.0)/stages);
+            double target=initial+(length-initial)*fraction;
             double scale=平衡.候选(nodes,force,target,side);
-            for(int i=1;i<末点();i++) nodes[i]=nodes[i].add(force[i].scale(scale));
+            for(int i=1;i<末点();i++) nodes[i]=last[i].lerp(nodes[i].add(force[i].scale(scale)),.5);
             约束(nodes,last,contact);
             平衡.约束线段(nodes,contact);
         }
@@ -128,7 +124,7 @@ final class 贴地余长 {
         for(int i=1;i<末点();i++) 落点.set(i,nodes[i]);
     }
 
-    /** 按真实里程重新分配同一支撑面上的采样点，避免弯曲集中在原折线的一两个点。 */
+    /** 沿同一支撑面上的原折线等弧长采样，跨越棱边的短弦仍需参与接触约束。 */
     private void 等距(Vec3[] nodes,Vec3[] last,double[] arc) {
         for(int i=1;i<末点();i++) {
             if(抬升.get(i)<=0) continue;
@@ -143,7 +139,7 @@ final class 贴地余长 {
                 double d=arc[i]*(j-first)/(i-first);
                 while(edge<i && arc[edge]<d) edge++;
                 double span=arc[edge]-arc[edge-1];
-                if(span>1e-9) nodes[j]=last[j].lerp(last[edge-1].lerp(last[edge],(d-arc[edge-1])/span),.25);
+                if(span>1e-9) nodes[j]=last[edge-1].lerp(last[edge],(d-arc[edge-1])/span);
             }
         }
     }
@@ -167,12 +163,15 @@ final class 贴地余长 {
             for(int i=1;i<末点();i++) {
                 if(抬升.get(i)<=0) continue;
                 var support=correction[i];
+                if(support==Vec3.ZERO && correction[i-1]==Vec3.ZERO && correction[i+1]==Vec3.ZERO) continue;
                 var mean=correction[i-1].lerp(correction[i+1],.5);
-                correction[i]=support.add(滑移碰撞.沿面分量(mean.subtract(support),support.normalize()));
+                correction[i]=support==Vec3.ZERO ? mean :
+                        support.add(滑移碰撞.沿面分量(mean.subtract(support),support.normalize()));
             }
         }
         for(int i=1;i<末点();i++) {
             if (抬升.get(i)<=0) continue;
+            if(correction[i]==Vec3.ZERO) continue;
             var p=contact.滑动(last[i],nodes[i].add(correction[i]));
             nodes[i]=new Vec3(p.x,last[i].y,p.z);
         }
