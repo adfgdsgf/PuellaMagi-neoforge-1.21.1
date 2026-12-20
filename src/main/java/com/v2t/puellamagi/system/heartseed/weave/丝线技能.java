@@ -67,6 +67,9 @@ public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellama
     @Override public OptionalInt 拖动目标(Player p) {
         return 牵引选取.瞄准(p, p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备));
     }
+    @Override public boolean 可继续拖动(Player p,int handle) {
+        return 牵引选取.可拖动(p,p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备),handle);
+    }
     @Override public double 平移行程(Player p,int handle) {
         var group = p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
         for (var entry : group.各线()) {

@@ -102,6 +102,11 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
 
     public boolean 使用视线() { return 控制.允许(来源.视线); }
 
+    /** 明确布置在空间里的作品只在落点成形。随行、视线引导以及未摆放的自由魔力保留移动过程。 */
+    public boolean 定点布置() {
+        return 布置.isPresent() && !跟随位置() && !跟随转身() && !使用视线();
+    }
+
     public boolean 跟随位置() {
         return 目标.isPresent() && 布置.map(相对布置::随位置).orElse(true);
     }

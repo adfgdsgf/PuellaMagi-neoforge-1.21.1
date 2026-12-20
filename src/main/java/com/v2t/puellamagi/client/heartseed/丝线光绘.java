@@ -80,12 +80,12 @@ public final class 丝线光绘 {
                 丝线贴合.保留(player,group);
                 int selected = 0;
                 if (player == mc.player && mc.getCameraEntity() == player && mc.screen == null && group.操纵中()) {
-                    selection = 选中目标追踪器.视线()
-                            .map(ray -> 牵引选取.高亮(player,group,ray)).orElse(牵引选取.命中.无);
-                    selected=selection.编号();
-                    int drag = 指向输入.正在拖动(
-                            丝线技能.INSTANCE.获取ID());
-                    if (selected == 0) selected = drag;
+                    selected=指向输入.正在拖动(丝线技能.INSTANCE.获取ID());
+                    if(selected==0) {
+                        selection=选中目标追踪器.视线()
+                                .map(ray -> 牵引选取.高亮(player,group,ray)).orElse(牵引选取.命中.无);
+                        selected=selection.编号();
+                    }
                 }
                 牵引(buffer,player,event,group,selected);
             }

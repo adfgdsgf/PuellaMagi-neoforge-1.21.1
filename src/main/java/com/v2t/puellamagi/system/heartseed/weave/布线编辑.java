@@ -72,7 +72,7 @@ final class 布线编辑 {
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {
         if (!state.在场()) return Optional.empty();
         if(cut) {
-            var hit=牵引选取.解除目标(p);
+            var hit=牵引选取.当前命中(p);
             if(hit.残段()!=null) return Optional.of(state.解除(hit));
         }
         return 选取(p,state).flatMap(pick -> {
@@ -85,9 +85,9 @@ final class 布线编辑 {
     }
 
     private Optional<连线> 操作对象(ServerPlayer p, 丝线 state, boolean heldOnly) {
-        var group = p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
-        var pick = 牵引选取.选择(p,group,frame -> !heldOnly || frame.手持());
-        return state.连接().stream().filter(line -> line.编号() == pick.编号()).findFirst();
+        var pick = 牵引选取.当前命中(p);
+        if (pick.编号() == 0 || pick.残段() != null) return Optional.empty();
+        return state.连接().stream().filter(line -> line.编号() == pick.编号() && (!heldOnly || line.手持())).findFirst();
     }
 
     Optional<丝线> 改长(ServerPlayer p, 丝线 state, int delta, 连线.收放方式 mode) {
@@ -102,11 +102,8 @@ final class 布线编辑 {
 
     Optional<丝线> 松开(ServerPlayer p, 丝线 state) {
         if (!state.在场()) return Optional.empty();
-        var hit=牵引选取.解除目标(p);
-        if(hit.编号()!=0) return Optional.of(state.解除(hit));
-        // 有残段时禁止单线兜底抢走准星，避免选空误删其他连接。
-        if(state.连接().stream().anyMatch(连线::已断)) return Optional.empty();
-        return 操作对象(p,state,false).or(state::待接).map(line -> state.松开(Set.of(line.编号())));
+        var hit=牵引选取.当前命中(p);
+        return hit.编号()==0 ? Optional.empty() : Optional.of(state.解除(hit));
     }
 
     Optional<丝线> 限长(ServerPlayer p, 丝线 state, int delta) {

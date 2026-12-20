@@ -29,41 +29,42 @@ public final class 牵引选取 {
         return 选取(p,group,frame -> true,ray.限制(丝线.最长()),tails);
     }
 
-    static 命中 解除目标(Player p) {
+    static 命中 当前命中(Player p) {
         var group=p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
         return 高亮(p,group,交互工具.准星(p,丝线.最长(),e -> true));
     }
 
     static OptionalInt 瞄准(Player p, 线组快照 group) {
+        if(!group.操纵中()) return OptionalInt.empty();
         var ray = 交互工具.准星(p,丝线.最长(),e -> true);
         // 手势抓的是准星下的物体。多个支点共同控制它时，新增的下游连接不能抢走这个操作。
         if (ray.生物() != 0 && 线端.可甩动(p.level().getEntity(ray.生物()))) {
             for (var entry : group.各线().reversed()) {
-                if (entry.多支点() && entry.轨迹().目标实体() == ray.生物()) return OptionalInt.of(entry.编号());
+                if (entry.多支点() && entry.轨迹().目标实体() == ray.生物() && 可拖动(p,group,entry.编号()))
+                    return OptionalInt.of(entry.编号());
             }
         }
-        return 选择(p,group,frame -> {
-            if (frame.目标实体() == 0) return frame.手持() && frame.固定点().isPresent();
-            var e = p.level().getEntity(frame.目标实体());
-            return 线端.可甩动(e) && e != p && e.isAlive() && !e.isSpectator();
-        },ray).线号();
+        var hit=高亮(p,group,ray);
+        return hit.残段()==null && 可拖动(p,group,hit.编号()) ? hit.线号() : OptionalInt.empty();
+    }
+
+    /** 准星决定起手对象。后续只检查这条线是否仍然存在且可操作。 */
+    static boolean 可拖动(Player p,线组快照 group,int id) {
+        if(id==0 || !group.操纵中()) return false;
+        for(var entry:group.各线()) {
+            if(entry.编号()!=id) continue;
+            var frame=entry.轨迹();
+            if(frame.目标实体()==0) return frame.手持() && frame.固定点().isPresent();
+            var e=p.level().getEntity(frame.目标实体());
+            return 线端.可甩动(e) && e!=p && e.isAlive() && !e.isSpectator();
+        }
+        return false;
     }
 
     public record 命中(int 编号, boolean 靠根,垂线快照.标识 残段) {
         命中(int id,boolean root) { this(id,root,null); }
         public static final 命中 无 = new 命中(0,false);
         OptionalInt 线号() { return 编号 == 0 ? OptionalInt.empty() : OptionalInt.of(编号); }
-    }
-
-    static 命中 选择(Player p, 线组快照 group, Predicate<丝线快照> eligible) {
-        return 选择(p,group,eligible,交互工具.准星(p,丝线.最长(),e -> true));
-    }
-
-    private static 命中 选择(Player p, 线组快照 group, Predicate<丝线快照> eligible, 交互工具.视线 ray) {
-        var hit = 选取(p,group,eligible,ray);
-        if (hit.编号() != 0 || ray.生物() != 0 || group.各线().size() != 1) return hit;
-        var only = group.各线().getFirst();
-        return eligible.test(only.轨迹()) ? new 命中(only.编号(),false) : 命中.无;
     }
 
     static 命中 选取(Player p, 线组快照 group, Predicate<丝线快照> eligible, 交互工具.视线 ray) {

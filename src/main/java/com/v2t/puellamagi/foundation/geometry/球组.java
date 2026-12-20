@@ -52,6 +52,15 @@ public final class 球组 {
 
     public AABB 范围(Vec3 中心) {return 局部范围.move(中心);}
 
+    /** 每个材料样本都要能从来源直达。空心轮廓的内部不占空间。 */
+    public boolean 可直达(碰撞场景 场景,Vec3 来源,Vec3 中心,double 距离) {
+        for(var 球:各球) {
+            var 点=中心.add(球.偏移);
+            if(来源.distanceToSqr(点)>距离*距离 || 场景.首个(来源,点).isPresent()) return false;
+        }
+        return true;
+    }
+
     public boolean 相交(Vec3 中心,AABB 盒) {
         if (!范围(中心).intersects(盒)) return false;
         var 局部=盒.move(中心.reverse());

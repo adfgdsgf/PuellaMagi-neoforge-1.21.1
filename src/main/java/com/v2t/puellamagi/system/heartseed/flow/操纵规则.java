@@ -149,11 +149,10 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
                 return 初态();
             }
             意图=操纵意图.引出(新.get());
-            if(!团.显现(意图)) {
+            if(!切换作品(p,意图)) {
                 p.displayClientMessage(Component.translatable("mana_flow.obstructed"),true);
                 return 初态();
             }
-            团.重置位移();
         }
         if(意图.接手中() && !意图.参照().有效(p)) return 意图.定点(团.位置());
         if ((意图.模式()==操纵意图.方式.发射 || 意图.模式()==操纵意图.方式.自由)
@@ -164,10 +163,28 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
         return 后续;
     }
 
-    @Override public void 结束(ServerPlayer p,操纵意图 前) {
+    private boolean 切换作品(ServerPlayer p,操纵意图 意图) {
+        if(!意图.参照().方案().定点布置()) {
+            if(!团.显现(意图)) return false;
+            团.重置位移();
+            return true;
+        }
+        var 新团=在场魔力团.引出(p,意图);
+        if(新团.isEmpty()) return false;
+        撤去(p);
+        团=新团.get();
+        魔力场.加入(团);
+        return 团.显现(意图);
+    }
+
+    private void 撤去(ServerPlayer p) {
         if(团!=null) 团.收回();
         团=null;
         p.removeData(模组附件.魔力显现);
+    }
+
+    @Override public void 结束(ServerPlayer p,操纵意图 前) {
+        撤去(p);
         投入.释放(p);
         出力管理器.更新(p);
     }
