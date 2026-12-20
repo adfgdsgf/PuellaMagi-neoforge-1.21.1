@@ -38,7 +38,7 @@ public final class 滑移碰撞 {
         半径 = radius + 容差;
     }
 
-    public boolean 仅水平() { return 平面格!=null; }
+    private boolean 仅水平() { return 平面格!=null; }
     public boolean 已触地() { return 触地; }
 
     private void 查询(Vec3 a, Vec3 b) {
@@ -68,7 +68,6 @@ public final class 滑移碰撞 {
     private void 收集(AABB bounds,ArrayList<AABB> boxes) {
         double y=仅水平() ? 0 : 半径;
         世界.收集(bounds.inflate(半径,y,半径),box -> boxes.add(box.inflate(半径,y,半径)));
-
     }
 
     private record 接触(Vec3 点, Vec3 法向) {}

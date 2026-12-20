@@ -213,7 +213,7 @@ public final class 丝线光绘 {
             if (state.手持()) progress = Math.max(progress,cast.进度());
             var line = new 线身(cast,state.线径倍率(),taut,id == selected,target instanceof ItemEntity);
             var fall = 丝线贴合.垂度采样(p,id,partial,entry.下落(),required,length);
-            var inside = entry.展开(root,end,pivots,length,world,fall);
+            var inside = entry.展开(root,end,pivots,length,world,fall,丝线贴合.采样(p,id,entry.线形(),partial));
             var route = new 线路(root,inside,end,state.手持());
             routes.computeIfAbsent(route,key -> new ArrayList<>()).add(line);
             if (cast.进度() >= 1) tips.merge(end,line,(a,b) -> b.选中 ? b : a);

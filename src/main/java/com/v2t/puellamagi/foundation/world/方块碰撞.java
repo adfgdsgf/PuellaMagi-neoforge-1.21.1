@@ -16,6 +16,12 @@ import java.util.Optional;
 public record 方块碰撞(Player 玩家) implements 碰撞场景 {
     private static final double 查询容差 = 1e-5;
 
+    @Override public double 滑度(Vec3 surface) {
+        var pos=BlockPos.containing(surface);
+        var world=玩家.level();
+        return world.hasChunkAt(pos) ? world.getBlockState(pos).getFriction(world,pos,玩家) : 碰撞场景.super.滑度(surface);
+    }
+
     public boolean 已加载(AABB 范围) {
         return 玩家.level().hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
                 BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ));

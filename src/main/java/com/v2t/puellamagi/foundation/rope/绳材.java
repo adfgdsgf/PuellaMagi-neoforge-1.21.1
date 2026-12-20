@@ -16,6 +16,8 @@ public record 绳材(受拉材料.截面 截面, double 单位半径, double 弹
     public double 半径() { return 截面.半径(单位半径); }
     public double 线密度() { return 单位线密度 * 截面.面积(); }
     public double 抗拉刚度() { return 弹性模量 * 截面.面积(); }
+    /** 等效实心圆截面，EI = EA · r² / 4。沿用实际股数对应的半径和轴向刚度。 */
+    public double 抗弯刚度() { return 抗拉刚度()*半径()*半径()/4; }
     public double 刚度(double length) { return 截面.刚度(弹性模量,length); }
     public double 储能(double rest, double span) { return 截面.弹性势能(弹性模量,rest,span); }
     public 拉伸曲线 曲线() { return 截面.曲线(弹性模量); }

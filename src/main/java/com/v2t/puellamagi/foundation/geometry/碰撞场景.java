@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 public interface 碰撞场景 {
     Optional<AABB> 首个(Vec3 a, Vec3 b);
     boolean 空闲(Vec3 point);
+    default double 滑度(Vec3 surface) { return .6; }
     boolean 遮挡(三角面 sweep);
     void 收集(AABB area, Consumer<AABB> sink);
 
@@ -24,6 +25,7 @@ public interface 碰撞场景 {
     default 碰撞场景 包含(AABB bounds) {
         var scene = this;
         return new 碰撞场景() {
+            @Override public double 滑度(Vec3 surface) { return scene.滑度(surface); }
             @Override public void 收集(AABB area, Consumer<AABB> sink) {
                 scene.收集(area,sink);
                 if (bounds.intersects(area)) sink.accept(bounds);

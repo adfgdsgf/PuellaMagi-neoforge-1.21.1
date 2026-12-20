@@ -62,7 +62,7 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
 
     /** 受力索引仍指向最短承力路径，下一刻的接触跟踪则要从实际材料所在处开始。 */
     public 受载路径 铺设(List<Vec3> material, List<Integer> turns) {
-        if (material.size()==支点.size()+2) return this;
+        if (material.size()==支点.size()+2 && (turns.isEmpty() || material.equals(点列()))) return this;
         var shapes = new ArrayList<线形>(跨段.size());
         int begin=0,index=-1;
         for (int i=0;i<跨段.size()-1;i++) {

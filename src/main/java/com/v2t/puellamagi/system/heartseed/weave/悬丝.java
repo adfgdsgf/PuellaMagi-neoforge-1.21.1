@@ -14,10 +14,22 @@ import java.util.Map;
 public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初形, double 线长, int 股数, long 起始刻, 断裂运动 初速) {
     public static final StreamCodec<FriendlyByteBuf,断裂运动> 运动编码 = StreamCodec.of(
             (b,v) -> {
+                // 旧存档的首项是非负速度。新增材料快照使用负标记，保留旧残段可读性。
+                if(v.材料().isPresent()) {
+                    var rope=v.材料().get();
+                    b.writeDouble(-1);
+                    b.writeDouble(rope.截面().面积());
+                    线材存档.写物性(b,rope);
+                }
                 b.writeDouble(v.回弹());
                 b.writeVec3(v.压入());
                 b.writeDouble(v.作用长度());
-            }, b -> new 断裂运动(b.readDouble(),b.readVec3(),b.readDouble()));
+            }, b -> {
+                double tag=b.readDouble();
+                if(tag>=0) return new 断裂运动(tag,b.readVec3(),b.readDouble());
+                var rope=线材存档.读物性(b,b.readDouble());
+                return new 断裂运动(b.readDouble(),b.readVec3(),b.readDouble(),java.util.Optional.of(rope));
+            });
 
     public enum 类型 { 贴身, 手持, 方块, 实体 }
     public record 挂点(类型 类型值, Vec3 位置, int 实体号) {

@@ -80,7 +80,7 @@ public final class 心之种配置 {
     public static final ModConfigSpec.IntValue 每段长度 = builder.comment("每段丝线的可达距离（格）").defineInRange("length", 4, 1, 16);
     public static final ModConfigSpec.IntValue 最多段数 = builder.comment("单线允许放出的最大段数").defineInRange("segments", 4, 1, 12);
     public static final ModConfigSpec.IntValue 每段出力 = builder.comment("每段丝线持续占用的出力").defineInRange("output", 4, 1, 100000);
-    public static final ModConfigSpec.DoubleValue 绕线摩擦 = builder.comment("主动甩动时地形绕角对切向驱动的阻力系数，0 关闭").defineInRange("bendFriction", .35, 0, 2);
+    public static final ModConfigSpec.DoubleValue 绕线摩擦 = builder.comment("丝线接地滑动和绕角传力使用的摩擦系数，0 关闭").defineInRange("bendFriction", .35, 0, 2);
     public static final ModConfigSpec.DoubleValue 甩动推力 = builder.comment("每股丝线满速甩动时的切向冲量").defineInRange("swingImpulse", .65, .01, 4);
     public static final ModConfigSpec.DoubleValue 摆动限速 = builder.comment("连续甩动产生的最大切向速度（格/刻）").defineInRange("swingSpeed", 2.2, .1, 8);
     public static final ModConfigSpec.DoubleValue 停摆速度 = builder.comment("目标减速到此值后，手持线恢复随行（格/刻）").defineInRange("swingRestSpeed", .12, .01, 1);

@@ -17,9 +17,14 @@ public final class 地面支撑 {
         return velocity.multiply(kept,1,kept);
     }
 
+    /** 法向修正给出本步摩擦预算。预算足以抵消切向位移时静止，否则只扣除可抵消的部分。 */
+    public static Vec3 接地(Vec3 delta,double normal,double slip,double grip) {
+        return 抵消(delta,摩擦预算(normal,slip)*grip);
+    }
+
     /** 上提减轻脚下压力，离地时不再借力。 */
     public static Vec3 分担(Vec3 delta, double gravity, double slip, double grip) {
-        return 抵消(delta,摩擦预算(gravity-delta.y,slip)*grip);
+        return 接地(delta,gravity-delta.y,slip,grip);
     }
 
     /** 每刻最多扣除摩擦能抵消的速度，低速时精确停在零，不反向也不无限滑行。 */

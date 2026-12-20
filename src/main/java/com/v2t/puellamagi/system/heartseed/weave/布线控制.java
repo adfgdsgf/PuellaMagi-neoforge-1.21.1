@@ -23,7 +23,8 @@ import java.util.stream.Collectors;
 final class 布线控制 {
     void 位置(int 编号,java.util.function.Consumer<Vec3> 收集) { 在场.get(编号).位置(收集); }
     丝线快照 轨迹(int 编号) { return 在场.get(编号).快照(); }
-    void 恢复(int 编号,List<Vec3> 支点,double 应变) { 在场.get(编号).恢复(支点,应变); }
+    材料帧 线形(int 编号) { return 在场.get(编号).线形(); }
+    void 恢复(int 编号,List<Vec3> 支点,double 应变,材料帧 形状) { 在场.get(编号).恢复(支点,应变,形状); }
 
     private Set<线端> 多支点 = Set.of();
 
@@ -61,7 +62,7 @@ final class 布线控制 {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
             if (!line.已断() && 在场.get(line.编号()).可见() && !(p.isFakePlayer() && line.手持())) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
-                    line.手势().isPresent(),平移(line),在场.get(line.编号()).垂度帧(),在场.get(line.编号()).铺向()));
+                    line.手势().isPresent(),平移(line),在场.get(line.编号()).垂度帧(),线形(line.编号())));
         }
         if (frames.isEmpty() || state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));

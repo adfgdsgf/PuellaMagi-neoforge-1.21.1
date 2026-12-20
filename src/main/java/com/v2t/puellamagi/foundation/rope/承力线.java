@@ -63,7 +63,7 @@ public final class 承力线 {
     }
 
     public 断裂运动 断裂响应(路径扫掠.命中 hit,double radius,double maxSpeed) {
-        return 断裂运动.释放(材料.截面(),张力,材料.弹性模量(),maxSpeed,hit.压入方向(),2*(radius+半径));
+        return 断裂运动.释放(材料,张力,maxSpeed,hit.压入方向(),2*(radius+半径));
     }
 
     public double 剩余功(承载 contact) {

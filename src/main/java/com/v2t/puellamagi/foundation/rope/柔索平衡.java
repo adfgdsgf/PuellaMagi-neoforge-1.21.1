@@ -139,20 +139,7 @@ final class 柔索平衡 {
             blocked|=nodes[i].distanceToSqr(p)>容差平方;
             nodes[i]=p;
         }
-        return 约束线段(nodes,碰撞) || blocked;
-    }
-
-    boolean 约束线段(Vec3[] nodes,滑移碰撞 space) {
-        boolean blocked=false;
-        for(int i=1;i<=末点();i++) {
-            if(space.仅水平() && 抬升.get(i)<=0 && 抬升.get(i-1)<=0) continue;
-            var shift=space.线段分离(nodes[i-1],nodes[i]);
-            if(shift.lengthSqr()==0) continue;
-            blocked=true;
-            if(i>1) nodes[i-1]=space.滑动(nodes[i-1],nodes[i-1].add(shift));
-            if(i<末点()) nodes[i]=space.滑动(nodes[i],nodes[i].add(shift));
-        }
-        return blocked;
+        return 索段运动.避障(nodes,碰撞) || blocked;
     }
 
     /** 给定横移方向，沿整条折线求满足弧长约束的最小位移。 */

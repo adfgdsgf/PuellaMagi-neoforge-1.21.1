@@ -5,7 +5,7 @@ import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.受载路径;
-import com.v2t.puellamagi.foundation.rope.悬链线;
+import com.v2t.puellamagi.foundation.rope.柔索运动;
 import com.v2t.puellamagi.foundation.rope.垂度;
 import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
@@ -36,8 +36,17 @@ final class 牵引控制 {
 
     boolean 可见() { return !等待端点; }
     private 受载路径 上刻线形;
-    private List<Integer> 铺向 = List.of();
-    List<Integer> 铺向() { return 铺向; }
+    private final 柔索运动 运动=new 柔索运动();
+    private List<Vec3> 已采样=List.of();
+    private 材料帧 形状=材料帧.空;
+    材料帧 线形() {
+        if(当前.已断()) return 材料帧.空;
+        if(已采样!=运动.点列()) {
+            已采样=运动.点列();
+            形状=材料帧.采样(已采样);
+        }
+        return 形状;
+    }
     private final 垂度 松垂 = new 垂度();
     垂度.帧 垂度帧() { return 松垂.当前帧(); }
     private 丝线快照 轨迹 = 丝线快照.准备;
@@ -115,7 +124,7 @@ final class 牵引控制 {
         if (!same) {
             上刻线形 = null;
             松垂.清空();
-            铺向 = List.of();
+            运动.清空();
         }
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
@@ -159,7 +168,8 @@ final class 牵引控制 {
         return () -> Optional.of(当前);
     }
 
-    void 恢复(List<Vec3> 支点, double 应变) {
+    void 恢复(List<Vec3> 支点, double 应变, 材料帧 历史) {
+        运动.恢复(历史.点());
         线.延展(应变);
         轨迹 = new 丝线快照(轨迹.线根(),轨迹.固定点(),轨迹.目标实体(),支点,轨迹.起始长度(),轨迹.目标长度(),
                 轨迹.速度(),轨迹.开始时刻(),List.of(),轨迹.股数(),轨迹.根实体(),轨迹.限长(),应变);
@@ -190,9 +200,10 @@ final class 牵引控制 {
         if (等待端点) {
             var 旧=当前;
             var 先前=轨迹;
+            var 旧形=线形();
             当前=null;
             更新(p,旧.停手());
-            恢复(先前.支点(),先前.永久应变());
+            恢复(先前.支点(),先前.永久应变(),旧形);
         }
         var a = pair.起();
         var b = pair.止();
@@ -265,7 +276,7 @@ final class 牵引控制 {
         b.实体().ifPresent(e -> forces.加入(e,change.终点增速()));
         load.汇入(p,forces,change.接触(),next.材料().物性());
         if (change.断裂()) {
-            var recoil = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,自然长度);
+            var recoil = 断裂运动.释放(next.材料().物性(),change.拉力(),spring.限速(),Vec3.ZERO,自然长度);
             线.拉断(p,next.材料().股数(),path.点列(),load.路径().受力里程(load.路径().主要受力体()),recoil);
             return 当前.保留(线.挂住());
         }
@@ -276,11 +287,8 @@ final class 牵引控制 {
         轨迹 = 轨迹.延展(线.永久应变());
         // 张力只取拉直所需的最短路径，拦截、切断与选线取实际铺开的材料。
         var fall = 松垂.推进(绕线路径.长度(path.起点(),path.终点(),path.支点()),松弛长度());
-        var shape = 悬链线.求解(path.起点(),path.终点(),path.支点(),
-                松弛长度(),next.材料().物性().半径(),new 方块碰撞(p),fall,1,铺向);
-        铺向 = shape.铺向();
-        var points = path.点列(shape.内点());
-        上刻线形 = path.铺设(points,shape.经过());
+        上刻线形 = 运动.推进(path,松弛长度(),next.材料().物性(),new 方块碰撞(p),fall);
+        var points=运动.点列().isEmpty() ? path.点列() : 运动.点列();
         线.布设(p,points,next.材料(),change.拉力());
         if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);

@@ -91,7 +91,7 @@ final class 贴地余长 {
             if(pass>0) {
                 // 换采样位置沿原线走，不把重采样当作材料横穿空间的一次位移。
                 等距(nodes,last,arc);
-                平衡.约束线段(nodes,contact);
+                索段运动.避障(nodes,contact,抬升);
                 System.arraycopy(nodes,0,last,0,nodes.length);
                 压力(nodes,force,平衡,step);
                 平衡.平面松弛(nodes,step);
@@ -101,7 +101,7 @@ final class 贴地余长 {
             double scale=平衡.候选(nodes,force,target,side);
             for(int i=1;i<末点();i++) nodes[i]=last[i].lerp(nodes[i].add(force[i].scale(scale)),.5);
             约束(nodes,last,contact);
-            平衡.约束线段(nodes,contact);
+            索段运动.避障(nodes,contact,抬升);
         }
         // 缺少支撑时只限制当前节点的位移。不能因一处缺口撤销整段的解。
         for(int i=1;i<末点();i++) {
