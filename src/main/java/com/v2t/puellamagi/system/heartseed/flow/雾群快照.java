@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
 import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.system.magic.约束场;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -14,7 +15,13 @@ import java.util.*;
 public record 雾群快照(Map<Long,一团> 各团) {
     public static final long 作品=0;
     public static final 雾群快照 空=new 雾群快照(Map.of());
-    public record 一团(long 编号,Vec3 法向,雾团快照 雾,魔力作用 作用) {
+    public record 一团(long 编号,Vec3 法向,雾团快照 雾,魔力作用 作用,约束场 约束) {
+        public 一团 {
+            if(作用.有(魔力作用.种类.约束)!=(约束!=null)) throw new IllegalArgumentException("约束参数与作用不符");
+        }
+        public 一团(long 编号,Vec3 法向,雾团快照 雾,魔力作用 作用) {
+            this(编号,法向,雾,作用,作用.约束场());
+        }
         public 一团(long 编号,Vec3 法向,雾团快照 雾) {this(编号,法向,雾,魔力作用.普通);}
     }
     public 雾群快照 {各团=Collections.unmodifiableMap(new LinkedHashMap<>(各团));}
@@ -27,9 +34,9 @@ public record 雾群快照(Map<Long,一团> 各团) {
         return 项==null ? 雾团快照.空 : 项.雾();
     }
 
-    static void 发布(Player 人,long 编号,Vec3 法向,雾团快照 雾,魔力作用 作用) {
+    static void 发布(Player 人,long 编号,Vec3 法向,雾团快照 雾,魔力作用 作用,约束场 约束) {
         var 旧=读取(人);
-        var 新=雾==null ? null : new 一团(编号,法向,雾,作用);
+        var 新=雾==null ? null : new 一团(编号,法向,雾,作用,约束);
         if(Objects.equals(旧.各团.get(编号),新)) return;
         var 表=new LinkedHashMap<>(旧.各团);
         if(新==null) 表.remove(编号); else 表.put(编号,新);
@@ -45,6 +52,7 @@ public record 雾群快照(Map<Long,一团> 各团) {
             b.writeLong(团.编号());
             b.writeVec3(团.法向());
             团.作用().写入(b);
+            if(团.约束()!=null) b.writeDouble(团.约束().冲量()).writeDouble(团.约束().限速()).writeDouble(团.约束().点半径());
             雾团快照.编码.encode(b,团.雾());
         }
     }
@@ -55,8 +63,9 @@ public record 雾群快照(Map<Long,一团> 各团) {
             long id=b.readLong();
             var 法=b.readVec3();
             var 作用=魔力作用.读入(b);
+            var 约束=作用.有(魔力作用.种类.约束)?new 约束场(b.readDouble(),b.readDouble(),b.readDouble()):null;
             var 前=旧.各团.get(id);
-            var 新=new 一团(id,法,雾团快照.读取(b,前==null?null:前.雾()),作用);
+            var 新=new 一团(id,法,雾团快照.读取(b,前==null?null:前.雾()),作用,约束);
             表.put(id,新.equals(前)?前:新);
         }
         return new 雾群快照(表);

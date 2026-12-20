@@ -59,6 +59,8 @@ public final class 心之种配置 {
             .comment("每团占用的出力。每团及每格延展各消耗一份由此换算的维持魔力，延展不增加出力占用。")
             .defineInRange("maintenanceOutput",1.0,0.01,100000.0);
     public static final ModConfigSpec.DoubleValue 操纵范围 = builder.comment("魔力初始放置、选取与引导的距离（格），不限制已放置段的长度").defineInRange("range",32.,1.,128.);
+    public static final ModConfigSpec.DoubleValue 点约束半径 = builder.comment("点放约束从多远开始牵引（格）。只影响牵引，不扩大碰撞或其他作用。")
+            .defineInRange("pointConstraintRadius",3.,0.,32.);
     public static final ModConfigSpec.DoubleValue 操纵速度 = builder.comment("引导与发射时每刻可达到的最高速度（格）").defineInRange("speed",2.,.1,8.);
     static { builder.pop(); }
     public static final 费用 感知 = 技能("sense", "魔力感知", 15);

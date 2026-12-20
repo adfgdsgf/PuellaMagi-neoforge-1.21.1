@@ -173,7 +173,7 @@
   "skill.puellamagi.mana_drag.desc": "Slows passing objects.",
   "skill.puellamagi.mana_constraint": "Constrain",
   "skill.puellamagi.mana_constraint.short": "束",
-  "skill.puellamagi.mana_constraint.desc": "A point draws objects toward its center on contact. A stroke guides them toward its axis and lets them slide along it.",
+  "skill.puellamagi.mana_constraint.desc": "A point draws nearby objects toward its center unless a wall blocks the way. A stroke guides them toward its axis and lets them slide along it.",
   "skill.puellamagi.mana_sensor": "Sense Contact",
   "skill.puellamagi.mana_sensor.short": "应",
   "skill.puellamagi.mana_sensor.desc": "Passing objects send a ripple through the mana. A glint shows you where contact occurred.",

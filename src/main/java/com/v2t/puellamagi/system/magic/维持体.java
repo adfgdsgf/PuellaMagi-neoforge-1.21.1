@@ -11,6 +11,7 @@ import com.v2t.puellamagi.foundation.geometry.球组扫掠;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.柔性接触;
 import com.v2t.puellamagi.foundation.physics.位置追随;
+import com.v2t.puellamagi.foundation.physics.路径约束;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -71,12 +72,10 @@ public abstract class 维持体 implements 魔力场.载体 {
     /** 一次世界步内对外保留上次提交的表面，避免求解顺序改变其他物体看到的边界。 */
     public boolean 实体化() {return true;}
     public com.v2t.puellamagi.foundation.physics.环境动力 动力() {return com.v2t.puellamagi.foundation.physics.环境动力.空;}
-    public boolean 约束中() {return false;}
+    public 约束场 约束场() {return null;}
     public 接触感应 感应器() {return null;}
-    final com.v2t.puellamagi.foundation.physics.路径约束 路径() {
-        var 点=接触轮廓().各球();
-        return new com.v2t.puellamagi.foundation.physics.路径约束(
-                位置().add(点.getFirst().偏移()),位置().add(点.getLast().偏移()));
+    final 路径约束 路径() {
+        return 约束场.路径(接触轮廓(),位置());
     }
     protected final double 驱动冲量() {return 驱动力==null?0:驱动力.每刻冲量();}
     final double 巡航速度() {return 驱动力==null?0:驱动力.巡航速度();}

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 import com.v2t.puellamagi.system.magic.接触感应;
+import com.v2t.puellamagi.system.magic.约束场;
 import java.util.Optional;
 
 /** 一份受持续供给的魔力。目标位置来自玩家，世界中的位置只由实际运动产生。 */
@@ -36,12 +37,14 @@ final class 在场魔力团 extends 维持体 {
 
     private 魔力作用 作用=魔力作用.普通;
     private 接触感应 感应;
+    private 约束场 约束;
     @Override public 接触感应 感应器() {return 感应;}
-    @Override public boolean 约束中() {return 作用.有(魔力作用.种类.约束);}
+    @Override public 约束场 约束场() {return 约束;}
 
     void 标记(long 编号,Vec3 法向,魔力作用 作用) {
         if(!作用.有(魔力作用.种类.感应)) 感应=null;
         else if(感应==null || this.编号!=编号) 感应=new 接触感应(编号);
+        约束=作用.约束场();
         this.作用=作用;
         this.编号=编号;
         this.法向=法向;
@@ -252,10 +255,10 @@ final class 在场魔力团 extends 维持体 {
         var 随行=平移参照==0 || 展开!=null?null:布置帧;
         var 现=new 雾团快照(位置(),模式,平移参照,姿态,接触轮廓(),
                 随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
-        if(在场) 雾群快照.发布(来源(),编号,法向,现,作用);
+        if(在场) 雾群快照.发布(来源(),编号,法向,现,作用,约束);
     }
     void 收回() {
         在场=false;
-        雾群快照.发布(来源(),编号,法向,null,作用);
+        雾群快照.发布(来源(),编号,法向,null,作用,约束);
     }
 }

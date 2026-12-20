@@ -5,6 +5,7 @@ import com.v2t.puellamagi.foundation.data.资源工具;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.system.heartseed.flow.布置空间;
 import com.v2t.puellamagi.system.heartseed.flow.魔力作用;
+import com.v2t.puellamagi.system.magic.约束场;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.system.heartseed.魔力底色;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -35,7 +36,7 @@ public final class 星纱绘制 {
     static boolean 就绪() {return 程序!=null;}
 
     record 光段(Vec3 中心,球组 原形,球组 前形,球组 现形,double 帧,魔力作用 作用,Vec3 推向,
-              int 底色,double 亮,boolean 选中,布置空间 预检,星纱余波 余波) {}
+              int 底色,double 亮,boolean 选中,布置空间 预检,星纱余波 余波,约束场 约束) {}
 
     void 加入(光段 段) {各段.add(段);}
 
@@ -52,7 +53,7 @@ public final class 星纱绘制 {
         工坊光绘.提交(程序,图);
     }
 
-    private record 列(Vec3 中,Vec3 边,float 横,float 压,float 波,int 色) {}
+    record 列(Vec3 中,Vec3 边,float 横,float 压,float 波,int 色) {}
 
     private static void 铺开(BufferBuilder 图,Matrix4f 矩阵,空间取景 视,光段 段,double 刻,星纱交织 交织,int 序) {
         var 列表=段.原形.各球();
@@ -65,7 +66,7 @@ public final class 星纱绘制 {
         var 基向=长>1e-6?轴.scale(1/长):段.推向;
         var 横=基向.cross(眼向);
         double 侧见=横.length();
-        // 端面视角连续过渡到短片，避免沿轴看时整段退化成零面积。
+        // 掠过端面时逐渐交给世界空间的体纹，避免把整幅花纹挤在一条边上。
         var 边=侧见>1e-5?横.scale(1/侧见):视.下();
         var 切=边.cross(眼向).reverse().normalize();
         if(切.lengthSqr()==0) 切=视.右();
@@ -75,7 +76,13 @@ public final class 星纱绘制 {
         float 展=(float)(长/径);
         if(段.余波!=null) 段.余波.清理(刻);
         int 标记=(段.选中?1:0) | (段.作用.有(魔力作用.种类.约束)?2:0) | (段.作用.有(魔力作用.种类.感应)?4:0);
-        var 光=new 光性(展,亮,施,滞,标记,false);
+        if(段.作用.实体化()) 标记|=8;
+        double 侧显=末==0?1:Math.clamp(侧见/.48,0,1);
+        侧显=侧显*侧显*(3-2*侧显);
+        var 光=new 光性(展,亮*(float)侧显,施,滞,标记,0);
+        var 体纹=new 星纱体纹(图,矩阵,视,基向,展,亮,施,滞,标记,刻,侧显);
+        if(末==0 && 段.约束!=null)
+            体纹.汇流(首,径,段.约束.点半径(),段.底色);
         var 反向=基向.reverse();
         列 前=null;
         for(int i=0;i<=末;i++) {
@@ -85,7 +92,7 @@ public final class 星纱绘制 {
             double 竖=a.半径()+(b.半径()-a.半径())*段.帧;
             double 宽=a.横径()+(b.横径()-a.横径())*段.帧;
             var 侧=边.scale(2.1*sqrt(宽*宽*边.horizontalDistanceSqr()+竖*竖*边.y*边.y));
-            float x=末==0?0:展*i/末;
+            float x=末==0?0:i==末?展:展*i/末;
             float 压=(float)clamp(1-竖/列表.get(i).半径(),0,1);
             float 波=段.余波==null?0:段.余波.强度(x,刻);
             boolean 受阻=段.预检!=null && 段.预检.受阻(i);
@@ -94,11 +101,12 @@ public final class 星纱绘制 {
                 var 内向=末==0?Vec3.ZERO:i==0?基向:i==末?反向:Vec3.ZERO;
                 交织.加入(new 星纱交织.截面(序,点,宽,竖,色,亮,内向),i==0 || i==末);
             }
+            体纹.截面(点,宽,竖,x,压,波,色);
             var 本列=new 列(点,侧,x,压,波,色);
             if(i==0) 前=new 列(点.subtract(切.scale(径*1.7)),侧,-1.7f,压,波,色);
-            接(图,矩阵,前,本列,光);
+            if(光.亮>0) 接(图,矩阵,前,本列,光);
             前=本列;
-            if(i==末) {
+            if(i==末 && 光.亮>0) {
                 var 尾=new 列(点.add(切.scale(径*1.7)),侧,展+1.7f,压,波,色);
                 接(图,矩阵,本列,尾,光);
             }
@@ -115,12 +123,12 @@ public final class 星纱绘制 {
         var 边=切.cross(法).scale(2.1);
         var 左=new 列(心.subtract(切),边,-1,0,0,结.甲().色());
         var 右=new 列(心.add(切),边,1,0,0,结.乙().色());
-        接(图,矩阵,左,右,new 光性(0,min(结.甲().亮(),结.乙().亮()),0,0,0,true));
+        接(图,矩阵,左,右,new 光性(0,min(结.甲().亮(),结.乙().亮()),0,0,0,1));
     }
 
-    private record 光性(float 长,float 亮,float 推,float 滞,int 标记,boolean 结) {}
+    record 光性(float 长,float 亮,float 推,float 滞,int 标记,int 层) {}
 
-    private static void 接(BufferBuilder 图,Matrix4f 矩阵,列 a,列 b,光性 光) {
+    static void 接(BufferBuilder 图,Matrix4f 矩阵,列 a,列 b,光性 光) {
         顶点(图,矩阵,a,-1,光);
         顶点(图,矩阵,a, 1,光);
         顶点(图,矩阵,b, 1,光);
@@ -132,6 +140,6 @@ public final class 星纱绘制 {
         图.addVertex(矩阵,(float)点.x,(float)点.y,(float)点.z)
                 .setColor(a.色>>16&255,a.色>>8&255,a.色&255,round(255*光.亮))
                 .setUv(a.横,光.长).setUv1(边,光.标记).setUv2(round(a.压*32767),round(a.波*32767))
-                .setNormal(光.推,光.滞,光.结?1:0);
+                .setNormal(光.推,光.滞,光.层);
     }
 }

@@ -65,6 +65,10 @@ public final class 魔力场 {
     @SubscribeEvent
     public static void 接触(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre 事件) {
         var 物=事件.getEntity();
+        if(物.level().isClientSide()) {
+            场内运动.预测(物);
+            return;
+        }
         if(!(物.level() instanceof ServerLevel 世界) || !世界.hasData(模组附件.世界魔力)) return;
         var 区=世界.getData(模组附件.世界魔力).动力区;
         if(!区.isEmpty()) 场内运动.推进(世界,物,区);
@@ -166,7 +170,7 @@ public final class 魔力场 {
         for(var 体:本刻) {
             if(体 instanceof 维持体 团) {
                 if(团.感应器()!=null) 场.感应区.add(团);
-                if(团.约束中() || !团.动力().equals(com.v2t.puellamagi.foundation.physics.环境动力.空)) 场.动力区.add(团);
+                if(团.约束场()!=null || !团.动力().equals(com.v2t.puellamagi.foundation.physics.环境动力.空)) 场.动力区.add(团);
                 if(!团.实体化()) {
                     团.前进(团.余时());
                     continue;

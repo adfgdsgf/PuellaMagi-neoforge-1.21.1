@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.system.magic;
 
 import com.v2t.puellamagi.api.access.I玩家位移;
+import com.v2t.puellamagi.system.heartseed.flow.雾群快照;
 import com.v2t.puellamagi.foundation.geometry.扫过时长;
 import com.v2t.puellamagi.foundation.physics.环境动力;
 import com.v2t.puellamagi.foundation.physics.环境动力.引导;
@@ -43,6 +44,30 @@ final class 场内运动 {
         }
     }
 
+    /** 原版客户端会独立积分掉落物的重力。用同步轮廓只预测约束自由度，
+     *  不在客户端重发施力、阻滞、撞击或权限事件。生物插值和玩家控制由各自的同步路径处理。 */
+    static void 预测(Entity 物) {
+        if(!(物 instanceof ItemEntity || 物 instanceof FallingBlockEntity) || !参与(物)) return;
+        var 速度=物.getDeltaMovement();
+        ArrayList<引导> 各约束=null;
+        for(var 人:魔力表面.显示来源(物.level())) {
+            if(!人.isAlive() || 人.isSpectator()) continue;
+            for(var 项:雾群快照.读取(人).各团().values()) {
+                var 场=项.约束();
+                if(场==null) continue;
+                var 体=项.雾();
+                var 形=体.轮廓();
+                double 时长=扫过时长.测量(形,体.位置(),物.getBoundingBox(),速度,项.作用().实体化()?移动表面.探距:0);
+                var 规则=场.取样(物,速度,形,体.位置(),时长);
+                if(规则==null) continue;
+                if(各约束==null) 各约束=new ArrayList<>();
+                各约束.add(规则);
+            }
+        }
+        if(各约束!=null && 实体动力.逆质量(物)>0) 物.setDeltaMovement(
+                环境动力.空.求速(速度,实体动力.质量(物),0,物.getBoundingBox().getCenter(),各约束));
+    }
+
     static void 推进(ServerLevel 世界,Entity 物,Iterable<维持体> 各体) {
         if(!参与(物)) return;
         var 速度=物 instanceof ServerPlayer 人?I玩家位移.读取(人):物.getDeltaMovement();
@@ -56,10 +81,16 @@ final class 场内运动 {
         for(var 体:各体) {
             if(!体.有效(世界)) continue;
             double 时长=扫过时长.测量(体.接触轮廓(),体.位置(),盒,速度,体.实体化()?移动表面.探距:0);
-            if(时长<=0 || !允许(体.来源(),物)) continue;
-            if(体.约束中()) {
+            var 场=体.约束场();
+            var 规则=场==null?null:场.取样(物,速度,体.接触轮廓(),体.位置(),时长);
+            if((时长<=0 && 规则==null) || !允许(体.来源(),物)) continue;
+            if(规则!=null) {
                 if(各约束==null) 各约束=new ArrayList<>();
-                各约束.add(new 引导(体.路径(),体.驱动冲量(),体.巡航速度(),时长));
+                各约束.add(规则);
+            }
+            if(时长<=0) {
+                if(来源==null) 来源=体;
+                continue;
             }
             var 动力=体.动力();
             合成=合成.合并(动力,时长);

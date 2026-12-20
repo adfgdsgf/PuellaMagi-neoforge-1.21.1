@@ -15,7 +15,9 @@ public record 环境动力(Vec3 推进冲量,double 阻滞冲量,double 衰减�
         return 求速(原速,质量,巡航速度,Vec3.ZERO,List.of());
     }
 
-    public record 引导(路径约束 路径,double 冲量,double 限速,double 时长) {}
+    public record 引导(路径约束 路径,double 冲量,double 限速,double 时长,double 尺度) {
+        public 引导(路径约束 路径,double 冲量,double 限速,double 时长) {this(路径,冲量,限速,时长,0);}
+    }
 
     public Vec3 求速(Vec3 原速,double 质量,double 巡航速度,Vec3 中心,List<引导> 约束) {
         if(!(质量>0)) return 原速;
@@ -26,7 +28,7 @@ public record 环境动力(Vec3 推进冲量,double 阻滞冲量,double 衰减�
             double 权重=0;
             for(var 项:约束) {
                 var 驱动=new 位置追随(质量,项.冲量,项.限速);
-                总=总.add(项.路径.修正(中心,速度,驱动).scale(项.时长));
+                总=总.add(项.路径.修正(中心,速度,驱动,项.尺度).scale(项.时长));
                 权重+=项.时长;
             }
             速度=速度.add(总.scale(1/Math.max(1,权重)));

@@ -12,6 +12,8 @@ flat in float span;
 flat in vec2 drive;
 flat in float selected;
 flat in vec2 effects;
+flat in float solid;
+flat in float inwardTrace;
 out vec4 fragColor;
 
 float glow(float x) {return exp2(-x*x);}
@@ -44,7 +46,8 @@ void main(){
     float w=mix(.24+1.03*edge,1.,compact);
     float fall=glow(outside*1.55)*(1.-smoothstep(1.38,2.04,abs(y)));
     float s=x*.61+u*1.7;
-    float phase=t*.61;
+    // Unpowered guide strands breathe in place, so neither axial direction looks faster.
+    float phase=(effects.x>.5 && activePower==0.)?.66*sin(t*.84):t*.61;
     float adv=x-thrust*t*4.5;
     float inward=abs(x-span*.5)+t*2.3;
     float drift=sin(s*.84+phase)+.34*sin(s*1.73-phase*1.36);
@@ -53,6 +56,29 @@ void main(){
     float rim=glow(v/(.89*w+.23)+.05);
     vec3 pearl=mix(tint,vec3(1.),.64);
     vec3 gold=vec3(1.,.665,.28);
+    if(junction<-.5){
+        float halo=glow(y*1.36)*(1.-smoothstep(1.3,2.,abs(y)));
+        float ray=fibre(y,.09,px);
+        if(inwardTrace>.5){
+            float fade=sin(clamp(x,0.,1.)*3.14159)*load.y;
+            float bead=glow((x-.76)*17.)*glow(y*2.1);
+            vec3 rgb=mix(azure,pearl,x)*(.21*halo+ray*.94+bead*1.8);
+            fragColor=vec4(rgb,.27*halo+.33*ray)*fade*alpha;
+            return;
+        }
+        float shine=.67+.23*sin(x*1.16+phase)+.5*stress;
+        float moving=abs(thrust)*glow((mod(adv+2.,4.)-2.)*2.6)+brake*glow((mod(inward+1.65,3.3)-1.65)*2.8);
+        float pulse=effects.y*glow((mod(x-1.9*t+2.,4.)-2.)*4.);
+        float clasp=effects.x*pow(.5+.5*cos(2.5*x),5.)*(.6+.4*cos(4.*t));
+        float facet=solid*pow(abs(cos(x*2.2)),6.);
+        vec3 dye=mix(mint,cold,.5+.45*cos(x*1.1+phase));
+        float depth=1.-smoothstep(20.,90.,min(x,span-x));
+        vec3 rgb=mix(dye,pearl,.19)*(halo*.37+ray*.92)*shine+pearl*(halo*.24+ray)*moving+gold*pulse*(.2*halo+ray);
+        rgb+=(clasp*mint+facet*pearl)*(.45*halo+.86*ray);
+        float feather=1.-smoothstep(1.1,1.96,abs(y));
+        fragColor=vec4(rgb,(halo*.19+ray*.32)*shine)*alpha*depth*feather;
+        return;
+    }
     if(junction>.5){
         // Two open gold leaves at the shared contact; the tips follow the two surfaces.
         vec2 p=vec2(x,y);
@@ -131,26 +157,48 @@ void main(){
     light+=trail*mix(mint,pearl,.5)*glow((v+.26*w*cos(s+phase))/.12)*.94;
     for(int i=0;i<3;i++){
         float ii=float(i),offset=ii*2.7;
-        float m=(x-t*(.14+ii*.1+thrust*2.1)+offset)/(1.27+ii*.36);
+        float m=(x-t*thrust*2.1-phase*(.23+ii*.16)+offset)/(1.27+ii*.36);
         float r=hash(floor(m)+offset);
         vec2 p=vec2((fract(m)-.5)*(1.27+ii*.36),v-w*(r-.5)*1.86-.14*sin(phase*2.+r*31.));
         float size=.063+.136*r;
         light+=mix(pearl,gold,step(.78,r))*star(p,size,px)*(.66+.47*cos(r*43.+t*2.));
     }
     light+=stress*(glow(v*.94)*mix(dye,pearl,.35)*.72+pearl*fibre(v-seam,.062,px));
-    // Fold light towards the constraint axis. The passing echo rides the same wave as compression.
+    // The physical surface holds a stable tessellation, with light concentrated on its seams.
+    if(solid>.5){
+        float height=.85+.055*sin(s*1.7+phase);
+        vec2 cell=vec2(x*1.3,y*1.15);
+        vec2 delta=abs(fract(vec2(cell.x*.5+cell.y,cell.x*.5-cell.y))-.5);
+        float facet=max(delta.x,delta.y);
+        float interior=1.-smoothstep(height-.12,height+.06,abs(y));
+        float lattice=fibre(.5-facet,.019,px)*interior;
+        float rimLight=fibre(abs(y)-height,.027,px);
+        float panel=(.34+.44*facet+.16*step(delta.x,delta.y))*interior;
+        light+=azure*panel*.37+mix(pearl,gold,.23)*(lattice*.5+rimLight*.84);
+        opacity+=.36*panel+.17*lattice+.26*rimLight;
+    }
     if(effects.x>0.){
-        float gather=fract(t*.65+.06*sin(s*2.));
-        float stitch=sin(gather*3.14159)*fibre(abs(y)-(.09+.71*(1.-gather))*w,.025,px);
-        float core=fibre(y,.021,px)*(.68+.23*cos(s*3.));
-        light+=mix(pearl,dye,.38)*(stitch+core);
-        opacity+=.23*(stitch+core);
+        // Paired folds close across the body, never travel down its length.
+        float d=mix(abs(y),length(vec2(x,y)),compact);
+        float gather=fract(t*.78+.065*cos(x*1.7));
+        float close=sin(gather*3.14159);
+        float arc=d-(.05+1.48*(1.-gather));
+        float stitch=close*(fibre(arc,.035,px)+.57*fibre(arc-.16,.016,px));
+        float haze=close*glow(arc*4.);
+        float core=fibre(d,.033,px)*(.83+.17*cos(s*3.));
+        light+=mix(mint,pearl,.27)*(1.6*stitch+core+.42*haze);
+        opacity+=.43*stitch+.19*core+.22*haze;
     }
     if(effects.y>0.){
-        float breath=.52+.22*sin(t*1.65+s*.64);
-        float fleck=pow(.5+.5*cos(x*6.2),7.)*fibre(v+thread*.56,.04,px);
-        light+=gold*fleck*breath+load.y*(gold*.75+pearl*.36)*glow(y*1.55);
-        opacity+=.21*fleck+.26*load.y*glow(y*1.4);
+        // Repeated gold eyes open outwards. A real contact adds the much brighter travelling wave.
+        float dx=mod(x-span*.5+2.35,4.7)-2.35;
+        float aperture=max(0.,1.-abs(dx)*.69);
+        float open=aperture*(.6+.32*sin(t*2.4+floor((x-span*.5+2.35)/4.7)));
+        float lens=fibre(abs(y)-open,.036,px)*smoothstep(0.,.18,aperture);
+        float jewel=star(vec2(dx,y),.85,px);
+        float flick=glow(dx*3.)*glow(y*2.);
+        light+=gold*(1.5*lens+1.6*jewel+.58*flick)+load.y*(gold*.75+pearl*.36)*glow(y*1.55);
+        opacity+=.44*lens+.38*jewel+.26*load.y*glow(y*1.4);
     }
     float ends=star(vec2(min(abs(x),abs(x-span)),y),.47,px);
     float tip=glow(length(vec2(min(abs(x),abs(x-span)),y))*3.6);
@@ -159,5 +207,6 @@ void main(){
     light*=1.05+.21*activePower+.33*selected;
     float mask=clamp((opacity*fall*fade+.57*ends+.14*tip)*(1.+.38*selected),0.,.88);
     vec3 emission=1.-exp(-light*vec3(.84,.9,1.));
-    fragColor=vec4(emission,mask)*alpha;
+    float softEdge=(1.-smoothstep(1.3,2.,abs(y)))*(1.-smoothstep(1.15,1.68,outside));
+    fragColor=vec4(emission,mask)*alpha*softEdge;
 }

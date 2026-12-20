@@ -10,10 +10,16 @@ public record 路径约束(Vec3 起点,Vec3 终点) {
     }
 
     public Vec3 修正(Vec3 位置,Vec3 速度,位置追随 驱动) {
+        return 修正(位置,速度,驱动,0);
+    }
+
+    /** 扩展影响区内按场的尺度逐步回正，轻物不会在一刻内跨完整个场。 */
+    public Vec3 修正(Vec3 位置,Vec3 速度,位置追随 驱动,double 尺度) {
         var 轴=终点.subtract(起点).normalize();
         var 偏移=位置.subtract(起点);
         var 横偏=偏移.subtract(轴.scale(偏移.dot(轴)));
         var 横速=速度.subtract(轴.scale(速度.dot(轴)));
-        return 驱动.驱动(横偏,横速,Vec3.ZERO).subtract(横速);
+        double 比例=尺度>0?驱动.复位比例(尺度,1):1;
+        return 驱动.驱动(横偏.scale(比例),横速,Vec3.ZERO).subtract(横速);
     }
 }

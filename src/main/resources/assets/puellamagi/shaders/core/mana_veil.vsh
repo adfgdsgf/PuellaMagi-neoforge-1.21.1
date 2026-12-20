@@ -21,6 +21,8 @@ flat out float span;
 flat out vec2 drive;
 flat out float selected;
 flat out vec2 effects;
+flat out float solid;
+flat out float inwardTrace;
 
 void main() {
     vec4 view = ModelViewMat * vec4(Position,1.);
@@ -29,6 +31,8 @@ void main() {
     span = UV0.y;
     selected = float(UV1.y & 1);
     effects = vec2((UV1.y >> 1) & 1,(UV1.y >> 2) & 1);
+    solid = float((UV1.y >> 3) & 1);
+    inwardTrace = float((UV1.y >> 4) & 1);
     drive = Normal.xy;
     load = vec2(UV2)/32767.;
     tint = Color.rgb;

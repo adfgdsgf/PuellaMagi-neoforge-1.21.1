@@ -173,7 +173,7 @@
   "skill.puellamagi.mana_drag.desc": "经过的物体会减速。",
   "skill.puellamagi.mana_constraint": "约束",
   "skill.puellamagi.mana_constraint.short": "束",
-  "skill.puellamagi.mana_constraint.desc": "点放时，把碰到的物体往中心拉。拖出一段，物体会向中线靠拢，仍能沿线滑出。",
+  "skill.puellamagi.mana_constraint.desc": "点放会把附近的物体吸向中心，隔墙无效。\n拖成一段，物体会向中线靠拢，仍能沿线滑出。",
   "skill.puellamagi.mana_sensor": "感应",
   "skill.puellamagi.mana_sensor.short": "应",
   "skill.puellamagi.mana_sensor.desc": "有东西碰到或穿过时，触碰处会亮起，你能察觉它的方向。",

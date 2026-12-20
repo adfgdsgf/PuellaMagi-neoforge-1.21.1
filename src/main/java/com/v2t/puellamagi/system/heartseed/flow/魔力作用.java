@@ -1,5 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
+import com.v2t.puellamagi.core.config.心之种配置;
+import com.v2t.puellamagi.system.magic.约束场;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
@@ -15,6 +17,12 @@ public record 魔力作用(Set<种类> 各项) {
     public boolean 有(种类 项) {return 各项.contains(项);}
     public boolean 实体化() {return 有(种类.阻隔);}
     public boolean 有施力或阻滞() {return 有(种类.施力)||有(种类.阻滞);}
+
+    public 约束场 约束场() {
+        if(!有(种类.约束)) return null;
+        var 力=在场魔力团.推力(在场魔力团.原型.截面().份量());
+        return new 约束场(力.每刻冲量(),力.巡航速度(),心之种配置.点约束半径.get());
+    }
 
     public 魔力作用 调整(种类 项,boolean 添加) {
         if(有(项)==添加) return this;
