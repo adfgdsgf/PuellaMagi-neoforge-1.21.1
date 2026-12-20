@@ -66,12 +66,13 @@ public final class 悬链线 {
                             double radius,碰撞场景 world) {
         var a=route.get(first);
         var b=route.get(last);
-        double width=0,length=0;
+        double width=0,span=0;
         for (int i=first+1;i<=last;i++) {
             var edge=route.get(i).subtract(route.get(i-1));
             width+=edge.horizontalDistance();
-            length+=edge.length()*ratio;
+            span+=edge.length();
         }
+        double length=span*ratio;
         if (width < 容差) {
             var bottom = a.lerp(b,.5).add(0,-length*.5,0);
             var floor = world.首个(a.y < b.y ? a : b, bottom);
@@ -80,17 +81,22 @@ public final class 悬链线 {
             out.add(bottom);
             return;
         }
-        var curve = 曲线.求解(width,b.y-a.y,length);
+        // 水平展开会抹掉绕行中的起伏。只把超过真实路径的余量放进悬链方程，
+        // 再把相对展开弦的下沉量映回原路径，余量趋零时必须连续回到原支点。
+        double height=b.y-a.y;
+        double arc=Math.hypot(width,height)+(length-span);
+        var curve = 曲线.求解(width,height,arc);
         double x=0,from=0;
         var left=a;
         var bed = new 贴地余长(a);
         for (int i=first+1;i<=last;i++) {
             var p=route.get(i);
             x+=p.subtract(route.get(i-1)).horizontalDistance();
-            double to=i==last ? length : Math.clamp(curve.里程(x),from,length);
-            var right=i==last ? b : new Vec3(p.x,Math.clamp(a.y+curve.高度(to),floors[i],p.y),p.z);
-            采样(bed,left,right,curve,from,to,a.y,radius,world,last-first>1);
-            bed.添加(right,i==last ? b.y : a.y+curve.高度(to));
+            double to=i==last ? arc : Math.clamp(curve.里程(x),from,arc);
+            double freeY=i==last ? b.y : p.y-curve.下沉(to);
+            var right=i==last ? b : new Vec3(p.x,Math.max(freeY,floors[i]),p.z);
+            采样(bed,left,right,curve,from,to,route.get(i-1).y,p.y,radius,world,last-first>1);
+            bed.添加(right,freeY);
             if (i<last) turns.add(out.size()+bed.末点());
             left=right;
             from=to;
@@ -99,7 +105,7 @@ public final class 悬链线 {
     }
 
     /** 水平张力与单位重力之比、两端高差和弧长共同确定悬链线。 */
-    private record 曲线(double 尺度,double 原点,double 偏移,double 基准) {
+    private record 曲线(double 尺度,double 原点,double 偏移,double 基准,double 斜率) {
         static 曲线 求解(double width,double height,double length) {
             double ratio=Math.sqrt((length-height)*(length+height))/width;
             double lo=0, hi=1;
@@ -111,15 +117,15 @@ public final class 悬链线 {
             }
             double scale=width/(lo+hi);
             double origin=(height/Math.tanh((lo+hi)*.5)-length)*.5;
-            return new 曲线(scale,origin,反双曲正弦(origin/scale),Math.hypot(scale,origin));
+            return new 曲线(scale,origin,反双曲正弦(origin/scale),Math.hypot(scale,origin),height/width);
         }
         double 里程(double x) { return 尺度*Math.sinh(偏移+x/尺度)-原点; }
         double 水平(double arc) { return 尺度*(反双曲正弦((原点+arc)/尺度)-偏移); }
-        double 高度(double arc) { return Math.hypot(尺度,原点+arc)-基准; }
+        double 下沉(double arc) { return Math.max(0,水平(arc)*斜率+基准-Math.hypot(尺度,原点+arc)); }
     }
 
     private static void 采样(贴地余长 bed,Vec3 a,Vec3 b,曲线 curve,double from,double to,
-                           double base,double radius,碰撞场景 world,boolean bending) {
+                           double startY,double endY,double radius,碰撞场景 world,boolean bending) {
         var delta=b.subtract(a);
         double width=delta.horizontalDistance();
         double length=to-from;
@@ -137,7 +143,7 @@ public final class 悬链线 {
             double arc=from+(before==0 || after==0 ? length*i/count
                     : i<=before ? turn*i/before : turn+(length-turn)*(i-before)/after);
             double t=Math.clamp((curve.水平(arc)-leftX)/width,0,1);
-            double y=base+curve.高度(arc);
+            double y=startY+(endY-startY)*t-curve.下沉(arc);
             nodes[i]=new Vec3(a.x+delta.x*t,y,a.z+delta.z*t);
             low=Math.min(low,y);
         }
@@ -171,13 +177,16 @@ public final class 悬链线 {
             left=new Vec3(left.x,box.maxY,left.z);
             right=new Vec3(right.x,box.maxY,right.z);
             if (!bounds.contains(left) && !bounds.contains(right) && bounds.clip(left,right).isEmpty()) continue;
+            // 跨过顶面边沿时必须同时约束线段两端。只抬高落在盒内的点会让斜弦切穿棱角。
+            double h0=a.y+(b.y-a.y)*left.subtract(a).horizontalDistance()/width;
+            double h1=a.y+(b.y-a.y)*right.subtract(a).horizontalDistance()/width;
+            if (Math.max(h0,h1)<box.minY) continue;
+            boolean edge=Math.min(h0,h1)<top;
             for (int j=i-1;j<=i;j++) {
                 if (j==0 || j==nodes.length-1) continue;
                 var p=nodes[j];
-                double t=p.subtract(a).horizontalDistance()/width;
-                double ceiling=a.y+(b.y-a.y)*t;
-                if (top<=ceiling+radius && top>p.y)
-                    nodes[j]=new Vec3(p.x,Math.min(top,ceiling),p.z);
+                double bound=edge ? (j==i ? h1 : h0) : top;
+                if (bound>p.y) nodes[j]=new Vec3(p.x,bound,p.z);
             }
         }
     }

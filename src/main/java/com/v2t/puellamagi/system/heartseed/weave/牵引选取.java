@@ -3,6 +3,7 @@ package com.v2t.puellamagi.system.heartseed.weave;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.路径扫掠;
 import com.v2t.puellamagi.foundation.rope.弧长路径;
+import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.anchor.线端;
@@ -104,7 +105,9 @@ public final class 牵引选取 {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
             },world);
-            var inside = entry.展开(a,b,path.支点(),entry.松弛长度(p.level().getGameTime(),a,b),world,1);
+            var pivots = 绕线路径.补齐(a,b,path.支点(),world).orElse(null);
+            if (pivots == null) continue;
+            var inside = entry.展开(a,b,pivots,entry.松弛长度(p.level().getGameTime(),a,b),world,entry.下落());
             var points = path.点列(inside);
             路径扫掠.首次(eye,stop,选线半径,points).ifPresent(hit -> wire.记录(
                     new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5),hit.时刻()));

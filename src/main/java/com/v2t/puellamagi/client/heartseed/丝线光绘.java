@@ -191,6 +191,7 @@ public final class 丝线光绘 {
         var routes = new LinkedHashMap<线路,List<线身>>();
         var tips = new LinkedHashMap<Vec3,线身>();
         float progress = 0;
+        var world = new 方块碰撞(p);
         for (var entry : group.各线()) {
             var state = entry.轨迹();
             var target = state.目标实体() == 0 ? null : p.level().getEntity(state.目标实体());
@@ -200,15 +201,19 @@ public final class 丝线光绘 {
             var root = state.起点(p,partial).orElse(null);
             if (root == null) continue;
             int id = entry.编号();
-            var pivots = 丝线贴合.支点(p,id,state,root,end,partial);
+            var anchors = 丝线贴合.支点(p,id,state,root,end,partial);
+            var pivots = 绕线路径.补齐(root,end,anchors,world).orElse(null);
+            if (pivots == null) continue;
             double span = 绕线路径.长度(root,end,state.支点());
             double length = entry.松弛长度(p.level().getGameTime()-1+partial,root,end);
-            float taut = (float)Math.clamp(1 + 绕线路径.长度(root,end,pivots) - length,0,1);
+            double required = 绕线路径.长度(root,end,pivots);
+            float taut = (float)Math.clamp(1 + required - length,0,1);
             var cast = state.手持() ? 丝线贴合.出线(p,id,span,partial) : 出线轨迹.完成;
             if (cast.进度() <= 0) continue;
             if (state.手持()) progress = Math.max(progress,cast.进度());
             var line = new 线身(cast,state.线径倍率(),taut,id == selected,target instanceof ItemEntity);
-            var inside = entry.展开(root,end,pivots,length,new 方块碰撞(p),partial);
+            var fall = 丝线贴合.垂度采样(p,id,partial,entry.下落(),required,length);
+            var inside = entry.展开(root,end,pivots,length,world,fall);
             var route = new 线路(root,inside,end,state.手持());
             routes.computeIfAbsent(route,key -> new ArrayList<>()).add(line);
             if (cast.进度() >= 1) tips.merge(end,line,(a,b) -> b.选中 ? b : a);
@@ -240,12 +245,12 @@ public final class 丝线光绘 {
             var line = lines.get(i);
             var path = layout.分线(i,view,start,pivots,end);
             单线(stack,buffers,view,line.发射,path,line.绘制线径(),
-                    start,end,time,line.颜色(color),line.张紧,gain,held ? 牵引丝线.端点.引出 : 牵引丝线.端点.固定,held && lines.size()==1 && pivots.isEmpty());
+                    start,end,time,line.颜色(color),gain,held ? 牵引丝线.端点.引出 : 牵引丝线.端点.固定);
         }
     }
 
     private static void 单线(PoseStack stack, MultiBufferSource buffers, Vec3 view, 出线轨迹.帧 cast, List<Vec3> pivots, float diameter,
-                           Vec3 start, Vec3 end, float time, int color, float tension, float gain, 牵引丝线.端点 root, boolean spiral) {
+                           Vec3 start, Vec3 end, float time, int color, float gain, 牵引丝线.端点 root) {
         if (cast.进度() < 1) {
             if (pivots.isEmpty()) end = start.lerp(end,cast.进度());
             else {
@@ -261,16 +266,7 @@ public final class 丝线光绘 {
             }
             牵引光丝.contact(stack,buffers,end.subtract(view).toVector3f(),time,gain,color);
         }
-        tension *= cast.缠绕();
-        if (!spiral) {
-            牵引丝线.沿路径(stack, buffers, view, pivots, start, end, time, color, gain, diameter, root);
-            return;
-        }
-        var pos = end.subtract(view);
-        stack.pushPose();
-        try {
-            stack.translate(pos.x, pos.y, pos.z);
-            牵引丝线.draw(stack, buffers, start.subtract(end).toVector3f(), time, tension, color, gain, diameter, true);
-        } finally { stack.popPose(); }
+        // 实线的松紧已经由材料路径表达，不能再随有无内点切换到另一条装饰弧。
+        牵引丝线.沿路径(stack, buffers, view, pivots, start, end, time, color, gain, diameter, root);
     }
 }

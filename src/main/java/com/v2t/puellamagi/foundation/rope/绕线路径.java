@@ -47,6 +47,23 @@ public final class 绕线路径 {
         return Optional.of(List.copyOf(nodes.subList(1, nodes.size() - 1)));
     }
 
+    /** 插值后的线端可能还在障碍另一侧。只补被阻挡的跨段，保留其余已确认的支点和受力弧。 */
+    public static Optional<List<Vec3>> 补齐(Vec3 start,Vec3 end,List<Vec3> pivots,碰撞场景 world) {
+        ArrayList<Vec3> result=null;
+        for (int i=0;i<=pivots.size();i++) {
+            var a=i==0 ? start : pivots.get(i-1);
+            var b=i==pivots.size() ? end : pivots.get(i);
+            if (world.首个(a,b).isPresent()) {
+                var detour=求解(a,b,List.of(),world);
+                if (detour.isEmpty()) return Optional.empty();
+                if (result==null) result=new ArrayList<>(pivots.subList(0,i));
+                result.addAll(detour.get());
+            }
+            if (result!=null && i<pivots.size()) result.add(b);
+        }
+        return Optional.of(result==null ? pivots : result);
+    }
+
     /** 棱间的面被邻块遮住时，沿实际命中的相邻碰撞箱向外找边。开销只发生在新增绕点时。 */
     private static List<Vec3> 绕过(Vec3 a, Vec3 b, AABB box, 碰撞场景 world) {
         var blocked = new ArrayList<AABB>();

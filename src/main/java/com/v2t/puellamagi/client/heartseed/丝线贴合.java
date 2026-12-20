@@ -3,6 +3,7 @@ package com.v2t.puellamagi.client.heartseed;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.foundation.client.render.出线轨迹;
 import com.v2t.puellamagi.foundation.rope.横向接触;
+import com.v2t.puellamagi.foundation.rope.垂度;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -26,11 +27,19 @@ final class 丝线贴合 {
     private static final int 插值上限 = 10;
     private static final WeakHashMap<Player, Map<Integer,贴合>> 上次 = new WeakHashMap<>();
 
+    private static final WeakHashMap<Player,Map<Integer,垂度.跟踪>> 垂落 = new WeakHashMap<>();
+
+    static 垂度.帧 垂度采样(Player p,int id,float partial,垂度.帧 frame,double span,double length) {
+        var states=垂落.computeIfAbsent(p,key -> new HashMap<>());
+        return states.computeIfAbsent(id,key -> new 垂度.跟踪())
+                .采样((double)p.tickCount+partial,frame,span,length);
+    }
+
     private record 发射(float 起始, 出线轨迹 轨迹) {}
     private static final WeakHashMap<Player, Map<Integer,发射>> 出手 = new WeakHashMap<>();
 
     private 丝线贴合() {}
-    static void 清除(Player p) { 上次.remove(p); 出手.remove(p); }
+    static void 清除(Player p) { 上次.remove(p); 出手.remove(p); 垂落.remove(p); }
 
     /** 同一条手持线只发射一次。重新收放、目标移动与方块转实体都沿用这个时钟。 */
     static 出线轨迹.帧 出线(Player p, int id, double span, float partial) {
@@ -48,7 +57,8 @@ final class 丝线贴合 {
     static void 保留(Player p, com.v2t.puellamagi.system.heartseed.weave.线组快照 group) {
         var shots = 出手.get(p);
         var map = 上次.get(p);
-        if (shots == null && map == null) return;
+        var falls = 垂落.get(p);
+        if (shots == null && map == null && falls == null) return;
         var active = new HashSet<Integer>();
         for (var entry : group.各线()) {
             active.add(entry.编号());
@@ -56,6 +66,7 @@ final class 丝线贴合 {
         }
         if (shots != null) shots.keySet().retainAll(active);
         if (map != null) map.keySet().retainAll(active);
+        if (falls != null) falls.keySet().retainAll(active);
     }
 
     static List<Vec3> 支点(Player p, int id, 丝线快照 state, Vec3 root, Vec3 end, float partial) {

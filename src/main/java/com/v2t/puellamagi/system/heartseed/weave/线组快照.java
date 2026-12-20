@@ -25,9 +25,9 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
         }
 
         public List<Vec3> 展开(Vec3 a,Vec3 b,List<Vec3> pivots,double length,
-                             碰撞场景 world,double partial) {
+                             碰撞场景 world,垂度.帧 fall) {
             double radius = 心之种配置.丝线半径.get()*轨迹.线径倍率();
-            return 悬链线.展开(a,b,pivots,length,radius,world,下落,partial);
+            return 悬链线.展开(a,b,pivots,length,radius,world,fall,1);
         }
 
         public 条目(int id, 丝线快照 frame, boolean active) { this(id,frame,active,false); }
