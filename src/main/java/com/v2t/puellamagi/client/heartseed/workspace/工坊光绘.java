@@ -47,7 +47,7 @@ public final class 工坊光绘 {
         提交(程序,图);
     }
 
-    private static void 提交(ShaderInstance 程序,BufferBuilder 图) {
+    static void 提交(ShaderInstance 程序,BufferBuilder 图) {
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE,GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();

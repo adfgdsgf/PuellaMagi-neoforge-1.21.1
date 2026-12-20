@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 
 import static java.lang.Math.*;
 
-/** 主环是笔尖在实际笔面上的截面。下方的小弧始终水平，供观察者比较倾角。 */
+/** 用星尖标记笔面范围，金色落点提供深度参照。 */
 final class 塑造笔尖 {
     private static final Vec3 上=new Vec3(0,1,0);
     private static final int 金=0xffdf9f;
@@ -23,8 +23,7 @@ final class 塑造笔尖 {
         if(深<.12) return;
         var 亮色=色.着色(0xc3faff);
         double 比例=clamp(空间取景.焦距*径/深/32,.5,1);
-        圆弧(笔,视,心,径,横,纵,亮色,比例);
-        for(int i=0;i<4;i++) {
+        if(末.偏移().lengthSqr()==0) for(int i=0;i<4;i++) {
             var 向=(i%2==0?横:纵).scale(i<2?径:-径);
             var 点=视.投影(心.add(向));
             笔.线(点,视.投影(心.add(向.scale(1.11))),1.25,亮色,.82);
@@ -47,8 +46,6 @@ final class 塑造笔尖 {
         if(abs(末.偏移().y)>径/4) {
             var 基点=new Vec3(心.x,起.y,心.z);
             if(基点.subtract(视.眼()).dot(视.前())<.12) return;
-            var 水平=new Vec3(1,0,0);
-            圆弧(笔,视,基点,径*.6,水平,上.cross(水平),金,比例*.65);
             笔.星(视.投影(基点),3.4*比例,金,.96);
             for(int i=0;i<8;i++) {
                 double t=i/8.;
@@ -78,26 +75,6 @@ final class 塑造笔尖 {
             double t=.18+i*.16;
             笔.线(视.投影(心.lerp(底,t)),视.投影(心.lerp(底,t+.09)),1,金,.6*亮);
         }
-        圆弧(笔,视,底,径*.56,横,上.cross(横),金,亮*.66);
         笔.星(视.投影(底),3.8*比例,金,亮);
-    }
-
-    private static void 圆弧(空间画笔 笔,空间取景 视,Vec3 心,double 径,Vec3 横,Vec3 纵,int 色,double 亮) {
-        int 段数=64;
-        Vec3 前=心.add(横.scale(径));
-        for(int i=1;i<=段数;i++) {
-            double 角=TAU*i/段数;
-            var 径向=横.scale(cos(角)).add(纵.scale(sin(角)));
-            var 后=心.add(径向.scale(径));
-            double 近=.5-.5*径向.dot(视.前());
-            double 光=亮*(.30+.65*近)*(.55+.45*abs(sin(角*2)));
-            if(i%16>1 || i%16==0) {
-                var a=视.投影(前);
-                var b=视.投影(后);
-                笔.线(a,b,1.05+近*.68,色,光);
-                笔.线(a,b,3.6,色,光*.17);
-            }
-            前=后;
-        }
     }
 }

@@ -44,6 +44,7 @@ public final class 魔力团绘制 {
         private 球组 前形,现形,自由形;
         private double[] 前扰动,扰动;
         private final 雾光补形 补形=new 雾光补形();
+        private final 星纱余波 余波=new 星纱余波();
         private final 自由雾态 雾缘;
         private double 起刻;
         private final double 出现;
@@ -68,7 +69,9 @@ public final class 魔力团绘制 {
                 现形=补偿.形();
                 现中=补偿.位置();
             }
-            扰动=雾光浓度.扰动(自由形,现形);
+            var 新扰动=雾光浓度.扰动(自由形,现形);
+            if(团.模式()==操纵意图.方式.临场) 余波.更新(扰动,新扰动,团.姿态().形().路径长度()/团.姿态().形().半径(),时);
+            扰动=新扰动;
             if(前形==null || 前形.各球().size()!=现形.各球().size()) {
                 前中=现中;
                 前形=现形;
@@ -89,6 +92,7 @@ public final class 魔力团绘制 {
         double 远距=mc.options.getEffectiveRenderDistance()*16.;
         空间取景 视=null;
         工坊光绘.云 云=null;
+        var 星纱=new 星纱绘制();
         魔力底色 底色=魔力底色.默认;
         过渡.keySet().removeIf(k->k.人().level()!=mc.level || k.人().isRemoved()
                 || !雾群快照.读取(k.人()).各团().containsKey(k.编号()));
@@ -111,12 +115,19 @@ public final class 魔力团绘制 {
                     笔.清空();
                 }
                 var 色=魔力底色.读取(人);
+                double 进度=clamp((时-动.出现)/4,0,1);
+                if(星纱绘制.就绪() && 团.模式()==操纵意图.方式.临场 && 团.姿态().形().截点().size()<=2
+                        && 团.姿态().形().类别()!=魔力造型.种类.面) {
+                    星纱.加入(new 星纱绘制.光段(中,动.自由形,动.前形,动.现形,帧,项.作用(),
+                            项.作用().方向(团.姿态().形(),项.法向()),色.值(),进度,选中,null,动.余波));
+                    if(选中) 标出两端(视,命中.固定端(),命中.活动端(),色,进度);
+                    continue;
+                }
                 if(云==null || !色.equals(底色)) {
                     if(云!=null) 云.显示(底色);
                     底色=色;
                     云=new 工坊光绘.云(事件,视,时/20);
                 }
-                double 进度=clamp((时-动.出现)/4,0,1);
                 double 深=差.dot(视.前());
                 boolean 第一人称=人==mc.player && !相机.isDetached();
                 double 亮=进度*clamp((深-.12)/团.半径(),0,1);
@@ -166,17 +177,34 @@ public final class 魔力团绘制 {
                     }
             }
         }
-        if(云!=null) {云.显示(底色);笔.绘制(事件,视);}
+        if(云!=null) 云.显示(底色);
+        if(视!=null) 笔.绘制(事件,视);
         var 预览=临场塑造.取样();
         if(预览!=null) {
             if(视==null) 视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
                     new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
-            落笔(事件,视,预览,时,魔力底色.读取(mc.player));
+            落笔(事件,视,预览,时,魔力底色.读取(mc.player),星纱);
         }
+        if(视!=null) 星纱.绘制(事件,视,时);
     }
 
-    private static void 落笔(RenderLevelStageEvent 事件,空间取景 视,临场塑造.预览 稿,double 时,魔力底色 色) {
+    private static void 标出两端(空间取景 视,Vec3 定,Vec3 动,魔力底色 色,double 亮) {
+        if(定.subtract(视.眼()).dot(视.前())>.12) 笔.星(视.投影(定),4.5,0xffdf9f,亮);
+        if(动.subtract(视.眼()).dot(视.前())>.12) 笔.星(视.投影(动),8,色.着色(0xb3ffff),亮);
+    }
+
+    private static void 落笔(RenderLevelStageEvent 事件,空间取景 视,临场塑造.预览 稿,double 时,魔力底色 色,星纱绘制 星纱) {
         笔.清空();
+        if(星纱绘制.就绪()) {
+            var 形=稿.形();
+            星纱.加入(new 星纱绘制.光段(稿.原点(),形,形,形,1,稿.作用(),稿.方向(),色.值(),1,true,稿.空间(),null));
+            var 末=形.各球().getLast();
+            var 端色=稿.有效()?色:new 魔力底色(0xff564b);
+            塑造笔尖.绘制(笔,视,稿.平面(),稿.原点(),末,稿.倾向(),端色);
+            if(形.各球().size()>1) 标出两端(视,稿.原点(),稿.原点().add(末.偏移()),端色,1);
+            笔.绘制(事件,视);
+            return;
+        }
         var 云=new 工坊光绘.云(事件,视,时/20);
         var 警示=new 魔力底色(0xff564b);
         var 影=显影(稿.形(),稿.形().各球().getLast().偏移().length());
