@@ -34,7 +34,7 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
 
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }
-    @Override public Component 获取描述() { return Component.translatable("skill.puellamagi.mana_flow.desc").append("\n").append(Component.translatable("mana_flow.sculpt",Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识))); }
+    @Override public Component 获取描述() {return 临场技能.操作说明(id,"mana_flow.sculpt");}
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 可以使用(Player 玩家) {
         return 可开发技能.super.可以使用(玩家) && 试样操纵.读取(玩家)==null;

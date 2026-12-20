@@ -30,10 +30,14 @@ public enum 临场技能 implements I技能 {
     @Override public ResourceLocation 获取ID() {return id;}
     @Override public ResourceLocation 获取图标() {return 魔力技能.INSTANCE.获取图标();}
     @Override public Component 获取名称() {return Component.translatable(id.toLanguageKey("skill"));}
-    @Override public Component 获取描述() {
-        return Component.translatable(id.toLanguageKey("skill")+".desc").append("\n")
-                .append(Component.translatable("mana_flow.effect",Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识)));
+    static Component 操作说明(ResourceLocation 技能,String 选取操作) {
+        var 修饰键=Component.keybind(com.v2t.puellamagi.常量.技能修饰键标识);
+        return Component.translatable(技能.toLanguageKey("skill")+".desc").append("\n")
+                .append(Component.translatable("mana_flow.controls",修饰键)).append("\n")
+                .append(Component.translatable(选取操作,修饰键));
     }
+
+    @Override public Component 获取描述() {return 操作说明(id,"mana_flow.effect");}
     @Override public int 获取冷却时间() {return 0;}
     @Override public 按键类型 获取按键类型() {return 按键类型.瞬发;}
     @Override public boolean 支持修饰键() {return true;}

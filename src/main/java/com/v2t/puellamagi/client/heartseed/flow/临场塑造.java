@@ -18,6 +18,7 @@ import com.v2t.puellamagi.system.heartseed.flow.魔力选取;
 import com.v2t.puellamagi.system.heartseed.flow.雾群快照;
 import com.v2t.puellamagi.client.keybind.按键绑定;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -34,6 +35,7 @@ public final class 临场塑造 {
     private final long 目标;
     private final int 起始刻;
     private final Vec3 初向;
+    private final boolean 修饰起手;
     private boolean 拖过;
     private double 滚动;
     private final 分轴延展 拉伸;
@@ -47,7 +49,8 @@ public final class 临场塑造 {
     private 预览 显示;
     private boolean 已放弃;
 
-    private 临场塑造(Player p,int slot,魔力作用.种类 工具) {
+    private 临场塑造(Player p,int slot,魔力作用.种类 工具,boolean 修饰起手) {
+        this.修饰起手=修饰起手;
         this.工具=工具;
         玩家=p;
         槽位=slot;
@@ -65,16 +68,17 @@ public final class 临场塑造 {
         return 蓄力状态管理.获取槽位技能ID(p,slot).flatMap(临场技能::解析).orElse(null);
     }
 
-    public static boolean 按下(Player p,int slot,boolean 删除) {
+    public static boolean 按下(Player p,int slot,boolean 修饰起手) {
         var 工具=槽位工具(p,slot);
         if(工具==null) return false;
         if(当前!=null) return true;
-        var 笔=new 临场塑造(p,slot,工具);
+        var 笔=new 临场塑造(p,slot,工具,修饰起手);
         if(!笔.可用()) return true;
         当前=笔;
-        if(删除) {
-            if(笔.命中!=null) 笔.发送(操作.移除,null);
-            笔.已放弃=true;
+        if(修饰起手) {
+            // 此时还无法区分点按移除和按住转向，先锁定命中的对象。
+            if(笔.命中==null) 笔.已放弃=true;
+            else 笔.发送(操作.选取,null);
         } else if(笔.命中==null) 笔.更新(笔.放置.点放());
         else if(工具!=魔力作用.种类.阻隔 && !笔.作用.有(工具)) {
             笔.发送(操作.附加,null);
@@ -99,6 +103,8 @@ public final class 临场塑造 {
         笔.拖过=true;
         return true;
     }
+    public static boolean 操作中() {return 当前!=null && !当前.已放弃;}
+    public static boolean 转向中() {return 操作中() && 按键绑定.技能修饰键.isDown();}
     public static boolean 正在调整(long id) {return 当前!=null && 当前.目标==id && 绘制中();}
     public static boolean 绘制中() {return 取样()!=null;}
     public static 预览 取样() {return 当前==null || !当前.可用() ? null : 当前.显示;}
@@ -141,20 +147,34 @@ public final class 临场塑造 {
             笔.结束(false);
             return;
         }
-        if(笔.命中==null && 笔.已发==null) {
-            笔.更新(笔.放置.点放());
+        笔.采样(转向中());
+    }
+
+    /** 键和视角在两刻之间也能变化。先按原模式结算切换前已经发生的鼠标移动。 */
+    public static void 切换转向(boolean 按下) {
+        if(操作中() && 当前.可用()) 当前.采样(!按下);
+    }
+
+    private void 采样(boolean 转向) {
+        if(命中==null && 已发==null) {
+            更新(放置.点放());
             return;
         }
-        if(笔.命中!=null) {
-            if(!笔.拖过 && 笔.初向.distanceToSqr(p.getLookAngle())<1e-5
-                    && !笔.拉伸.发生绕行(p.getEyePosition())) return;
-            笔.拖过=true;
-            if(!笔.命中.可延展()) return;
+        if(命中!=null) {
+            if(!拖过 && 初向.distanceToSqr(玩家.getLookAngle())<1e-5) return;
+            拖过=true;
+            if(!命中.可延展()) return;
         }
-        var 步=笔.滚动;
-        笔.滚动=0;
-        笔.拉伸.更新(p.getEyePosition(),p.getLookAngle(),步,魔力放置.可延展(p,笔.目标),笔.场景)
-                .map(笔.放置::成形).ifPresent(笔::更新);
+        var 步=滚动;
+        滚动=0;
+        boolean 走位=玩家 instanceof LocalPlayer 本人 && (本人.input.forwardImpulse!=0 || 本人.input.leftImpulse!=0
+                || 本人.input.jumping || 本人.input.shiftKeyDown);
+        if(转向) {
+            更新(放置.成形(拉伸.对准(玩家.getEyePosition(),玩家.getLookAngle(),步,场景)));
+        } else {
+            拉伸.更新(玩家.getEyePosition(),玩家.getLookAngle(),步,魔力放置.可延展(玩家,目标),场景,走位)
+                    .map(放置::成形).ifPresent(this::更新);
+        }
     }
 
     private void 结束(boolean 撤销) {
@@ -179,9 +199,9 @@ public final class 临场塑造 {
         if(当前==null || 当前.槽位!=slot) return false;
         if(当前.可用() && 当前.已发==null) {
             if(当前.命中==null) p.displayClientMessage(Component.translatable("mana_flow.obstructed"),true);
-            else if(当前.工具==魔力作用.种类.阻隔 && !当前.拖过 && p.tickCount-当前.起始刻<=点按刻数) {
-                当前.发送(操作.叠放,null);
-                当前.已放弃=true;
+            else if(!当前.拖过 && p.tickCount-当前.起始刻<=点按刻数) {
+                if(当前.修饰起手) 当前.发送(操作.移除,null);
+                else if(当前.工具==魔力作用.种类.阻隔) 当前.发送(操作.叠放,null);
             }
         }
         取消();

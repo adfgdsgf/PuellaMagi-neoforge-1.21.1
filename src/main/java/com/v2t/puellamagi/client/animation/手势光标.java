@@ -1,6 +1,7 @@
 package com.v2t.puellamagi.client.animation;
 
 import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
+import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.v2t.puellamagi.client.input.指向输入;
@@ -41,7 +42,7 @@ public final class 手势光标 {
 
     @SubscribeEvent public static void 隐藏准星(RenderGuiLayerEvent.Pre event) {
         if (VanillaGuiLayers.CROSSHAIR.equals(event.getName())
-                && (显示() || com.v2t.puellamagi.client.heartseed.flow.临场塑造.绘制中())) event.setCanceled(true);
+                && (显示() || 临场塑造.绘制中() && !临场塑造.转向中())) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void 绘制(RenderGuiEvent.Post event) {

@@ -36,17 +36,22 @@ public final class 技能交互输入 {
         };
     }
 
+    private static void 修饰键变化(boolean 按下) {
+        临场塑造.切换转向(按下);
+        指向输入.修饰键变化(按下);
+    }
+
     /** 两次按放可能落在同一游戏刻里，按实际绑定记录每次起手。 */
     @SubscribeEvent
     public static void 键盘修饰键(InputEvent.Key event) {
         if(event.getAction()!=GLFW.GLFW_REPEAT && 按键绑定.技能修饰键.matches(event.getKey(),event.getScanCode()))
-            指向输入.修饰键变化(event.getAction()==GLFW.GLFW_PRESS);
+            修饰键变化(event.getAction()==GLFW.GLFW_PRESS);
     }
 
     @SubscribeEvent
     public static void 鼠标修饰键(InputEvent.MouseButton.Post event) {
         if(按键绑定.技能修饰键.matchesMouse(event.getButton()))
-            指向输入.修饰键变化(event.getAction()==GLFW.GLFW_PRESS);
+            修饰键变化(event.getAction()==GLFW.GLFW_PRESS);
     }
 
     @SubscribeEvent

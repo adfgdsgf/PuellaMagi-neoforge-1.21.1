@@ -11,6 +11,7 @@ import com.v2t.puellamagi.client.animation.手势镜头;
 import com.v2t.puellamagi.foundation.input.指向移动;
 import com.v2t.puellamagi.foundation.input.拖动轴;
 import com.v2t.puellamagi.client.keybind.按键绑定;
+import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.v2t.puellamagi.client.timestop.时停冻结帧;
 import com.v2t.puellamagi.client.客户端技能开启缓存;
 import com.v2t.puellamagi.core.config.客户端配置;
@@ -122,7 +123,7 @@ public final class 指向输入 {
         }
         if (方案选择.移动(p,sample.横移())) return 0;
         if (!sample.有位移()) return 1;
-        if (!按键绑定.技能修饰键.isDown() || !客户端配置.启用拖动.get()) return 手动瞄准(sample);
+        if (!按键绑定.技能修饰键.isDown() || !允许拖动()) return 手动瞄准(sample);
         var 拖动 = 抓取.按下(() -> 瞄准(p));
         if (拖动 == null || !拖动.识别.超过死区(sample,采样周期)) return 手动瞄准(sample);
         拖动.识别.采样(sample,p.getYRot(),p.getXRot());
@@ -148,7 +149,7 @@ public final class 指向输入 {
 
     public static boolean 划动中() { return 划线 != null; }
     private static boolean 允许拖动() {
-        return 划线 == null && 可输入() && 客户端配置.启用拖动.get();
+        return 划线 == null && !临场塑造.操作中() && 可输入() && 客户端配置.启用拖动.get();
     }
 
     static void 修饰键变化(boolean held) {
