@@ -2,6 +2,7 @@ package com.v2t.puellamagi.system.magic;
 
 import com.v2t.puellamagi.foundation.energy.脉冲干涉;
 import com.v2t.puellamagi.foundation.physics.双体冲量;
+import com.v2t.puellamagi.foundation.physics.承压表面;
 import com.v2t.puellamagi.foundation.world.实体动力;
 import com.v2t.puellamagi.foundation.world.移动表面;
 import com.v2t.puellamagi.foundation.geometry.球组;
@@ -23,12 +24,15 @@ import net.minecraft.world.phys.AABB;
 public abstract class 维持体 implements 魔力场.载体 {
     private final ServerPlayer 主人;
     private final ResourceKey<Level> 维度;
+    /** 保留可供继续承重的厚度，独立于动量交换的恢复系数。 */
+    private static final double 保留厚度比=.30;
     private final double 恢复系数;
     private final 方块碰撞 地形;
     private 魔力结构 结构;
     private 球组 轮廓,已提交轮廓,原形,期望;
     private Vec3 前刻, 位置, 速度 = Vec3.ZERO;
     private 移动表面 已提交表面;
+    private 承压表面 承压;
     private double 时间;
     private 位置追随 驱动力;
     private boolean 逸散;
@@ -45,6 +49,7 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     @Override public final 球组 轮廓() {return 轮廓;}
     protected final void 设置轮廓(球组 形) {
+        承压=null;
         轮廓=已提交轮廓=原形=期望=形;
         已提交表面=null;
     }
@@ -53,6 +58,7 @@ public abstract class 维持体 implements 魔力场.载体 {
 
     /** 形变只改本步几何。上一帧的碰撞面保留到步后，承载位移由实际接触点产生。 */
     protected final void 展开至(Vec3 中心,球组 形,位置追随 推力) {
+        if(形.各球().size()!=轮廓.各球().size()) 承压=null;
         位置=中心;
         轮廓=原形=期望=形;
         驱动(Vec3.ZERO,推力);
@@ -63,12 +69,43 @@ public abstract class 维持体 implements 魔力场.载体 {
     }
 
     /** 一次世界步内对外保留上次提交的表面，避免求解顺序改变其他物体看到的边界。 */
+    public boolean 实体化() {return true;}
+    public com.v2t.puellamagi.foundation.physics.环境动力 动力() {return com.v2t.puellamagi.foundation.physics.环境动力.空;}
+    protected final double 驱动冲量() {return 驱动力==null?0:驱动力.每刻冲量();}
+    final double 巡航速度() {return 驱动力==null?0:驱动力.巡航速度();}
     protected 移动表面 接触面(Entity 实体,AABB 盒) {
         return 已提交轮廓.相交(前刻,盒) ? 表面() : null;
     }
     final 移动表面 表面() {
         if(已提交表面==null) 已提交表面=new 移动表面(前刻,已提交轮廓);
         return 已提交表面;
+    }
+
+    /** 地形求解保留未受外部载荷的形状。实体碰撞和同步读取同一份受压轮廓。 */
+    public final 球组 接触轮廓() {return 已提交轮廓;}
+
+    final 承压表面.接触区 测量承压(AABB 盒,double 高度) {
+        return 承压表面.测量(轮廓,已提交轮廓,前刻,盒,高度,保留厚度比,地形);
+    }
+
+    final double 承压阻力() {
+        // 以驱动在一刻巡航行程内能做的功标定一个原始直径的阻力。
+        return 驱动冲量()*巡航速度()/(2*截面().半径());
+    }
+
+    final void 压入(承压表面.接触区 区,double 行程) {
+        if(承压==null) 承压=new 承压表面(轮廓,保留厚度比);
+        承压.压入(轮廓,区,行程);
+        已提交轮廓=承压.轮廓(轮廓,位置,地形);
+        已提交表面=null;
+    }
+
+    private 球组 载荷后轮廓() {
+        if(承压==null) return 轮廓;
+        double 回复=驱动力.复位比例(截面().半径()*2,恢复系数);
+        if(承压.回复(回复,移动表面.最小行程)) return 承压.轮廓(轮廓,位置,地形);
+        承压=null;
+        return 轮廓;
     }
 
     /** 仅当平移由某实体的位置驱动时才提供参照。 */
@@ -134,7 +171,7 @@ public abstract class 维持体 implements 魔力场.载体 {
         var 结果=求形(位移,时长);
         球组扫掠<Entity> 碰=null;
         for(var e:邻近) {
-            if(表面().承重(e) || !可触及(e)) continue;
+            if(!实体化() || 表面().承重(e) || !可触及(e)) continue;
             if(碰==null) 碰=new 球组扫掠<>(轮廓,位置,结果.形(),结果.位置());
             var 相对=速度.subtract(e.getDeltaMovement());
             碰.检查(e.getBoundingBox(),e,n->相对.dot(n)<0);
@@ -182,11 +219,12 @@ public abstract class 维持体 implements 魔力场.载体 {
     }
 
     @Override public final void 步后() {
-        if (前刻.equals(位置) && 已提交轮廓==轮廓) return;
-        表面().平移(主人.serverLevel(),位置,轮廓,魔力表面::参与碰撞,平移参照());
+        var 新形=载荷后轮廓();
+        if (前刻.equals(位置) && 已提交轮廓==新形) return;
+        if(实体化()) 表面().平移(主人.serverLevel(),位置,新形,魔力表面::参与碰撞,平移参照());
         var 从=前刻;
         前刻=位置;
-        已提交轮廓=轮廓;
+        已提交轮廓=新形;
         已提交表面=null;
         移动后(从,位置);
     }

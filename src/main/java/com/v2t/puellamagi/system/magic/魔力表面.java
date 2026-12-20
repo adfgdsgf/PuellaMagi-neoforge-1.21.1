@@ -43,6 +43,7 @@ public final class 魔力表面 {
         for(var 人:显示来源(世界)) {
             if(!人.hasData(模组附件.魔力显现) || !人.isAlive() || 人.isSpectator()) continue;
             for(var 项:人.getData(模组附件.魔力显现).各团().values()) {
+                if(!项.作用().实体化()) continue;
                 var 体=项.雾();
                 var 面=体.接触面(人,实体,盒);
                 if(面==null) continue;

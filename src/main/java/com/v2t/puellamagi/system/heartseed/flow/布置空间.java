@@ -25,16 +25,16 @@ public final class 布置空间 {
     public boolean 可用() {return 受阻.isEmpty();}
     public boolean 受阻(int 序号) {return 受阻.get(序号);}
 
-    public static 布置空间 检查(Player 人,Vec3 中心,球组 形) {
+    public static 布置空间 检查(Player 人,Vec3 中心,球组 形,魔力作用 作用) {
         var 结果=new 布置空间();
-        结果.检查区域(人,new 方块碰撞(人),中心,形,Set.of(),形.范围(中心),0,形.各球().size(),true);
+        结果.检查区域(人,new 方块碰撞(人),中心,形,Set.of(),形.范围(中心),0,形.各球().size(),true,作用);
         return 结果;
     }
 
     /** 已存在的相切材料由运动碰撞负责。续画只为新增或改变的体积申请空间。 */
-    public static 布置空间 续接(Player 人,long 编号,Vec3 中心,球组 形) {
+    public static 布置空间 续接(Player 人,long 编号,Vec3 中心,球组 形,魔力作用 作用) {
         var 已有=雾群快照.读取(人).取(编号);
-        return 沿线(人,中心,形,已占用(中心,已有));
+        return 沿线(人,中心,形,已占用(中心,已有),作用);
     }
 
     static Set<球组.球> 已占用(Vec3 中心,雾团快照 已有) {
@@ -43,7 +43,7 @@ public final class 布置空间 {
     }
 
     /** 固定段已经通过起手选取和沿程扫掠。按连续样本分段查询，不要求从眼睛看得到整条旧段。 */
-    static 布置空间 沿线(Player 人,Vec3 中心,球组 形,Set<球组.球> 已有) {
+    static 布置空间 沿线(Player 人,Vec3 中心,球组 形,Set<球组.球> 已有,魔力作用 作用) {
         var 结果=new 布置空间();
         var 场景=new 方块碰撞(人);
         var 列=形.各球();
@@ -54,13 +54,13 @@ public final class 布置空间 {
                     <=net.minecraft.core.SectionPos.SECTION_SIZE*net.minecraft.core.SectionPos.SECTION_SIZE) {
                 区域=区域.minmax(列.get(末++).范围());
             }
-            结果.检查区域(人,场景,中心,形,已有,区域.move(中心),首,末,false);
+            结果.检查区域(人,场景,中心,形,已有,区域.move(中心),首,末,false,作用);
             首=末;
         }
         return 结果;
     }
 
-    private void 检查区域(Player 人,方块碰撞 场景,Vec3 中心,球组 形,Set<球组.球> 已有,AABB 区域,int 首,int 末,boolean 需瞄准) {
+    private void 检查区域(Player 人,方块碰撞 场景,Vec3 中心,球组 形,Set<球组.球> 已有,AABB 区域,int 首,int 末,boolean 需瞄准,魔力作用 作用) {
         var 眼=人.getEyePosition();
         if(!场景.可查询(需瞄准?区域.minmax(new AABB(眼,眼)):区域)) {
             受阻.set(首,末);
@@ -68,7 +68,7 @@ public final class 布置空间 {
         }
         var 障碍=new ArrayList<AABB>();
         场景.收集(区域,障碍::add);
-        for(var 实体:人.level().getEntities((Entity)null,区域,魔力表面::参与碰撞))
+        if(作用.实体化()) for(var 实体:人.level().getEntities((Entity)null,区域,魔力表面::参与碰撞))
             障碍.add(实体.getBoundingBox().deflate(Shapes.EPSILON));
         for(int 序=首;序<末;序++) {
             var 球=形.各球().get(序);

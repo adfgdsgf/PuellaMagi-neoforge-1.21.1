@@ -15,6 +15,13 @@ public record 坠落制动(double 落差, double 安全落差) {
                 new Vec3(0, -Math.sqrt(2 * 加速度 * Math.min(落差, 安全落差)), 0));
     }
 
+    /** 法向动能的剩余比例。逆向弹出不增加本次落差。 */
+    public static double 按余速(double 落距,double 入速,double 末速) {
+        if(入速<=0 || 末速>=入速) return 落距;
+        double 比=Math.max(0,末速)/入速;
+        return 落距*比*比;
+    }
+
     public double 剩余落差(double 制动比例) {
         if (落差 <= 安全落差 || 制动比例 <= 0) return 落差;
         if (制动比例 >= 1) return 安全落差;

@@ -52,6 +52,16 @@ public final class 魔力场 {
     private final HashMap<ServerPlayer, Vec3> 触感 = new HashMap<>();
     private final ArrayList<载体> 活跃 = new ArrayList<>();
 
+    private final ArrayList<维持体> 动力区=new ArrayList<>();
+
+    @SubscribeEvent
+    public static void 接触(net.neoforged.neoforge.event.tick.EntityTickEvent.Pre 事件) {
+        var 物=事件.getEntity();
+        if(!(物.level() instanceof ServerLevel 世界) || !世界.hasData(模组附件.世界魔力)) return;
+        var 区=世界.getData(模组附件.世界魔力).动力区;
+        if(!区.isEmpty()) 场内运动.推进(世界,物,区);
+    }
+
     public static void 加入(载体 新) {
         新.来源().serverLevel().getData(模组附件.世界魔力).活跃.add(新);
     }
@@ -62,13 +72,30 @@ public final class 魔力场 {
         if(场==null) return 原有;
         var 结果=原有;
         for(var 体:场.活跃) {
-            if(!(体 instanceof 维持体 团) || !团.有效(世界)) continue;
+            if(!(体 instanceof 维持体 团) || !团.实体化() || !团.有效(世界)) continue;
             var 面=团.接触面(实体,盒);
             if(面==null) continue;
             if(结果==原有) 结果=new ArrayList<>(原有);
             面.追加(盒,结果,实体,团.平移参照());
         }
         return 结果;
+    }
+
+    public static Vec3 接触位移(net.minecraft.world.entity.Entity 物,Vec3 步) {
+        // 服务端对网络玩家做一次临时移动后会撤销位置。其载荷只按已接受的移动包结算。
+        if(!(物.level() instanceof ServerLevel 世界) || 物 instanceof ServerPlayer || 步.y>=0 || 物.onGround()
+                || !魔力表面.参与碰撞(物) || !物.isControlledByLocalInstance()) return 步;
+        var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
+        if(场==null || 场.活跃.isEmpty() || -步.y<=物.getGravity()) return 步;
+        return 表面受载.下降(世界,物,步,场.活跃,false);
+    }
+
+    /** 客户端控制移动时，服务端只处理已验证落点下的压缩，不接管玩家坐标。 */
+    public static void 脚下受载(ServerPlayer 玩家,double 纵速) {
+        if(-纵速<=玩家.getGravity() || !魔力表面.参与碰撞(玩家)) return;
+        var 世界=玩家.serverLevel();
+        var 场=世界.getExistingData(模组附件.世界魔力).orElse(null);
+        if(场!=null && !场.活跃.isEmpty()) 表面受载.下降(世界,玩家,new Vec3(0,纵速,0),场.活跃,true);
     }
 
     public static boolean 存在(ServerLevel 世界, Predicate<载体> 匹配) {
@@ -89,8 +116,8 @@ public final class 魔力场 {
         交点 首=null;
         double 时间=Double.POSITIVE_INFINITY;
         for(var 体:场.活跃) {
-            if(!(体 instanceof 维持体 团) || !团.有效(世界)) continue;
-            var 碰=团.轮廓().首碰(团.位置(),起点,终点,半径);
+            if(!(体 instanceof 维持体 团) || !团.实体化() || !团.有效(世界)) continue;
+            var 碰=团.接触轮廓().首碰(团.位置(),起点,终点,半径);
             if(!碰.相交() || 碰.参数t()>=时间) continue;
             var 响应=团.接触(速度,质量,碰.球面法向());
             if(响应.乙速度().equals(速度)) continue;
@@ -118,7 +145,19 @@ public final class 魔力场 {
         // 命中回调可以新增载体。新载体从下一步开始参与扫掠。
         var 本刻 = new ArrayList<载体>(活跃.size());
         for (var 体 : 活跃) if (体.有效(世界) && 体.就绪(世界.getGameTime())) 本刻.add(体);
-        脉冲干涉.推进(本刻, 1);
+        场.动力区.clear();
+        var 碰撞=new ArrayList<载体>(本刻.size());
+        for(var 体:本刻) {
+            if(体 instanceof 维持体 团) {
+                if(!团.动力().equals(com.v2t.puellamagi.foundation.physics.环境动力.空)) 场.动力区.add(团);
+                if(!团.实体化()) {
+                    团.前进(团.余时());
+                    continue;
+                }
+            }
+            碰撞.add(体);
+        }
+        脉冲干涉.推进(碰撞, 1);
         for (var 体 : 本刻) if (体.有效(世界)) 体.步后();
         场.触感.forEach(魔力回馈包::触感);
         场.触感.clear();

@@ -68,7 +68,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,魔力布�
         if(!局.equals(初态())) return Optional.empty();
         if(魔力作品.使用基础(人)) {
             var 放=魔力放置.瞄准(人);
-            return Optional.of(局.放置(魔力放置.新编号(),放.点放(),放.延展().平面().法向()));
+            return Optional.of(局.放置(魔力放置.新编号(),放.点放(),放.放置方向()));
         }
         return 施放参照.选取(人,魔力作品.当前(人)).map(操纵意图::引出).map(局::作品);
     }
@@ -104,7 +104,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,魔力布�
         if(单位<=0 || 冲量<=0) return;
         var 过程=心之种成长.受载(p);
         if(过程==null) return;
-        double 实用=Math.min(心之种配置.操纵.出力().get(),冲量/单位);
+        double 实用=Math.min(心之种配置.操纵驱动出力.get(),冲量/单位);
         var 负荷=心之种配置.魔力流率().持续(实用);
         心之种成长.负荷.计算(负荷.总量(),负荷.出力()).提交基础(过程,来源);
     }
@@ -149,7 +149,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,魔力布�
             var 原速=团.速度();
             var 后续=团.操纵(意);
             记录负荷(人,原速.distanceTo(团.速度())*团.截面().份量());
-            if(后续!=e.getValue().意图()) 新=新.设置(e.getKey(),new 魔力布局.一份(后续,e.getValue().法向()));
+            if(后续!=e.getValue().意图()) 新=新.设置(e.getKey(),new 魔力布局.一份(后续,e.getValue().法向(),e.getValue().作用()));
         }
         if(环境供能.接管(人)) 塑造过程.结束(人);
         return 新;

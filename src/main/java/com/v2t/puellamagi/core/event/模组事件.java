@@ -239,6 +239,8 @@ public class 模组事件 {
         魔法少女模组.LOGGER.debug("开始注册技能...");
 
         技能注册表.注册(魔力技能.INSTANCE.获取ID(), () -> 魔力技能.INSTANCE);
+        for(var 技能:com.v2t.puellamagi.system.heartseed.临场技能.values())
+            技能注册表.注册(技能.获取ID(),()->技能);
         技能注册表.注册(灵思.INSTANCE.获取ID(), () -> 灵思.INSTANCE);
         基础技能.全部.forEach(skill -> 技能注册表.注册(skill.获取ID(), () -> skill));
         技能注册表.注册(丝线技能.INSTANCE.获取ID(), () -> 丝线技能.INSTANCE);

@@ -61,7 +61,7 @@ public final class 技能交互输入 {
     public static void 滚轮(InputEvent.MouseScrollingEvent event) {
         double y = event.getScrollDeltaY();
         if (y == 0 || 客户端复刻管理器.本地玩家是否输入回放中()) return;
-        if (临场塑造.升降(y) || 发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)
+        if (临场塑造.调倾角(y) || 发送(y > 0 ? 技能交互.上滚 : 技能交互.下滚)
                 || 直接(y > 0 ? 技能交互.滚轮向前 : 技能交互.滚轮向后)) event.setCanceled(true);
     }
 

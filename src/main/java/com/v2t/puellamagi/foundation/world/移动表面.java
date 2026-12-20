@@ -44,8 +44,8 @@ public final class 移动表面 {
         if(轮廓==null) return 各面[i].bounds().intersects(盒) ? 各面[i] : null;
         var 球=轮廓.各球().get(i);
         var 点=中心.add(球.偏移());
-        if(!球形表面.相交(点,球.半径(),盒)) return null;
-        if(各面[i]==null) 各面[i]=new 球形表面(点,球.半径());
+        if(!球.相交(点,盒)) return null;
+        if(各面[i]==null) 各面[i]=new 球形表面(点,球.半径(),球.横径());
         return 各面[i];
     }
 
@@ -121,7 +121,7 @@ public final class 移动表面 {
         输出.add(Shapes.create(壁));
     }
 
-    private double 下落距离(AABB 从,double 下探) {
+    public double 下落距离(AABB 从,double 下探) {
         var 脚下=从.expandTowards(0,下探,0);
         if(!范围.intersects(脚下)) return 下探;
         double 剩=下探;
@@ -173,6 +173,15 @@ public final class 移动表面 {
             var 新=新形.各球().get(i);
             var 原点=中心.add(旧.偏移());
             var 位移=新中心.add(新.偏移()).subtract(原点);
+            if(旧.横径()!=旧.半径() || 新.横径()!=新.半径()) {
+                // 复原时横向收拢，站立者沿同一垂线升降，不能被拖向中心。
+                var 新点=新中心.add(新.偏移());
+                var 同步盒=盒.move(新中心.x-中心.x,0,新中心.z-中心.z);
+                double 横距=球体扫掠.离盒向量(新点,同步盒).horizontalDistanceSqr();
+                if(横距>=新.横径()*新.横径()) continue;
+                double 高=新.半径()*Math.sqrt(1-横距/(新.横径()*新.横径()));
+                return new Vec3(新中心.x-中心.x,新点.y+高-盒.minY,新中心.z-中心.z);
+            }
             // 用接触时的单位法向跟踪球面上的同一点，压薄和复原都不应拖动贴住的一侧。
             var 径向=球体扫掠.离盒向量(原点,从.move(0,落差,0));
             return 位移.add(径向.scale(1-新.半径()/旧.半径()));

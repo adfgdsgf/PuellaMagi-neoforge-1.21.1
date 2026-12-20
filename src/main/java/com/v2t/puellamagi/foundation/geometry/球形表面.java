@@ -14,11 +14,16 @@ public final class 球形表面 extends ArrayVoxelShape {
     private static final int 分辨率=16;
     private static final BitSetDiscreteVoxelShape 单位球=构造();
     private final Vec3 中心;
-    private final double 半径;
+    private final double 半径,横径;
     private final DoubleList 台阶;
 
     public 球形表面(Vec3 中心,double 半径) {
-        super(单位球,轴(中心.x,半径),轴(中心.y,半径),轴(中心.z,半径));
+        this(中心,半径,半径);
+    }
+
+    public 球形表面(Vec3 中心,double 半径,double 横径) {
+        super(单位球,轴(中心.x,横径),轴(中心.y,半径),轴(中心.z,横径));
+        this.横径=横径;
         this.中心=中心;
         this.半径=半径;
         台阶=DoubleLists.singleton(中心.y+半径);
@@ -54,11 +59,12 @@ public final class 球形表面 extends ArrayVoxelShape {
         double 坐标=中心.get(轴);
         if(位移==0 || (位移>0 ? 坐标<=盒.max(轴) : 坐标>=盒.min(轴))) return 位移;
         // 垂直于运动轴的投影必须有重叠。刚好擦过球冠时，切点没有反向的法向分量。
-        double 垂距平方=球体扫掠.离盒向量(中心,盒).with(轴,0).lengthSqr();
-        double 内径=Math.max(0,半径-Shapes.EPSILON);
-        if(垂距平方>=内径*内径) return 位移;
-        var 终点=中心.with(轴,坐标-位移);
-        double t=new 球体扫掠(中心,终点,半径).首次接触(盒);
-        return 位移*Math.min(1,t);
+        var 垂距=球体扫掠.离盒向量(中心,盒).with(轴,0);
+        double 余=1-垂距.horizontalDistanceSqr()/(横径*横径)-垂距.y*垂距.y/(半径*半径);
+        if(余<=2*Shapes.EPSILON/Math.min(横径,半径)) return 位移;
+        double 跨距=(轴==Direction.Axis.Y?半径:横径)*Math.sqrt(余);
+        double 净距=(位移>0?坐标-盒.max(轴):盒.min(轴)-坐标)-跨距;
+        // 接触面复原时可能先于下一次位移抵达脚底。已接触时禁止继续深入，仍允许离面。
+        return Math.copySign(Math.min(Math.abs(位移),Math.max(0,净距)),位移);
     }
 }

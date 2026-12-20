@@ -97,6 +97,8 @@ public final class 工坊光绘 {
             this.矩阵=矩阵;
             图=Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         }
+        private double 横展=1;
+        void 横展(double 比) {横展=比;}
         void 落点(Vec3 位置,double 核径,double 晕径,double 提示,double 贡献,float 浓度) {
             if(贡献<=0 || 核径<=0 || 浓度<=0) return;
             var v=位置.subtract(视.眼());
@@ -105,9 +107,10 @@ public final class 工坊光绘 {
             if(纵深!=null) 提示=纵深.近度(深);
             double r=Math.max(核径*1.6,晕径);
             int 核比=(int)Math.round(255*核径*1.6/r);
+            double 纵展=横展==1?1:Math.sqrt(1+(横展*横展-1)*视.前().y*视.前().y);
             for(int i=0;i<4;i++) {
                 int a=i<2?-1:1,b=i==1||i==2?1:-1;
-                var p=v.add(视.右().scale(a*r)).add(视.下().scale(b*r));
+                var p=v.add(视.右().scale(a*r*横展)).add(视.下().scale(b*r*纵展));
                 // 同处各份按贡献分摊光学厚度，浓度由实际分布决定。
                 图.addVertex(矩阵,(float)p.x,(float)p.y,(float)p.z).setUv((float)贡献,浓度)
                         .setColor(a>0?255:0,b>0?255:0,核比,(int)(提示*255));

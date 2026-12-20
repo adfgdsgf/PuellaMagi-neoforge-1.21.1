@@ -42,7 +42,8 @@ public final class 心之种系列 implements I系列 {
 
     @Override public List<ResourceLocation> 系列技能(Player 玩家) {
         return java.util.stream.Stream.concat(基础技能.全部.stream().map(技能 -> 技能.获取ID()),
-                java.util.stream.Stream.of(灵思.INSTANCE.获取ID(), 魔力技能.INSTANCE.获取ID())).toList();
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(灵思.INSTANCE.获取ID(), 魔力技能.INSTANCE.获取ID()),
+                        java.util.Arrays.stream(com.v2t.puellamagi.system.heartseed.临场技能.values()).map(技能->技能.获取ID()))).toList();
     }
 
     @Override public boolean 已解放固有能力(Player 玩家) { return 开华阶段.当前(玩家).已构建本相(); }

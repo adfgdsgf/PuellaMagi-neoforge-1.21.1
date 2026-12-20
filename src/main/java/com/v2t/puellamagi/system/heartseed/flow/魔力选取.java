@@ -44,6 +44,17 @@ public record 魔力选取(雾群快照.一团 项,boolean 靠起点,Vec3 命中
         return new 临场造型(碰.相交()?碰.交点():中.add(0,截面.半径()+径,0),魔力造型.初始);
     }
 
+    /** 抓住起点调长度时，延展算法从另一端起算。写回时仍保持原先的起终顺序。 */
+    public 临场造型 按原方向(临场造型 稿) {
+        if(!靠起点 || 项.雾().姿态().形().路径长度()==0 || 稿.长度()==0) return 稿;
+        var 点=稿.形().截点();
+        var 起=点.getFirst();
+        var 末=点.getLast();
+        return 临场造型.取(java.util.List.of(
+                new com.v2t.puellamagi.foundation.geometry.球组.球(稿.原点().add(末.偏移()),末.半径()),
+                new com.v2t.puellamagi.foundation.geometry.球组.球(稿.原点(),起.半径())));
+    }
+
     public Vec3 起端() {return 项.雾().位置();}
     public Vec3 末端() {return 起端().add(项.雾().姿态().形().截点().getLast().偏移());}
     public Vec3 固定端() {return 靠起点?末端():起端();}

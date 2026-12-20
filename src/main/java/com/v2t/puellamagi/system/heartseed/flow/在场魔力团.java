@@ -6,6 +6,7 @@ import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
 import com.v2t.puellamagi.foundation.magic.魔力结构;
 import com.v2t.puellamagi.foundation.physics.承托展开;
+import com.v2t.puellamagi.foundation.physics.环境动力;
 import com.v2t.puellamagi.foundation.physics.位置追随;
 import com.v2t.puellamagi.foundation.physics.随动参照;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -32,7 +33,9 @@ final class 在场魔力团 extends 维持体 {
     private long 编号;
     private Vec3 法向=Vec3.ZERO;
 
-    void 标记(long 编号,Vec3 法向) {
+    private 魔力作用 作用=魔力作用.普通;
+    void 标记(long 编号,Vec3 法向,魔力作用 作用) {
+        this.作用=作用;
         this.编号=编号;
         this.法向=法向;
     }
@@ -48,7 +51,7 @@ final class 在场魔力团 extends 维持体 {
     private long 引出时刻;
 
     static 位置追随 推力(double 份量) {
-        return new 位置追随(份量,心之种配置.操纵.出力().get()*心之种配置.单位推力.get(),心之种配置.操纵速度.get());
+        return new 位置追随(份量,心之种配置.操纵驱动出力.get()*心之种配置.单位推力.get(),心之种配置.操纵速度.get());
     }
 
     static double 范围() {return 心之种配置.操纵范围.get();}
@@ -56,7 +59,7 @@ final class 在场魔力团 extends 维持体 {
         return p.getEyePosition().add(p.getLookAngle().scale(最近));
     }
 
-    static Optional<在场魔力团> 引出(ServerPlayer p,操纵意图 意图) {
+    static Optional<在场魔力团> 引出(ServerPlayer p,操纵意图 意图,魔力作用 作用) {
         var 场景=new 方块碰撞(p);
         var 参照=意图.参照();
         var 导向=参照.读取(p,false,参照.方案().造型().半径());
@@ -81,7 +84,7 @@ final class 在场魔力团 extends 维持体 {
         if(参照.方案().定点布置()) {
             // 固定作品在指定空间形成，不能把整个轮廓从眼前扫过途中的实体。
             var 空间=意图.模式()==操纵意图.方式.临场 && 形.各球().size()>1
-                    ? 布置空间.沿线(p,目标,形,java.util.Set.of()) : 布置空间.检查(p,目标,形);
+                    ? 布置空间.沿线(p,目标,形,java.util.Set.of(),作用) : 布置空间.检查(p,目标,形,作用);
             if(!空间.可用()) return Optional.empty();
             var 团=new 在场魔力团(p,目标);
             团.姿态=团.待提交=姿态;
@@ -184,7 +187,16 @@ final class 在场魔力团 extends 维持体 {
     @Override protected 参照帧 参照快照() {return 布置帧;}
     @Override protected int 平移参照() { return 平移参照; }
 
+    @Override public 环境动力 动力() {
+        if(!作用.作用中()) return 环境动力.空;
+        double 冲量=驱动冲量();
+        double 阻力=作用.有(魔力作用.种类.阻滞)?冲量:0;
+        return new 环境动力(作用.方向(姿态.形(),法向).scale(冲量),阻力,阻力/(截面().份量()*截面().半径()));
+    }
+
+    @Override public boolean 实体化() {return 作用.实体化();}
     @Override protected 移动表面 接触面(Entity 实体,AABB 盒) {
+        if(!实体化()) return null;
         if(实体.getId()==平移参照) {
             var 已提交=雾群快照.读取(来源()).取(编号);
             if(已提交.半径()>0 && 已提交.平移参照()==平移参照) return 已提交.接触面(来源(),实体,盒);
@@ -231,12 +243,12 @@ final class 在场魔力团 extends 维持体 {
     }
     private void 同步() {
         var 随行=平移参照==0 || 展开!=null?null:布置帧;
-        var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓(),
+        var 现=new 雾团快照(位置(),模式,平移参照,姿态,接触轮廓(),
                 随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
-        if(在场) 雾群快照.发布(来源(),编号,法向,现);
+        if(在场) 雾群快照.发布(来源(),编号,法向,现,作用);
     }
     void 收回() {
         在场=false;
-        雾群快照.发布(来源(),编号,法向,null);
+        雾群快照.发布(来源(),编号,法向,null,作用);
     }
 }
