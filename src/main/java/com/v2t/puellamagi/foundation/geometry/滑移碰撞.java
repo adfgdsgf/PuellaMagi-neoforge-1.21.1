@@ -98,6 +98,40 @@ public final class 滑移碰撞 {
         return best;
     }
 
+    /** 两端已在盒外时，短段本身仍可能横切一条棱。按分离轴求最短的整体退出位移。 */
+    public Vec3 线段分离(Vec3 a,Vec3 b) {
+        查询(a,b);
+        Vec3 result=Vec3.ZERO;
+        for(var box:形状) {
+            if(!box.intersects(a,b) || box.clip(a,b).isEmpty()) continue;
+            var edge=b.subtract(a);
+            var center=a.lerp(b,.5).subtract(box.getCenter());
+            Vec3 best=null;
+            double min=Double.POSITIVE_INFINITY;
+            for(var face:各面) {
+                var axis=Vec3.atLowerCornerOf(face.getNormal());
+                if(face.getAxisDirection()==Direction.AxisDirection.NEGATIVE) axis=axis.cross(edge).normalize();
+                if(axis.lengthSqr()==0 || (水平 && axis.y!=0)) continue;
+                double offset=center.dot(axis);
+                double depth=接触面.投影半径(box,axis)+Math.abs(edge.dot(axis))*.5-Math.abs(offset);
+                if(depth>=min) continue;
+                var shift=axis.scale(Math.copySign(Math.max(0,depth)+容差,offset));
+                // 相接的碰撞体没有可用的内部缝隙。例如贴地短段不能从柱底向下退出。
+                if(受阻(box,a.add(shift),b.add(shift))) continue;
+                min=depth;
+                best=shift;
+            }
+            if(best!=null && best.lengthSqr()>result.lengthSqr()) result=best;
+        }
+        return result;
+    }
+
+    private boolean 受阻(AABB source,Vec3 a,Vec3 b) {
+        for(var box:形状)
+            if(box!=source && (box.contains(a) || box.contains(b) || box.clip(a,b).isPresent())) return true;
+        return false;
+    }
+
     public Vec3 滑动(Vec3 from, Vec3 to) {
         查询(from,to);
         var inside = 脱离(from);

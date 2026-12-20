@@ -4,6 +4,7 @@ import com.v2t.puellamagi.api.destruction.人体分区;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +21,7 @@ public final class 命中定位 {
                 .map(区 -> new 接触(区, 点.subtract(目标.getBoundingBox().getCenter()))));
     }
 
-    private static Optional<Vec3> 落点(Player 目标, DamageSource 源) {
+    public static Optional<Vec3> 落点(LivingEntity 目标, DamageSource 源) {
         if (源.is(DamageTypeTags.IS_EXPLOSION)) return Optional.empty();
         if (源 instanceof 结构损伤 切割) return 切割.接触点(目标);
         var 框 = 目标.getBoundingBox();

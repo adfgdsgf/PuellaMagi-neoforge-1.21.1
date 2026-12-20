@@ -1,6 +1,8 @@
 package com.v2t.puellamagi.core.event;
 
 import com.v2t.puellamagi.core.registry.模组附件;
+import com.v2t.puellamagi.foundation.geometry.球体扫掠;
+import com.v2t.puellamagi.system.destruction.命中定位;
 import com.v2t.puellamagi.常量;
 import net.neoforged.fml.common.EventBusSubscriber;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
@@ -36,8 +38,16 @@ public final class 线体碰撞事件 {
                 || source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         float amount = event.getAmount();
         if (amount <= 0) return;
-        var result = 实线.扫过(world,attacker.getEyePosition(),target.getBoundingBox().getCenter(),
-                attacker.getBbWidth() * .25, amount);
+        var box = target.getBoundingBox();
+        var start = attacker.getEyePosition();
+        double radius = attacker.getBbWidth() * .25;
+        if (radius <= 0) return;
+        // 没有具体落点时，中心只给出方向。身体内部的挂线端不能抢在体表前承伤。
+        var aim = 命中定位.落点(target,source).orElseGet(box::getCenter);
+        var sweep = new 球体扫掠(start,aim,radius);
+        var end = sweep.止于(box);
+        if (start.distanceToSqr(end) == 0) return;
+        var result = 实线.扫过(world,start,end,radius,amount);
         // 线外挡下的攻击没有打中身体，不写入目标的无敌帧。穿透后的伤害正常经过原版冷却。
         if (result.剩余() <= 0) event.setCanceled(true);
         else if (result.剩余() < amount) event.setAmount((float)result.剩余());

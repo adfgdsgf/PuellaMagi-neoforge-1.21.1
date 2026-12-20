@@ -14,6 +14,11 @@ public record 球体扫掠(Vec3 起点, Vec3 终点, double 半径) {
     public AABB 范围() { return new AABB(起点, 终点).inflate(半径 + 1e-8); }
     public Vec3 球心(double 时刻) { return 起点.lerp(终点, 时刻); }
 
+    /** 球体最先接触目标时的球心。仅此之前的物体可以挡住这次运动。 */
+    public Vec3 止于(AABB 目标) {
+        return 球心(Math.min(1, 首次接触(目标)));
+    }
+
     /** 合并不同来源的碰撞盒。等时保留先提交的表面，目标可以是方块或实体。 */
     public final class 最近接触<T> {
         private double 时刻 = Double.POSITIVE_INFINITY;
