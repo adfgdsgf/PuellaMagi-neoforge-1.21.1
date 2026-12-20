@@ -76,7 +76,7 @@ public record 魔力放置(定面延展 延展) {
     public 临场造型 成形(Vec3 向量) {
         double 径=延展.半径();
         var 起点=延展.起点();
-        if(向量.length()<径/4) return 点放();
+        if(!延展.成段(向量.length())) return 点放();
         return 临场造型.取(List.of(new 球组.球(起点,径),new 球组.球(起点.add(向量),径)));
     }
 }

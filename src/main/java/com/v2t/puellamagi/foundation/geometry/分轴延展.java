@@ -11,6 +11,7 @@ public final class 分轴延展 {
     private Vec3 水平;
     private double 仰角,长度;
     private Vec3 上次视线,上次眼位;
+    private boolean 起笔中;
 
     public 分轴延展(定面延展 基准) {this(基准,null);}
 
@@ -24,6 +25,7 @@ public final class 分轴延展 {
         水平=初.multiply(1,0,1).normalize();
         仰角=Math.toDegrees(Math.atan2(初.y,初.horizontalDistance()));
         长度=初.length();
+        起笔中=长度==0;
     }
 
     /** 水平是倾转平面的基向量，越过竖直后，投影沿基向量的反方向。 */
@@ -50,6 +52,7 @@ public final class 分轴延展 {
         var 视线=方向.normalize();
         boolean 拖动=上次视线==null || 上次视线.distanceToSqr(视线)>1e-16;
         采样(眼,视线,卷动,场景);
+        if(基准.成段(长度)) 起笔中=false;
         var 端=倾向().scale(长度);
         if(!拖动 || 端.horizontalDistance()==0) return 端;
         // 贴面起笔时准星抓的是表面触点，重新选取时抓的是魔力本身。
@@ -72,21 +75,29 @@ public final class 分轴延展 {
     public Optional<Vec3> 更新(Vec3 眼,Vec3 方向,double 卷动,double 预算,碰撞场景 场景,boolean 主动走位) {
         var 视线=方向.normalize();
         boolean 走位=主动走位 && 上次眼位!=null && 上次眼位.distanceToSqr(眼)>1e-12;
-        if(!走位 && 平铺()) {
-            var 落点=基准.水平输入(眼,视线);
-            // 两次视线都投到同一眼位下的落笔面，切换操作与换站位都不补算拖距。
-            if(落点.isPresent()) {
-                if(上次视线==null) 平面伸缩(落点.get().subtract(基准.初始向量()),预算,场景);
-                else 基准.水平输入(眼,上次视线).ifPresent(前->平面伸缩(落点.get().subtract(前),预算,场景));
-            } else if(卷动==0) {
-                采样(眼,视线,卷动,场景);
-                return Optional.empty();
+        boolean 跟看=走位 && (卷动!=0 || !起笔中 && 看住支点(眼,视线));
+        if(!跟看 && 平铺()) {
+            if(上次视线!=null) {
+                平面伸缩(基准.水平拖距(眼,上次视线,视线),预算,场景);
+            } else {
+                var 落点=基准.水平输入(眼,视线);
+                if(落点.isPresent()) 平面伸缩(落点.get().subtract(基准.初始向量()),预算,场景);
+                else if(卷动==0) {
+                    采样(眼,视线,卷动,场景);
+                    return Optional.empty();
+                }
             }
-        } else if(!走位 && 上次视线!=null) {
+        } else if(!跟看 && 上次视线!=null) {
             伸缩(纵拖(眼,视线),预算,场景);
         }
         采样(眼,视线,卷动,场景);
         return Optional.of(倾向().scale(长度));
+    }
+
+    /** 围着固定端换站位时允许一直看住它。离开起点后，按着移动键也能主动拖。 */
+    private boolean 看住支点(Vec3 眼,Vec3 视线) {
+        var 相对=基准.起点().subtract(眼);
+        return 相对.dot(视线)>0 && 相对.cross(视线).lengthSqr()<=基准.半径()*基准.半径();
     }
 
     private void 采样(Vec3 眼,Vec3 视线,double 卷动,碰撞场景 场景) {
@@ -100,14 +111,23 @@ public final class 分轴延展 {
     }
 
     private void 平面伸缩(Vec3 位移,double 预算,碰撞场景 场景) {
-        if(位移.lengthSqr()<1e-8) return;
-        // 只有还没拉出方向的点，由第一笔给出水平朝向。之后只取沿当前轴的分量。
-        if(长度==0) 水平=位移.normalize().scale(仰角==0?1:-1);
-        伸缩(位移.dot(倾向()),预算,场景);
+        if(位移.lengthSqr()<1e-20) return;
+        if(!起笔中) {
+            伸缩(位移.dot(倾向()),预算,场景);
+            return;
+        }
+        // 手势还在起点的体积内时，方向来自整段净位移。受阻后只留下实际走到的位置。
+        var 净=倾向().scale(长度).add(位移);
+        double 距=净.length();
+        if(距>1e-10) 水平=净.scale((仰角==0?1:-1)/距);
+        长度=可达长度(倾向(),Math.min(距,预算),场景);
+        if(长度>=基准.半径()) 起笔中=false;
     }
 
     private void 伸缩(double 增量,double 预算,碰撞场景 场景) {
-        if(Math.abs(增量)>1e-10) 长度=可达长度(倾向(),Math.clamp(长度+增量,0,预算),场景);
+        if(Math.abs(增量)<=1e-10) return;
+        长度=可达长度(倾向(),Math.clamp(长度+增量,0,预算),场景);
+        起笔中=!基准.成段(长度);
     }
 
     /** 只读俯仰变化，鼠标水平转过多远都不改变长度。抓下端时向下拖为伸长。 */
