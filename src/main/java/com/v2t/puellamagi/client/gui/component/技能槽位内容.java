@@ -5,9 +5,8 @@ package com.v2t.puellamagi.client.gui.component;
 import com.v2t.puellamagi.foundation.client.ui.界面字体;
 import com.v2t.puellamagi.foundation.client.ui.I槽位内容;
 import com.v2t.puellamagi.api.I技能;
-import com.v2t.puellamagi.system.skill.技能注册表;
+import com.v2t.puellamagi.client.技能条目状态;
 import com.v2t.puellamagi.system.skill.技能条目;
-import com.v2t.puellamagi.client.蓄力状态管理;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -35,7 +34,7 @@ public class 技能槽位内容 implements I槽位内容 {
 
     public I技能 获取技能() {
         if (!已加载) {
-            缓存技能 = 技能条目.基础(Minecraft.getInstance().player,技能ID).flatMap(技能注册表::创建实例).orElse(null);
+            缓存技能 = 技能条目状态.解析(Minecraft.getInstance().player,技能ID).orElse(null);
             已加载 = true;
         }
         return 缓存技能;
@@ -66,16 +65,8 @@ public class 技能槽位内容 implements I槽位内容 {
         I技能 skill = 获取技能();
 
         var player = Minecraft.getInstance().player;
-        boolean active = skill != null && player != null &&
-                蓄力状态管理.技能是否开启(player, skill) && 技能条目.当前(player,skill,技能ID);
-        String initial = skill == null || player == null ? "?" : 技能条目.简记(player,skill,技能ID);
-        graphics.drawCenteredString(
-                界面字体.获取(),
-                initial,
-                x + size / 2,
-                y + (size - 8) / 2,
-                active ? 0x79FBCD : 0xFFFFFF
-        );
+        var 反馈=技能槽反馈.读取(player,skill,技能ID);
+        技能槽绘制.内容(graphics,界面字体.获取(),反馈,x,y,size,0,1,1,0);
     }
 
     @Override

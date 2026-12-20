@@ -3,7 +3,7 @@ package com.v2t.puellamagi.client.keybind;
 import com.v2t.puellamagi.system.skill.技能管理器;
 import net.minecraft.resources.ResourceLocation;
 import com.v2t.puellamagi.api.I技能;
-import com.v2t.puellamagi.system.skill.技能注册表;
+import com.v2t.puellamagi.client.技能条目状态;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -50,9 +50,15 @@ public final class 技能键解析器 {
             }
 
             var skill = 技能管理器.槽位技能(mc.player,i);
-            if (skill.isPresent()) return skill.flatMap(id -> com.v2t.puellamagi.system.skill.技能条目.基础(mc.player,id)).flatMap(技能注册表::创建实例);
+            if (skill.isPresent()) return skill.flatMap(id -> 技能条目状态.解析(mc.player,id));
         }
         return Optional.empty();
+    }
+
+    public static String 槽位键名(int 索引) {
+        if(索引<0 || 索引>=按键绑定.技能键.length) return null;
+        var 键=按键绑定.技能键[索引].getTranslatedKeyMessage().getString();
+        return 键.isEmpty()?null:键.substring(0,键.offsetByCodePoints(0,1)).toUpperCase(java.util.Locale.ROOT);
     }
 
     public static Optional<KeyMapping> 绑定(ResourceLocation id) {

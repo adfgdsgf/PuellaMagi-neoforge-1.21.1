@@ -64,7 +64,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,魔力布�
 
     private Optional<魔力布局> 尝试引出(ServerPlayer 人,魔力布局 局) {
         var 笔=塑造过程.当前(人);
-        if(笔.isPresent()) return 笔.get().改动(局);
+        if(笔.isPresent()) return 笔.get().改动(局,投入.本期可用(人));
         if(!局.equals(初态())) return Optional.empty();
         if(魔力作品.使用基础(人)) {
             var 放=魔力放置.瞄准(人);
@@ -93,7 +93,8 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,魔力布�
     }
 
     private static 持续投入.需求 需求(魔力布局 局) {
-        return 成长->心之种配置.魔力流率().持续(心之种配置.操纵.出力().get()*局.各份().size());
+        var 用量=局.用量();
+        return 成长->用量.维持(魔力用量.每份());
     }
 
 

@@ -12,6 +12,7 @@ import static com.v2t.puellamagi.system.heartseed.flow.雾群快照.作品;
 final class 在场魔力组 {
     private final Map<Long,在场魔力团> 在场=new LinkedHashMap<>();
     private final Map<Long,在场魔力团> 待加入=new LinkedHashMap<>();
+    private final Map<Long,Runnable> 待调整=new LinkedHashMap<>();
     private 魔力布局 现状=魔力布局.空;
 
     在场魔力团 取(long id) {return 在场.get(id);}
@@ -21,7 +22,10 @@ final class 在场魔力组 {
             var 意=e.getValue().意图();
             var 团=取(e.getKey());
             if(意.接手中() && 意.参照().指定().orElse(null)==团.来源()) continue;
-            收集.accept(团.位置());
+            if(意.模式()==操纵意图.方式.临场) {
+                var 路=意.参照().方案().造型().截点().stream().map(点->团.位置().add(点.偏移())).toList();
+                com.v2t.puellamagi.foundation.world.区块维持.沿线(路,收集);
+            } else 收集.accept(团.位置());
             if(意.接手中()) 意.参照().指定().ifPresent(v->收集.accept(v.position()));
         }
     }
@@ -36,7 +40,11 @@ final class 在场魔力组 {
                 // 仅改变操纵指令时保留惯性，原地调整长度保留接触。
                 if(id==作品 && (意.参照().equals(旧.意图().参照()) || !意.参照().方案().定点布置())) continue;
                 if(id!=作品 && 意.锚点().equals(旧.意图().锚点())) {
-                    if(!布置空间.续接(人,id,取(id).位置(),意.参照().姿态(造型姿态.正面).展开()).可用()) return false;
+                    var 团=取(id);
+                    var 姿态=意.参照().姿态(造型姿态.正面);
+                    var 形=姿态.展开();
+                    if(!布置空间.续接(人,id,团.位置(),形).可用()) return false;
+                    待调整.put(id,()->团.应用轮廓(姿态,形));
                     continue;
                 }
             }
@@ -47,7 +55,7 @@ final class 在场魔力组 {
         return true;
     }
 
-    void 放弃() {待加入.clear();}
+    void 放弃() {待加入.clear();待调整.clear();}
 
     void 应用(魔力布局 新) {
         在场.entrySet().removeIf(e->{
@@ -69,6 +77,8 @@ final class 在场魔力组 {
                 团=取(id);
                 if(id==作品 && !意.参照().equals(前.意图().参照())) 团.重置位移();
             }
+            var 调整=待调整.get(id);
+            if(调整!=null) 调整.run();
             if(!团.显现(意)) 团.收回();
         }
         现状=新;

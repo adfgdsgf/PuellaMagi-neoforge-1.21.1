@@ -141,7 +141,7 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
 
     public boolean 有效() {
         return 目标.map(名单->名单.有可用项(对象.values())).orElse(true)
-                && 造型.有效() && (布置.isPresent() || 造型.equals(魔力造型.初始))
+                && 造型.适合构思() && (布置.isPresent() || 造型.equals(魔力造型.初始))
                 && (!造型.沿面() || 布置.filter(相对布置::贴面).isPresent());
     }
 

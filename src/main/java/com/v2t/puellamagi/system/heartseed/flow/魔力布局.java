@@ -9,6 +9,15 @@ record 魔力布局(Map<Long,一份> 各份) {
     static final 魔力布局 空=new 魔力布局(Map.of());
     魔力布局 {各份=Collections.unmodifiableMap(new LinkedHashMap<>(各份));}
 
+    魔力用量 用量() {
+        double 长=0;
+        for(var 项:各份.values()) {
+            var 意=项.意图();
+            if(意.模式()==操纵意图.方式.临场) 长+=意.参照().方案().造型().路径长度();
+        }
+        return new 魔力用量(各份.size(),长);
+    }
+
     魔力布局 设置(long id,一份 新) {
         if(Objects.equals(各份.get(id),新)) return this;
         var 表=new LinkedHashMap<>(各份);

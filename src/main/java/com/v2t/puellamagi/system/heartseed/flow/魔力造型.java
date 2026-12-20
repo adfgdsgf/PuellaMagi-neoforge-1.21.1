@@ -12,7 +12,7 @@ public record 魔力造型(List<球组.球> 截点, double 展幅, Vec3 法向, 
     public static final double 初始半径=.36f;
     public static final double 最细=初始半径/6,最粗=初始半径*2,面厚=初始半径/2;
     public static final double 最大展幅=初始半径*5,最大跨度=最大展幅*2;
-    // 边界同时用于交互和服务端解码，避免单条作品制造无界的逐刻碰撞工作。
+    // 自制作品和旧自由笔迹有编辑范围。世界中的两点直段只保存两个端点，落地时另验空间和资源。
     public static final int 最大点数=32;
     public static final double 最大行程=最大跨度*4;
 
@@ -32,7 +32,21 @@ public record 魔力造型(List<球组.球> 截点, double 展幅, Vec3 法向, 
     public 种类 类别() {return 展幅>0 ? 种类.面 : 截点.size()>1 ? 种类.线 : 种类.点;}
     public double 半径() {return 截点.getFirst().半径();}
 
+    public double 路径长度() {
+        double 长=0;
+        for(int i=1;i<截点.size();i++) 长+=截点.get(i).偏移().distanceTo(截点.get(i-1).偏移());
+        return 长;
+    }
+
     public boolean 有效() {
+        if(展幅==0 && 截点.size()==2) {
+            return !沿面 && 法向.lengthSqr()==0 && 截点.getFirst().偏移().lengthSqr()==0
+                    && 截点.stream().allMatch(v->v.半径()>=最细 && v.半径()<=最粗 && Double.isFinite(v.偏移().lengthSqr()));
+        }
+        return 适合构思();
+    }
+
+    public boolean 适合构思() {
         if (截点.isEmpty() || 截点.size()>最大点数 || 截点.getFirst().偏移().lengthSqr()!=0) return false;
         double 总长=0;
         Vec3 前=Vec3.ZERO;

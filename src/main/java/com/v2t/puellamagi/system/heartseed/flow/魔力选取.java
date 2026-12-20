@@ -6,7 +6,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 /** 只能拾取自己实际可见的放置物，手势开始之后按同一个编号操作。 */
-public record 魔力选取(雾群快照.一团 项,boolean 靠起点) {
+public record 魔力选取(雾群快照.一团 项,boolean 靠起点,Vec3 命中点) {
     public long 编号() {return 项.编号();}
     public boolean 可延展() {return 项.雾().姿态().形().截点().size()<=2;}
 
@@ -25,10 +25,23 @@ public record 魔力选取(雾群快照.一团 项,boolean 靠起点) {
             var 点列=雾.轮廓().各球();
             候选.体积(雾.位置(),雾.轮廓(),碰->{
                 var 局部=碰.subtract(雾.位置());
-                return new 魔力选取(项,局部.distanceToSqr(点列.getFirst().偏移())<局部.distanceToSqr(点列.getLast().偏移()));
+                return new 魔力选取(项,局部.distanceToSqr(点列.getFirst().偏移())<局部.distanceToSqr(点列.getLast().偏移()),碰);
             });
         }
         return 候选.结果();
+    }
+
+    /** 取命中的实际截面，再求其上方新球心。球体相切，避免准星稍偏就层层向玩家漂移。 */
+    public 临场造型 上层() {
+        var 雾=项.雾();
+        var 局部=命中点.subtract(雾.位置());
+        var 截面=雾.轮廓().各球().stream().min(java.util.Comparator.comparingDouble(
+                球->Math.abs(球.偏移().distanceTo(局部)-球.半径()))).orElseThrow();
+        var 中=雾.位置().add(截面.偏移());
+        double 径=魔力造型.初始半径;
+        var 上=new Vec3(中.x,雾.轮廓().范围(雾.位置()).maxY+2*径,中.z);
+        var 碰=雾.轮廓().首碰(雾.位置(),上,中,径);
+        return new 临场造型(碰.相交()?碰.交点():中.add(0,截面.半径()+径,0),魔力造型.初始);
     }
 
     public Vec3 起端() {return 项.雾().位置();}

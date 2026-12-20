@@ -164,6 +164,10 @@ public class 技能能力 implements INBTSerializable<CompoundTag> {
      * 谁写入的谁决定长度，读的人不必再去别处猜分母，两边永远不会分叉。</p>
      */
     public record 冷却条目(int 剩余, int 总长) {
+        public static final 冷却条目 就绪=new 冷却条目(0,0);
+
+        public float 比例() {return 总长<=0?0:Math.clamp((float)剩余/总长,0,1);}
+        public float 秒数() {return (float)剩余/net.minecraft.SharedConstants.TICKS_PER_SECOND;}
 
         public 冷却条目 递减一tick() {
             return new 冷却条目(剩余 - 1, 总长);
@@ -190,8 +194,11 @@ public class 技能能力 implements INBTSerializable<CompoundTag> {
      * @return剩余tick数，0表示可用
      */
     public int 获取剩余冷却(ResourceLocation skillId) {
-        冷却条目 条目 = 冷却表.get(skillId);
-        return (条目 != null) ? 条目.剩余() : 0;
+        return 获取冷却(skillId).剩余();
+    }
+
+    public 冷却条目 获取冷却(ResourceLocation skillId) {
+        return 冷却表.getOrDefault(skillId,冷却条目.就绪);
     }
 
     /**
@@ -201,8 +208,7 @@ public class 技能能力 implements INBTSerializable<CompoundTag> {
      * 而不是技能类型的标称值——两者对动态 CD 的技能并不相等。</p>
      */
     public int 获取冷却总长(ResourceLocation skillId) {
-        冷却条目 条目 = 冷却表.get(skillId);
-        return (条目 != null) ? 条目.总长() : 0;
+        return 获取冷却(skillId).总长();
     }
 
     /**

@@ -423,7 +423,8 @@ public class 客户端事件 {
                     if (!修饰键 && 检查技能是否冷却中(player, i)) continue;
 
                     技能键按住状态[i] = true;
-                    if (!修饰键 && (临场塑造.按下(player,i) || 槽位组合输入.按下(player,i) || 方案选择.按下(player,i))) continue;
+                    if (临场塑造.按下(player,i,修饰键)) continue;
+                    if (!修饰键 && (槽位组合输入.按下(player,i) || 方案选择.按下(player,i))) continue;
                     网络工具.发送到服务端(new 技能按下请求包(i, 修饰键));
                     if (修饰键) continue;
                     蓄力状态管理.尝试开始蓄力(player, i);
@@ -446,18 +447,10 @@ public class 客户端事件 {
         }
 
         private static boolean 检查技能是否冷却中(Player player, int slotIndex) {
-            var capOpt = 玩家能力.获取技能能力(player);
-            if (capOpt.isEmpty()) return false;
-
-            var cap = capOpt.get();
-            var preset = cap.获取当前预设();
-            if (slotIndex >= preset.获取槽位数量()) return false;
-
-            var slotData = preset.获取槽位(slotIndex);
-            if (slotData == null || slotData.是否为空()) return false;
-
-            net.minecraft.resources.ResourceLocation skillId = slotData.获取技能ID();
-            return cap.是否冷却中(skillId);
+            return 蓄力状态管理.获取槽位技能ID(player,slotIndex)
+                    .flatMap(id->com.v2t.puellamagi.client.技能条目状态.解析(player,id)
+                            .map(skill->com.v2t.puellamagi.client.技能条目状态.读取(player,skill,id)))
+                    .filter(com.v2t.puellamagi.client.技能条目状态::等待开启).isPresent();
         }
 
         private static void 释放所有技能键(Player player) {

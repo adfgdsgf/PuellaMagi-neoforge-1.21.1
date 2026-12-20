@@ -7,22 +7,19 @@ import com.v2t.puellamagi.client.heartseed.workspace.魔力开发空间;
 import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.foundation.client.hud.HUD布局数据;
 import com.v2t.puellamagi.foundation.client.hud.I可编辑HUD;
-import com.v2t.puellamagi.client.蓄力状态管理;
+import com.v2t.puellamagi.client.gui.component.技能槽绘制;
 import com.v2t.puellamagi.常量;
 import com.v2t.puellamagi.client.客户端状态管理;
-import com.v2t.puellamagi.client.keybind.按键绑定;
 import com.v2t.puellamagi.system.skill.技能槽位数据;
 import com.v2t.puellamagi.system.skill.技能预设;
 import com.v2t.puellamagi.foundation.data.本地化工具;
 import com.v2t.puellamagi.foundation.client.render.渲染工具;
-import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.LayeredDraw;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -271,7 +268,7 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
                 slotData = preset.获取槽位(i);
             }
 
-            绘制槽位(graphics, font, player, slotData, slotX, slotY,
+            技能槽绘制.绘制(graphics, font, player, slotData, slotX, slotY,
                     slotSize, i, scale, alpha);
         }
 
@@ -332,124 +329,5 @@ public class 技能栏HUD implements LayeredDraw.Layer, I可编辑HUD {
         graphics.drawString(font, presetName, drawX, scaledTextY, textColor, false);
 
         graphics.pose().popPose();
-    }
-
-    private void 绘制槽位(GuiGraphics graphics, Font font, Player player,技能槽位数据 slot, int x, int y, int size,
-                          int index, float scale, float alpha) {
-
-        boolean occupied = slot != null && !slot.是否为空();
-        boolean enabled = occupied && 蓄力状态管理.槽位技能是否开启(player, index);
-        float charge = occupied && 蓄力状态管理.获取蓄力槽位() == index ? 蓄力状态管理.获取蓄力进度() : 0;
-        界面外观.槽位(graphics, x, y, size, false, enabled || charge >= 1, alpha);
-
-        // 绘制技能图标
-        if (alpha > 0.1f && occupied) {
-            ResourceLocation skillId = slot.获取技能ID();
-            if (skillId != null) {
-                var skill = 蓄力状态管理.获取槽位技能信息(player,index);
-                String initial = skill.map(s -> com.v2t.puellamagi.system.skill.技能条目.简记(player,s,skillId)).orElse("?");
-                int iconColor = 渲染工具.调整透明度(enabled ? 0xFF86E5FF : 渲染工具.颜色_白色, alpha);
-
-                graphics.pose().pushPose();
-                graphics.pose().translate(0, 0, 100);
-                graphics.pose().scale(scale, scale, 1.0f);
-
-                int scaledX = (int) (x / scale);
-                int scaledY = (int) (y / scale);
-                int scaledSize = (int) (size / scale);
-                int textWidth = font.width(initial);
-                int textX = scaledX + (scaledSize - textWidth) / 2;
-                int textY = scaledY + (scaledSize - font.lineHeight) / 2;
-
-                graphics.drawString(font, initial, textX, textY, iconColor, false);
-                int level = skill.map(s -> s.获取投入档位(player)).orElse(0);
-                if (level > 0) {
-                    int step = Math.max(1, Math.min(3, (scaledSize - 4) / level));
-                    int left = scaledX + (scaledSize - level * step + 1) / 2;
-                    for (int i = 0; i < Math.min(level, scaledSize); i++) {
-                        int dot = left + i * step;
-                        graphics.fill(dot, scaledY + 2, dot + Math.max(1, step - 1), scaledY + 3, iconColor);
-                    }
-                }
-                graphics.pose().popPose();
-                int edge = 界面外观.槽边(size);
-                绘制冷却遮罩(graphics, font, player, skillId, x + edge, y + edge, size - 2 * edge, scale, alpha);
-                绘制蓄力进度(graphics, x, y, size, charge, alpha);
-            }
-        }
-
-        // 绘制快捷键提示
-        if (alpha > 0.5f && index< 按键绑定.技能键.length) {
-            String keyName = 按键绑定.技能键[index].getTranslatedKeyMessage().getString();
-            if (keyName.length() > 1) {
-                keyName = keyName.substring(0, 1).toUpperCase();
-            }
-
-            int textColor = 渲染工具.调整透明度(渲染工具.颜色_浅灰, alpha);
-            int shadowColor = 渲染工具.调整透明度(渲染工具.颜色_文字阴影, alpha);
-
-            界面外观.快捷键(graphics, font, keyName, x, y, size, textColor, shadowColor);
-        }
-    }
-
-    private void 绘制冷却遮罩(GuiGraphics graphics, Font font, Player player,
-                              ResourceLocation skillId, int x, int y, int size,
-                              float scale, float alpha) {
-        var capOpt = 玩家能力.获取技能能力(player);
-        if (capOpt.isEmpty()) return;
-
-        var cap = capOpt.get();
-        int remainingTicks = cap.获取剩余冷却(skillId);
-        if (remainingTicks <= 0) return;
-
-        // 分母取"这一次冷却写入时的长度"，而不是技能类型的标称 CD。
-        // 有些技能的 CD 是动态的（力场护盾按剩余盾量给 CD，被打爆才吃满额），
-        // 拿标称值当分母会让剩余量超过它 → 进度 > 1 → 遮罩条溢出成一长条。
-        int totalTicks = cap.获取冷却总长(skillId);
-        if (totalTicks <= 0) return;
-
-        float progress = Math.min(1f, (float) remainingTicks / totalTicks);
-
-        // 绘制冷却遮罩
-        int maskHeight = (int) (size * progress);
-        int maskColor = 渲染工具.调整透明度(0x80000000, alpha);
-        graphics.fill(x, y, x + size, y + maskHeight, maskColor);
-
-        // 绘制冷却秒数
-        if (alpha > 0.5f) {
-            int remainingSeconds = (int) Math.ceil(remainingTicks / 20.0);
-            String cdText = String.valueOf(remainingSeconds);
-
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 200);
-            graphics.pose().scale(scale, scale, 1.0f);
-
-            int scaledX = (int) (x / scale);
-            int scaledY = (int) (y / scale);
-            int scaledSize = (int) (size / scale);
-
-            int textWidth = font.width(cdText);
-            int textX = scaledX + (scaledSize - textWidth) / 2;
-            int textY = scaledY + (scaledSize - font.lineHeight) / 2;
-
-            int cdColor = 渲染工具.调整透明度(0xFFFF6666, alpha);
-            int shadowColor = 渲染工具.调整透明度(0xFF000000, alpha);
-
-            graphics.drawString(font, cdText, textX + 1, textY + 1, shadowColor, false);
-            graphics.drawString(font, cdText, textX, textY, cdColor, false);
-
-            graphics.pose().popPose();
-        }
-    }
-
-    private void 绘制蓄力进度(GuiGraphics g, int x, int y, int size, float progress, float alpha) {
-        if (progress <= 0) return;
-        // 原画底部凹槽，右侧留给按键提示。
-        int edge = 界面外观.槽边(size);
-        int left = x + edge;
-        int top = y + size - edge;
-        int width = Math.round((size - 2 * edge) * Math.min(progress, 1f));
-        int color = progress >= 1 ? 0xFFFFDC97 : progress >= 0.5f ? 0xFFFFAFCF : 0xFFC09CFF;
-        g.fill(left, top, left + width, top + Math.max(1, size / 30), 渲染工具.调整透明度(color, alpha));
     }
 }

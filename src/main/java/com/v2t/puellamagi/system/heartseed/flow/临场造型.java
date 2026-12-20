@@ -19,6 +19,17 @@ public record 临场造型(Vec3 原点,魔力造型 形) {
         return 眼.distanceToSqr(原点)<=范围*范围 && 形.有效() && 形.类别()!=魔力造型.种类.面;
     }
 
+    public double 长度() {return 形.路径长度();}
+
+    public 临场造型 限长(double 可用) {
+        if(长度()<=可用) return this;
+        var 首=形.截点().getFirst();
+        if(可用<=0) return new 临场造型(原点,魔力造型.点(首.半径()));
+        var 尾=形.截点().getLast();
+        var 末=尾.偏移().scale(可用/长度());
+        return new 临场造型(原点,魔力造型.路径(List.of(首,new 球组.球(末,尾.半径()))));
+    }
+
     public 球组 展开() {return 参照().姿态(造型姿态.正面).展开();}
 
     private 施放参照 参照() {

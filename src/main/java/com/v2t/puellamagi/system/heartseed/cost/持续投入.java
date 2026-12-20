@@ -48,6 +48,16 @@ public final class 持续投入 {
         return 续期 ? 费用 : 预付.差额(费用);
     }
 
+    /** 本期已经付过的额度也能继续用。沿用相同的资源豁免、转换效率和专项需求。 */
+    public double 本期可用(ServerPlayer 玩家) {
+        if(环境供能.接管(玩家) || 资源管理器.是否豁免资源消耗(玩家,魔力值.ID)) return Double.POSITIVE_INFINITY;
+        var 计量=魔力掌控.计量(玩家,专项);
+        boolean 续期=续期(出力管理器.分配(玩家),玩家.level().getGameTime());
+        double 余额=资源管理器.获取当前值(玩家,魔力值.ID);
+        double 可付=余额+(续期?0:预付.已付());
+        return 计量.效率().可用(new 能量预算(可付,0)).总量()/计量.需求比例();
+    }
+
     public boolean 可调整(ServerPlayer 玩家, 需求 需求) {
         if (环境供能.接管(玩家)) return true;
         var 分配 = 出力管理器.分配(玩家);

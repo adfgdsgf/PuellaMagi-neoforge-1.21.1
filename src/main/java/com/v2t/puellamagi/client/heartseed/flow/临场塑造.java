@@ -33,6 +33,7 @@ public final class 临场塑造 {
     private final int 起始刻;
     private final Vec3 初向;
     private boolean 拖过;
+    private double 高差,滚动;
     private final int 槽位;
     private final Player 玩家;
     private final 魔力放置 放置;
@@ -56,13 +57,16 @@ public final class 临场塑造 {
         return 蓄力状态管理.获取槽位技能ID(p,slot).filter(魔力技能.INSTANCE.获取ID()::equals).isPresent();
     }
 
-    public static boolean 按下(Player p,int slot) {
+    public static boolean 按下(Player p,int slot,boolean 删除) {
         if(!基础槽(p,slot)) return false;
         if(当前!=null) return true;
         var 笔=new 临场塑造(p,slot);
         if(!笔.可用()) return true;
         当前=笔;
-        if(笔.命中==null) 笔.更新(笔.放置.点放());
+        if(删除) {
+            if(笔.命中!=null) 笔.发送(操作.移除,null);
+            笔.已放弃=true;
+        } else if(笔.命中==null) 笔.更新(笔.放置.点放());
         else 笔.发送(操作.选取,null);
         return true;
     }
@@ -74,7 +78,15 @@ public final class 临场塑造 {
                 && 基础槽(玩家,槽位);
     }
 
-    public static 魔力选取 选中() {return 当前==null ? 悬停 : 当前.命中;}
+    public static 魔力选取 选中() {return 当前==null ? 悬停 : 当前.已放弃 ? null : 当前.命中;}
+
+    public static boolean 升降(double 步) {
+        var 笔=当前;
+        if(笔==null || !笔.可用() || !Double.isFinite(步) || 笔.命中!=null && !笔.命中.可延展()) return false;
+        笔.滚动+=步;
+        笔.拖过=true;
+        return true;
+    }
     public static boolean 正在调整(long id) {return 当前!=null && 当前.目标==id && 绘制中();}
     public static boolean 绘制中() {return 取样()!=null;}
     public static 预览 取样() {return 当前==null || !当前.可用() ? null : 当前.显示;}
@@ -82,8 +94,9 @@ public final class 临场塑造 {
     private void 更新(临场造型 稿) {
         if(稿.equals(已发) && 显示.有效()) return;
         var 形=稿.展开();
-        var 空间=布置空间.续接(玩家,目标,稿.原点(),形);
-        boolean 可放=空间.可用() && 稿.有效(玩家.getEyePosition(),布置空间.射程());
+        boolean 起手=命中==null && 已发==null;
+        var 空间=起手?布置空间.检查(玩家,稿.原点(),形):布置空间.续接(玩家,目标,稿.原点(),形);
+        boolean 可放=空间.可用() && (!起手 || 稿.有效(玩家.getEyePosition(),布置空间.射程()));
         显示=new 预览(稿.原点(),形,空间,可放,放置.延展().平面());
         if(!可放 || 稿.equals(已发)) return;
         发送(命中==null && 已发==null ? 操作.起笔 : 操作.续笔,稿);
@@ -113,12 +126,23 @@ public final class 临场塑造 {
             笔.结束(false);
             return;
         }
+        if(笔.命中==null && 笔.已发==null) {
+            笔.更新(笔.放置.点放());
+            return;
+        }
         if(笔.命中!=null) {
             if(!笔.拖过 && 笔.初向.distanceToSqr(p.getLookAngle())<1e-5) return;
             笔.拖过=true;
             if(!笔.命中.可延展()) return;
         }
-        笔.放置.延至(p.getEyePosition(),p.getLookAngle(),笔.场景).ifPresent(笔::更新);
+        if(笔.滚动!=0) {
+            var 轴=笔.放置.延展();
+            var 末=笔.已发==null ? 轴.起点().add(轴.初始向量()) :
+                    笔.已发.原点().add(笔.已发.形().截点().getLast().偏移());
+            笔.高差+=笔.放置.可升降(末,笔.滚动,笔.场景);
+            笔.滚动=0;
+        }
+        笔.放置.延至(p.getEyePosition(),p.getLookAngle(),笔.场景,笔.高差,魔力放置.可延展(p,笔.目标)).ifPresent(笔::更新);
     }
 
     private void 结束(boolean 撤销) {
@@ -144,7 +168,7 @@ public final class 临场塑造 {
         if(当前.可用() && 当前.已发==null) {
             if(当前.命中==null) p.displayClientMessage(Component.translatable("mana_flow.obstructed"),true);
             else if(!当前.拖过 && p.tickCount-当前.起始刻<=点按刻数) {
-                当前.发送(操作.移除,null);
+                当前.发送(操作.叠放,null);
                 当前.已放弃=true;
             }
         }

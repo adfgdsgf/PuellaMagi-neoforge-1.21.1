@@ -6,7 +6,7 @@ import com.v2t.puellamagi.foundation.client.ui.GUI按钮;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.client.input.物理按键同步器;
 import com.v2t.puellamagi.client.keybind.按键绑定;
-import com.v2t.puellamagi.client.蓄力状态管理;
+import com.v2t.puellamagi.client.技能条目状态;
 import com.v2t.puellamagi.core.network.packets.c2s.面板技能请求包;
 import com.v2t.puellamagi.system.skill.面板操作;
 import com.v2t.puellamagi.foundation.network.网络工具;
@@ -40,15 +40,14 @@ public final class 技能面板操作栏 {
         var skill = content.获取技能();
         if (skill == null || player == null) return List.of();
         var result = new ArrayList<按钮>(2);
-        boolean active = 蓄力状态管理.技能是否开启(player, skill)
-                && com.v2t.puellamagi.system.skill.技能条目.当前(player,skill,content.获取ID());
+        var 状态=技能条目状态.读取(player,skill,content.获取ID());
+        boolean active=状态.开启();
         boolean ready = 玩家能力.是否已变身(player) && !player.isSpectator() && player.isAlive();
         var toggle = active ? 面板操作.关闭 : 面板操作.开启;
         if (toggle.允许(skill, active)) {
-            int cd = active ? 0 : 玩家能力.获取技能能力(player).map(c -> c.获取剩余冷却(content.获取ID())).orElse(0);
-            var name = cd > 0 ? Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", cd / 20f))
+            var name = 状态.等待开启() ? Component.literal(String.format(java.util.Locale.ROOT, "%.1fs", 状态.冷却().秒数()))
                     : active ? 文案("disable") : skill.面板启动名称();
-            result.add(new 按钮(toggle, name, ready && cd <= 0, 0, 0));
+            result.add(new 按钮(toggle, name, ready && !状态.等待开启(), 0, 0));
         }
         if (面板操作.修饰.允许(skill, active)) {
             int level = skill.获取投入档位(player);

@@ -291,11 +291,7 @@ public class 技能管理界面 extends 自适应界面 {
         for (int i = 0; i < preset.获取槽位数量(); i++) {
             int x = slotsLeft + i * (SLOT_SIZE + SLOT_GAP);
 
-            String keyHint = null;
-            if (i < 按键绑定.技能键.length) {
-                String key = 按键绑定.技能键[i].getTranslatedKeyMessage().getString();
-                keyHint = key.length() > 1 ? key.substring(0, 1) : key;
-            }
+            String keyHint=com.v2t.puellamagi.client.keybind.技能键解析器.槽位键名(i);
 
             GUI槽位 slot = new GUI槽位(i)
                     .位置(x, slotsTop)

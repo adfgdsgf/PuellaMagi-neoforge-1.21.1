@@ -6,8 +6,6 @@ import com.v2t.puellamagi.system.ability.玩家能力;
 import com.v2t.puellamagi.api.I技能;
 import com.v2t.puellamagi.api.restriction.限制类型;
 import com.v2t.puellamagi.system.restriction.行动限制管理器;
-import com.v2t.puellamagi.system.skill.技能注册表;
-import com.v2t.puellamagi.system.skill.技能条目;
 import com.v2t.puellamagi.system.skill.技能槽位数据;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -223,22 +221,12 @@ public final class 蓄力状态管理 {
      * {@link 客户端技能开启缓存}，此处只查缓存。</p>
      */
     public static boolean 槽位技能是否开启(Player player, int slotIndex) {
-        var skillInfo = 获取槽位技能信息(player, slotIndex);
-        if (skillInfo.isEmpty()) {
-            return false;
-        }
-
-        return 技能是否开启(player, skillInfo.get()) && 获取槽位技能ID(player,slotIndex)
-                .filter(id -> 技能条目.当前(player,skillInfo.get(),id)).isPresent();
+        return 获取槽位技能ID(player,slotIndex).flatMap(id -> 技能条目状态.解析(player,id)
+                .map(技能->技能条目状态.条目开启(player,技能,id))).orElse(false);
     }
 
     public static boolean 技能是否开启(Player player, I技能 skill) {
-        // 只有支持开关状态的技能才有"开启"概念
-        if (!skill.支持开关状态()) {
-            return false;
-        }
-
-        return 客户端技能开启缓存.是否开启(player.getUUID(), skill.获取ID());
+        return 技能条目状态.技能开启(player,skill);
     }
 
     /**
@@ -249,6 +237,6 @@ public final class 蓄力状态管理 {
     }
 
     public static Optional<I技能> 获取槽位技能信息(Player player, int slotIndex) {
-        return 获取槽位技能ID(player,slotIndex).flatMap(id -> 技能条目.基础(player,id)).flatMap(技能注册表::创建实例);
+        return 获取槽位技能ID(player,slotIndex).flatMap(id -> 技能条目状态.解析(player,id));
     }
 }

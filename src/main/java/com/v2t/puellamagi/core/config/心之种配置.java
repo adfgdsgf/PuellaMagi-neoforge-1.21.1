@@ -52,8 +52,8 @@ public final class 心之种配置 {
     public static final 费用 强化 = 技能("enhancement", "身体强化（每档）", 12);
     public static final 费用 放出 = 技能("burst", "魔力放出（每档）", 40, "peakOutput");
     static { builder.push("manaFlow"); }
-    public static final 费用 操纵 = new 费用(builder.comment("维持一团魔力的出力，魔耗沿用统一换算。").defineInRange("output",24,1,100000));
-    public static final ModConfigSpec.DoubleValue 操纵范围 = builder.comment("魔力团可维持的最远距离（格）").defineInRange("range",32.,1.,128.);
+    public static final 费用 操纵 = new 费用(builder.comment("维持一团魔力的出力。每延展一格增加一份维持魔耗，不额外占用出力。").defineInRange("output",24,1,100000));
+    public static final ModConfigSpec.DoubleValue 操纵范围 = builder.comment("魔力初始放置、选取与引导的距离（格），不限制已放置段的长度").defineInRange("range",32.,1.,128.);
     public static final ModConfigSpec.DoubleValue 操纵速度 = builder.comment("引导与发射时每刻可达到的最高速度（格）").defineInRange("speed",2.,.1,8.);
     static { builder.pop(); }
     public static final 费用 感知 = 技能("sense", "魔力感知", 15);

@@ -4,7 +4,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /** 固定接触面和起点。终点只取决于当前射线，跨空隙不会换面，折返不累积走过的路径。 */
-public record 定面延展(绘制平面 平面, Vec3 起点, double 半径) {
+public record 定面延展(绘制平面 平面, Vec3 起点, double 半径, Vec3 初始向量) {
+    public 定面延展(绘制平面 平面,Vec3 起点,double 半径) {
+        this(平面,起点,半径,Vec3.ZERO);
+    }
+
     public static 定面延展 起于(绘制平面 面,double 半径,碰撞场景 场景) {
         var 心=面.支点(半径);
         // 只为落点本身腾出半径，不让从眼睛到落点途中的窄缝把落点拉回。
@@ -13,15 +17,19 @@ public record 定面延展(绘制平面 平面, Vec3 起点, double 半径) {
     }
 
     public Optional<Vec3> 末端(Vec3 眼,Vec3 方向,double 跨度,碰撞场景 场景) {
+        return 末端(眼,方向,跨度,场景,Vec3.ZERO);
+    }
+
+    /** 屏幕位移和离面位移先合成一个世界目标，长度、扫掠和碰撞始终只求一次。 */
+    public Optional<Vec3> 末端(Vec3 眼,Vec3 方向,double 跨度,碰撞场景 场景,Vec3 调整) {
         return 平面.指向(眼,方向).map(指向->{
-            var 目标=起点.add(指向.subtract(平面.原点()));
+            var 目标=起点.add(初始向量).add(指向.subtract(平面.原点())).add(调整);
             var 终点=滑移碰撞.限长(起点,目标,跨度);
-            var 路=new 球体扫掠(起点,终点,半径);
-            var 碰=路.扫过(场景);
-            if(!碰.命中()) return 终点;
-            // 沿原方向停在第一处接触之前，避免浮点误差把相切判成穿入。
-            double 长=起点.distanceTo(终点);
-            return 长==0 ? 起点 : 路.球心(Math.max(0,碰.时刻()-球形摆放.间隙/长));
+            return 止于接触(起点,终点,场景);
         });
+    }
+
+    public Vec3 止于接触(Vec3 从,Vec3 到,碰撞场景 场景) {
+        return 沿程扫掠.可达(场景,从,到,半径);
     }
 }

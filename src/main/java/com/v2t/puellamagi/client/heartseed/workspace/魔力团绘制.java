@@ -3,6 +3,7 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
 import com.v2t.puellamagi.system.heartseed.flow.雾群快照;
+import com.v2t.puellamagi.system.heartseed.flow.魔力用量;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +31,8 @@ public final class 魔力团绘制 {
     private static final 空间画笔 笔=new 空间画笔();
 
     // 几何不变时转动镜头或改变 UI 比例均不重新测量。缓存值不持有键。
-    private static final Map<球组,List<雾光浓度.显影>> 材质=new WeakHashMap<>();
+    private record 雾材质(double 份量,List<雾光浓度.显影> 光) {}
+    private static final Map<球组,雾材质> 材质=new WeakHashMap<>();
     private static final 能量截面 基准截面=new 能量截面(1,魔力造型.初始半径);
     public static void 清空() {过渡.clear();材质.clear();笔.清空();}
 
@@ -99,7 +101,7 @@ public final class 魔力团绘制 {
                 double 帧=clamp(时-动.起刻,0,1);
                 var 中=动.前中.lerp(动.现中,帧);
                 var 差=中.subtract(相机.getPosition());
-                if(差.lengthSqr()>远距*远距) continue;
+                if(团.轮廓().范围(中).distanceToSqr(相机.getPosition())>远距*远距) continue;
                 if(视==null) {
                     视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
                             new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
@@ -118,7 +120,7 @@ public final class 魔力团绘制 {
                 double 径=团.半径()*sqrt(进度);
                 var 形=动.现形;
                 云.量深(中,形);
-                var 影=显影(形);
+                var 影=显影(形,团.模式()==操纵意图.方式.临场 ? 团.姿态().形().路径长度() : 0);
                 var 源=人.getPosition(相机.getPartialTickTime()).add(0,人.getBbHeight()*.5,0);
                 int 序=0;
                 for(var 球:形.各球()) {
@@ -161,7 +163,7 @@ public final class 魔力团绘制 {
         笔.清空();
         var 云=new 工坊光绘.云(事件,视,时/20);
         var 警示=new 魔力底色(0xff564b);
-        var 影=显影(稿.形());
+        var 影=显影(稿.形(),稿.形().各球().getLast().偏移().length());
         var 球列=稿.形().各球();
         for(int 轮=0;轮<=1;轮++) {
             云.量深(稿.原点(),稿.形());
@@ -193,7 +195,7 @@ public final class 魔力团绘制 {
     public static void 预览(GuiGraphics g,正交取景 镜头,球组 形,Vec3 支点,int x,int y,double 秒) {
         g.flush();
         var 云=new 工坊光绘.云(g.pose().last().pose(),画面,秒);
-        var 影=显影(形);
+        var 影=显影(形,0);
         int i=0;
         for(var 球:形.各球()) {
             var 点=镜头.投影(支点.add(球.偏移()));
@@ -202,12 +204,16 @@ public final class 魔力团绘制 {
         云.显示();
     }
 
-    private static List<雾光浓度.显影> 显影(球组 形) {
-        return 材质.computeIfAbsent(形,轮廓->{
-            double 单位=雾光浓度.基准/基准截面.面密度();
-            return 截面分布.测量(轮廓,基准截面).stream()
-                    .map(v->雾光浓度.显影(v.自身密度()*单位,v.局部密度()*单位,0,1)).toList();
-        });
+    private static List<雾光浓度.显影> 显影(球组 形,double 延展) {
+        double 份量=new 魔力用量(1,延展).供给份量();
+        var 旧=材质.get(形);
+        if(旧!=null && 旧.份量()==份量) return 旧.光();
+        double 单位=雾光浓度.基准/基准截面.面密度();
+        var 供给=new 能量截面(份量,基准截面.单位半径());
+        var 光=截面分布.测量(形,供给).stream()
+                .map(v->雾光浓度.显影(v.自身密度()*单位,v.局部密度()*单位,0,1)).toList();
+        材质.put(形,new 雾材质(份量,光));
+        return 光;
     }
 
     private static void 雾片(工坊光绘.云 云,空间取景 视,Vec3 中,double 径,double 亮,雾光浓度.显影 影,double 时,boolean 独立,double 扰动,int 序) {

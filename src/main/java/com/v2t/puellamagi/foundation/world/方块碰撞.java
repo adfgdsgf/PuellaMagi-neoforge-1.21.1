@@ -22,6 +22,14 @@ public record 方块碰撞(Player 玩家) implements 碰撞场景 {
         return world.hasChunkAt(pos) ? world.getBlockState(pos).getFriction(world,pos,玩家) : 碰撞场景.super.滑度(surface);
     }
 
+    @Override public boolean 可查询(AABB 范围) {
+        var 世界=玩家.level();
+        var 边界=世界.getWorldBorder();
+        return 范围.minY>=世界.getMinBuildHeight() && 范围.maxY<=世界.getMaxBuildHeight()
+                && 范围.minX>=边界.getMinX() && 范围.maxX<=边界.getMaxX()
+                && 范围.minZ>=边界.getMinZ() && 范围.maxZ<=边界.getMaxZ() && 已加载(范围);
+    }
+
     public boolean 已加载(AABB 范围) {
         return 玩家.level().hasChunksAt(BlockPos.containing(范围.minX, 范围.minY, 范围.minZ),
                 BlockPos.containing(范围.maxX, 范围.maxY, 范围.maxZ));
