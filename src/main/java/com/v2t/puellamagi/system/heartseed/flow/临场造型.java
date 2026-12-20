@@ -3,11 +3,6 @@ package com.v2t.puellamagi.system.heartseed.flow;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.foundation.geometry.相对布置;
 import com.v2t.puellamagi.foundation.geometry.空间参照;
-import com.v2t.puellamagi.system.heartseed.魔力技能;
-import com.v2t.puellamagi.system.skill.技能管理器;
-import com.v2t.puellamagi.system.skill.面板操作;
-import com.v2t.puellamagi.core.registry.模组附件;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Optional;
@@ -34,17 +29,4 @@ public record 临场造型(Vec3 原点,魔力造型 形) {
     }
 
     操纵意图 引出() {return new 操纵意图(操纵意图.方式.临场,0,原点,参照());}
-
-    public void 提交(ServerPlayer 人,int 槽位) {
-        var 技能=魔力技能.INSTANCE;
-        if(!有效(人.getEyePosition(),在场魔力团.范围()) || 技能.是否开启(人)
-                || 技能管理器.槽位技能(人,槽位).filter(技能.获取ID()::equals).isEmpty()) return;
-        // 只在同步开启调用期间传递起手参数。权限、状态、消耗和提交仍由原技能入口负责。
-        人.setData(模组附件.起手造型,Optional.of(this));
-        try {
-            技能管理器.面板输入(人,技能.获取ID(),面板操作.开启,0);
-        } finally {
-            人.removeData(模组附件.起手造型);
-        }
-    }
 }

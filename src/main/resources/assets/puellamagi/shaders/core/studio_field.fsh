@@ -6,7 +6,7 @@ in vec2 uv;
 in vec4 dust;
 out vec4 fragColor;
 
-// 每一片雾只贡献外晕、亮芯、浓度与保形份量。深度以当前世界为准。
+// 每一片雾只贡献外晕、亮芯、浓度与附加权重（保形或近度）。深度以当前世界为准。
 void main() {
     vec2 q=dust.xy*2.-1.;
     float r2=dot(q,q);

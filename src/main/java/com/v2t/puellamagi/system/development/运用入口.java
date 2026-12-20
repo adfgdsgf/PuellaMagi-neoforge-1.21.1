@@ -67,7 +67,7 @@ public final class 运用入口 {
         else p.getData(模组附件.技能运用).维持后台(p, 玩家能力.是否已变身(p));
     }
 
-    private static boolean 可操作(ServerPlayer p, 可开发技能 skill) {
+    public static boolean 可操作(ServerPlayer p, 可开发技能 skill) {
         return p.isAlive() && !p.isSpectator() && !p.isRemoved() && 玩家能力.是否已变身(p)
                 && 世界造物.获取(p.server).可接手(p,skill.获取ID())
                 && skill.可以使用(p) && !行动限制管理器.是否被限制(p, 限制类型.释放技能)

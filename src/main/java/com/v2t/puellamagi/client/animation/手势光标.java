@@ -40,7 +40,8 @@ public final class 手势光标 {
     }
 
     @SubscribeEvent public static void 隐藏准星(RenderGuiLayerEvent.Pre event) {
-        if (VanillaGuiLayers.CROSSHAIR.equals(event.getName()) && 显示()) event.setCanceled(true);
+        if (VanillaGuiLayers.CROSSHAIR.equals(event.getName())
+                && (显示() || com.v2t.puellamagi.client.heartseed.flow.临场塑造.绘制中())) event.setCanceled(true);
     }
 
     @SubscribeEvent public static void 绘制(RenderGuiEvent.Post event) {

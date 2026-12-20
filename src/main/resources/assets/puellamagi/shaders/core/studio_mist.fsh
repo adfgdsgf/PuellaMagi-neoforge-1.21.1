@@ -35,6 +35,33 @@ vec3 currentLight(vec2 p, float detail, float spark) {
     return blue + shine + spark * vec3(1.,.73,.3)*(.63+.68*detail);
 }
 
+// 在场魔力把第四通道用作按光学厚度加权的近度，不修改材料浓度。
+// 用邻域亮芯的坡度给连续雾体打侧光，避免给每个离散采样球描边。
+vec4 worldMist(vec4 fieldSum, float d, float focus, float proximity) {
+    float nearSide=smoothstep(.03,.97,proximity);
+    vec2 coord=field*.62;
+    float t=Flow.x*.13;
+    float fold=noise(coord-vec2(.26*t,t));
+    float eddy=noise(coord*2.3+.96*fold+vec2(.58*t,-t));
+    float f=.72*fold+.28*eddy;
+    float silk=exp(-abs(f-.51)*34.);
+    float body=fieldSum.y*(.19+1.45*d*d*d+.82*focus);
+    float cloud=fieldSum.x*(.05+.11*d+.28*focus);
+    float alpha=1.-exp(-(body+cloud)*(.82+.34*f)*mix(.92,1.18,nearSide));
+    float core=1.-exp(-body);
+    vec2 offset=vec2(-.66,.75)*2./vec2(textureSize(Sampler0,0));
+    float up=texture(Sampler0,uv+offset).y;
+    float down=texture(Sampler0,uv-offset).y;
+    float slope=(down-up)/(1.+down+up);
+    vec3 vapor=mix(vec3(.075,.14,.68),pigment,.12+.27*nearSide);
+    vec3 heart=mistCore(pigment,d);
+    vec3 light=mix(vapor,heart,smoothstep(.04,.65,core));
+    light*=.96+.14*f+.19*silk+.72*slope;
+    light+=vec3(.67,.69,.65)*max(0.,slope)*(.81+nearSide);
+    light*=mix(.89,1.29,nearSide);
+    return vec4(manaTone(light,Tint)*alpha,alpha);
+}
+
 // 纹理只求一次，浓度与保形比例使用同一个可见场。
 void main() {
     vec4 sampleField=texture(Sampler0,uv);
@@ -42,7 +69,12 @@ void main() {
     if(sum<=0.) discard;
     float d=clamp(sampleField.z/sum,0.,1.);
     float focus=mistFocus(d);
-    float held=clamp(sampleField.w/sum,0.,1.);
+    float weight=clamp(sampleField.w/sum,0.,1.);
+    if(Flow.z>.5) {
+        fragColor=worldMist(sampleField,d,focus,weight);
+        return;
+    }
+    float held=weight;
     float t=Flow.x*.42;
     vec2 p=field;
     vec2 wind=vec2(noise(p*.76+vec2(t,-.24*t)),noise(p*.83+vec2(-.4*t,t)));

@@ -37,12 +37,12 @@ public final class 工坊光绘 {
     }
 
     static void 显影(BufferBuilder 图,double 时,double 亮,魔力底色 色) {
-        显现(雾层,图,时,亮,色);
+        显现(雾层,图,时,亮,色,false);
     }
 
-    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮,魔力底色 底色) {
+    private static void 显现(ShaderInstance 程序,BufferBuilder 图,double 时,double 亮,魔力底色 底色,boolean 立体) {
         int 色=底色.值();
-        程序.safeGetUniform("Flow").set((float)时,雾光浓度.基准,0f,(float)亮);
+        程序.safeGetUniform("Flow").set((float)时,雾光浓度.基准,立体?1f:0f,(float)亮);
         程序.safeGetUniform("Tint").set((色>>16&255)/255f,(色>>8&255)/255f,(色&255)/255f);
         提交(程序,图);
     }
@@ -83,6 +83,12 @@ public final class 工坊光绘 {
         private final Matrix4f 矩阵;
         private final 空间取景 视;
         private final double 时间;
+        private 雾光纵深 纵深;
+
+        /** 世界造型用第四通道保留观察深度，工坊仍用它记录保形比例。 */
+        void 量深(Vec3 中心,com.v2t.puellamagi.foundation.geometry.球组 形) {
+            纵深=雾光纵深.测量(视,中心,形);
+        }
         云(RenderLevelStageEvent 事件,空间取景 视,double 时间) {
             this(事件.getPoseStack().last().pose(),视,时间);
         }
@@ -94,7 +100,9 @@ public final class 工坊光绘 {
         void 落点(Vec3 位置,double 核径,double 晕径,double 提示,double 贡献,float 浓度) {
             if(贡献<=0 || 核径<=0 || 浓度<=0) return;
             var v=位置.subtract(视.眼());
-            if(v.dot(视.前())<.12) return;
+            double 深=v.dot(视.前());
+            if(深<.12) return;
+            if(纵深!=null) 提示=纵深.近度(深);
             double r=Math.max(核径*1.6,晕径);
             int 核比=(int)Math.round(255*核径*1.6/r);
             for(int i=0;i<4;i++) {
@@ -121,7 +129,7 @@ public final class 工坊光绘 {
                 页.addVertex(1,-1,0).setUv(1,0);
                 页.addVertex(1,1,0).setUv(1,1);
                 页.addVertex(-1,1,0).setUv(0,1);
-                显现(雾,页,时间,1,底色);
+                显现(雾,页,时间,1,底色,纵深!=null);
             } finally {RenderSystem.setShaderTexture(0,旧);}
         }
     }

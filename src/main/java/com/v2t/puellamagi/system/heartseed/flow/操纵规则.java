@@ -80,7 +80,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
 
     private Optional<操纵意图> 尝试引出(ServerPlayer 人, 操纵意图 状态) {
         if (!初态().equals(状态)) return Optional.empty();
-        return 人.getExistingData(模组附件.起手造型).orElse(Optional.empty()).map(临场造型::引出)
+        return 塑造过程.当前(人).map(塑造过程::起笔)
                 .or(()->施放参照.选取(人,魔力作品.当前(人)).map(操纵意图::引出));
     }
 
@@ -142,8 +142,13 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
 
     @Override public 操纵意图 推进(ServerPlayer p,操纵意图 意图) {
         if(!团.有效(p.serverLevel())) return 初态();
-        var 方案=环境供能.接管(p) || 意图.模式()==操纵意图.方式.临场 && 魔力作品.使用基础(p)
-                ? 意图.参照().方案() : 魔力作品.当前(p);
+        boolean 后台=环境供能.接管(p);
+        boolean 临场=意图.模式()==操纵意图.方式.临场 && 魔力作品.使用基础(p);
+        if(临场 && !后台) {
+            var 笔=塑造过程.当前(p);
+            if(笔.isPresent()) 意图=笔.get().推进(p,意图,团.位置());
+        } else 塑造过程.结束(p);
+        var 方案=后台 || 临场 ? 意图.参照().方案() : 魔力作品.当前(p);
         if(!意图.参照().方案().equals(方案)) {
             var 新=施放参照.选取(p,方案);
             if(新.isEmpty()) {
@@ -180,6 +185,7 @@ public final class 操纵规则 implements 留存规则<ServerPlayer,操纵意�
     }
 
     private void 撤去(ServerPlayer p) {
+        塑造过程.结束(p);
         if(团!=null) 团.收回();
         团=null;
         p.removeData(模组附件.魔力显现);

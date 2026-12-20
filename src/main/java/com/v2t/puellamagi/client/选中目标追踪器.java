@@ -18,6 +18,7 @@ public final class 选中目标追踪器 {
         var camera = mc.getCameraEntity();
         var stroke=com.v2t.puellamagi.client.input.指向输入.笔迹();
         当前 = mc.player != null && mc.level != null && camera != null
+                && !com.v2t.puellamagi.client.heartseed.flow.临场塑造.绘制中()
                 && 玩家设置管理器.获取布尔(mc.player,"crosshairGlow")
                 ? 交互工具.指向(camera,stroke==null ? camera.getLookAngle() : stroke.终点方向(),
                         Math.max(交互工具.准星距离,range),e -> e != mc.player)

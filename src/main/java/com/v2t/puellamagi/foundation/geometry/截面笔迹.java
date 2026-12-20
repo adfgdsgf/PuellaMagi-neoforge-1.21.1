@@ -30,7 +30,9 @@ public final class 截面笔迹 {
             var 上次=样本.getLast();
             double 路=上次.偏移().distanceTo(点);
             if(点.distanceTo(样本.getFirst().偏移())>跨度 || 长度+路>行程) return false;
-            if(路<Math.min(上次.半径(),半径)*.2) {
+            // 起点已成为世界锚点。贴面改径会改变球心高度，不能用新球心替换它。
+            boolean 起点变高=样本.size()==1 && 路>0 && 上次.半径()!=半径;
+            if(!起点变高 && 路<Math.min(上次.半径(),半径)*.2) {
                 if(上次.半径()==半径) return true;
                 if(样本.size()>1) {
                     var 前=样本.get(样本.size()-2).偏移();
@@ -47,7 +49,7 @@ public final class 截面笔迹 {
         return true;
     }
 
-    /** 按最大误差逐次细分。闭合只改变本次预览，继续向外画可以自然离开起点。 */
+    /** 闭合只改变本次预览，继续向外画可以自然离开起点。 */
     public List<球组.球> 轮廓(int 预算) {
         if(缓存==null || 缓存预算!=预算) {
             缓存预算=预算;
@@ -56,6 +58,8 @@ public final class 截面笔迹 {
         return 缓存;
     }
 
+    /** 从起点顺序压缩。只有最后一个尚未定形的区间能随笔尖伸长。
+     * 对整笔重新找最大误差会挪动已经承担碰撞的旧段。 */
     private List<球组.球> 简化(int 预算) {
         if(样本.size()<2) return List.copyOf(样本);
         int 末=样本.size()-1;
@@ -63,29 +67,32 @@ public final class 截面笔迹 {
         var 尾=样本.getLast();
         double 接缝=首.半径()+尾.半径();
         boolean 合拢=长度>接缝*3 && 首.偏移().distanceTo(尾.偏移())<=接缝;
-        var 索引=new ArrayList<Integer>();
-        索引.add(0);
-        索引.add(末);
-        while(索引.size()<预算) {
-            double 最大=.25;
-            int 插入=-1,位置=0;
-            for(int j=1;j<索引.size();j++) {
-                int 左=索引.get(j-1),右=索引.get(j);
-                var a=样本.get(左);
-                var b=合拢 && 右==末 ? 首 : 样本.get(右);
-                var 轴=b.偏移().subtract(a.偏移());
-                for(int i=左+1;i<右;i++) {
-                    var p=样本.get(i);
-                    double t=轴.lengthSqr()==0 ? 0 : Math.clamp(p.偏移().subtract(a.偏移()).dot(轴)/轴.lengthSqr(),0,1);
-                    double 偏差=p.偏移().distanceTo(a.偏移().lerp(b.偏移(),t));
-                    double 径差=Math.abs(p.半径()-(a.半径()+(b.半径()-a.半径())*t));
-                    double 误差=Math.max(偏差,径差)/p.半径();
-                    if(误差>最大) {最大=误差;插入=i;位置=j;}
-                }
-            }
-            if(插入<0) break;
-            索引.add(位置,插入);
+        var 结果=new ArrayList<球组.球>();
+        结果.add(首);
+        int 开始=0;
+        for(int i=2;i<=末;i++) {
+            if(可直连(开始,i)) continue;
+            if(结果.size()==预算-1) return List.of();
+            开始=i-1;
+            结果.add(样本.get(开始));
         }
-        return 索引.stream().map(i->合拢 && i==末 ? 首 : 样本.get(i)).toList();
+        var 终点=合拢 ? 首 : 尾;
+        if(!结果.getLast().equals(终点)) 结果.add(终点);
+        return List.copyOf(结果);
+    }
+
+    private boolean 可直连(int 开始,int 结束) {
+        var a=样本.get(开始);
+        var b=样本.get(结束);
+        var 轴=b.偏移().subtract(a.偏移());
+        double 长方=轴.lengthSqr();
+        for(int i=开始+1;i<结束;i++) {
+            var p=样本.get(i);
+            double t=长方==0 ? 0 : Math.clamp(p.偏移().subtract(a.偏移()).dot(轴)/长方,0,1);
+            double 容差=p.半径()*.25;
+            if(Math.abs(p.半径()-(a.半径()+(b.半径()-a.半径())*t))>容差
+                    || p.偏移().distanceToSqr(a.偏移().lerp(b.偏移(),t))>容差*容差) return false;
+        }
+        return true;
     }
 }

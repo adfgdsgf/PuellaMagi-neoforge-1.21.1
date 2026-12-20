@@ -87,7 +87,7 @@ public final class 魔力团绘制 {
         for(var 人:com.v2t.puellamagi.system.magic.魔力表面.显示来源(mc.level)) {
             if(!人.hasData(模组附件.魔力显现) || 人.isSpectator() || 人.isInvisibleTo(mc.player)) continue;
             var 团=人.getData(模组附件.魔力显现);
-            if(团.半径()<=0) continue;
+            if(团.半径()<=0 || 人==mc.player && 团.模式()==操纵意图.方式.临场 && 临场塑造.绘制中()) continue;
             var 动=过渡.computeIfAbsent(人,k->new 显现(时));
             动.取样(团,人,时);
             double 帧=clamp(时-动.起刻,0,1);
@@ -111,6 +111,7 @@ public final class 魔力团绘制 {
             double 亮=进度*clamp((深-.12)/团.半径(),0,1);
             double 径=团.半径()*sqrt(进度);
             var 形=动.现形;
+            云.量深(中,形);
             var 影=显影(形);
             var 源=人.getPosition(相机.getPartialTickTime()).add(0,人.getBbHeight()*.5,0);
             int 序=0;
@@ -149,6 +150,7 @@ public final class 魔力团绘制 {
         var 影=显影(稿.形());
         var 球列=稿.形().各球();
         for(int 轮=0;轮<=1;轮++) {
+            云.量深(稿.原点(),稿.形());
             boolean 有雾=false;
             var 底=轮==0 ? 色 : 警示;
             for(int i=0;i<球列.size();i++) {
@@ -158,15 +160,16 @@ public final class 魔力团绘制 {
                 if(点.subtract(视.眼()).dot(视.前())<.12) continue;
                 雾片(云,视,点,球.半径(),.96,影.get(i),时,球列.size()==1,0,i);
                 有雾=true;
-                if(i==0 || i==球列.size()-1)
-                    笔.星(视.投影(点),i==0?4:6,底.值(),.96);
+                if(i==0 && 球列.size()>1) 笔.星(视.投影(点),4,底.值(),.88);
             }
             if(有雾) {
                 云.显示(底);
                 if(轮==0 && !稿.空间().可用()) 云=new 工坊光绘.云(事件,视,时/20);
             }
         }
-        if(!稿.有效()) 笔.星(视.投影(视.眼().add(视.前())),10,警示.值(),1);
+        var 末=球列.getLast();
+        塑造笔尖.绘制(笔,视,稿.平面(),稿.原点().add(末.偏移()),末.半径(),稿.有效()?色:警示);
+        if(!稿.有效()) 笔.星(视.投影(稿.原点().add(末.偏移())),10,警示.值(),1);
         笔.绘制(事件,视);
     }
 

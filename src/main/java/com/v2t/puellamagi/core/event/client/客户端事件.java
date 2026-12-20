@@ -409,6 +409,7 @@ public class 客户端事件 {
                 return;
             }
 
+            临场塑造.推进(player);
             for (int i = 0; i < 按键绑定.技能键.length; i++) {
                 boolean 当前按住 = 按键绑定.技能键[i].isDown();
                 boolean 之前按住 = 技能键按住状态[i];

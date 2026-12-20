@@ -10,7 +10,7 @@ import com.v2t.puellamagi.system.heartseed.workspace.试样册;
 import com.v2t.puellamagi.system.heartseed.飞行调配;
 import com.v2t.puellamagi.system.development.技能作品集;
 import com.v2t.puellamagi.system.heartseed.flow.魔力作品;
-import com.v2t.puellamagi.system.heartseed.flow.临场造型;
+import com.v2t.puellamagi.system.heartseed.flow.塑造过程;
 import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.飞行供给;
 import com.v2t.puellamagi.system.heartseed.meditation.灵思状态;
@@ -120,8 +120,8 @@ public final class 模组附件 {
             TYPES.register("mana_designs", () -> AttachmentType.builder(() -> 魔力作品.空)
                     .serialize(魔力作品.编码).copyOnDeath()
                     .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.fromCodec(魔力作品.编码)).build());
-    public static final Supplier<AttachmentType<java.util.Optional<临场造型>>> 起手造型 =
-            TYPES.register("mana_opening", () -> AttachmentType.<java.util.Optional<临场造型>>builder(() -> java.util.Optional.empty()).build());
+    public static final Supplier<AttachmentType<java.util.Optional<塑造过程>>> 临场塑造 =
+            TYPES.register("mana_sculpting", () -> AttachmentType.<java.util.Optional<塑造过程>>builder(() -> java.util.Optional.empty()).build());
     public static final Supplier<AttachmentType<雾团快照>> 魔力显现 =
             TYPES.register("world_mana", () -> AttachmentType.builder(() -> 雾团快照.空).sync(雾团快照.同步).build());
     public static final Supplier<AttachmentType<魔力试样>> 空间试样 =
