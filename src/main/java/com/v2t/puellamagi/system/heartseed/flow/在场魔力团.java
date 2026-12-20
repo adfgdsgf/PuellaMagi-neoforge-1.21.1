@@ -1,7 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
 import com.v2t.puellamagi.core.config.心之种配置;
-import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.energy.能量截面;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.foundation.geometry.滑移碰撞;
@@ -30,6 +29,13 @@ final class 在场魔力团 extends 维持体 {
     static final double 最近=2*半径;
     private 造型姿态 姿态=造型姿态.初始;
     private boolean 在场=true;
+    private long 编号;
+    private Vec3 法向=Vec3.ZERO;
+
+    void 标记(long 编号,Vec3 法向) {
+        this.编号=编号;
+        this.法向=法向;
+    }
     private boolean 受扰;
     private int 平移参照;
     private final 随动参照 随动=new 随动参照();
@@ -178,8 +184,8 @@ final class 在场魔力团 extends 维持体 {
 
     @Override protected 移动表面 接触面(Entity 实体,AABB 盒) {
         if(实体.getId()==平移参照) {
-            var 已提交=来源().getExistingData(模组附件.魔力显现).orElse(null);
-            if(已提交!=null && 已提交.平移参照()==平移参照) return 已提交.接触面(来源(),实体,盒);
+            var 已提交=雾群快照.读取(来源()).取(编号);
+            if(已提交.半径()>0 && 已提交.平移参照()==平移参照) return 已提交.接触面(来源(),实体,盒);
         }
         return super.接触面(实体,盒);
     }
@@ -220,9 +226,10 @@ final class 在场魔力团 extends 维持体 {
         var 随行=平移参照==0 || 展开!=null?null:布置帧;
         var 现=new 雾团快照(位置(),模式,平移参照,姿态,轮廓(),
                 随行==null?null:随行.位置(),随行==null?Vec3.ZERO:随行.偏移());
-        var 旧=来源().getExistingData(模组附件.魔力显现).orElse(雾团快照.空);
-        if(现.equals(旧)) return;
-        来源().setData(模组附件.魔力显现,现);
+        if(在场) 雾群快照.发布(来源(),编号,法向,现);
     }
-    void 收回() {在场=false;}
+    void 收回() {
+        在场=false;
+        雾群快照.发布(来源(),编号,法向,null);
+    }
 }

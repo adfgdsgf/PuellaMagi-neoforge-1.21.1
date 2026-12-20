@@ -10,10 +10,8 @@ import com.v2t.puellamagi.foundation.operation.运用会话;
 import com.v2t.puellamagi.core.network.packets.s2c.造物显现包;
 import com.v2t.puellamagi.system.development.可开发技能;
 import com.v2t.puellamagi.system.development.运用入口;
-import com.v2t.puellamagi.system.heartseed.flow.操纵意图;
 import com.v2t.puellamagi.system.heartseed.flow.操纵规则;
 import com.v2t.puellamagi.system.heartseed.flow.魔力作品;
-import com.v2t.puellamagi.system.heartseed.flow.魔力构思;
 import com.v2t.puellamagi.system.heartseed.workspace.试样操纵;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -31,12 +29,12 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
         var 雾=来源.getExistingData(模组附件.魔力显现).orElse(null);
         var 维度=来源.level().dimension().location();
         return 雾==null ? 造物显现包.撤下(维度,编号)
-                : new 造物显现包(维度,编号,魔力底色.读取(来源).值(),雾.位置(),雾,null,null);
+                : new 造物显现包(维度,编号,魔力底色.读取(来源).值(),雾.各团().values().iterator().next().雾().位置(),雾,null,null);
     }
 
     @Override public ResourceLocation 获取ID() { return id; }
     @Override public Component 获取名称() { return Component.translatable(id.toLanguageKey("skill")); }
-    @Override public Component 获取描述() { return 魔力构思.基础预设.说明().copy().append("\n").append(Component.translatable("mana_flow.sculpt")); }
+    @Override public Component 获取描述() { return Component.translatable("skill.puellamagi.mana_flow.desc").append("\n").append(Component.translatable("mana_flow.sculpt")); }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 可以使用(Player 玩家) {
         return 可开发技能.super.可以使用(玩家) && 试样操纵.读取(玩家)==null;
@@ -46,13 +44,13 @@ public enum 魔力技能 implements 可开发技能, 可定制技能 {
     @Override public void 选用(ServerPlayer p,ResourceLocation 编号) {
         var 旧=魔力作品.读取(p);
         var 新=旧.选用(编号);
-        if (旧!=新) p.setData(模组附件.魔力作品记录,新);
+        if (旧!=新) 魔力作品.应用(p,旧,新);
     }
     @Override public Component 变体描述(Player p,ResourceLocation 编号, Component 槽位) {
         return 魔力作品.读取(p).查找(编号).map(作品->作品.参数().说明()).orElseGet(this::获取描述);
     }
     @Override public boolean 接收交互(Player p,技能交互 操作) {
-        if(p.getExistingData(模组附件.魔力显现).filter(v->v.模式()==操纵意图.方式.临场).isPresent()) return false;
+        if(魔力作品.使用基础(p)) return false;
         return 可开发技能.super.接收交互(p,操作) && 魔力作品.当前(p).接收(操作);
     }
     @Override public boolean 备用交互(技能交互 操作) { return 操作==技能交互.使用; }

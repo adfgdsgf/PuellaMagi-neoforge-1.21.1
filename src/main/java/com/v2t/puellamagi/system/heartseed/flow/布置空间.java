@@ -1,6 +1,5 @@
 package com.v2t.puellamagi.system.heartseed.flow;
 
-import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.球形表面;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
@@ -19,6 +18,8 @@ import java.util.HashSet;
 public final class 布置空间 {
     private final BitSet 受阻=new BitSet();
 
+    static final double 空中初距=3;
+
     public static double 射程() {return 在场魔力团.范围();}
 
     public boolean 可用() {return 受阻.isEmpty();}
@@ -29,8 +30,8 @@ public final class 布置空间 {
     }
 
     /** 已存在的相切材料由运动碰撞负责。续画只为新增或改变的体积申请空间。 */
-    public static 布置空间 续接(Player 人,Vec3 中心,球组 形) {
-        var 已有=人.getExistingData(模组附件.魔力显现).orElse(雾团快照.空);
+    public static 布置空间 续接(Player 人,long 编号,Vec3 中心,球组 形) {
+        var 已有=雾群快照.读取(人).取(编号);
         return 检查(人,中心,形,已占用(中心,已有));
     }
 

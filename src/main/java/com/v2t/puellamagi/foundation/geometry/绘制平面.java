@@ -10,9 +10,21 @@ public record 绘制平面(Vec3 原点,Vec3 法向,boolean 贴面) {
     }
 
     public Optional<Vec3> 投影(Vec3 眼,Vec3 方向,double 半径,double 射程) {
+        return 交点(眼,方向,离面(半径),射程);
+    }
+
+    private double 离面(double 半径) {return 贴面 ? 半径+球形摆放.间隙 : 0;}
+
+    public Vec3 支点(double 半径) {return 原点.add(法向.scale(离面(半径)));}
+
+    /** 准星对着接触面，物体中心沿法向平移。斜视时仍然落在所指的方块上。 */
+    public Optional<Vec3> 指向(Vec3 眼,Vec3 方向) {
+        return 交点(眼,方向,0,Double.POSITIVE_INFINITY);
+    }
+
+    private Optional<Vec3> 交点(Vec3 眼,Vec3 方向,double 离面,double 射程) {
         double 正对=-方向.dot(法向);
         if(正对<=1e-6) return Optional.empty();
-        double 离面=贴面 ? 半径+1e-4 : 0;
         double 距离=(眼.subtract(原点).dot(法向)-离面)/正对;
         return 距离>0 && 距离<=射程 ? Optional.of(眼.add(方向.scale(距离))) : Optional.empty();
     }

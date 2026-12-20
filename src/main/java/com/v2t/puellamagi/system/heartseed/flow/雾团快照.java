@@ -9,11 +9,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import com.v2t.puellamagi.foundation.world.移动表面;
 import com.v2t.puellamagi.system.magic.魔力表面;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
-import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -32,8 +29,7 @@ public record 雾团快照(Vec3 位置,操纵意图.方式 模式,int 平移参�
     public float 半径() {return 模式==操纵意图.方式.收回 ? 0 : (float)姿态.形().半径();}
 
     public static boolean 牵引中(net.minecraft.world.entity.player.Player p) {
-        return p!=null && p.getExistingData(com.v2t.puellamagi.core.registry.模组附件.魔力显现)
-                .map(v->v.模式.接手中()).orElse(false);
+        return p!=null && 雾群快照.读取(p).取(雾群快照.作品).模式.接手中();
     }
 
     public static final 雾团快照 空=new 雾团快照(Vec3.ZERO,(float)魔力造型.初始半径,操纵意图.方式.收回,移动表面.无参照);
@@ -62,7 +58,7 @@ public record 雾团快照(Vec3 位置,操纵意图.方式 模式,int 平移参�
         轮廓传输.写入(b,图.展开(),v.轮廓);
     }
 
-    private static 雾团快照 读取(FriendlyByteBuf b,雾团快照 旧) {
+    static 雾团快照 读取(FriendlyByteBuf b,雾团快照 旧) {
         var 位置=b.readVec3();
         var 模式=b.readEnum(操纵意图.方式.class);
         int 参照=b.readVarInt();
@@ -127,13 +123,4 @@ public record 雾团快照(Vec3 位置,操纵意图.方式 模式,int 平移参�
         if(半径()>0 && 新.半径()>0)
             表面().平移(世界,新.位置,新.轮廓,魔力表面::参与碰撞,新.平移参照);
     }
-
-    public static final AttachmentSyncHandler<雾团快照> 同步=new AttachmentSyncHandler<>() {
-        @Override public void write(RegistryFriendlyByteBuf buf,雾团快照 现,boolean 首次) {编码.encode(buf,现);}
-        @Override public 雾团快照 read(IAttachmentHolder 来源,RegistryFriendlyByteBuf buf,雾团快照 旧) {
-            var 新=读取(buf,旧);
-            if(旧!=null && 来源 instanceof Entity e) 旧.移动至(e.level(),新);
-            return 新;
-        }
-    };
 }

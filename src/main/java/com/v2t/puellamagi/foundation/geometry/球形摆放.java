@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /** 从观察点向期望位置摆放有体积的物体。沿接触面滑动，有限空间放不下时交给调用方处理。 */
 public record 球形摆放(碰撞场景 场景) {
-    private static final double 间隙=1e-4;
+    static final double 间隙=1e-4;
 
     /** 近似相切时消除摆放误差。远离表面和主动放进内部的落点不变。 */
     public static Vec3 对齐(Vec3 球心, double 半径, AABB 参照, double 容差) {

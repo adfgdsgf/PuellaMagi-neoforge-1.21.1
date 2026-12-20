@@ -1,7 +1,7 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.registry.模组附件;
-import com.v2t.puellamagi.foundation.geometry.路径扫掠;
+import com.v2t.puellamagi.foundation.geometry.准星选取;
 import com.v2t.puellamagi.foundation.rope.弧长路径;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -74,8 +74,8 @@ public final class 牵引选取 {
     static 命中 选取(Player p,线组快照 group,Predicate<丝线快照> eligible,交互工具.视线 ray,垂线快照 tails) {
         var eye = ray.起点();
         var stop = ray.终点();
-        var anchor = new 最近();
-        var body = new 最近();
+        var anchor = new 准星选取<>(eye,stop,命中.无);
+        var body = new 准星选取<>(eye,stop,命中.无);
         var block = ray.方块() == null ? null : new AABB(ray.方块()).inflate(选线半径);
         // 共用生物时优先手中的线，同类取最近接上的一根。准星挪到线段上可直接指定其他线。
         for (var entry : group.各线().reversed()) {
@@ -101,7 +101,7 @@ public final class 牵引选取 {
                 frame.线根().filter(block::contains).ifPresent(point -> anchor.记录(new 命中(id,true),point.distanceToSqr(stop)));
             }
         }
-        var wire = new 最近();
+        var wire = new 准星选取<>(eye,stop,命中.无);
         for(var segment:tails.各段().reversed()) {
             var key=segment.来源();
             var pick=new 命中(key.编号(),false,key);
@@ -109,11 +109,10 @@ public final class 牵引选取 {
             if(ray.生物()!=0 && mount.类型值()==悬丝.类型.实体 && mount.实体号()==ray.生物()) body.记录(pick,0);
             if(block!=null && mount.类型值()==悬丝.类型.方块 && block.contains(mount.位置()))
                 anchor.记录(pick,mount.位置().distanceToSqr(stop));
-            路径扫掠.首次(eye,stop,Math.max(选线半径,segment.半径()),segment.形状().点())
-                    .ifPresent(hit -> wire.记录(pick,hit.时刻()));
+            wire.路径(segment.形状().点(),Math.max(选线半径,segment.半径()),hit->pick);
         }
-        if (body.选中.编号() != 0) return body.选中;
-        if (anchor.选中.编号() != 0) return anchor.选中;
+        if (body.结果().编号() != 0) return body.结果();
+        if (anchor.结果().编号() != 0) return anchor.结果();
 
         var terrain = new 方块碰撞(p);
         for (var entry : group.各线().reversed()) {
@@ -131,21 +130,9 @@ public final class 牵引选取 {
             if (pivots == null) continue;
             var inside = entry.展开(a,b,pivots,entry.松弛长度(p.level().getGameTime(),a,b),world,entry.下落());
             var points = path.点列(inside);
-            路径扫掠.首次(eye,stop,Math.max(选线半径,entry.半径()),points).ifPresent(hit -> wire.记录(
-                    new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5),hit.时刻()));
+            wire.路径(points,Math.max(选线半径,entry.半径()),hit ->
+                    new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5));
         }
-        return wire.选中;
-    }
-
-    private static final class 最近 {
-        private double 距离 = Double.POSITIVE_INFINITY;
-        private 命中 选中 = 命中.无;
-
-        void 记录(命中 hit, double distance) {
-            if (distance < 距离) {
-                距离 = distance;
-                选中 = hit;
-            }
-        }
+        return wire.结果();
     }
 }

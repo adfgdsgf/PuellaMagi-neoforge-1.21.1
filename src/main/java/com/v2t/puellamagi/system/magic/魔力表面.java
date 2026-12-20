@@ -42,11 +42,13 @@ public final class 魔力表面 {
         // 本机预测读取服务端已提交的快照，渲染插值不参与碰撞。
         for(var 人:显示来源(世界)) {
             if(!人.hasData(模组附件.魔力显现) || !人.isAlive() || 人.isSpectator()) continue;
-            var 体=人.getData(模组附件.魔力显现);
-            var 面=体.接触面(人,实体,盒);
-            if(面==null) continue;
-            if(结果==原有) 结果=new ArrayList<>(原有);
-            面.追加(盒,结果,实体,体.平移参照());
+            for(var 项:人.getData(模组附件.魔力显现).各团().values()) {
+                var 体=项.雾();
+                var 面=体.接触面(人,实体,盒);
+                if(面==null) continue;
+                if(结果==原有) 结果=new ArrayList<>(原有);
+                面.追加(盒,结果,实体,体.平移参照());
+            }
         }
         return 结果;
     }

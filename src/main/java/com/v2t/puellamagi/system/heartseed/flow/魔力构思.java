@@ -60,7 +60,7 @@ public record 魔力构思(Optional<选择名单<对象>> 目标, 选择名单<�
     }
 
     public static final 魔力构思 空白=new 魔力构思(Optional.empty(),new 选择名单<来源>(false,Set.of()));
-    public static final 魔力构思 基础预设=new 魔力构思(Optional.empty(),
+    public static final 魔力构思 引导预设=new 魔力构思(Optional.empty(),
             new 选择名单<>(false,Set.of(来源.视线,来源.手势,来源.准星,来源.调距,来源.停驻)));
 
     private static final Codec<来源> 来源编码=StringRepresentable.fromEnum(来源::values);

@@ -2,6 +2,7 @@ package com.v2t.puellamagi.client.heartseed.workspace;
 
 import com.v2t.puellamagi.system.heartseed.魔力底色;
 import com.v2t.puellamagi.client.heartseed.flow.临场塑造;
+import com.v2t.puellamagi.system.heartseed.flow.雾群快照;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.geometry.球组;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +25,8 @@ import static java.lang.Math.*;
 /** 一次提交所有在场的雾。只在相邻快照间插值，不预测命中或移动玩家视角。 */
 public final class 魔力团绘制 {
     private 魔力团绘制() {}
-    private static final Map<Player,显现> 过渡=new HashMap<>();
+    private record 标识(Player 人,long 编号) {}
+    private static final Map<标识,显现> 过渡=new HashMap<>();
     private static final 空间画笔 笔=new 空间画笔();
 
     // 几何不变时转动镜头或改变 UI 比例均不重新测量。缓存值不持有键。
@@ -83,59 +85,71 @@ public final class 魔力团绘制 {
         空间取景 视=null;
         工坊光绘.云 云=null;
         魔力底色 底色=魔力底色.默认;
-        过渡.keySet().removeIf(p->p.level()!=mc.level || p.isRemoved() || !p.hasData(模组附件.魔力显现));
+        过渡.keySet().removeIf(k->k.人().level()!=mc.level || k.人().isRemoved()
+                || !雾群快照.读取(k.人()).各团().containsKey(k.编号()));
+        var 命中=临场塑造.选中();
         for(var 人:com.v2t.puellamagi.system.magic.魔力表面.显示来源(mc.level)) {
             if(!人.hasData(模组附件.魔力显现) || 人.isSpectator() || 人.isInvisibleTo(mc.player)) continue;
-            var 团=人.getData(模组附件.魔力显现);
-            if(团.半径()<=0 || 人==mc.player && 团.模式()==操纵意图.方式.临场 && 临场塑造.绘制中()) continue;
-            var 动=过渡.computeIfAbsent(人,k->new 显现(时));
-            动.取样(团,人,时);
-            double 帧=clamp(时-动.起刻,0,1);
-            var 中=动.前中.lerp(动.现中,帧);
-            var 差=中.subtract(相机.getPosition());
-            if(差.lengthSqr()>远距*远距) continue;
-            if(视==null) {
-                视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
-                        new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
-                笔.清空();
-            }
-            var 色=魔力底色.读取(人);
-            if(云==null || !色.equals(底色)) {
-                if(云!=null) 云.显示(底色);
-                底色=色;
-                云=new 工坊光绘.云(事件,视,时/20);
-            }
-            double 进度=clamp((时-动.出现)/4,0,1);
-            double 深=差.dot(视.前());
-            boolean 第一人称=人==mc.player && !相机.isDetached();
-            double 亮=进度*clamp((深-.12)/团.半径(),0,1);
-            double 径=团.半径()*sqrt(进度);
-            var 形=动.现形;
-            云.量深(中,形);
-            var 影=显影(形);
-            var 源=人.getPosition(相机.getPartialTickTime()).add(0,人.getBbHeight()*.5,0);
-            int 序=0;
-            for(var 球:形.各球()) {
-                var 点=中.add(动.前形.各球().get(序).偏移().lerp(球.偏移(),帧));
-                double 距=点.subtract(视.眼()).dot(视.前());
-                double 光=进度*clamp((距-.12)/球.半径(),0,1);
-                if(第一人称) 光*=.48+.52*min(1,距/(球.半径()*7));
-                double 宽=动.前形.各球().get(序).半径();
-                double 扰动=动.前扰动[序]+(动.扰动[序]-动.前扰动[序])*帧;
-                光*=动.补形.绘制(云,序,源,中.add(动.自由形.各球().get(序).偏移()),宽,时,光,影.get(序));
-                雾片(云,视,点,(宽+(球.半径()-宽)*帧)*sqrt(进度),光,影.get(序),时,形.各球().size()==1,扰动,序);
-                序++;
-            }
-            if(深<.12) continue;
-            if(团.模式()==操纵意图.方式.停驻) 驻留(视,中,径,亮,时);
-            if(团.模式()==操纵意图.方式.引导)
-                for(int i=0;i<3;i++) {
-                    double a=时*.09+TAU*i/3;
-                    笔.星(视.投影(中.add(视.右().scale(径*cos(a))).add(视.下().scale(径*sin(a)))),3.2,底色.着色(0x9ffaff),亮);
+            for(var 项:雾群快照.读取(人).各团().values()) {
+                var 团=项.雾();
+                if(团.半径()<=0 || 人==mc.player && 临场塑造.正在调整(项.编号())) continue;
+                boolean 选中=人==mc.player && 命中!=null && 命中.编号()==项.编号();
+                var 动=过渡.computeIfAbsent(new 标识(人,项.编号()),k->new 显现(时));
+                动.取样(团,人,时);
+                double 帧=clamp(时-动.起刻,0,1);
+                var 中=动.前中.lerp(动.现中,帧);
+                var 差=中.subtract(相机.getPosition());
+                if(差.lengthSqr()>远距*远距) continue;
+                if(视==null) {
+                    视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
+                            new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));
+                    笔.清空();
                 }
+                var 色=魔力底色.读取(人);
+                if(云==null || !色.equals(底色)) {
+                    if(云!=null) 云.显示(底色);
+                    底色=色;
+                    云=new 工坊光绘.云(事件,视,时/20);
+                }
+                double 进度=clamp((时-动.出现)/4,0,1);
+                double 深=差.dot(视.前());
+                boolean 第一人称=人==mc.player && !相机.isDetached();
+                double 亮=进度*clamp((深-.12)/团.半径(),0,1);
+                double 径=团.半径()*sqrt(进度);
+                var 形=动.现形;
+                云.量深(中,形);
+                var 影=显影(形);
+                var 源=人.getPosition(相机.getPartialTickTime()).add(0,人.getBbHeight()*.5,0);
+                int 序=0;
+                for(var 球:形.各球()) {
+                    var 点=中.add(动.前形.各球().get(序).偏移().lerp(球.偏移(),帧));
+                    double 距=点.subtract(视.眼()).dot(视.前());
+                    double 光=进度*clamp((距-.12)/球.半径(),0,1);
+                    if(第一人称) 光*=.48+.52*min(1,距/(球.半径()*7));
+                    double 宽=动.前形.各球().get(序).半径();
+                    double 扰动=动.前扰动[序]+(动.扰动[序]-动.前扰动[序])*帧;
+                    if(选中) 光*=1.42;
+                    光*=动.补形.绘制(云,序,源,中.add(动.自由形.各球().get(序).偏移()),宽,时,光,影.get(序));
+                    雾片(云,视,点,(宽+(球.半径()-宽)*帧)*sqrt(进度),光,影.get(序),时,形.各球().size()==1,扰动,序);
+                    序++;
+                }
+                if(深<.12) continue;
+                if(选中) {
+                    var 端=命中.活动端();
+                    if(端.subtract(视.眼()).dot(视.前())>.12) 驻留(视,端,径,亮,时);
+                    if(命中.固定端().subtract(视.眼()).dot(视.前())>.12)
+                        笔.星(视.投影(命中.固定端()),4.6,0xffdf9f,亮);
+                }
+                if(团.模式()==操纵意图.方式.停驻) 驻留(视,中,径,亮,时);
+                if(团.模式()==操纵意图.方式.引导)
+                    for(int i=0;i<3;i++) {
+                        double a=时*.09+TAU*i/3;
+                        笔.星(视.投影(中.add(视.右().scale(径*cos(a))).add(视.下().scale(径*sin(a)))),3.2,底色.着色(0x9ffaff),亮);
+                    }
+            }
         }
         if(云!=null) {云.显示(底色);笔.绘制(事件,视);}
-        var 预览=临场塑造.取样(相机);
+        var 预览=临场塑造.取样();
         if(预览!=null) {
             if(视==null) 视=new 空间取景(相机.getPosition(),new Vec3(相机.getLeftVector()).reverse(),
                     new Vec3(相机.getUpVector()).reverse(),new Vec3(相机.getLookVector()));

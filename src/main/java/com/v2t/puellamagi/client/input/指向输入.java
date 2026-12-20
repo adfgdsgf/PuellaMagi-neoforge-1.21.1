@@ -120,7 +120,6 @@ public final class 指向输入 {
             手势动画.采样(sample);
             return 手势镜头.转向比例(客户端配置.划动镜头.get(),p,笔迹());
         }
-        if (com.v2t.puellamagi.client.heartseed.flow.临场塑造.移动(sample)) return 0;
         if (方案选择.移动(p,sample.横移())) return 0;
         if (!sample.有位移()) return 1;
         if (!按键绑定.技能修饰键.isDown() || !客户端配置.启用拖动.get()) return 手动瞄准(sample);

@@ -98,7 +98,12 @@ public final class 魔力构思界面 extends 星盘页面 {
                         ()->草稿.排除(栏)==排除,()->true,false,()->草稿.模式(栏,排除)));
             }
         }
-        if(!新建) 按键组.add(new 按键(55,高-37,49,文("delete"),()->false,()->true,true,()->{
+        if(新建) 按键组.add(new 按键(55,高-37,49,文("guided"),
+                ()->草稿.作品().equals(魔力构思.引导预设),()->草稿.作品().equals(魔力构思.空白),false,()->{
+            草稿=new 构思草稿(魔力构思.引导预设);
+            if(名称.getValue().isBlank()) 名称.setValue(文("guided").getString());
+        },文("guided.hint")));
+        else 按键组.add(new 按键(55,高-37,49,文("delete"),()->false,()->true,true,()->{
             确认=true;
             布局();
         }));
@@ -229,6 +234,12 @@ public final class 魔力构思界面 extends 星盘页面 {
         if(确认) {
             g.pose().popPose();
             return;
+        }
+        for(var 键:按键组) {
+            if(键.提示()!=null && 键.命中(mx,my) && 键.可用().getAsBoolean()) {
+                居中(g,键.提示(),横,高-27,212,金);
+                return;
+            }
         }
         if(内在) 居中(g,Component.translatable("enhance.hint"),横,高-27,212,金);
         else if(摆放) 居中(g,魔力摆放界面.文("enter",作品.布置摘要()),横,高-27,212,金);

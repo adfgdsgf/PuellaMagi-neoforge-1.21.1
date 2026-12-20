@@ -41,7 +41,7 @@ record 施放参照(魔力构思 方案, Optional<Entity> 指定, Vec3 起点, V
 
     double 初距() {
         double 距离=方案.布置().map(v->v.局部(初始).length()).orElseGet(()->
-                指定.map(e->Math.max(e.getBbHeight(),e.getBbWidth())*.5+在场魔力团.最近).orElse(3.));
+                指定.map(e->Math.max(e.getBbHeight(),e.getBbWidth())*.5+在场魔力团.最近).orElse(布置空间.空中初距));
         return Math.min(距离,在场魔力团.范围());
     }
 
