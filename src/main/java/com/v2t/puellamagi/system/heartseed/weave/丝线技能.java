@@ -56,7 +56,9 @@ public enum 丝线技能 implements 拖动技能, 投入选择, com.v2t.puellama
         return Component.empty().append(slot.copy().withStyle(net.minecraft.ChatFormatting.AQUA))
                 .append(Component.translatable(key)).append("\n")
                 .append(modifier.withStyle(net.minecraft.ChatFormatting.AQUA))
-                .append(Component.translatable(key + ".modified",slot));
+                .append(Component.translatable(key + ".modified",slot))
+                .append("\n").append(Component.translatable(id.toLanguageKey("skill")+".guide")
+                        .withStyle(net.minecraft.ChatFormatting.GRAY,net.minecraft.ChatFormatting.ITALIC));
     }
     @Override public ResourceLocation 获取图标() { return 资源工具.技能图标(id.getPath()); }
     @Override public boolean 接收交互(Player p, 技能交互 input) {

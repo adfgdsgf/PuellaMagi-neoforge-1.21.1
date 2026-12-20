@@ -35,6 +35,8 @@ public final class 脉冲干涉 {
         能量截面 截面();
         default 球组 轮廓() {return null;}
         double 余时();
+        /** 遇到改变方向的外部表面时，只预测到下一次转向，随后重新计算相遇。 */
+        default double 直行时限(double 时长) {return 时长;}
         void 前进(double 时长);
         void 响应(响应 变化);
     }
@@ -50,12 +52,19 @@ public final class 脉冲干涉 {
         var 行段 = new ArrayList<相对扫掠.行段<载体>>(在场.size());
         while (时长 > 0) {
             行段.clear();
+            double 预测=时长;
             for (var 弹 : 在场) {
                 if (弹.余时() <= 0) continue;
-                行段.add(new 相对扫掠.行段<>(弹, 弹.位置(), 弹.速度(), 弹.截面().半径(), Math.min(时长, 弹.余时()),弹.轮廓()));
+                double 窗口=Math.min(预测,弹.余时());
+                double 直行=弹.直行时限(窗口);
+                if(直行>0 && 直行<窗口) 预测=直行;
+            }
+            for (var 弹 : 在场) {
+                if (弹.余时() <= 0) continue;
+                行段.add(new 相对扫掠.行段<>(弹, 弹.位置(), 弹.速度(), 弹.截面().半径(), Math.min(预测, 弹.余时()),弹.轮廓()));
             }
             var 相遇 = 相对扫掠.最早(行段);
-            double 步长 = 相遇.isEmpty() ? 时长 : 相遇.getFirst().时刻();
+            double 步长 = 相遇.isEmpty() ? 预测 : 相遇.getFirst().时刻();
             if (步长 > 0) {
                 for (var 段 : 行段) 段.来源().前进(Math.min(步长, 段.时长()));
                 时长 -= 步长;

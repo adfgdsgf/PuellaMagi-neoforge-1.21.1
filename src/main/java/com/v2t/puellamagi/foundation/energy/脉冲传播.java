@@ -14,7 +14,8 @@ public final class 脉冲传播 {
         Optional<接触<T>> 首次(球体扫掠 路径, 能量截面 截面);
     }
 
-    public record 接触<T>(Vec3 球心, double 保留比例, T 对象) {
+    public record 接触<T>(Vec3 球心, double 保留比例, T 对象, Vec3 外法向) {
+        public 接触(Vec3 球心,double 保留比例,T 对象) {this(球心,保留比例,对象,null);}
         public 接触 {
             if (!(保留比例 >= 0 && 保留比例 < 1))
                 throw new IllegalArgumentException("没有损耗和阻挡的介质应跳过");

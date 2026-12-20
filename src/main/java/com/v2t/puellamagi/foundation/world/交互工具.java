@@ -135,7 +135,9 @@ public final class 交互工具 {
     }
 
     /** 实体碰撞盒和方块形状都按同一球心轨迹检测。相同时刻由方块遮挡。 */
-    public record 阻挡(Vec3 球心, @Nullable LivingEntity 目标) {}
+    public record 阻挡(Vec3 球心, @Nullable LivingEntity 目标, @Nullable Vec3 外法向) {
+        public 阻挡(Vec3 球心, @Nullable LivingEntity 目标) {this(球心,目标,null);}
+    }
 
     public static Optional<阻挡> 截取弹道(Player 来源, 球体扫掠 路径, Predicate<LivingEntity> 过滤条件) {
         var 范围 = 路径.范围();
@@ -151,7 +153,8 @@ public final class 交互工具 {
                 if (生物 != null) 最近.检查(候选.getBoundingBox(), 生物);
             }
         }
-        return 最近.命中() ? Optional.of(new 阻挡(最近.位置(), 最近.目标())) : Optional.empty();
+        return 最近.命中() ? Optional.of(new 阻挡(最近.位置(), 最近.目标(),
+                最近.目标()==null && 最近.重叠深度()<1e-7 ? 最近.外法向() : null)) : Optional.empty();
     }
 
     @Nullable
