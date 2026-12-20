@@ -58,7 +58,7 @@ public final class 临场塑造 {
         起始刻=p.tickCount;
         初向=p.getLookAngle();
         放置=命中==null ? 魔力放置.瞄准(p) : 魔力放置.接手(命中,p.getEyePosition(),初向);
-        拉伸=new 分轴延展(放置.延展(),初向);
+        拉伸=new 分轴延展(放置.延展(),初向,p.getEyePosition());
     }
 
     private static 魔力作用.种类 槽位工具(Player p,int slot) {
@@ -146,7 +146,8 @@ public final class 临场塑造 {
             return;
         }
         if(笔.命中!=null) {
-            if(!笔.拖过 && 笔.初向.distanceToSqr(p.getLookAngle())<1e-5) return;
+            if(!笔.拖过 && 笔.初向.distanceToSqr(p.getLookAngle())<1e-5
+                    && !笔.拉伸.发生绕行(p.getEyePosition())) return;
             笔.拖过=true;
             if(!笔.命中.可延展()) return;
         }
