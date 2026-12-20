@@ -202,10 +202,10 @@ public final class 丝线光绘 {
             var root = state.起点(p,partial).orElse(null);
             if (root == null) continue;
             int id = entry.编号();
-            var attached=state.场景(p,partial);
+            var attached=entry.场景(p,partial);
             var world=attached.加入(terrain,root,end);
             var anchors = 丝线贴合.支点(p,id,state,root,end,partial,world);
-            var pivots = 绕线路径.补齐(root,end,anchors,world).orElse(null);
+            var pivots = 绕线路径.补齐(root,end,anchors,world,attached.半径()).orElse(null);
             if (pivots == null) continue;
             double span = 绕线路径.长度(root,end,state.支点());
             double length = entry.松弛长度(p.level().getGameTime()-1+partial,root,end);
@@ -230,7 +230,7 @@ public final class 丝线光绘 {
         var end = route.终点;
         var world=route.附着.加入(new 方块碰撞(p),start,end);
         if(route.材料) pivots=材料帧.接续(route.起点,pivots,end,start,end,world);
-        pivots=绕线路径.补齐(start,end,pivots,world).orElse(null);
+        pivots=绕线路径.补齐(start,end,pivots,world,route.附着.半径()).orElse(null);
         if(pivots==null) return;
         连线(stack,buffers,view,start,pivots,end,lines,time,color,gain,true);
     }

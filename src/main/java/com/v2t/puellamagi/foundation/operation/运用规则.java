@@ -2,6 +2,8 @@ package com.v2t.puellamagi.foundation.operation;
 
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import net.minecraft.network.chat.Component;
+import com.mojang.datafixers.util.Either;
+import java.util.function.Supplier;
 
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +13,21 @@ public interface 运用规则<C, S> {
     @FunctionalInterface
     interface 操作<C, S> {
         Optional<S> 试算(C context, S before);
+
+        default Either<S,Component> 判定(C context,S before,Supplier<Component> failure) {
+            return 试算(context,before).<Either<S,Component>>map(Either::left)
+                    .orElseGet(() -> Either.right(failure.get()));
+        }
+    }
+
+    /** 需要区分失败原因的操作，直接返回本次判定结果，不重复查询世界或保留上次错误。 */
+    @FunctionalInterface
+    interface 带反馈操作<C,S> extends 操作<C,S> {
+        Either<S,Component> 执行(C context,S before);
+        @Override default Optional<S> 试算(C context,S before) { return 执行(context,before).left(); }
+        @Override default Either<S,Component> 判定(C context,S before,Supplier<Component> failure) {
+            return 执行(context,before);
+        }
     }
 
     S 初态();

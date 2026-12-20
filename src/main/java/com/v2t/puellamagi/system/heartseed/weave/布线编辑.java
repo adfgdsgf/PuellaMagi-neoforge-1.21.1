@@ -1,6 +1,9 @@
 package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.core.config.心之种配置;
+import com.v2t.puellamagi.foundation.operation.运用规则;
+import com.mojang.datafixers.util.Either;
+import net.minecraft.network.chat.Component;
 import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.world.交互工具;
@@ -30,8 +33,8 @@ final class 布线编辑 {
         });
     }
 
-    private Optional<连线> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap, 线材 material) {
-        if (root.filter(head::同体).isPresent()) return Optional.empty();
+    private Either<连线,Component> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap, 线材 material) {
+        if (root.filter(head::同体).isPresent()) return Either.right(Component.translatable("heart.thread_path"));
         // 只有一端是实体时把它放在线头，保证从任一方向布线都能用甩动牵引。
         if (head instanceof 方块锚点 && root.isPresent() && !(root.get() instanceof 方块锚点)) {
             var swap = head;
@@ -39,31 +42,31 @@ final class 布线编辑 {
             root = Optional.of(swap);
         }
         var previous = 现场.继承支点(id,head);
-        var path = new 连线(id,root,head,丝线.最长(),material).解析(p).flatMap(pair -> pair.布设(p,previous)).orElse(null);
-        if (path == null) return Optional.empty();
+        var path = new 连线(id,root,head,丝线.最长(),material).解析(p).flatMap(pair -> pair.布设(p,previous,material.物性().半径())).orElse(null);
+        if (path == null) return Either.right(Component.translatable("heart.thread_path"));
         double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
         // 交接时不允许一瞬间把短线撑断。拒绝操作时保留原连接和费用。
-        if (span < 丝线.最短 || span > Math.min(丝线.最长(),cap.orElse(Double.POSITIVE_INFINITY))) return Optional.empty();
-        double length = 现场.接续长度(p,id,span);
-        return Optional.of(new 连线(id,root,head,length,连线.收放方式.静置,java.util.List.of(),cap,material));
+        if (span > Math.min(丝线.最长(),cap.orElse(Double.POSITIVE_INFINITY)))
+            return Either.right(Component.translatable("heart.thread_limit"));
+        double length = 现场.接续长度(p,id,Math.max(丝线.最短,span));
+        return Either.left(new 连线(id,root,head,length,连线.收放方式.静置,java.util.List.of(),cap,material));
     }
 
-    /** 先取准星下的端点，再决定添线或续接。待接端同样会遮住后面的目标。 */
-    Optional<丝线> 连线(ServerPlayer p, 丝线 state, boolean chain) {
-        if (!state.在场()) return Optional.empty();
-        var held = chain ? state.待接() : Optional.<连线>empty();
-        var start = chain && held.isEmpty() ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
-        double reach = held.map(连线::上限).orElseGet(丝线::最长);
-        var aimed = 线端选取.瞄准(p,reach).map(state::复用锚点);
-        var hit = start.map(端 -> aimed.filter(端::同体).orElse(端)).or(() -> aimed).orElse(null);
-        if (hit == null) return Optional.empty();
-        if (chain) {
-            var pending = state.可续接(hit).orElse(null);
-            if (pending != null)
-                return 连接(p,pending.编号(),Optional.of(hit),pending.线头(),pending.限长(),pending.材料()).map(state::更新);
-        }
-        return 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty(),丝线开发.读取(p).当前参数().生成(state.出线()))
-                .map(line -> chain ? state.起笔(line) : state.更新(line));
+    运用规则.带反馈操作<ServerPlayer,丝线> 连线(boolean chain) {
+        return (p,state) -> {
+            if(!state.在场()) return Either.right(Component.translatable("heart.thread_miss"));
+            // 手上的旧线只限制两锚点之间的实际路径，不能缩短玩家指向第二个锚点的视距。
+            var aimed=线端选取.瞄准(p,丝线.最长()).map(state::复用锚点);
+            var hit=aimed.orElse(null);
+            if(chain && state.待接().isEmpty() && (hit==null || hit instanceof 方块锚点))
+                hit=选取(p,state).map(选段::近端).orElse(hit);
+            if(hit==null) return Either.right(Component.translatable("heart.thread_miss"));
+            var pending=chain ? state.可续接(hit,端 -> 端.解析(p).isPresent()).orElse(null) : null;
+            if(pending!=null)
+                return 连接(p,pending.编号(),Optional.of(hit),pending.线头(),pending.限长(),pending.材料()).mapLeft(state::更新);
+            return 连接(p,state.新编号(),Optional.empty(),hit,OptionalDouble.empty(),丝线开发.读取(p).当前参数().生成(state.出线()))
+                    .mapLeft(line -> chain ? state.起笔(line) : state.更新(line));
+        };
     }
 
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {
@@ -73,7 +76,7 @@ final class 布线编辑 {
             // 剪接保留准星所在半段。普通牵回优先解除方块端，保留拴住的生物。
             var keep = cut || !(pick.近端() instanceof 方块锚点) ? pick.近端() : pick.远端();
             return 连接(p,line.编号(),Optional.empty(),keep,line.限长(),line.材料())
-                    .map(next -> state.松开(Set.of(line.编号())).更新(next));
+                    .left().map(next -> state.松开(Set.of(line.编号())).更新(next));
         });
     }
 

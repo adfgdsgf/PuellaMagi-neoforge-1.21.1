@@ -2,7 +2,6 @@ package com.v2t.puellamagi.system.heartseed.weave;
 
 import com.v2t.puellamagi.foundation.rope.绕线路径;
 import com.v2t.puellamagi.foundation.geometry.碰撞场景;
-import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.rope.悬链线;
 import com.v2t.puellamagi.foundation.rope.垂度;
 import net.minecraft.network.FriendlyByteBuf;
@@ -14,9 +13,15 @@ import java.util.List;
 public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓阻力) {
     public 线组快照(List<条目> lines, boolean active) { this(lines,active,Vec3.ZERO); }
     public 线组快照(List<条目> lines) { this(lines,true); }
-    public record 条目(int 编号, 丝线快照 轨迹, boolean 甩动中, boolean 多支点, 垂度.帧 下落, 材料帧 线形) {
+    public record 条目(int 编号, 丝线快照 轨迹, boolean 甩动中, boolean 多支点, 垂度.帧 下落, 材料帧 线形,double 半径) {
+        public 条目 {
+            if(!(半径>=0 && Double.isFinite(半径))) throw new IllegalArgumentException("无效线径");
+        }
+        public 线端场景 场景(net.minecraft.world.entity.player.Player p,float partial) {
+            return new 线端场景(线端场景.箱(p,轨迹.根实体(),partial),线端场景.箱(p,轨迹.目标实体(),partial),半径);
+        }
         public 条目(int id, 丝线快照 frame, boolean active,boolean multi,垂度.帧 fall) {
-            this(id,frame,active,multi,fall,材料帧.空);
+            this(id,frame,active,multi,fall,材料帧.空,0);
         }
         public 条目(int id, 丝线快照 frame, boolean active,boolean multi) {
             this(id,frame,active,multi,垂度.帧.平衡);
@@ -34,14 +39,16 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
 
         public List<Vec3> 展开(Vec3 a,Vec3 b,List<Vec3> pivots,double length,
                              碰撞场景 world,垂度.帧 fall,材料帧 frame) {
-            var points=frame.点();
-            if(points.size()>2) {
-                var inside=材料帧.接续(points.getFirst(),points.subList(1,points.size()-1),points.getLast(),a,b,world);
-                var safe=绕线路径.补齐(a,b,inside,world);
+            // 绕行面切换时两条合法弧的插值可能穿过实体。受阻时沿本刻材料路径接续，避免叠加另一组拐点。
+            if(frame!=线形 && frame.点().size()>2) {
+                var inside=frame.内点(a,b,world);
+                if(绕线路径.畅通(a,b,inside,world)) return inside;
+            }
+            if(线形.点().size()>2) {
+                var safe=绕线路径.补齐(a,b,线形.内点(a,b,world),world,半径);
                 if(safe.isPresent()) return safe.get();
             }
-            double radius = 心之种配置.丝线半径.get()*轨迹.线径倍率();
-            return 悬链线.展开(a,b,pivots,length,radius,world,fall,1);
+            return 悬链线.展开(a,b,pivots,length,半径,world,fall,1);
         }
 
         public 条目(int id, 丝线快照 frame, boolean active) { this(id,frame,active,false); }
@@ -69,6 +76,7 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
                 buf.writeDouble(entry.下落.本刻());
             }
             entry.线形.写入(buf);
+            buf.writeDouble(entry.半径);
         }
     }
 
@@ -80,7 +88,7 @@ public record 线组快照(List<条目> 各线, boolean 操纵中, Vec3 拉弓�
         var list = new ArrayList<条目>(count);
         for (int i = 0; i < count; i++) list.add(new 条目(buf.readVarInt(),丝线快照.CODEC.decode(buf),buf.readBoolean(),buf.readBoolean(),
                 buf.readBoolean() ? new 垂度.帧(buf.readDouble(),buf.readDouble()) : 垂度.帧.绷紧,
-                材料帧.读取(buf)));
+                材料帧.读取(buf),buf.readDouble()));
         return new 线组快照(list,active,resistance);
     }
 }

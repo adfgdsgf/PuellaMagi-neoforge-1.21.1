@@ -77,10 +77,6 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
         return step >= Math.abs(delta) ? 目标长度 : 起始长度 + Math.copySign(step, delta);
     }
 
-    public 线端场景 场景(Player p,float partial) {
-        return new 线端场景(线端场景.箱(p,根实体,partial),线端场景.箱(p,目标实体,partial));
-    }
-
     public Optional<Vec3> 起点(Player p, float partial) {
         if (根实体 == 0) return 线根.or(() -> Optional.of(操作手位.出线(p,partial)));
         var e = p.level().getEntity(根实体);

@@ -59,7 +59,7 @@ public final class 柔索运动 {
         动力.推进(a,b,material,world);
         var result=动力.位置();
         var inside=result.subList(1,result.size()-1);
-        var safe=绕线路径.补齐(a,b,inside,world).orElse(null);
+        var safe=绕线路径.补齐(a,b,inside,world,material.半径()).orElse(null);
         if(safe==null || result.size()<path.支点().size()+2)
             return 初形(path,rest,material,world,fall);
         if(safe!=inside) {
@@ -71,8 +71,18 @@ public final class 柔索运动 {
         return 按里程分跨(path,位置);
     }
 
+    /** 张力沿支撑切线计，材料实际经过的弧线供后续扫掠、击断和显示共用。 */
+    public 受载路径 推进(附着跨度 span,double rest,绳材 material,碰撞场景 terrain,碰撞场景 world,垂度.帧 fall,double tension) {
+        var path=求解跨段(span,rest,material,terrain,world,fall);
+        var raw=点列().isEmpty() ? path.点列() : 点列();
+        var contour=柔索轮廓.弯曲(raw,material,tension,world);
+        if(raw==contour) return path;
+        完整=contour;
+        return 按里程分跨(span.完整(),contour);
+    }
+
     /** 松垂的材料保留自身里程。随体折点只约束当前接触区，不把转角换边的位移当成端点速度。 */
-    public 受载路径 推进(附着跨度 span,double rest,绳材 material,碰撞场景 terrain,碰撞场景 world,垂度.帧 fall) {
+    private 受载路径 求解跨段(附着跨度 span,double rest,绳材 material,碰撞场景 terrain,碰撞场景 world,垂度.帧 fall) {
         var path=span.完整();
         if(terrain==world || !path.受力().isEmpty()) return 推进(path,rest,material,world,fall);
         var a=path.起点();
@@ -89,7 +99,7 @@ public final class 柔索运动 {
             var point=位置.get(i);
             if(world.空闲(point)) inside.add(point);
         }
-        var safe=绕线路径.补齐(a,b,inside,world).orElse(null);
+        var safe=绕线路径.补齐(a,b,inside,world,material.半径()).orElse(null);
         if(safe==null || safe.size()<path.支点().size()) {
             完整=List.of();
             return path;

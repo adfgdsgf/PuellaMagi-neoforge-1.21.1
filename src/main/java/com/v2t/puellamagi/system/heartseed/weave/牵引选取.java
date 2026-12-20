@@ -100,12 +100,12 @@ public final class 牵引选取 {
             var a = frame.起点(p,1).orElse(null);
             var b = frame.终点(p,1).orElse(null);
             if (a == null || b == null) continue;
-            var world = frame.场景(p,1).加入(terrain,a,b);
+            var world = entry.场景(p,1).加入(terrain,a,b);
             var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
             },world);
-            var pivots = 绕线路径.补齐(a,b,path.支点(),world).orElse(null);
+            var pivots = 绕线路径.补齐(a,b,path.支点(),world,entry.半径()).orElse(null);
             if (pivots == null) continue;
             var inside = entry.展开(a,b,pivots,entry.松弛长度(p.level().getGameTime(),a,b),world,entry.下落());
             var points = path.点列(inside);

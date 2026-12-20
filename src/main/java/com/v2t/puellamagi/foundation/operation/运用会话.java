@@ -81,9 +81,10 @@ public final class 运用会话<C, S> {
         for (var name : plan.步骤()) {
             var action = 操作表.get(name);
             if (action == null) return Optional.of(Component.translatable("develop.unknown", name));
-            var result = action.试算(context, next);
-            if (result.isEmpty()) return Optional.of(规则.操作失败(name, next));
-            next = result.get();
+            var before=next;
+            var result=action.判定(context,before,() -> 规则.操作失败(name,before));
+            if(result.right().isPresent()) return result.right();
+            next=result.left().orElseThrow();
         }
         return 提交(context, next);
     }

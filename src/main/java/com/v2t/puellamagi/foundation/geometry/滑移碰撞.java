@@ -107,22 +107,39 @@ public final class 滑移碰撞 {
         return exit == null ? anchor : exit.点;
     }
 
+    private static final Direction.Axis[] 各轴=Direction.Axis.values();
+
+    /** 线段与膨胀盒的进入区间。射线选取通常忽略起点，连续接触必须保留 t=0 的压入。
+     * 平行贴面或朝外移动没有进入区间，不能挡住沿地表的滑动。 */
     private 接触 首碰(Vec3 a, Vec3 b) {
         查询(a,b);
-        接触 best = null;
-        double min = Double.POSITIVE_INFINITY;
-        for (var box : 形状) {
+        接触 best=null;
+        double first=1;
+        for(var box:形状) {
             if(!box.intersects(a,b)) continue;
-            var hit = box.clip(a,b).orElse(null);
-            if (hit == null || a.distanceToSqr(hit) >= min) continue;
-            for (var face : 各面) {
-                if (仅水平() && face.getAxis()==Direction.Axis.Y) continue;
-                if (深度(box,a,face) > 0 || Math.abs(深度(box,hit,face)) > 容差) continue;
-                var normal = Vec3.atLowerCornerOf(face.getNormal());
-                best = new 接触(hit.add(normal.scale(容差)),normal);
-                min = a.distanceToSqr(hit);
-                break;
+            double enter=Double.NEGATIVE_INFINITY,leave=1;
+            Direction face=null;
+            for(var axis:各轴) {
+                double start=a.get(axis),delta=b.get(axis)-start;
+                double min=box.min(axis),max=box.max(axis);
+                if(delta==0) {
+                    if(start<=min || start>=max) { face=null; break; }
+                    continue;
+                }
+                double near=((delta>0 ? min : max)-start)/delta;
+                double far=((delta>0 ? max : min)-start)/delta;
+                if(near>enter) {
+                    enter=near;
+                    face=Direction.fromAxisAndDirection(axis,delta>0 ? Direction.AxisDirection.NEGATIVE : Direction.AxisDirection.POSITIVE);
+                }
+                leave=Math.min(leave,far);
+                if(enter>=leave || enter>=first) break;
             }
+            if(face==null || enter<0 || enter>=first || enter>=leave) continue;
+            if(仅水平() && face.getAxis()==Direction.Axis.Y) continue;
+            first=enter;
+            var normal=Vec3.atLowerCornerOf(face.getNormal());
+            best=new 接触(a.lerp(b,enter).add(normal.scale(容差)),normal);
         }
         return best;
     }

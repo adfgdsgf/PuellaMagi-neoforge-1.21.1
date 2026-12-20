@@ -129,6 +129,6 @@ public final class 松弛线 {
             var target=上帧[i].lerp(当前位置[i],t);
             points.add(space.接续(points.getLast(),target,间距));
         }
-        return points;
+        return 材料==null ? points : 柔索轮廓.弯曲(points,材料,0,world);
     }
 }

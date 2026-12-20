@@ -212,10 +212,10 @@ final class 牵引控制 {
         }
         var a = pair.起();
         var b = pair.止();
-        var attached=pair.场景(p);
+        var attached=pair.场景(p,当前.材料().物性().半径());
         var terrain=new 方块碰撞(p);
         var world = attached.加入(terrain,a.位置(),b.位置());
-        var bends = 绕线路径.求解(a.位置(), b.位置(), 固定支点(), world).orElse(null);
+        var bends = 绕线路径.求解(a.位置(), b.位置(), 固定支点(), world,attached.半径()).orElse(null);
         if (bends == null) return 等待();
         var material = 当前.材料();
         var rope = material.物性();
@@ -301,7 +301,7 @@ final class 牵引控制 {
         轨迹 = 轨迹.延展(线.永久应变());
         // 张力只取拉直所需的最短路径，拦截、切断与选线取实际铺开的材料。
         var fall = 松垂.推进(绕线路径.长度(path.起点(),path.终点(),path.支点()),松弛长度());
-        上刻线形 = 运动.推进(geometry.跨度,松弛长度(),next.材料().物性(),geometry.地形,geometry.场景,fall);
+        上刻线形 = 运动.推进(geometry.跨度,松弛长度(),next.材料().物性(),geometry.地形,geometry.场景,fall,change.拉力());
         var points=运动.点列().isEmpty() ? path.点列() : 运动.点列();
         if (change.断裂()) {
             var recoil = 断裂运动.释放(next.材料().物性(),change.拉力(),spring.限速(),Vec3.ZERO,自然长度);

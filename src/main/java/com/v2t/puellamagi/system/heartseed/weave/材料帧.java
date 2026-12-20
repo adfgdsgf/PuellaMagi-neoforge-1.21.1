@@ -60,6 +60,10 @@ public record 材料帧(List<Vec3> 点) {
         return new 材料帧(points);
     }
 
+    List<Vec3> 内点(Vec3 a,Vec3 b,碰撞场景 world) {
+        return 接续(点.getFirst(),点.subList(1,点.size()-1),点.getLast(),a,b,world);
+    }
+
     /** 客户端的手、目标和材料快照可能来自不同采样时刻。按材料里程消化端差，
      * 避免让第一段折回旧端点。过渡长度取两倍位差，使平滑权重的最大位移梯度小于一。 */
     public static List<Vec3> 接续(Vec3 root,List<Vec3> inside,Vec3 end,
@@ -95,9 +99,12 @@ public record 材料帧(List<Vec3> 点) {
     public 材料帧 插值(材料帧 old,double t) {
         if(t>=1 || old==this || old.点.isEmpty() || 点.isEmpty()) return this;
         var result=new ArrayList<Vec3>(点.size());
-        var prior=old.点.size()==点.size() ? null : new 弧长路径(old.点);
+        // 转角细分后点距不再相等。按实际里程找同一段材料，避免增减一个弧点就拉动整条线。
+        var prior=new 弧长路径(old.点);
+        var next=new 弧长路径(点);
+        double scale=next.长度()>0 ? prior.长度()/next.长度() : 0;
         for(int i=0;i<点.size();i++) {
-            var a=prior==null ? old.点.get(i) : prior.位置(prior.长度()*i/(点.size()-1));
+            var a=prior.位置(next.里程(i)*scale);
             result.add(a.lerp(点.get(i),t));
         }
         return new 材料帧(result);

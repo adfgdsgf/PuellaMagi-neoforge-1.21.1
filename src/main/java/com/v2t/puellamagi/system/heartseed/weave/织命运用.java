@@ -59,10 +59,10 @@ public final class 织命运用 implements 留存规则<ServerPlayer, 丝线> {
         actions.put(放线, (p,s) -> 编辑.改长(p,s,1,连线.收放方式.滚轮));
         actions.put(收线, (p,s) -> 编辑.改长(p,s,-1,连线.收放方式.滚轮));
         actions.put(牵身, (p,s) -> 编辑.改长(p,s,-1,连线.收放方式.牵身));
-        actions.put(固定, (p,s) -> 编辑.连线(p,s,false));
+        actions.put(固定, 编辑.连线(false));
         actions.put(松开, 编辑::松开);
         actions.put(牵回, (p,s) -> 编辑.牵回(p,s,false));
-        actions.put(续接, (p,s) -> 编辑.连线(p,s,true));
+        actions.put(续接, 编辑.连线(true));
         actions.put(剪接, (p,s) -> 编辑.牵回(p,s,true));
         actions.put(增限, (p,s) -> 编辑.限长(p,s,1));
         actions.put(减限, (p,s) -> 编辑.限长(p,s,-1));
@@ -138,8 +138,6 @@ public final class 织命运用 implements 留存规则<ServerPlayer, 丝线> {
     }
 
     @Override public Component 操作失败(String action, 丝线 state) {
-        if ((固定.equals(action) || 续接.equals(action)) && state.在场())
-            return Component.translatable(state.待接().isPresent() ? "heart.thread_root" : "heart.thread_miss");
         if (Set.of(牵回,剪接).contains(action)) return Component.translatable("heart.thread_reach");
         if (Set.of(收线,放线,牵身,松开,增限,减限).contains(action))
             return Component.translatable("heart.thread_select");

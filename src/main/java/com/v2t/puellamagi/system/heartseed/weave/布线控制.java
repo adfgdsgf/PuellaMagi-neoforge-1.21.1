@@ -63,7 +63,7 @@ final class 布线控制 {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
             if (!line.已断() && 在场.get(line.编号()).可见() && !(p.isFakePlayer() && line.手持())) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
-                    line.手势().isPresent(),平移(line),在场.get(line.编号()).垂度帧(),线形(line.编号())));
+                    line.手势().isPresent(),平移(line),在场.get(line.编号()).垂度帧(),线形(line.编号()),line.材料().物性().半径()));
         }
         if (frames.isEmpty() || state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));
