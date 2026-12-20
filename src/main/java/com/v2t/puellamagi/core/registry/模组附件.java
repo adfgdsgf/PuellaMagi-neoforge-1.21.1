@@ -40,6 +40,7 @@ import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.system.heartseed.weave.环绕线组;
 import com.v2t.puellamagi.system.heartseed.weave.丝线开发;
 import com.v2t.puellamagi.system.heartseed.weave.悬丝;
+import com.v2t.puellamagi.system.heartseed.weave.垂线快照;
 import com.v2t.puellamagi.system.development.runtime.运用会话表;
 
 /** 附件按需创建，死亡和跨维度的差异化复制统一交给核心事件。 */
@@ -68,8 +69,8 @@ public final class 模组附件 {
             TYPES.register("thread_field", () -> AttachmentType.builder(实线::建场).build());
     public static final Supplier<AttachmentType<悬丝.集合>> 环绕悬丝 =
             TYPES.register("coil_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
-    public static final Supplier<AttachmentType<悬丝.集合>> 连线悬丝 =
-            TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 悬丝.集合.空).sync(悬丝.集合.CODEC).build());
+    public static final Supplier<AttachmentType<垂线快照>> 连线悬丝 =
+            TYPES.register("thread_tails", () -> AttachmentType.builder(() -> 垂线快照.空).sync(垂线快照.CODEC).build());
     public static final Supplier<AttachmentType<环绕线组>> 环绕显现 =
             TYPES.register("thread_coil", () -> AttachmentType.builder(() -> 环绕线组.空).sync(环绕线组.CODEC).build());
     // 保留已发布的存档键，旧角色无需转换数据。

@@ -54,12 +54,20 @@ final class 布线控制 {
             control.更新(p,line);
         }
         发布(p,state);
-        var tails = new 悬丝.集合(state.连接().stream().flatMap(line -> line.垂线().stream()).toList());
-        if (tails.各段().isEmpty()) p.removeData(模组附件.连线悬丝);
+    }
+
+    private void 同步残段(ServerPlayer p,丝线 state) {
+        var segments=new ArrayList<垂线快照.残段>();
+        for(var line:state.连接()) if(line.已断()) 在场.get(line.编号()).收集垂线(p,segments);
+        var tails=segments.isEmpty() ? 垂线快照.空 : new 垂线快照(segments);
+        if (tails.各段().isEmpty()) {
+            if(p.hasData(模组附件.连线悬丝)) p.removeData(模组附件.连线悬丝);
+        }
         else if (!tails.equals(p.getExistingData(模组附件.连线悬丝).orElse(null))) p.setData(模组附件.连线悬丝,tails);
     }
 
     private void 发布(ServerPlayer p, 丝线 state) {
+        同步残段(p,state);
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
             if (!line.已断() && 在场.get(line.编号()).可见() && !(p.isFakePlayer() && line.手持())) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),

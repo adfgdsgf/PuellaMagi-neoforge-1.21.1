@@ -45,5 +45,7 @@ public sealed interface 线端 permits 方块锚点, 实体锚点 {
                 || e instanceof net.minecraft.world.entity.item.FallingBlockEntity;
     }
 
+    /** 未加载或临时不可牵引只能暂停。只有确认挂点消失才能解开材料约束。 */
+    boolean 已消失(ServerPlayer owner,Entity previous);
     Optional<落点> 解析(ServerPlayer owner);
 }

@@ -71,6 +71,10 @@ final class 布线编辑 {
 
     Optional<丝线> 牵回(ServerPlayer p, 丝线 state, boolean cut) {
         if (!state.在场()) return Optional.empty();
+        if(cut) {
+            var hit=牵引选取.解除目标(p);
+            if(hit.残段()!=null) return Optional.of(state.解除(hit));
+        }
         return 选取(p,state).flatMap(pick -> {
             var line = pick.线();
             // 剪接保留准星所在半段。普通牵回优先解除方块端，保留拴住的生物。
@@ -98,9 +102,11 @@ final class 布线编辑 {
 
     Optional<丝线> 松开(ServerPlayer p, 丝线 state) {
         if (!state.在场()) return Optional.empty();
-        var chosen = 操作对象(p,state,false).or(state::待接);
-        if (chosen.isEmpty() && state.连接().stream().noneMatch(l -> !l.已断())) chosen = state.当前();
-        return chosen.map(line -> state.松开(Set.of(line.编号())));
+        var hit=牵引选取.解除目标(p);
+        if(hit.编号()!=0) return Optional.of(state.解除(hit));
+        // 有残段时禁止单线兜底抢走准星，避免选空误删其他连接。
+        if(state.连接().stream().anyMatch(连线::已断)) return Optional.empty();
+        return 操作对象(p,state,false).or(state::待接).map(line -> state.松开(Set.of(line.编号())));
     }
 
     Optional<丝线> 限长(ServerPlayer p, 丝线 state, int delta) {

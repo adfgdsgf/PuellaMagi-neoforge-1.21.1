@@ -6,11 +6,10 @@ import com.v2t.puellamagi.core.registry.模组附件;
 import com.v2t.puellamagi.client.transformation.effect.牵引光丝;
 import com.v2t.puellamagi.foundation.client.render.牵引丝线;
 import com.v2t.puellamagi.foundation.rope.松弛线;
-import com.v2t.puellamagi.foundation.animation.操作手位;
+import com.v2t.puellamagi.system.heartseed.weave.垂线快照;
 import com.v2t.puellamagi.foundation.world.方块碰撞;
 import com.v2t.puellamagi.system.heartseed.weave.悬丝;
 import com.v2t.puellamagi.system.heartseed.weave.环绕图;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -24,13 +23,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** 挂点由服务端同步。自由端只做本地模拟，不创建实体，不再参与拦截。 */
+/** 本地积分环绕断口和完全脱落的材料。可选中的连线残段读取服务端材料帧。 */
 public final class 断丝回弹 {
     private static final WeakHashMap<Player,断丝回弹> 播放中 = new WeakHashMap<>();
     private static final int 消散刻数 = 10, 最长下落 = 60, 补算上限 = 24, 断口余辉 = 5;
     private final List<运动> 脱落 = new ArrayList<>();
     private List<运动> 挂住 = List.of();
-    private 悬丝.集合 环绕 = 悬丝.集合.空, 连线 = 悬丝.集合.空;
+    private 悬丝.集合 环绕 = 悬丝.集合.空;
 
     private 断丝回弹() {}
 
@@ -46,11 +45,12 @@ public final class 断丝回弹 {
         return 播放中.containsKey(p) || p.hasData(模组附件.连线悬丝) || p.hasData(模组附件.环绕悬丝);
     }
 
-    static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event) {
+    static void 绘制(MultiBufferSource buffers, Player p, RenderLevelStageEvent event,垂线快照.标识 selected) {
         if (!存在(p)) return;
+        垂线光绘.绘制(buffers,p,event,p.getExistingData(模组附件.连线悬丝).orElse(垂线快照.空),selected);
+        if(!播放中.containsKey(p) && !p.hasData(模组附件.环绕悬丝)) return;
         var cache = 播放中.computeIfAbsent(p,k -> new 断丝回弹());
-        cache.同步(p.getExistingData(模组附件.环绕悬丝).orElse(悬丝.集合.空),
-                p.getExistingData(模组附件.连线悬丝).orElse(悬丝.集合.空));
+        cache.同步(p.getExistingData(模组附件.环绕悬丝).orElse(悬丝.集合.空));
         cache.脱落.removeIf(line -> p.level().getGameTime() - line.消散开始 >= 消散刻数);
         if (cache.脱落.isEmpty() && cache.挂住.isEmpty()) {
             播放中.remove(p);
@@ -61,24 +61,19 @@ public final class 断丝回弹 {
         for (var line : cache.脱落) line.绘制(buffers,p,event,world);
     }
 
-    private void 同步(悬丝.集合 wrap, 悬丝.集合 links) {
-        if (环绕 == wrap && 连线 == links) return;
-        // 仅在快照变化时匹配旧线。几何完全重合的笔画仍各自保留。
+    private void 同步(悬丝.集合 wrap) {
+        if(环绕==wrap) return;
         Map<悬丝,java.util.ArrayDeque<运动>> old = new HashMap<>();
-        int i = 0;
-        for (var group : List.of(环绕,连线))
-            for (var tail : group.各段()) old.computeIfAbsent(tail,k -> new java.util.ArrayDeque<>()).add(挂住.get(i++));
-        var next = new ArrayList<运动>();
-        for (var group : List.of(wrap,links)) {
-            for (var tail : group.各段()) {
-                var queue = old.get(tail);
-                next.add(queue != null && !queue.isEmpty() ? queue.removeFirst()
-                        : new 运动(tail.初形(),tail.线长(),tail.固定(),松弛线.首端.挂点,tail.股数(),tail.起始刻(),tail.初速()));
-            }
+        int i=0;
+        for(var tail:环绕.各段()) old.computeIfAbsent(tail,k -> new java.util.ArrayDeque<>()).add(挂住.get(i++));
+        var next=new ArrayList<运动>();
+        for(var tail:wrap.各段()) {
+            var queue=old.get(tail);
+            next.add(queue!=null && !queue.isEmpty() ? queue.removeFirst()
+                    : new 运动(tail.初形(),tail.线长(),tail.固定(),松弛线.首端.挂点,tail.股数(),tail.起始刻(),tail.初速()));
         }
-        挂住 = next;
-        环绕 = wrap;
-        连线 = links;
+        挂住=next;
+        环绕=wrap;
     }
 
     private static final class 运动 {
@@ -99,35 +94,17 @@ public final class 断丝回弹 {
             开始 = 上刻 = now;
         }
 
-        private Vec3 位置(Player p,Camera camera,float t) {
-            return switch (固定.类型值()) {
-                case 方块 -> 固定.位置();
-                case 实体 -> {
-                    var e = p.level().getEntity(固定.实体号());
-                    yield e == null ? null : com.v2t.puellamagi.foundation.geometry.表面坐标.位置(e,固定.位置(),t);
-                }
-                case 手持 -> {
-                    var pose = 丝线手位.读取(p);
-                    yield new 丝线挂点(p,pose.方向(),pose.悬浮()).位置(camera,t);
-                }
-                case 贴身 -> {
-                    double yaw = Math.toRadians(Mth.rotLerp(t,p.yBodyRotO,p.yBodyRot));
-                    yield 固定.贴身位置(p.getPosition(t),环绕图.半径(p),p.getBbHeight(),yaw);
-                }
-            };
+        private Vec3 位置(Player p,float t) {
+            double yaw=Math.toRadians(Mth.rotLerp(t,p.yBodyRotO,p.yBodyRot));
+            return 固定.贴身位置(p.getPosition(t),环绕图.半径(p),p.getBbHeight(),yaw);
         }
 
         void 绘制(MultiBufferSource buffers,Player p,RenderLevelStageEvent event,碰撞场景 world) {
             var camera = event.getCamera();
             float t = camera.getPartialTickTime();
             long now = p.level().getGameTime();
-            boolean hand=固定!=null && 固定.类型值()==悬丝.类型.手持;
-            var anchor = 固定 == null ? null : hand ? 操作手位.出线(p,1) : 位置(p,camera,1);
-            if (固定 != null && anchor == null) return;
-            if(固定!=null && 固定.类型值()==悬丝.类型.实体) {
-                var entity=p.level().getEntity(固定.实体号());
-                if(entity!=null && entity!=p) world=world.包含(entity.getBoundingBox());
-            }
+            var anchor=固定==null ? null : 位置(p,1);
+            if(固定!=null && anchor==null) return;
             线.定位(anchor,world);
             上刻 = Math.max(上刻,now-补算上限);
             while (上刻<now) {
@@ -135,14 +112,7 @@ public final class 断丝回弹 {
                 上刻++;
                 if (线.已触地()) 消散开始 = Math.min(消散开始,上刻);
             }
-            var visible=固定 == null ? null : 位置(p,camera,t);
-            if(hand) {
-                var pose=丝线手位.读取(p);
-                if(!pose.悬浮()) {
-                    var frame=丝线挂点.取景(p,camera,t);
-                    visible=frame.出线点(pose.方向(),event.getProjectionMatrix(),visible.add(线.首段方向(t)));
-                }
-            }
+            var visible=固定 == null ? null : 位置(p,t);
             var path = 线.插值(t,visible,world);
             float age = Math.max(0,now-开始+t);
             float gain = 固定 == null ? Mth.clamp(1-(now-消散开始+t)/消散刻数,0,1) : .85f;

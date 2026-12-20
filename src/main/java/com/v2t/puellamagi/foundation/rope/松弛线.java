@@ -27,6 +27,11 @@ public final class 松弛线 {
     }
 
     public 松弛线(List<Vec3> points, double length, 首端 start, 断裂运动 release, double radius) {
+        this(points,length,start,release,radius,List.of());
+    }
+
+    /** 断裂时按材料里程继承断前的运动。约束释放产生的回弹叠加在原有速度上。 */
+    public 松弛线(List<Vec3> points,double length,首端 start,断裂运动 release,double radius,List<Vec3> previous) {
         材料=release.材料().orElse(null);
         半径=材料==null ? radius : 材料.半径();
         var path = new 弧长路径(points);
@@ -38,12 +43,14 @@ public final class 松弛线 {
         上帧 = 当前位置.clone();
         前位置 = 当前位置.clone();
         动力=new 柔索动力(间距*末,当前位置,前位置);
+        var history=previous.size()<2 ? null : new 弧长路径(previous);
         // 自由端沿当地切线向内弹开，初速度随距断口的里程衰减。
         for (int i=固定 ? 1 : 0; i<=末; i++) {
             var v = 当前位置[Math.max(0,i-1)].subtract(当前位置[Math.min(末,i+1)]).normalize();
             double tail = release.影响((末-i)*间距);
             double head = start==首端.断口 ? release.影响(i*间距) : 0;
             var velocity = v.scale((tail-head)*release.回弹()).add(release.压入().scale(Math.max(head,tail)));
+            if(history!=null) velocity=velocity.add(当前位置[i].subtract(history.位置(history.长度()*i/末)));
             前位置[i] = 当前位置[i].subtract(velocity.scale(1.0/柔索动力.子步));
         }
     }
@@ -91,11 +98,11 @@ public final class 松弛线 {
         已定位 = true;
     }
 
-    public void 推进(Vec3 anchor, 碰撞场景 world) {
+    public boolean 推进(Vec3 anchor, 碰撞场景 world) {
         定位(anchor,world);
         // 挂点移动时立即唤醒。静止时偶尔复查支撑物是否被移走。
         if (固定 && 静止 >= 入眠刻数 && 当前位置[0].distanceToSqr(anchor)<1e-8) {
-            if (++休眠 < 复查间隔) return;
+            if (++休眠 < 复查间隔) return false;
         }
         休眠 = 0;
         System.arraycopy(当前位置,0,上帧,0,末+1);
@@ -103,14 +110,11 @@ public final class 松弛线 {
         for (int i=0; i<=末; i++) {
             if (上帧[i].distanceToSqr(当前位置[i])>1e-7) {
                 静止=0;
-                return;
+                return true;
             }
         }
         静止 = Math.min(入眠刻数,静止+1);
-    }
-
-    public Vec3 首段方向(float t) {
-        return 上帧[1].subtract(上帧[0]).lerp(当前位置[1].subtract(当前位置[0]),t);
+        return true;
     }
 
     public List<Vec3> 插值(double t) { return 插值(t,null); }

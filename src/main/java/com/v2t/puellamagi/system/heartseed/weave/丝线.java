@@ -53,6 +53,20 @@ record 丝线(int 备线, 线材.注入 出线, List<连线> 连接, int 待接�
         return Math.max(出力, 基准出力 * 预留);
     }
 
+    /** 断口两侧分别归属各自的原端，删除末段才释放整根线的编号。 */
+    丝线 解除(牵引选取.命中 hit) {
+        for(var line:连接) {
+            if(line.编号()!=hit.编号()) continue;
+            var key=hit.残段();
+            if(key==null) return line.已断() ? this : 松开(Set.of(hit.编号()));
+            if(!line.已断() || key.编号()!=line.编号()) return this;
+            var keep=line.垂线().stream().filter(t -> t.原端()!=key.端() || t.起始刻()!=key.断裂刻()).toList();
+            if(keep.size()==line.垂线().size()) return this;
+            return line.保留(keep).map(this::更新).orElseGet(() -> 松开(Set.of(hit.编号())));
+        }
+        return this;
+    }
+
     丝线 松开(Set<Integer> ids) {
         return ids.isEmpty() ? this : 换线(连接.stream().filter(l -> !ids.contains(l.编号())).toList());
     }

@@ -19,6 +19,10 @@ public record 方块锚点(BlockPos 方块, Vec3 位置, Vec3 法线) implements
         return 方块.equals(other.方块) && 法线.equals(other.法线) && 位置.distanceTo(other.位置) < .15;
     }
 
+    @Override public boolean 已消失(ServerPlayer p,net.minecraft.world.entity.Entity previous) {
+        return p.serverLevel().hasChunkAt(方块) && 解析(p).isEmpty();
+    }
+
     @Override public Optional<落点> 解析(ServerPlayer p) {
         var level = p.serverLevel();
         if (!level.hasChunkAt(方块)) return Optional.empty();

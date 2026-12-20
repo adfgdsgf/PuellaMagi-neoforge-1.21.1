@@ -33,6 +33,16 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
 
     public enum 类型 { 贴身, 手持, 方块, 实体 }
     public record 挂点(类型 类型值, Vec3 位置, int 实体号) {
+        void 写入(FriendlyByteBuf buf) {
+            buf.writeEnum(类型值);
+            buf.writeVec3(位置);
+            buf.writeVarInt(实体号);
+        }
+
+        static 挂点 读取(FriendlyByteBuf buf) {
+            return new 挂点(buf.readEnum(类型.class),buf.readVec3(),buf.readVarInt());
+        }
+
         public Vec3 贴身位置(Vec3 base,double radius,double height,double yaw) {
             return 环绕线组.位置(base,radius,height,yaw,位置);
         }
@@ -83,9 +93,7 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
 
     private void 写入(FriendlyByteBuf buf) {
         buf.writeEnum(原端);
-        buf.writeEnum(固定.类型值);
-        buf.writeVec3(固定.位置);
-        buf.writeVarInt(固定.实体号);
+        固定.写入(buf);
         buf.writeCollection(初形,FriendlyByteBuf::writeVec3);
         buf.writeDouble(线长);
         buf.writeVarInt(股数);
@@ -94,7 +102,7 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
     }
     private static 悬丝 读取(FriendlyByteBuf buf) {
         return new 悬丝(buf.readEnum(线体分割.原端.class),
-                new 挂点(buf.readEnum(类型.class),buf.readVec3(),buf.readVarInt()),
+                挂点.读取(buf),
                 buf.readList(FriendlyByteBuf::readVec3),buf.readDouble(),buf.readVarInt(),buf.readLong(),运动编码.decode(buf));
     }
 }

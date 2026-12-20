@@ -35,6 +35,13 @@ public final class 线体分割 {
         public 残段 { 路径 = List.copyOf(路径); }
     }
 
+    /** 支撑消失没有切断材料。以仍在的端点为首，保留整段及其原始朝向。 */
+    public static 残段 解除约束(List<Vec3> points,boolean root,boolean tip) {
+        if(root && tip) throw new IllegalArgumentException("两端都仍在支撑");
+        return new 残段(root ? 原端.起点 : tip ? 原端.终点 : 原端.无,
+                tip ? points.reversed() : points,1);
+    }
+
     public static List<残段> 断开(List<Vec3> points, List<Double> cuts) {
         return 断开(new 弧长路径(points),cuts);
     }

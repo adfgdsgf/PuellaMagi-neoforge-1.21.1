@@ -97,7 +97,7 @@
   "config.puellamagi.slash.halfDepth": "Slash · Half depth",
   "skill.puellamagi.weave": "Weave · Thread",
   "skill.puellamagi.weave.desc": " Open / take · Panel closes\nRMB repeat to add or link\nLMB split · Scroll cap",
-  "skill.puellamagi.weave.desc.modified": " RMB add · LMB cut\nMMB grapple · Drag / back\nScroll reel · %s power",
+  "skill.puellamagi.weave.desc.modified": " RMB add · LMB cut / clear end\nMMB grapple · Drag / back\nScroll reel · %s power",
   "gui.puellamagi.slot_key": "Slot",
   "skill.puellamagi.weave_wrap": "Weave · Wrap",
   "skill.puellamagi.weave_wrap.short": "绕",

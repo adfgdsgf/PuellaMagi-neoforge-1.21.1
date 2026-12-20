@@ -74,20 +74,22 @@ public final class 丝线光绘 {
             if (!active && wrap.各笔().isEmpty() && !断丝回弹.存在(player)) continue;
             var tails = player.getExistingData(模组附件.环绕悬丝).orElse(悬丝.集合.空);
             if (!wrap.各笔().isEmpty() || !tails.各段().isEmpty()) 贴身(buffer,player,event,wrap,tails);
+            var selection=牵引选取.命中.无;
             if (active) {
                 var group = player.getData(模组附件.丝线显现);
                 丝线贴合.保留(player,group);
                 int selected = 0;
                 if (player == mc.player && mc.getCameraEntity() == player && mc.screen == null && group.操纵中()) {
-                    selected = 选中目标追踪器.视线()
-                            .map(ray -> 牵引选取.高亮(player,group,ray)).orElse(0);
+                    selection = 选中目标追踪器.视线()
+                            .map(ray -> 牵引选取.高亮(player,group,ray)).orElse(牵引选取.命中.无);
+                    selected=selection.编号();
                     int drag = 指向输入.正在拖动(
                             丝线技能.INSTANCE.获取ID());
                     if (selected == 0) selected = drag;
                 }
                 牵引(buffer,player,event,group,selected);
             }
-            断丝回弹.绘制(buffer, player, event);
+            断丝回弹.绘制(buffer, player, event,selection.残段());
             used = true;
         }
         if (used) {

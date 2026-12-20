@@ -6,6 +6,7 @@ import com.v2t.puellamagi.foundation.rope.横向接触;
 import com.v2t.puellamagi.foundation.rope.垂度;
 import com.v2t.puellamagi.system.heartseed.weave.丝线快照;
 import com.v2t.puellamagi.system.heartseed.weave.材料帧;
+import com.v2t.puellamagi.system.heartseed.weave.垂线快照;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -40,8 +41,22 @@ final class 丝线贴合 {
     private record 过渡(材料帧 上帧,材料帧 本帧,double 起刻) {}
     private static final WeakHashMap<Player,Map<Integer,过渡>> 材料=new WeakHashMap<>();
 
+    private static final WeakHashMap<Player,Map<垂线快照.标识,过渡>> 垂线=new WeakHashMap<>();
+
     static 材料帧 采样(Player p,int id,材料帧 frame,float partial) {
-        var map=材料.computeIfAbsent(p,key -> new HashMap<>());
+        return 采样(p,id,frame,partial,材料.computeIfAbsent(p,key -> new HashMap<>()));
+    }
+
+    static void 保留垂线(Player p,垂线快照 parts) {
+        var map=垂线.get(p);
+        if(map!=null) map.keySet().retainAll(parts.各段().stream().map(垂线快照.残段::来源).toList());
+    }
+
+    static 材料帧 采样(Player p,垂线快照.残段 segment,float partial) {
+        return 采样(p,segment.来源(),segment.形状(),partial,垂线.computeIfAbsent(p,key -> new HashMap<>()));
+    }
+
+    private static <K> 材料帧 采样(Player p,K id,材料帧 frame,float partial,Map<K,过渡> map) {
         if(frame.点().isEmpty()) {
             map.remove(id);
             return frame;
@@ -63,7 +78,7 @@ final class 丝线贴合 {
     private static final WeakHashMap<Player, Map<Integer,发射>> 出手 = new WeakHashMap<>();
 
     private 丝线贴合() {}
-    static void 清除(Player p) { 上次.remove(p); 出手.remove(p); 垂落.remove(p); 材料.remove(p); }
+    static void 清除(Player p) { 上次.remove(p); 出手.remove(p); 垂落.remove(p); 材料.remove(p); 垂线.remove(p); }
 
     /** 同一条手持线只发射一次。重新收放、目标移动与方块转实体都沿用这个时钟。 */
     static 出线轨迹.帧 出线(Player p, int id, double span, float partial) {

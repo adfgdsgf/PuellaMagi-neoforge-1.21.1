@@ -33,6 +33,12 @@ import java.util.function.Supplier;
 /** 每份会话独立持有运动轨迹。目标长度来自操作，实际长度由同一条收放曲线供两端采样。 */
 final class 牵引控制 {
     private 连线 当前;
+    private final 垂线跟踪 残段=new 垂线跟踪();
+    private final 线端支撑 支撑=new 线端支撑();
+
+    void 收集垂线(ServerPlayer p,List<垂线快照.残段> result) {
+        残段.采样(p,当前,result);
+    }
     private boolean 等待端点;
     private List<Vec3> 最近路径=List.of();
 
@@ -120,12 +126,14 @@ final class 牵引控制 {
         当前 = next;
         等待端点 = false;
         if (next.已断()) {
+            残段.更新(next,线.线体()==null ? List.of() : 线.线体().路径());
             上刻线形 = null;
             线.释放();
             return;
         }
         boolean same = next.同一条(previous);
         if (!same) {
+            支撑.清空();
             上刻线形 = null;
             松垂.清空();
             运动.清空();
@@ -142,6 +150,7 @@ final class 牵引控制 {
         } else {
             var pair = next.解析(p).orElse(null);
             if (pair == null) { 等待端点=true; return; }
+            支撑.跟踪(pair);
             var start = pair.起();
             var end = pair.止();
             最近路径=List.of(start.位置(),end.位置());
@@ -195,12 +204,16 @@ final class 牵引控制 {
                               联合张力.释放源 source, boolean mobile) {
         if (当前.手持() && p.isFakePlayer()) return () -> Optional.of(当前);
         if (当前.已断()) {
-            return () -> 当前.保留(当前.垂线().stream().filter(tail -> 当前.解析(p,tail.原端())
-                    .isPresent()).toList());
+            return () -> 残段.检查支撑(p,当前,支撑);
         }
         if (线.已断()) return () -> 当前.保留(线.挂住());
         var pair = 当前.解析(p).orElse(null);
-        if (pair == null) return 等待();
+        if (pair == null) {
+            var lost=支撑.脱落(p,当前);
+            if(lost.isEmpty()) return 等待();
+            return () -> 支撑.解开(p,当前,lost,轨迹,松弛长度(),线.线体()==null ? 最近路径 : 线.线体().路径());
+        }
+        支撑.跟踪(pair);
         if (等待端点) {
             var 旧=当前;
             var 先前=轨迹;

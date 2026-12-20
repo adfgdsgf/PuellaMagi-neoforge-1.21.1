@@ -90,8 +90,11 @@ public final class 实线 {
         魔力观测.记录(owner, 指标.断裂, 1);
         var result = 约束.get().分配(pieces,strands,owner.level().getGameTime(),velocity);
         断后 = result.挂住();
-        if (!result.脱落().isEmpty())
-            网络工具.发送给追踪者和自己(owner,new 丝线断裂包(owner.getId(),result.脱落(),strands,velocity));
+        下落(owner,result.脱落(),strands,velocity);
+    }
+
+    static void 下落(ServerPlayer owner,List<悬丝.落段> parts,int strands,断裂运动 velocity) {
+        if(!parts.isEmpty()) 网络工具.发送给追踪者和自己(owner,new 丝线断裂包(owner.getId(),parts,strands,velocity));
     }
 
     /** 同一击可能打断多个重叠截面。等场内所有命中结算完再换线，避免中途重建使后续命中失效。 */

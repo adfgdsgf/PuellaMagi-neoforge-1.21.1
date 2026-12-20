@@ -23,9 +23,15 @@ public final class 牵引选取 {
         return p.getExistingData(模组附件.丝线显现).filter(线组快照::操纵中).isPresent() ? 丝线.最长() : 0;
     }
 
-    public static int 高亮(Player p, 线组快照 group, 交互工具.视线 ray) {
-        if (!group.操纵中()) return 0;
-        return 选取(p,group,frame -> true,ray.限制(丝线.最长())).编号();
+    public static 命中 高亮(Player p, 线组快照 group, 交互工具.视线 ray) {
+        if (!group.操纵中()) return 命中.无;
+        var tails=p.getExistingData(模组附件.连线悬丝).orElse(垂线快照.空);
+        return 选取(p,group,frame -> true,ray.限制(丝线.最长()),tails);
+    }
+
+    static 命中 解除目标(Player p) {
+        var group=p.getExistingData(模组附件.丝线显现).orElse(线组快照.准备);
+        return 高亮(p,group,交互工具.准星(p,丝线.最长(),e -> true));
     }
 
     static OptionalInt 瞄准(Player p, 线组快照 group) {
@@ -43,8 +49,9 @@ public final class 牵引选取 {
         },ray).线号();
     }
 
-    record 命中(int 编号, boolean 靠根) {
-        static final 命中 无 = new 命中(0,false);
+    public record 命中(int 编号, boolean 靠根,垂线快照.标识 残段) {
+        命中(int id,boolean root) { this(id,root,null); }
+        public static final 命中 无 = new 命中(0,false);
         OptionalInt 线号() { return 编号 == 0 ? OptionalInt.empty() : OptionalInt.of(编号); }
     }
 
@@ -60,6 +67,10 @@ public final class 牵引选取 {
     }
 
     static 命中 选取(Player p, 线组快照 group, Predicate<丝线快照> eligible, 交互工具.视线 ray) {
+        return 选取(p,group,eligible,ray,垂线快照.空);
+    }
+
+    static 命中 选取(Player p,线组快照 group,Predicate<丝线快照> eligible,交互工具.视线 ray,垂线快照 tails) {
         var eye = ray.起点();
         var stop = ray.终点();
         var anchor = new 最近();
@@ -89,10 +100,20 @@ public final class 牵引选取 {
                 frame.线根().filter(block::contains).ifPresent(point -> anchor.记录(new 命中(id,true),point.distanceToSqr(stop)));
             }
         }
-        if (ray.生物() != 0 || body.选中.编号() != 0) return body.选中;
+        var wire = new 最近();
+        for(var segment:tails.各段().reversed()) {
+            var key=segment.来源();
+            var pick=new 命中(key.编号(),false,key);
+            var mount=segment.固定();
+            if(ray.生物()!=0 && mount.类型值()==悬丝.类型.实体 && mount.实体号()==ray.生物()) body.记录(pick,0);
+            if(block!=null && mount.类型值()==悬丝.类型.方块 && block.contains(mount.位置()))
+                anchor.记录(pick,mount.位置().distanceToSqr(stop));
+            路径扫掠.首次(eye,stop,Math.max(选线半径,segment.半径()),segment.形状().点())
+                    .ifPresent(hit -> wire.记录(pick,hit.时刻()));
+        }
+        if (body.选中.编号() != 0) return body.选中;
         if (anchor.选中.编号() != 0) return anchor.选中;
 
-        var wire = new 最近();
         var terrain = new 方块碰撞(p);
         for (var entry : group.各线().reversed()) {
             var frame = entry.轨迹();
@@ -109,7 +130,7 @@ public final class 牵引选取 {
             if (pivots == null) continue;
             var inside = entry.展开(a,b,pivots,entry.松弛长度(p.level().getGameTime(),a,b),world,entry.下落());
             var points = path.点列(inside);
-            路径扫掠.首次(eye,stop,选线半径,points).ifPresent(hit -> wire.记录(
+            路径扫掠.首次(eye,stop,Math.max(选线半径,entry.半径()),points).ifPresent(hit -> wire.记录(
                     new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5),hit.时刻()));
         }
         return wire.选中;
