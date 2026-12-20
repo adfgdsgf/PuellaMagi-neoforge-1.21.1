@@ -20,16 +20,24 @@ public sealed interface 线端 permits 方块锚点, 实体锚点 {
             b.writeBlockPos(块.方块());
             b.writeVec3(块.位置());
             b.writeVec3(块.法线());
-        } else b.writeUUID(((实体锚点)端).目标());
+        } else {
+            b.writeUUID(((实体锚点)端).目标());
+            b.writeVec3(端.局部());
+        }
     }
 
-    static 线端 读取(net.minecraft.network.FriendlyByteBuf b) {
-        return b.readBoolean() ? new 方块锚点(b.readBlockPos(),b.readVec3(),b.readVec3()) : new 实体锚点(b.readUUID());
+    static 线端 读取(net.minecraft.network.FriendlyByteBuf b,boolean 带挂点) {
+        return b.readBoolean() ? new 方块锚点(b.readBlockPos(),b.readVec3(),b.readVec3()) : new 实体锚点(b.readUUID(),带挂点 ? b.readVec3() : Vec3.ZERO);
     }
 
     static boolean 可连接(ServerPlayer p, Entity entity) { return 牵动规则.可牵动(p,entity); }
 
-    static 线端 附着(Entity entity) { return new 实体锚点(entity.getUUID()); }
+    static 线端 附着(Entity entity,Vec3 局部) { return new 实体锚点(entity.getUUID(),局部); }
+
+    default Vec3 局部() { return Vec3.ZERO; }
+    /** 连接的身份含落点，汇总同一受力物体时只看主体。 */
+    default 线端 主体() { return this; }
+    default boolean 同体(线端 other) { return 主体().equals(other.主体()); }
 
     static boolean 可甩动(Entity e) {
         return e instanceof net.minecraft.world.entity.LivingEntity

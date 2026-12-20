@@ -19,6 +19,7 @@ final class 柔索动力 {
     private final Vec3[] 轴;
     private final double 长度;
     private int 首动,尾动;
+    private final 索段自接触 自接触;
 
     private 柔索动力(double length) {
         this(length,new Vec3[节点数(length)],new Vec3[节点数(length)]);
@@ -30,6 +31,7 @@ final class 柔索动力 {
         长度=length;
         点=points;
         前=previous;
+        自接触=new 索段自接触(前,点);
         末=点.length-1;
         弯矩=new Vec3[末+1];
         拉力=new double[末+1];
@@ -84,8 +86,14 @@ final class 柔索动力 {
         var root=点[0];
         var tip=点[末];
         for(int step=1;step<=子步;step++) {
-            if(a!=null) 点[0]=前[0]=step==子步?a:root.lerp(a,step*步长);
-            if(b!=null) 点[末]=前[末]=step==子步?b:tip.lerp(b,step*步长);
+            if(a!=null) {
+                前[0]=点[0];
+                点[0]=step==子步?a:root.lerp(a,step*步长);
+            }
+            if(b!=null) {
+                前[末]=点[末];
+                点[末]=step==子步?b:tip.lerp(b,step*步长);
+            }
             for(int i=首动;i<=尾动;i++) {
                 var p=点[i];
                 点[i]=索段运动.预测(p,前[i],keep,步长);
@@ -109,6 +117,7 @@ final class 柔索动力 {
                 }
                 点[i]=p;
             }
+            if(material!=null) 自接触.求解(首动,尾动,ds,radius,material.绕线摩擦(),contact);
             // 几何去穿透与从挂点补齐短段只校正位置，不把校正量当成下一步的惯性。
             for(int i=首动;i<=尾动;i++) 弯矩[i]=点[i];
             索段运动.避障(点,contact,首动,尾动,null);

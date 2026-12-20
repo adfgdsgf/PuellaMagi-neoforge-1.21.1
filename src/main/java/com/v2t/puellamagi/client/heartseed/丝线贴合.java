@@ -22,7 +22,8 @@ final class 丝线贴合 {
     private record 贴合(丝线快照 快照, Map<Integer, 记录> 缓存) {
         boolean 同一路径(丝线快照 state) {
             return 快照.根实体() == state.根实体() && 快照.线根().equals(state.线根()) && 快照.固定点().equals(state.固定点())
-                    && 快照.目标实体()==state.目标实体() && 快照.支点().equals(state.支点());
+                    && 快照.目标实体()==state.目标实体() && 快照.支点().equals(state.支点())
+                    && 快照.根挂点().equals(state.根挂点()) && 快照.头挂点().equals(state.头挂点());
         }
     }
     private static final int 插值上限 = 10;

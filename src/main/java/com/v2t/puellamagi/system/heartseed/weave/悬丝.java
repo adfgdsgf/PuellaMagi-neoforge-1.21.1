@@ -38,7 +38,7 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
         }
         public static 挂点 手持() { return new 挂点(类型.手持,Vec3.ZERO,0); }
         public static 挂点 方块(Vec3 p) { return new 挂点(类型.方块,p,0); }
-        public static 挂点 实体(int id) { return new 挂点(类型.实体,Vec3.ZERO,id); }
+        public static 挂点 实体(int id,Vec3 local) { return new 挂点(类型.实体,local,id); }
     }
     public 悬丝 { 初形=List.copyOf(初形); }
 
@@ -55,8 +55,8 @@ public record 悬丝(线体分割.原端 原端, 挂点 固定, List<Vec3> 初�
         }
 
         static 约束 连线(丝线快照 frame, double length) {
-            var start = frame.根实体() != 0 ? 挂点.实体(frame.根实体()) : frame.线根().map(挂点::方块).orElseGet(挂点::手持);
-            var end = frame.固定点().map(挂点::方块).orElseGet(() -> 挂点.实体(frame.目标实体()));
+            var start = frame.根实体() != 0 ? 挂点.实体(frame.根实体(),frame.根挂点()) : frame.线根().map(挂点::方块).orElseGet(挂点::手持);
+            var end = frame.固定点().map(挂点::方块).orElseGet(() -> 挂点.实体(frame.目标实体(),frame.头挂点()));
             return new 约束(length,Map.of(线体分割.原端.起点,start,线体分割.原端.终点,end));
         }
 

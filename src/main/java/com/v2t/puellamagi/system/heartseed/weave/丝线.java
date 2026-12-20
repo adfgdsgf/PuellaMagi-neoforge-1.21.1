@@ -23,9 +23,9 @@ record 丝线(int 备线, 线材.注入 出线, List<连线> 连接, int 待接�
     boolean 手持() { return 连接.stream().anyMatch(连线::手持); }
     Optional<连线> 待接() { return 连接.stream().filter(l -> l.编号() == 待接编号 && l.手持()).findFirst(); }
 
-    /** 同一点无法构成一条边。旧线留在手里，新线仍可接向下一处。 */
+    /** 同一受力主体不与自己连成一条边。旧线留在手里，新线仍可接向下一处。 */
     Optional<连线> 可续接(线端 hit) {
-        return 待接().filter(line -> !line.线头().equals(hit));
+        return 待接().filter(line -> !line.线头().同体(hit));
     }
 
     丝线 换线(List<连线> lines) {

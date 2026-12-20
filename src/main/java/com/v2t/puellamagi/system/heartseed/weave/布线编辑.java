@@ -31,7 +31,7 @@ final class 布线编辑 {
     }
 
     private Optional<连线> 连接(ServerPlayer p, int id, Optional<线端> root, 线端 head, OptionalDouble cap, 线材 material) {
-        if (root.filter(head::equals).isPresent()) return Optional.empty();
+        if (root.filter(head::同体).isPresent()) return Optional.empty();
         // 只有一端是实体时把它放在线头，保证从任一方向布线都能用甩动牵引。
         if (head instanceof 方块锚点 && root.isPresent() && !(root.get() instanceof 方块锚点)) {
             var swap = head;
@@ -44,7 +44,8 @@ final class 布线编辑 {
         double span = 绕线路径.长度(path.起点(),path.终点(),path.支点());
         // 交接时不允许一瞬间把短线撑断。拒绝操作时保留原连接和费用。
         if (span < 丝线.最短 || span > Math.min(丝线.最长(),cap.orElse(Double.POSITIVE_INFINITY))) return Optional.empty();
-        return Optional.of(new 连线(id,root,head,span,连线.收放方式.静置,java.util.List.of(),cap,material));
+        double length = 现场.接续长度(p,id,span);
+        return Optional.of(new 连线(id,root,head,length,连线.收放方式.静置,java.util.List.of(),cap,material));
     }
 
     /** 先取准星下的端点，再决定添线或续接。待接端同样会遮住后面的目标。 */
@@ -53,7 +54,8 @@ final class 布线编辑 {
         var held = chain ? state.待接() : Optional.<连线>empty();
         var start = chain && held.isEmpty() ? 选取(p,state).map(选段::近端) : Optional.<线端>empty();
         double reach = held.map(连线::上限).orElseGet(丝线::最长);
-        var hit = start.or(() -> 线端选取.瞄准(p,reach).map(state::复用锚点)).orElse(null);
+        var aimed = 线端选取.瞄准(p,reach).map(state::复用锚点);
+        var hit = start.map(端 -> aimed.filter(端::同体).orElse(端)).or(() -> aimed).orElse(null);
         if (hit == null) return Optional.empty();
         if (chain) {
             var pending = state.可续接(hit).orElse(null);

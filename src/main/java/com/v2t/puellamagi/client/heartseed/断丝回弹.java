@@ -103,7 +103,7 @@ public final class 断丝回弹 {
                 case 方块 -> 固定.位置();
                 case 实体 -> {
                     var e = p.level().getEntity(固定.实体号());
-                    yield e == null ? null : e.getPosition(t).add(0,e.getBbHeight()*.5,0);
+                    yield e == null ? null : com.v2t.puellamagi.foundation.geometry.表面坐标.位置(e,固定.位置(),t);
                 }
                 case 手持 -> {
                     var pose = 丝线手位.读取(p);

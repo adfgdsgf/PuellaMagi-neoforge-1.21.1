@@ -195,8 +195,7 @@ public final class 丝线光绘 {
         for (var entry : group.各线()) {
             var state = entry.轨迹();
             var target = state.目标实体() == 0 ? null : p.level().getEntity(state.目标实体());
-            var end = target == null ? state.固定点().orElse(null)
-                    : target.getPosition(partial).add(0,target.getBbHeight()*.5,0);
+            var end = state.终点(p,partial).orElse(null);
             if (end == null) continue;
             var root = state.起点(p,partial).orElse(null);
             if (root == null) continue;

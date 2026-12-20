@@ -146,7 +146,8 @@ final class 牵引控制 {
             自然长度 = 路长 = next.目标长度();
             轨迹 = new 丝线快照(next.手持() || rootId != 0 ? Optional.empty() : Optional.of(start.位置()),
                     headId == 0 ? Optional.of(end.位置()) : Optional.empty(),headId,pivots,
-                    自然长度,自然长度,speed,now,List.of(),material.股数(),rootId,next.上限());
+                    自然长度,自然长度,speed,now,List.of(),material.股数(),rootId,next.上限(),0,
+                    next.线根().map(线端::局部).orElse(Vec3.ZERO),next.线头().局部());
         }
         轨迹 = 轨迹.并股(material.股数()).限制(next.上限());
     }
@@ -171,8 +172,7 @@ final class 牵引控制 {
     void 恢复(List<Vec3> 支点, double 应变, 材料帧 历史) {
         运动.恢复(历史.点());
         线.延展(应变);
-        轨迹 = new 丝线快照(轨迹.线根(),轨迹.固定点(),轨迹.目标实体(),支点,轨迹.起始长度(),轨迹.目标长度(),
-                轨迹.速度(),轨迹.开始时刻(),List.of(),轨迹.股数(),轨迹.根实体(),轨迹.限长(),应变);
+        轨迹 = 轨迹.绕过(支点,List.of()).延展(应变);
     }
 
     void 结束() { 线.释放(); }
@@ -216,7 +216,7 @@ final class 牵引控制 {
         var spring = source != null && source.主动() ? tension.释放(rope.碰撞().轻载恢复系数()) : tension;
         long now = p.level().getGameTime();
         路长 = 绕线路径.长度(a.位置(), b.位置(), bends);
-        double supply = Math.clamp(路长,丝线.最短,当前.上限());
+        double supply = 轨迹.工作长度(now,路长);
         boolean returning = 当前.手持() && source != null;
         boolean self = returning || 当前.手持() && 轨迹.收紧中(now)
                 && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
@@ -241,6 +241,8 @@ final class 牵引控制 {
         // 位移、伸长和收线速度必须对应同一段时间。连续输入会重设曲线，以上次实际结算的长度为准。
         double previous = 自然长度;
         自然长度 = next.随行() ? supply : 实际长度(p);
+        if (next.随行() && (轨迹.目标长度()!=supply || 轨迹.起始长度()!=supply))
+            轨迹 = 轨迹.定长(supply,now);
         double reel = next.随行() ? 0 : previous - 自然长度;
         double reach = 心之种配置.接触扫掠距离.get();
         var last = bends.equals(轨迹.支点()) ? 上刻线形 : null;
@@ -294,7 +296,7 @@ final class 牵引控制 {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);
             if (loose != null) {
                 double span = 绕线路径.长度(a.位置(),loose.getBoundingBox().getCenter(),bends);
-                return Optional.of(当前.换头(线端.附着(loose),span));
+                return Optional.of(当前.换头(线端.附着(loose,Vec3.ZERO),span));
             }
         }
         return Optional.of(next);
@@ -336,7 +338,7 @@ final class 牵引控制 {
         if (e == null) return new 张力.端(end.位置(), Vec3.ZERO, 0);
         // 受控端参与线速和扫掠，但不分摊冲量。
         double inverse = dynamic ? 实体动力.逆质量(e) : 0;
-        // 手持端以眼睛、实体端以碰撞箱中心为准。传送和支点切换不折算成一刻的速度。
+        // 手持端以眼睛、实体端以实际挂点为准。传送和支点切换不折算成一刻的速度。
         var velocity = previous != null && end.位置().distanceToSqr(previous)<=reach*reach
                 ? end.位置().subtract(previous) : e.getDeltaMovement();
         return new 张力.端(end.位置(),velocity,inverse,e.getId());

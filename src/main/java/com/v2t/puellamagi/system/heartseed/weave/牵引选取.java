@@ -98,8 +98,7 @@ public final class 牵引选取 {
             var frame = entry.轨迹();
             if (entry.编号() == 0 || !eligible.test(frame)) continue;
             var a = frame.起点(p,1).orElse(null);
-            var e = frame.目标实体() == 0 ? null : p.level().getEntity(frame.目标实体());
-            var b = e == null ? frame.固定点().orElse(null) : e.getBoundingBox().getCenter();
+            var b = frame.终点(p,1).orElse(null);
             if (a == null || b == null) continue;
             var path = frame.重建(a,b,frame.接触(),id -> {
                 var other = p.level().getEntity(id);

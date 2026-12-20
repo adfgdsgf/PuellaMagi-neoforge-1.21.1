@@ -45,7 +45,7 @@ final class 拉弓 {
         var groups = new HashMap<线端,List<连线>>();
         for (var line : lines) {
             if (line.已断() || line.线头() instanceof 方块锚点 || !(line.线根().orElse(null) instanceof 方块锚点)) continue;
-            groups.computeIfAbsent(line.线头(),k -> new ArrayList<>()).add(line);
+            groups.computeIfAbsent(line.线头().主体(),k -> new ArrayList<>()).add(line);
         }
         groups.values().removeIf(group -> !有支撑(group));
         return Set.copyOf(groups.keySet());
@@ -71,7 +71,7 @@ final class 拉弓 {
             var line = it.next();
             if (line.手持() && draw.get(line.编号()) == 动作.握紧) hands.add(line);
             if (!(line.手势().orElse(null) instanceof 连线.牵拉)) continue;
-            var supports = active.stream().filter(l -> !l.已断() && l.线头().equals(line.线头())
+            var supports = active.stream().filter(l -> !l.已断() && l.线头().同体(line.线头())
                     && draw.get(l.编号()) == 动作.握紧).toList();
             var body = line.线头().解析(p).flatMap(线端.落点::实体).orElse(null);
             if (body == null || !有支撑(supports)) {
@@ -98,7 +98,7 @@ final class 拉弓 {
 
         for (var line : state.连接()) {
             if (line.手势().orElse(null) instanceof 连线.牵拉 pull && (!pull.松手() || controls.get(line.编号()).传递中()))
-                held.add(Optional.of(line.线头()));
+                held.add(Optional.of(line.线头().主体()));
         }
         var self = Optional.<线端>empty();
         var previous = 各组.get(self);
@@ -108,7 +108,7 @@ final class 拉弓 {
         for (var line : state.连接()) {
             if (line.已断() || line.编号() == state.待接编号()) continue;
             if (line.甩动中() || line.手持() && !line.随行()) continue;
-            var key = line.手持() ? Optional.<线端>empty() : Optional.of(line.线头());
+            var key = line.手持() ? Optional.<线端>empty() : Optional.of(line.线头().主体());
             var prior = 各组.get(key);
             if (line.手持() && !returning) {
                 if (!(line.线头() instanceof 方块锚点)) continue;

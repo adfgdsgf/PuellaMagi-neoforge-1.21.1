@@ -1,5 +1,6 @@
 package com.v2t.puellamagi.system.heartseed.weave.anchor;
 
+import com.v2t.puellamagi.foundation.geometry.表面坐标;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
@@ -31,7 +32,7 @@ public final class 线端选取 {
             var hit = aim.contains(eye) ? eye : aim.clip(eye, stop).orElse(null);
             if (hit == null || eye.distanceToSqr(hit) >= best || !p.hasLineOfSight(e)) continue;
             best = eye.distanceToSqr(hit);
-            nearest = 线端.附着(e);
+            nearest = 线端.附着(e,表面坐标.命中(e,eye,stop,hit));
         }
         return Optional.ofNullable(nearest);
     }

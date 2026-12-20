@@ -30,7 +30,7 @@ final class 布线控制 {
 
     private boolean 平移(连线 line) {
         return line.线根().orElse(null) instanceof 方块锚点
-                && 多支点.contains(line.线头());
+                && 多支点.contains(line.线头().主体());
     }
 
     private Vec3 阻力 = Vec3.ZERO;
@@ -73,6 +73,12 @@ final class 布线控制 {
     double 实际长度(ServerPlayer p, 连线 line) {
         var control = 在场.get(line.编号());
         return control == null ? line.目标长度() : control.实际长度(p);
+    }
+
+    /** 换手或接到第二个支点时，原线若有余量就继续保留。新连接只放出所需长度。 */
+    double 接续长度(ServerPlayer p,int id,double span) {
+        var control=在场.get(id);
+        return control==null ? span : Math.max(span,control.实际长度(p));
     }
 
     丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, 拖动输入 drive) {
