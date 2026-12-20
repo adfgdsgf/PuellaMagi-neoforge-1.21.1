@@ -49,11 +49,30 @@ public record 受载路径(List<Vec3> 支点, List<受力点> 受力, List<线�
     public Vec3 终点() { return 跨段.getLast().点().getLast(); }
 
     public List<Vec3> 点列() {
-        var points = new ArrayList<Vec3>(支点.size()+2);
+        return 点列(支点);
+    }
+
+    public List<Vec3> 点列(List<Vec3> inside) {
+        var points = new ArrayList<Vec3>(inside.size()+2);
         points.add(起点());
-        points.addAll(支点);
+        points.addAll(inside);
         points.add(终点());
         return points;
+    }
+
+    /** 受力索引仍指向最短承力路径，下一刻的接触跟踪则要从实际材料所在处开始。 */
+    public 受载路径 铺设(List<Vec3> material, List<Integer> turns) {
+        if (material.size()==支点.size()+2) return this;
+        var shapes = new ArrayList<线形>(跨段.size());
+        int begin=0,index=-1;
+        for (int i=0;i<跨段.size()-1;i++) {
+            index+=跨段.get(i).点().size()-1;
+            int end=turns.get(index);
+            shapes.add(new 线形(material.subList(begin,end+1)));
+            begin=end;
+        }
+        shapes.add(new 线形(material.subList(begin,material.size())));
+        return new 受载路径(支点,受力,shapes,地形索引);
     }
 
     /** 里程、受力弧和地形索引都以含首尾端点的路径计。 */

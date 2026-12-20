@@ -70,12 +70,12 @@ final class 拉弓 {
         for (var it = active.listIterator(); it.hasNext();) {
             var line = it.next();
             if (line.手持() && draw.get(line.编号()) == 动作.握紧) hands.add(line);
-            if (!(line.方式() instanceof 连线.牵拉)) continue;
+            if (!(line.手势().orElse(null) instanceof 连线.牵拉)) continue;
             var supports = active.stream().filter(l -> !l.已断() && l.线头().equals(line.线头())
                     && draw.get(l.编号()) == 动作.握紧).toList();
             var body = line.线头().解析(p).flatMap(线端.落点::实体).orElse(null);
             if (body == null || !有支撑(supports)) {
-                it.set(line.操作(连线.收放方式.静置));
+                it.set(line.停手());
                 continue;
             }
             var resistance = 阻力(body.getBoundingBox().getCenter(),supports,controls);
@@ -97,7 +97,7 @@ final class 拉弓 {
         var held = new HashSet<Optional<线端>>();
 
         for (var line : state.连接()) {
-            if (line.方式() instanceof 连线.牵拉 pull && (!pull.松手() || controls.get(line.编号()).传递中()))
+            if (line.手势().orElse(null) instanceof 连线.牵拉 pull && (!pull.松手() || controls.get(line.编号()).传递中()))
                 held.add(Optional.of(line.线头()));
         }
         var self = Optional.<线端>empty();
@@ -107,7 +107,7 @@ final class 拉弓 {
         var groups = new HashMap<Optional<线端>,List<连线>>();
         for (var line : state.连接()) {
             if (line.已断() || line.编号() == state.待接编号()) continue;
-            if (line.方式() != 连线.收放方式.静置 && !(line.方式() instanceof 连线.牵拉)) continue;
+            if (line.甩动中() || line.手持() && !line.随行()) continue;
             var key = line.手持() ? Optional.<线端>empty() : Optional.of(line.线头());
             var prior = 各组.get(key);
             if (line.手持() && !returning) {

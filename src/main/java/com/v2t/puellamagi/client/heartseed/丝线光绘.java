@@ -202,13 +202,14 @@ public final class 丝线光绘 {
             int id = entry.编号();
             var pivots = 丝线贴合.支点(p,id,state,root,end,partial);
             double span = 绕线路径.长度(root,end,state.支点());
-            double length = state.松弛长度(p.level().getGameTime()+partial,span);
+            double length = entry.松弛长度(p.level().getGameTime()-1+partial,root,end);
             float taut = (float)Math.clamp(1 + 绕线路径.长度(root,end,pivots) - length,0,1);
             var cast = state.手持() ? 丝线贴合.出线(p,id,span,partial) : 出线轨迹.完成;
             if (cast.进度() <= 0) continue;
             if (state.手持()) progress = Math.max(progress,cast.进度());
             var line = new 线身(cast,state.线径倍率(),taut,id == selected,target instanceof ItemEntity);
-            var route = new 线路(root,pivots,end,state.手持());
+            var inside = entry.展开(root,end,pivots,length,new 方块碰撞(p),partial);
+            var route = new 线路(root,inside,end,state.手持());
             routes.computeIfAbsent(route,key -> new ArrayList<>()).add(line);
             if (cast.进度() >= 1) tips.merge(end,line,(a,b) -> b.选中 ? b : a);
         }

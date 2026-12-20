@@ -104,7 +104,8 @@ public final class 牵引选取 {
                 var other = p.level().getEntity(id);
                 return other == null ? null : other.getBoundingBox();
             },world);
-            var points = path.点列();
+            var inside = entry.展开(a,b,path.支点(),entry.松弛长度(p.level().getGameTime(),a,b),world,1);
+            var points = path.点列(inside);
             路径扫掠.首次(eye,stop,选线半径,points).ifPresent(hit -> wire.记录(
                     new 命中(entry.编号(),hit.里程() <= new 弧长路径(points).长度()*.5),hit.时刻()));
         }

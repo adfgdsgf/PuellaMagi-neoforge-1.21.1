@@ -87,15 +87,15 @@ record 丝线(int 备线, 线材.注入 出线, List<连线> 连接, int 待接�
 
     丝线 松手() {
         for (var line : 连接) {
-            if (line.方式() instanceof 连线.牵拉 pull && !pull.松手())
-                return 更新(line.操作(new 连线.牵拉(pull.手势(),pull.时刻(),true)));
+            if (line.手势().orElse(null) instanceof 连线.牵拉 pull && !pull.松手())
+                return 更新(line.施力(new 连线.牵拉(pull.手势(),pull.时刻(),true)));
         }
         return this;
     }
 
     丝线 停操() {
         var fixed = 连接.stream().filter(line -> line.线根().isPresent())
-                .map(line -> line.方式() instanceof 连线.牵拉 ? line.操作(连线.收放方式.静置) : line).toList();
+                .map(line -> line.手势().orElse(null) instanceof 连线.牵拉 ? line.停手() : line).toList();
         return fixed.isEmpty() ? 收回 : new 丝线(0,出线,fixed);
     }
 

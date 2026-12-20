@@ -78,6 +78,10 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
     public boolean 手持() { return 根实体 == 0 && 线根.isEmpty() && (目标实体 != 0 || 固定点.isPresent()); }
 
     /** 手中静置的线按地形路径放出，实体压弯的额外长度仍然产生张力。 */
+    double 工作长度(double now, double span, boolean 甩动中) {
+        return 甩动中 ? 长度(now) : 工作长度(now,span);
+    }
+
     public double 工作长度(double now, double span) {
         if (!手持()) return 长度(now);
         span = Math.min(span,限长);
@@ -94,7 +98,8 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
         return 长度(now - 1) > 目标长度;
     }
 
-    public double 松弛长度(double now,double span) { return 工作长度(now,span)*(1+永久应变); }
+    public double 松弛长度(double now,double span) { return 松弛长度(now,span,false); }
+    double 松弛长度(double now,double span,boolean 甩动中) { return 工作长度(now,span,甩动中)*(1+永久应变); }
     丝线快照 延展(double strain) {
         return 永久应变 == strain ? this : new 丝线快照(线根,固定点,目标实体,支点,起始长度,目标长度,速度,开始时刻,接触,股数,根实体,限长,strain);
     }

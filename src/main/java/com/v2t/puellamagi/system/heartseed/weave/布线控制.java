@@ -61,7 +61,7 @@ final class 布线控制 {
         var frames = new ArrayList<线组快照.条目>();
         for (var line : state.连接()) {
             if (!line.已断() && 在场.get(line.编号()).可见() && !(p.isFakePlayer() && line.手持())) frames.add(new 线组快照.条目(line.编号(),在场.get(line.编号()).快照(),
-                    line.方式() instanceof 连线.手势操作,平移(line)));
+                    line.手势().isPresent(),平移(line),在场.get(line.编号()).垂度帧()));
         }
         if (frames.isEmpty() || state.当前().map(连线::已断).orElse(true))
             frames.add(new 线组快照.条目(0,丝线快照.准备.并股(state.出线().股数())));
@@ -77,10 +77,9 @@ final class 布线控制 {
     丝线 拖动(ServerPlayer p, 丝线 state, 连线 line, 拖动输入 drive) {
         var control = 在场.get(line.编号());
         if (control == null) return state;
-        if (平移(line))
-            return state.松手().更新(line.操作(new 连线.牵拉(drive,p.level().getGameTime(),false)));
-        // 起摆只锁住当前线长。连续甩动按刻提交，停手后的惯性来自实体自身。
-        return state.松手().更新(line.收放(control.实际长度(p),new 连线.甩动(drive,p.level().getGameTime())));
+        long now = p.level().getGameTime();
+        连线.手势操作 action = 平移(line) ? new 连线.牵拉(drive,now,false) : new 连线.甩动(drive,now);
+        return state.松手().更新(line.施力(action,control.实际长度(p)));
     }
 
     List<Vec3> 继承支点(int id, 线端 head) {

@@ -13,37 +13,53 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 
 /** 未固定的这一端由玩家持有，线头可以附在方块或移动目标上。 */
-record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 操纵 方式, List<悬丝> 垂线, OptionalDouble 限长, 线材 材料) {
+record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标长度, 收放方式 方式, List<悬丝> 垂线, OptionalDouble 限长, 线材 材料, Optional<手势操作> 手势) {
     连线 { java.util.Objects.requireNonNull(材料); 垂线 = List.copyOf(垂线); }
     连线(int id, Optional<线端> root, 线端 head, double length, 线材 material) {
         this(id,root,head,length,收放方式.静置,List.of(),OptionalDouble.empty(),material);
     }
 
-    sealed interface 操纵 permits 收放方式, 手势操作 {}
-    sealed interface 手势操作 extends 操纵 permits 甩动, 牵拉 {
+    连线(int id, Optional<线端> root, 线端 head, double length, 收放方式 mode, List<悬丝> tails,
+       OptionalDouble cap, 线材 material) {
+        this(id,root,head,length,mode,tails,cap,material,Optional.empty());
+    }
+
+    // 收放改变材料长度，手势只负责传力。两个输入可在同一刻抵达。
+    sealed interface 手势操作 permits 甩动, 牵拉 {
         拖动输入 手势();
         default boolean 松手() { return false; }
     }
-    enum 收放方式 implements 操纵 { 静置, 滚轮, 牵身 }
+    enum 收放方式 { 静置, 滚轮, 牵身 }
     record 甩动(拖动输入 手势, long 时刻) implements 手势操作 {}
 
     record 牵拉(拖动输入 手势, long 时刻, boolean 松手) implements 手势操作 {}
 
-    连线 操作(操纵 mode) {
-        return new 连线(编号,线根,线头,目标长度,mode,垂线,限长,材料);
+    boolean 甩动中() { return 手势.orElse(null) instanceof 甩动; }
+
+    连线 施力(手势操作 action) {
+        return 施力(action,目标长度);
+    }
+
+    连线 施力(手势操作 action, double span) {
+        // 只有自由随行的手持端需要在起摆时捕获半径。固定线和正在收放的线已有自己的长度。
+        double length = 随行() && action instanceof 甩动 ? Math.clamp(span,丝线.最短,上限()) : 目标长度;
+        return new 连线(编号,线根,线头,length,方式,垂线,限长,材料,Optional.of(action));
+    }
+
+    连线 停手() {
+        return new 连线(编号,线根,线头,目标长度,方式,垂线,限长,材料);
     }
 
     连线 换头(线端 end, double span) {
-        return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长,材料);
+        return new 连线(编号,线根,end,Math.min(span,上限()),方式,垂线,限长,材料,手势);
     }
 
     boolean 同一收放(连线 before) {
-        return 目标长度 == before.目标长度 && (方式.equals(before.方式)
-                || 方式 instanceof 甩动 && before.方式 instanceof 甩动);
+        return 目标长度 == before.目标长度 && 方式 == before.方式;
     }
 
     boolean 手持() { return 线根.isEmpty() && !已断(); }
-    boolean 随行() { return 手持() && 方式 == 收放方式.静置; }
+    boolean 随行() { return 手持() && 方式 == 收放方式.静置 && !甩动中(); }
 
     double 上限() { return Math.min(丝线.最长(), 限长.orElse(Double.POSITIVE_INFINITY)); }
 
@@ -51,11 +67,11 @@ record 连线(int 编号, Optional<线端> 线根, 线端 线头, double 目标�
         double bound = Math.clamp(cap,丝线.最短,丝线.最长());
         // 调高上限只增加可用余量，不会提前放出或收费。调低到现有长度以内才需要收线。
         var mode = bound >= 目标长度 ? 方式 : (手持() ? 收放方式.静置 : 收放方式.滚轮);
-        return new 连线(编号,线根,线头,Math.min(目标长度,bound),mode,List.of(),OptionalDouble.of(bound),材料);
+        return new 连线(编号,线根,线头,Math.min(目标长度,bound),mode,List.of(),OptionalDouble.of(bound),材料,手势);
     }
 
-    连线 收放(double length, 操纵 mode) {
-        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 上限()), mode, List.of(), 限长,材料);
+    连线 收放(double length, 收放方式 mode) {
+        return new 连线(编号, 线根, 线头, Math.clamp(length, 丝线.最短, 上限()), mode, List.of(), 限长,材料, mode == 收放方式.牵身 ? Optional.empty() : 手势);
     }
 
     /** 随行时只有跨过计费段界才需要更新会话。每刻的精确路长由牵引控制采样。 */

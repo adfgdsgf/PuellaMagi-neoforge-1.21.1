@@ -7,6 +7,9 @@ import java.util.List;
 
 /** 两个固定支撑之间的实际折线。按物体上一刻相对折线的位置选受压方向，允许物体和线都在运动。 */
 public record 线形(List<Vec3> 点) {
+    static final double 采样间距 = .14;
+    static final double 重力 = .08;
+
     public 线形 { 点 = List.copyOf(点); }
 
     public AABB 搜索范围(double reach) {

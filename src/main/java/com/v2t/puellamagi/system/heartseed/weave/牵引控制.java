@@ -5,6 +5,8 @@ import com.v2t.puellamagi.system.heartseed.cost.魔力观测.指标;
 import com.v2t.puellamagi.core.config.心之种配置;
 import com.v2t.puellamagi.foundation.input.拖动输入;
 import com.v2t.puellamagi.foundation.rope.受载路径;
+import com.v2t.puellamagi.foundation.rope.悬链线;
+import com.v2t.puellamagi.foundation.rope.垂度;
 import com.v2t.puellamagi.foundation.rope.张力;
 import com.v2t.puellamagi.foundation.rope.弹射行程;
 import com.v2t.puellamagi.foundation.rope.断裂运动;
@@ -34,6 +36,8 @@ final class 牵引控制 {
 
     boolean 可见() { return !等待端点; }
     private 受载路径 上刻线形;
+    private final 垂度 松垂 = new 垂度();
+    垂度.帧 垂度帧() { return 松垂.当前帧(); }
     private 丝线快照 轨迹 = 丝线快照.准备;
 
     private double 路长;
@@ -71,7 +75,7 @@ final class 牵引控制 {
     private double 甩动朝向;
 
     double 实际长度(ServerPlayer p) {
-        return 当前.方式() instanceof 连线.甩动 ? 当前.目标长度() : 轨迹.工作长度(p.level().getGameTime(), 路长);
+        return 轨迹.工作长度(p.level().getGameTime(), 路长, 当前.甩动中());
     }
 
     private final 实线 线 = new 实线(() -> 悬丝.约束.连线(轨迹,松弛长度()),() -> {});
@@ -90,15 +94,14 @@ final class 牵引控制 {
         var previous = 当前;
         double before = previous == null ? next.目标长度() : 实际长度(p);
         // 方块脱离地形只更换了端点的表示，同一次甩动仍沿原线传递。
-        boolean moving = next.方式() instanceof 连线.手势操作;
-        if (!moving || previous == null || previous.方式().getClass() != next.方式().getClass()
-                || !next.同一条(previous) && !next.方式().equals(previous.方式())) {
+        var gesture = next.手势().orElse(null);
+        var last = previous == null ? null : previous.手势().orElse(null);
+        if (gesture == null || last == null || last.getClass() != gesture.getClass()
+                || !next.同一条(previous) && !gesture.equals(last)) {
             传力.清空();
             甩动朝向 = 0;
         }
-        if (next.方式() instanceof 连线.手势操作 gesture && !gesture.松手()
-                && (previous == null || !gesture.equals(previous.方式())))
-            传力.送入(gesture.手势());
+        if (gesture != null && !gesture.松手() && !gesture.equals(last)) 传力.送入(gesture.手势());
         当前 = next;
         等待端点 = false;
         if (next.已断()) {
@@ -107,13 +110,16 @@ final class 牵引控制 {
             return;
         }
         boolean same = next.同一条(previous);
-        if (!same) 上刻线形 = null;
+        if (!same) {
+            上刻线形 = null;
+            松垂.清空();
+        }
         long now = p.level().getGameTime();
         double speed = 心之种配置.收线速度.get();
         if (same) {
             if (!next.同一收放(previous)) {
                 var base = 轨迹.定长(before, now);
-                轨迹 = next.方式() instanceof 连线.甩动 || next.方式() == 连线.收放方式.静置
+                轨迹 = next.方式() == 连线.收放方式.静置
                         ? base.定长(next.目标长度(),now)
                         : base.收放(next.目标长度(), speed, 心之种配置.收放步长.get(), 心之种配置.牵引限速.get(), now);
             }
@@ -182,7 +188,7 @@ final class 牵引控制 {
             var 旧=当前;
             var 先前=轨迹;
             当前=null;
-            更新(p,旧.操作(连线.收放方式.静置));
+            更新(p,旧.停手());
             恢复(先前.支点(),先前.永久应变());
         }
         var a = pair.起();
@@ -201,8 +207,8 @@ final class 牵引控制 {
         boolean self = returning || 当前.手持() && 轨迹.收紧中(now)
                 && (当前.方式() == 连线.收放方式.牵身 || b.实体().isEmpty());
         double density = rope.线密度();
-        if (传力.有信号() && 当前.方式() instanceof 连线.手势操作 action) {
-            var gesture = action.手势();
+        if (传力.有信号() && 当前.手势().isPresent()) {
+            var gesture = 当前.手势().orElseThrow().手势();
             double distance = Math.max(路长,当前.目标长度()) * (1 - gesture.响应());
             传力.推进(distance, rope.抗拉刚度(), density);
         }
@@ -211,12 +217,12 @@ final class 牵引控制 {
         if (a.实体().orElse(null) instanceof 游离方块 block) block.维持();
         double restSpeed = 心之种配置.停摆速度.get();
         var velocity = target == null ? Vec3.ZERO : target.getDeltaMovement();
-        boolean swinging = 当前.方式() instanceof 连线.甩动 && (传力.有信号()
+        boolean swinging = 当前.甩动中() && (传力.有信号()
                 || target != null && velocity.lengthSqr() > restSpeed * restSpeed);
         var next = 当前;
         if (!swinging) {
             if (轨迹.随行(now, 路长)) next = 当前.随行(supply);
-            else if (当前.方式() instanceof 连线.甩动) next = 当前.收放(当前.目标长度(),连线.收放方式.静置);
+            else if (当前.甩动中()) next = 当前.停手();
         }
         // 位移、伸长和收线速度必须对应同一段时间。连续输入会重设曲线，以上次实际结算的长度为准。
         double previous = 自然长度;
@@ -228,7 +234,6 @@ final class 牵引控制 {
         if (load == null) return 等待();
         var start = 受力端(a,last == null ? null : last.起点(),reach,!当前.手持() || self || mobile);
         var end = 受力端(b,last == null ? null : last.终点(),reach,!self);
-        上刻线形 = load.路径();
         var drive = swinging && 传力.有信号() ? 驱动(p,load.路径(),material,velocity,end.逆质量()) : Vec3.ZERO;
         var swing = swinging
                 ? 绳摆.求解(load.路径(),松弛长度(),velocity,end.逆质量(),drive,心之种配置.摆动限速.get(),density)
@@ -251,14 +256,14 @@ final class 牵引控制 {
         if (线.已断()) return 当前.保留(线.挂住());
         魔力观测.记录(p, 指标.张力, change.拉力());
         var contact = load.接触();
-        var points = load.路径().点列();
+        var path = load.路径();
         a.实体().ifPresent(first -> b.实体().ifPresent(second -> forces.相连(first,second)));
         a.实体().ifPresent(e -> forces.加入(e,change.起点增速()));
         b.实体().ifPresent(e -> forces.加入(e,change.终点增速()));
         load.汇入(p,forces,change.接触(),next.材料().物性());
         if (change.断裂()) {
             var recoil = 断裂运动.释放(spring.截面(),change.拉力(),spring.弹性模量(),spring.限速(),Vec3.ZERO,自然长度);
-            线.拉断(p,next.材料().股数(),points,load.路径().受力里程(load.路径().主要受力体()),recoil);
+            线.拉断(p,next.材料().股数(),path.点列(),load.路径().受力里程(load.路径().主要受力体()),recoil);
             return 当前.保留(线.挂住());
         }
 
@@ -266,6 +271,12 @@ final class 牵引控制 {
             轨迹 = 轨迹.绕过(bends, contact);
         }
         轨迹 = 轨迹.延展(线.永久应变());
+        // 张力只取拉直所需的最短路径，拦截、切断与选线取实际铺开的材料。
+        var fall = 松垂.推进(绕线路径.长度(path.起点(),path.终点(),path.支点()),松弛长度());
+        var shape = 悬链线.求解(path.起点(),path.终点(),path.支点(),
+                松弛长度(),next.材料().物性().半径(),new 方块碰撞(p),fall,1);
+        var points = path.点列(shape.内点());
+        上刻线形 = path.铺设(points,shape.经过());
         线.布设(p,points,next.材料(),change.拉力());
         if (drive.lengthSqr() > 0 && 当前.手持() && 当前.线头() instanceof 方块锚点 block) {
             var loose = 方块牵出.尝试(p,block,drive,spring,自然长度).orElse(null);

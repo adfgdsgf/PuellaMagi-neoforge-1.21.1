@@ -10,7 +10,7 @@ import java.util.List;
 /** 断后只保留材料的长度约束。首点可固定，其余点按惯性运动。每次推进一游戏刻。 */
 public final class 松弛线 {
     private static final int 子步 = 2, 迭代 = 5;
-    private static final double 采样间距 = .14, 重力 = .08, 阻尼 = .96;
+    private static final double 阻尼 = .96;
     private final Vec3[] 上帧, 当前位置, 前位置;
     private final int 末;
     private final double 间距, 半径;
@@ -30,7 +30,7 @@ public final class 松弛线 {
         半径 = radius;
         var path = new 弧长路径(points);
         固定 = start==首端.挂点;
-        末 = Math.max(2,(int)Math.ceil(path.长度()/采样间距));
+        末 = Math.max(2,(int)Math.ceil(path.长度()/线形.采样间距));
         间距 = Math.min(length,path.长度())/末;
         当前位置 = new Vec3[末+1];
         for (int i=0; i<=末; i++) 当前位置[i] = path.位置(path.长度()*i/末);
@@ -105,7 +105,7 @@ public final class 松弛线 {
                 var pos = 当前位置[i];
                 var v = pos.subtract(前位置[i]).scale(阻尼);
                 前位置[i] = pos;
-                当前位置[i] = pos.add(v).add(0,-重力/(子步*子步),0);
+                当前位置[i] = pos.add(v).add(0,-线形.重力/(子步*子步),0);
             }
             for (int pass=0; pass<迭代; pass++) {
                 for (int i=末; i>0; i--) 约束(i);
