@@ -28,7 +28,7 @@ final class 强化流光 {
 
     static void 绘制(魔力光绘 画,Player 人,强化反馈 迹,Camera 镜头) {
         float 帧=镜头.getPartialTickTime();
-        var 视=丝线挂点.取景(人,镜头,帧);
+        var 视=手部挂点.取景(人,镜头,帧);
         double 时=人.tickCount+帧;
         var 状态=迹.显影();
         double 臂=亮度(状态.强度(双臂,时)),腿=亮度(状态.强度(双腿,时)),身=亮度(状态.强度(躯干,时));
@@ -62,13 +62,13 @@ final class 强化流光 {
             double 步=sin(人.walkAnimation.position(帧)*.6662)*人.walkAnimation.speed(帧)*侧;
             if(臂>0) {
                 double 挥=侧==惯用?sin(PI*人.getAttackAnim(帧)):0;
-                var 掌=迹.关节(0,侧,底,视.手掌(侧).add(前.scale(挥*.42+步*.15)));
-                var 肩=迹.关节(1,侧,底,胸.add(右.scale(侧*宽*.47)).add(0,.09,0));
+                var 掌=视.手掌(侧,前.scale(挥*.42+步*.15));
+                var 肩=迹.关节(0,侧,底,胸.add(右.scale(侧*宽*.47)).add(0,.09,0));
                 double 力=侧==惯用?迹.施力(帧):0;
                 星雾(画,掌.lerp(肩,.12),右,前,宽*.325,高*.174,时+侧*23,臂,力+挥*.23+切换*.42,Vec3.ZERO);
             }
             if(腿>0) {
-                var 足=迹.关节(2,侧,底,底.add(右.scale(侧*宽*.25)).add(前.scale(步*高*.26)).add(0,高*(.055+.1*abs(步)),0));
+                var 足=迹.关节(1,侧,底,底.add(右.scale(侧*宽*.25)).add(前.scale(步*高*.26)).add(0,高*(.055+.1*abs(步)),0));
                 星雾(画,足.add(0,.08,0),右,前,宽*.34,高*.175,时+侧*31,腿,支撑+.42*切换,Vec3.ZERO);
             }
         }
@@ -105,7 +105,7 @@ final class 强化流光 {
     private static double 亮度(double 强度) {return 强度/(强度+1.55);}
 
     /** 第一人称沿镜头边缘投影，避免近处的身体遮挡准星。 */
-    private static void 近景(魔力光绘 画,丝线挂点.视角 视,double 时,int 惯用,double 臂,double 腿,double 身,强化反馈 迹) {
+    private static void 近景(魔力光绘 画,手部挂点.视角 视,double 时,int 惯用,double 臂,double 腿,double 身,强化反馈 迹) {
         var 投影=RenderSystem.getProjectionMatrix();
         double 距=.33,高=距/abs(投影.m11()),宽=距/abs(投影.m00());
         var 中=视.origin().add(视.forward().scale(距));

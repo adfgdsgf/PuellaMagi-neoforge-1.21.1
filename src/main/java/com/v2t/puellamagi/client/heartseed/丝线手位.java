@@ -14,5 +14,5 @@ record 丝线手位(HumanoidArm 引线侧, boolean 悬浮) {
         return new 丝线手位(操作手位.优先空手(main, mainEmpty, offEmpty), !mainEmpty && !offEmpty);
     }
 
-    int 方向() { return 引线侧 == HumanoidArm.RIGHT ? 1 : -1; }
+    int 方向() { return 操作手位.方向(引线侧); }
 }

@@ -81,12 +81,9 @@ final class 魔力弹 implements 魔力场.载体 {
                     continue;
                 }
             }
-            if(碰撞.对象()!=null) 结算.命中(碰撞.对象(),截面);
-            消散(碰撞.球心());
+            消散(碰撞.球心(),结算.撞击(碰撞,截面));
         }
     }
-
-    @Override public void 结算接触() {结算.提交();}
 
     @Override public void 干涉后(脉冲干涉.响应 变化) {
         if (变化.消散()) {
@@ -112,9 +109,11 @@ final class 魔力弹 implements 魔力场.载体 {
 
     private void 同步(魔力弹事件包 包) { 网络工具.发送给追踪者和自己(主人, 包); }
 
-    private void 消散(Vec3 位置) {
+    private void 消散(Vec3 位置) {消散(位置,0);}
+
+    private void 消散(Vec3 位置,double 扩散半径) {
         余时 = 0;
-        同步(魔力弹事件包.命中(编号, 轨迹.行程().起点().distanceTo(位置), 截面.份量()));
+        同步(魔力弹事件包.命中(编号, 轨迹.行程().起点().distanceTo(位置), 截面.份量(), (float)扩散半径));
         主人.level().playSound(null, 位置.x, 位置.y, 位置.z, SoundEvents.AMETHYST_BLOCK_BREAK,
                 SoundSource.PLAYERS, .65f, 1.3f);
     }

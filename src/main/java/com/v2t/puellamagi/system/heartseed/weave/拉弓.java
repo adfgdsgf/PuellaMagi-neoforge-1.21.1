@@ -83,7 +83,7 @@ final class 拉弓 {
             var resistance = 阻力(body.getBoundingBox().getCenter(),supports,controls);
             controls.get(line.编号()).牵拉(p,body,forces,resistance);
         }
-        return hands.isEmpty() ? Vec3.ZERO : 阻力(操作手位.出线(p,1),hands,controls);
+        return hands.isEmpty() ? Vec3.ZERO : 阻力(操作手位.手掌(p,1),hands,controls);
     }
 
     void 清空() { 各组.clear(); 上次手位 = null; }
@@ -93,7 +93,7 @@ final class 拉弓 {
             清空();
             return Map.of();
         }
-        var hand = 操作手位.出线(p,1);
+        var hand = 操作手位.手掌(p,1);
         var movement = 上次手位 == null ? Vec3.ZERO : hand.subtract(上次手位);
         上次手位 = hand;
         var held = new HashSet<Optional<线端>>();

@@ -53,8 +53,8 @@ final class 垂线光绘 {
         var start=points.getFirst();
         if(anchor.类型值()==悬丝.类型.手持) {
             var pose=丝线手位.读取(p);
-            var frame=丝线挂点.取景(p,camera,t);
-            start=pose.悬浮() ? frame.悬浮(camera).出口(pose.方向(),丝线过渡.尾部(p))
+            var frame=手部挂点.取景(p,camera,t);
+            start=pose.悬浮() ? 丝线挂点.悬浮(frame).出口(pose.方向(),丝线过渡.尾部(p))
                     : frame.出线点(pose.方向(),event.getProjectionMatrix(),points.get(1));
         } else if(anchor.类型值()==悬丝.类型.实体) {
             var entity=p.level().getEntity(anchor.实体号());

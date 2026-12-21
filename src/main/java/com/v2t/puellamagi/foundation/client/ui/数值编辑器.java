@@ -21,6 +21,53 @@ public final class 数值编辑器 extends AbstractSliderButton {
     private double 最大, 上限;
     private double 对数单位;
     private double 当前;
+    private boolean 吸附步长;
+    private boolean 静默;
+
+    /** 内部保存整数，界面可按秒、百分比等单位展示。滑块和文本框共用可表达的刻度。 */
+    public record 刻度(int 下限,int 上限,int 每单位) {
+        public 刻度 {
+            if(每单位<=0 || 上限<=下限) throw new IllegalArgumentException("数值范围不合法");
+            int 分母=每单位;
+            while(分母%2==0) 分母/=2;
+            while(分母%5==0) 分母/=5;
+            if(分母!=1) throw new IllegalArgumentException("数值步长必须能写成有限小数");
+        }
+        public String 显示(int 值) {
+            return BigDecimal.valueOf(值).divide(BigDecimal.valueOf(每单位)).stripTrailingZeros().toPlainString();
+        }
+        public java.util.OptionalInt 解析(String 文本) {
+            if(!文本.matches("[+-]?[0-9]+(?:[.][0-9]+)?")) return java.util.OptionalInt.empty();
+            try {
+                int 值=new BigDecimal(文本).multiply(BigDecimal.valueOf(每单位)).intValueExact();
+                if(值>=下限 && 值<=上限) return java.util.OptionalInt.of(值);
+            } catch(ArithmeticException | NumberFormatException ignored) {}
+            return java.util.OptionalInt.empty();
+        }
+    }
+
+    public static 数值编辑器 离散(Font 字体,int x,int y,int 宽,int 高,int 输入宽,Component 名,
+                              刻度 范围,int 初值,java.util.function.IntConsumer 应用) {
+        double 单步=1d/范围.每单位();
+        var 编辑器=new 数值编辑器(字体,x,y,宽,高,输入宽,名,范围.显示(初值),
+                (double)范围.下限()/范围.每单位(),(double)范围.上限()/范围.每单位(),(double)初值/范围.每单位(),单步,
+                字->范围.解析(字).isPresent(),字->范围.解析(字).ifPresent(应用));
+        编辑器.吸附步长=true;
+        return 编辑器;
+    }
+
+    /** 回填撤回或重置后的值，不再触发一次业务编辑。 */
+    public void 同步文本(String 值) {
+        if(输入.getValue().equals(值)) return;
+        静默=true;
+        try {输入.setValue(值);} finally {静默=false;}
+    }
+
+    public void 定位(int x,int y) {
+        setPosition(x,y);
+        输入.setPosition(x+getWidth()+4,y);
+    }
+
 
     public 数值编辑器(Font font, int x, int y, int w, int h, int 输入宽, Component name,
                     String raw, double min, double max, double fallback, double step,
@@ -75,7 +122,7 @@ public final class 数值编辑器 extends AbstractSliderButton {
                 当前 = Double.parseDouble(s);
                 同步位置();
             }
-            changed.accept(s);
+            if(!静默) changed.accept(s);
         });
     }
 
@@ -96,6 +143,7 @@ public final class 数值编辑器 extends AbstractSliderButton {
     private void 同步位置() { value = 最大 > 最小 ? 位置(当前) : 0; }
 
     private void 更新(double next) {
+        if(吸附步长) next=最小+Math.round((next-最小)/步长)*步长;
         int scale = BigDecimal.valueOf(步长).stripTrailingZeros().scale();
         var rounded = BigDecimal.valueOf(next).setScale(scale, RoundingMode.HALF_UP);
         var number = rounded.max(BigDecimal.valueOf(最小)).min(BigDecimal.valueOf(上限)).stripTrailingZeros();
@@ -105,7 +153,7 @@ public final class 数值编辑器 extends AbstractSliderButton {
 
     @Override public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         滑块外观.绘制(graphics, getX(), getY(), getWidth(), getHeight(), value, 位置(上限),
-                active, isHoveredOrFocused(), alpha);
+                active, isHoveredOrFocused(), alpha,最小<0 && 最大>0?位置(0):0);
     }
 
     @Override protected void applyValue() {

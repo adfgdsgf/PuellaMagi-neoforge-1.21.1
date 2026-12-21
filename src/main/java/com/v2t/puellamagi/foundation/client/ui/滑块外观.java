@@ -31,6 +31,11 @@ public final class 滑块外观 {
 
     static void 绘制(GuiGraphics g, int x, int y, int w, int h, double value, double limit,
                    boolean active, boolean highlighted, float alpha) {
+        绘制(g,x,y,w,h,value,limit,active,highlighted,alpha,0);
+    }
+
+    static void 绘制(GuiGraphics g,int x,int y,int w,int h,double value,double limit,
+                   boolean active,boolean highlighted,float alpha,double zero) {
         if (w < 把手宽 || alpha <= 0) return;
         int cy = y + h / 2;
         int top = cy - 显示高度 / 2;
@@ -50,9 +55,14 @@ public final class 滑块外观 {
                 g.fill(end,top,end+1,top+显示高度,(Math.round(opacity*205)<<24) | 0xE2BD90);
             }
             int tint = Math.round(opacity * 255) << 24;
-            if (center > start) {
+            int 原点=start+(int)Math.round(length*zero);
+            if(原点>start && 原点<start+length)
+                g.fill(原点,top-1,原点+1,top+显示高度+1,tint | 0xFFE2AA);
+            if(center<原点) {
+                g.fill(center,cy-1,原点,cy+1,tint | (hot?0xA5EEFF:0x87ACD8));
+            } else if(center>原点) {
                 int color = hot ? 0xEEABDB : 0xB88BCC;
-                g.fill(start,cy-1,Math.min(center,end),cy+1,tint | color);
+                g.fill(原点,cy-1,Math.min(center,end),cy+1,tint | color);
                 if (center > end) g.fill(end,cy-1,center,cy+1,tint | 0xE15A74);
             }
             float light = hot ? 1f : 0.9f;

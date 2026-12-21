@@ -5,6 +5,12 @@ import net.minecraft.world.entity.LivingEntity;
 /** 完全拦截时复用原版受伤窗口。 */
 public final class 受伤冷却 {
     private 受伤冷却() {}
+    /** 1.21.1 LivingEntity.hurt 直接比较 invulnerableTime > 10.0F。 */
+    public static final int 窗口 = 10;
+
+    public static boolean 等待中(LivingEntity 目标,net.minecraft.world.damagesource.DamageSource 来源) {
+        return 目标.invulnerableTime>窗口 && !来源.is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN);
+    }
     /**
      * 复刻原版的受伤冷却（无敌帧）门槛，算出<b>本次真正该结算多少伤害</b>。
      *
@@ -39,7 +45,7 @@ public final class 受伤冷却 {
             return 原始伤害;
         }
         // 不在冷却窗口内 → 全额
-        if (target.invulnerableTime <= 10) {
+        if (target.invulnerableTime <= 窗口) {
             return 原始伤害;
         }
         // 冷却窗口内：只结算比"上次那一发"更疼的差额
@@ -69,14 +75,14 @@ public final class 受伤冷却 {
         float 上次伤害 = (target instanceof com.v2t.puellamagi.api.access.I受伤冷却访问 访问)
                 ? 访问.puellamagi$getLastHurt()
                 : 0f;
-        float 新值 = (target.invulnerableTime > 10)
+        float 新值 = (target.invulnerableTime > 窗口)
                 ? Math.max(上次伤害, 已结算伤害)
                 : 已结算伤害;
 
         if (target instanceof com.v2t.puellamagi.api.access.I受伤冷却访问 访问) {
             访问.puellamagi$setLastHurt(新值);
         }
-        target.invulnerableTime = 20; // 与原版 hurt 的取值一致
+        target.invulnerableTime = target.invulnerableDuration; // 与原版 hurt 的取值一致
     }
 
 }

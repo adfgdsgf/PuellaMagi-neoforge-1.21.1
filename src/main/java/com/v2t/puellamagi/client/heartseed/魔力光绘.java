@@ -75,7 +75,7 @@ public final class 魔力光绘 {
         for (var player : world.players()) {
             if (放出流光.可见(player)) {
                 if (draw == null) draw = new 魔力光绘(event);
-                放出流光.绘制(draw, player, draw.eye, event.getCamera().getPartialTickTime());
+                放出流光.绘制(draw, player, event.getCamera(), event.getCamera().getPartialTickTime());
             }
             var 反馈 = 强化流光.可见(player,event);
             if (反馈 == null) continue;
@@ -86,8 +86,9 @@ public final class 魔力光绘 {
         for (var bolt : 魔力弹特效.当前光弹()) {
             double age = world.getGameTime() - bolt.开始 + event.getCamera().getPartialTickTime();
             if (age < 0 || age >= bolt.结束 + 魔力弹特效.散逸时间) continue;
+            bolt.取手位(world,event.getCamera(),age);
             Vec3 center = bolt.位置(age);
-            var bounds = new AABB(center, bolt.位置(age - 拖尾时长)).inflate(2 * bolt.截面.尺度());
+            var bounds = new AABB(center, bolt.位置(age - 拖尾时长)).inflate(max(2 * bolt.截面.尺度(), 12 * bolt.截面.半径()));
             if (!event.getFrustum().isVisible(bounds)) continue;
             if (draw == null) draw = new 魔力光绘(event);
             draw.调色(bolt.底色);
@@ -124,9 +125,10 @@ public final class 魔力光绘 {
     }
 
     private void 绘制弹体(光弹 b, Vec3 center, double age) {
-        double size = b.截面.尺度(), power = b.强度(age);
+        var 光=放出显影.读取(b.截面);
+        double size = 光.尺度(b.截面), power = b.强度(age);
         if (age >= b.结束) {
-            散逸(b, center, (age - b.结束) / 魔力弹特效.散逸时间, power);
+            散逸(b, center, (age - b.结束) / 魔力弹特效.散逸时间, power*光.光强(), size);
             return;
         }
         double flight = age - 魔力弹道.凝聚时间;
@@ -143,8 +145,8 @@ public final class 魔力光绘 {
                             .add(b.轨迹.方向().scale(-.08 * t));
                     if (k > 0) {
                         double fade = sqrt(1-t) * min(1, t*12);
-                        带(prev, p, prevSide, side, .022 * size * fade, .33 * fade, 湛蓝);
-                        带(prev, p, prevSide, side, .005 * size * fade, .96 * fade, i == 1 ? 紫 : 冰蓝);
+                        带(prev, p, prevSide, side, .022 * size * fade, .33 * fade * 光.光强(), 湛蓝);
+                        带(prev, p, prevSide, side, .005 * size * fade, .96 * fade * 光.光强(), i == 1 ? 紫 : 冰蓝);
                     }
                     if (k % 9 == 4) 晕(p, .012*size*(1-t), 1-t, 银白, .4, 8);
                     prevSide = side;
@@ -154,9 +156,9 @@ public final class 魔力光绘 {
         } else {
             double span = min(flight, 拖尾时长);
             Vec3 tail = b.位置(age - span);
-            尖芒(center, tail, radius * 1.05, .85, 湛蓝);
-            尖芒(center, tail, radius * .34, 1, 冰蓝);
-            尖芒(center, tail, radius * .105, 1, 银白);
+            尖芒(center, tail, radius * (1.1-.45*光.凝度()), .85*光.光强(), 湛蓝);
+            尖芒(center, tail, radius * .34, 光.光强(), 冰蓝);
+            尖芒(center, tail, radius * .105, 光.光强(), 银白);
             for (int i = 0; i < 2; i++) {
                 Vec3 prev = center;
                 for (int k = 1; k <= 24; k++) {
@@ -164,23 +166,37 @@ public final class 魔力光绘 {
                     var p = b.位置(age - t * span).add(径向(b, PI * i + age * .7 - 6*t)
                             .scale(radius * (1.15 + .5*t) * sin(t * PI)));
                     var side = 带法线(prev, p.subtract(prev));
-                    带(prev, p, side, side, radius * .088 * (1-t), .94 * (1-t), i == 0 ? 冰蓝 : 紫);
+                    带(prev, p, side, side, radius * .088 * (1-t), .94 * (1-t) * 光.光强(), i == 0 ? 冰蓝 : 紫);
                     prev = p;
                 }
             }
         }
-        星芒(center, radius, power);
+        光.光核(this,center,radius,power);
     }
 
     private static Vec3 径向(光弹 b, double angle) {
         return b.横.scale(cos(angle)).add(b.纵.scale(sin(angle)));
     }
 
-    private void 散逸(光弹 b, Vec3 at, double t, double power) {
-        double r = b.截面.尺度() * (b.命中 ? .87 : .52) * (1 - pow(1-t, 3));
+    private void 散逸(光弹 b, Vec3 at, double t, double power,double size) {
+        double r = size * (b.命中 ? .87 : .52) * (1 - pow(1-t, 3));
         var center = at.subtract(b.轨迹.方向().scale(.035));
-        星芒(center, .16 * b.截面.尺度() * (1-t), min(1, power));
+        星芒(center, .16 * size * (1-t), min(1, power));
         // 接触面上的断续弧光与向来路飞溅的菱形碎光。
+        if(b.扩散半径>0) {
+            // 沿球面均匀送出碎光，落点和最远距离取自同一次服务端接触。
+            double 波前=b.扩散半径*(1-pow(1-t,3));
+            int 数=48;
+            for(int i=0;i<数;i++) {
+                double z=(i+.5)*2/数-1;
+                var 方向=径向(b,i*PI*(3-sqrt(5))).scale(sqrt(1-z*z)).add(b.轨迹.方向().scale(z));
+                var 点=at.add(方向.scale(波前));
+                var 尾=at.add(方向.scale(波前*(.64+.36*t)));
+                var 法=带法线(尾,点.subtract(尾));
+                带(尾,点,Vec3.ZERO,法,.018*min(2,size),power*.76,冰蓝);
+                晕(点,.055*min(2,size),power*.52,银白,.55,9);
+            }
+        }
         if (b.命中) {
             Vec3 prevSide = b.横, prev = center.add(prevSide.scale(r));
             for (int i = 1; i <= 56; i++) {
@@ -201,13 +217,13 @@ public final class 魔力光绘 {
             Vec3 ray = 径向(b, phase).add(b.轨迹.方向().scale(-.55 + .48 * sin(phase * 4)));
             var p = center.add(ray.scale(r * (1 + .55 * cos(i * 7.3))));
             var tail = p.subtract(ray.scale(r * (1-t) * weight));
-            double width = .045 * b.截面.尺度() * (1-t) * weight;
+            double width = .045 * size * (1-t) * weight;
             int color = i % 3 == 0 ? 紫 : 冰蓝;
             尖芒(p, tail, width * 2.6, .52 * power, 湛蓝);
             尖芒(p, tail, width * .65, power, color);
-            晕(p, .075 * weight * b.截面.尺度(), .68*power, color, .28, 8);
-            晕(p, .029 * weight * b.截面.尺度(), power, 银白, .38, 6);
-            if (weight > .88) 闪光(p, .077 * b.截面.尺度() * (1-t), power);
+            晕(p, .075 * weight * size, .68*power, color, .28, 8);
+            晕(p, .029 * weight * size, power, 银白, .38, 6);
+            if (weight > .88) 闪光(p, .077 * size * (1-t), power);
         }
     }
 
@@ -248,6 +264,46 @@ public final class 魔力光绘 {
             点(prev, rgb, 0, 0);
             点(next, rgb, 0, 0);
             prev = next;
+        }
+    }
+
+    private static final double 芯面占比=.52;
+    /** 亮芯内部保留一段连续的亮面，随后柔和过渡到外晕。 */
+    void 芯面(Vec3 中心,double 半径,double 亮,int 色) {
+        var 轴=right;
+        for(int i=1;i<=32;i++) {
+            double 角=i*PI/16;
+            var 下=right.scale(cos(角)).add(up.scale(sin(角)));
+            var 首=中心.add(轴.scale(半径*芯面占比));
+            var 尾=中心.add(下.scale(半径*芯面占比));
+            点(中心,色,亮,.72*亮);
+            点(首,色,.8*亮,.60*亮);
+            点(尾,色,.8*亮,.60*亮);
+            羽化(首,尾,中心.add(轴.scale(半径)),中心.add(下.scale(半径)),色,亮*.8);
+            轴=下;
+        }
+    }
+
+    private void 羽化(Vec3 a,Vec3 b,Vec3 外a,Vec3 外b,int 色,double 亮) {
+        点(a,色,亮,.75*亮);
+        点(b,色,亮,.75*亮);
+        点(外a,色,0,0);
+        点(b,色,亮,.75*亮);
+        点(外a,色,0,0);
+        点(外b,色,0,0);
+    }
+
+    void 芯带(Vec3 a,Vec3 b,Vec3 根,Vec3 梢,double 半径,double 亮,int 色) {
+        for(int 符号=-1;符号<=1;符号+=2) {
+            var 首=a.add(根.scale(符号*半径*芯面占比));
+            var 尾=b.add(梢.scale(符号*半径*芯面占比));
+            点(a,色,亮,.72*亮);
+            点(b,色,亮,.72*亮);
+            点(首,色,.8*亮,.60*亮);
+            点(b,色,亮,.72*亮);
+            点(首,色,.8*亮,.60*亮);
+            点(尾,色,.8*亮,.60*亮);
+            羽化(首,尾,a.add(根.scale(符号*半径)),b.add(梢.scale(符号*半径)),色,.8*亮);
         }
     }
 

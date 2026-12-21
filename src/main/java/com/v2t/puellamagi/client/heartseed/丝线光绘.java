@@ -67,7 +67,7 @@ public final class 丝线光绘 {
             if (!active) 丝线贴合.清除(player);
             if (!active || !player.getData(模组附件.丝线显现).操纵中()) {
                 丝线过渡.清除(player);
-                丝线挂点.清除(player);
+                手部挂点.松线(player);
             }
             if (!玩家可见(player)) continue;
             var wrap = player.getExistingData(模组附件.环绕显现).orElse(环绕线组.空);
@@ -145,13 +145,13 @@ public final class 丝线光绘 {
         var stack = event.getPoseStack();
         var view = camera.getPosition();
         int color = 色彩(p);
-        var mount = 丝线挂点.取景(p,camera,partial);
+        var mount = 手部挂点.取景(p,camera,partial);
         var frame = group.操纵中() ? 丝线过渡.读取(p,time) : 丝线过渡.帧.空;
         var picture = 解析(p,group,selected,partial);
         Vec3 floating = null;
         if (frame.悬浮() > 0) {
             int side = p.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-            var bundle = mount.悬浮(camera);
+            var bundle = 丝线挂点.悬浮(mount);
             var direction = Vec3.ZERO;
             for (var route : picture.线束.keySet()) {
                 if (route.手持) direction = direction.add(bundle.引向(side,route.首点()));

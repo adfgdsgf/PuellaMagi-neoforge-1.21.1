@@ -29,12 +29,17 @@ public final class 魔力弹特效 {
         final Vec3 横, 纵;
         能量截面 截面;
         final long 开始;
-        double 落点, 结束;
+        double 落点, 结束, 扩散半径;
         boolean 命中;
         final boolean 离手;
+        private final int 来源;
+        private Vec3 发射点;
+        private boolean 已起飞;
 
         final 魔力底色 底色;
-        光弹(魔力弹道 path, long now, boolean 离手,魔力底色 底色) {
+        光弹(魔力弹道 path, long now, boolean 离手,魔力底色 底色,int 来源) {
+            this.来源=来源;
+            发射点=path.行程().起点();
             this.底色=底色;
             轨迹 = path;
             this.离手 = 离手;
@@ -47,13 +52,20 @@ public final class 魔力弹特效 {
             结束 = path.寿命();
         }
 
-        // 从惯用手一侧向准星汇合，近距离命中时收束到真实接触点。
+        /** 凝聚时跟随手掌，离手后冻结这一刻的起点。拖尾和光照只读同一条路径。 */
+        void 取手位(net.minecraft.client.multiplayer.ClientLevel 世界,net.minecraft.client.Camera 镜头,double age) {
+            if(离手 || 已起飞) return;
+            if(世界.getEntity(来源) instanceof net.minecraft.world.entity.player.Player 人) {
+                发射点=手部挂点.取景(人,镜头,镜头.getPartialTickTime()).手掌(轨迹.左手()?-1:1);
+            }
+            已起飞=age>=魔力弹道.凝聚时间;
+        }
+
         Vec3 位置(double age) {
             double d = Math.min(落点, 轨迹.距离(age));
             if (离手 || d >= 落点) return 轨迹.位置(d);
-            double offset = Math.max(0, 1 - d / Math.min(5, 落点));
-            return 轨迹.位置(Math.min(落点, d + .86 * offset))
-                    .add(横.scale((轨迹.左手() ? -.31 : .31) * offset)).add(纵.scale(-.21 * offset));
+            double t=Math.min(1,d/Math.min(落点,轨迹.行程().速度()));
+            return 轨迹.位置(d).add(发射点.subtract(轨迹.行程().起点()).scale(1-t));
         }
 
         double 强度(double age) {
@@ -63,16 +75,16 @@ public final class 魔力弹特效 {
         }
     }
 
-    public static void 生成(int id, 魔力弹道 path,魔力底色 色) {
+    public static void 生成(int id, 魔力弹道 path,魔力底色 色,int 来源) {
         var world = Minecraft.getInstance().level;
         if (world == null) return;
-        活跃.put(id, new 光弹(path, world.getGameTime(), false,色));
+        活跃.put(id, new 光弹(path, world.getGameTime(), false,色,来源));
     }
 
     public static void 转向(int 编号, 魔力弹道 路径) {
         var 世界 = Minecraft.getInstance().level;
         if (世界 != null && 活跃.containsKey(编号))
-            活跃.put(编号, new 光弹(路径, 世界.getGameTime(), true,活跃.get(编号).底色));
+            活跃.put(编号, new 光弹(路径, 世界.getGameTime(), true,活跃.get(编号).底色,-1));
     }
 
     public static void 衰减(int id, double 份量) {
@@ -81,11 +93,12 @@ public final class 魔力弹特效 {
             弹.截面 = new 能量截面(份量, 弹.截面.单位半径());
     }
 
-    public static void 命中(int id, double distance, double 份量) {
+    public static void 命中(int id, double distance, double 份量,float 扩散半径) {
         衰减(id, 份量);
         var bolt = 活跃.get(id);
         if (bolt == null) return;
         bolt.命中 = true;
+        bolt.扩散半径 = 扩散半径;
         bolt.落点 = distance;
         bolt.结束 = bolt.轨迹.到达(distance);
     }

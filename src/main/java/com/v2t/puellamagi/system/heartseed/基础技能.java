@@ -75,7 +75,12 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
             }
             return 说明;
         }
-        @Override int 供能刻数() { return 魔力弹道.凝聚时间; }
+        @Override int 供能刻数() { return 放出供给.即发.刻数(); }
+        @Override 能量预算 起手需求(Player 玩家,double 投入) {
+            var 规则=魔力放出器.方案库.当前(玩家).节奏();
+            var 需求=放出供给.每刻(玩家).起手(规则);
+            return 标称(需求.所需出力(标称出力(投入)),需求.刻数());
+        }
         @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力放出器.正在凝聚(玩家); }
 
         @Override public 施放过程 创建施放过程(ServerPlayer 玩家) {
@@ -83,8 +88,8 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         }
         @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
             int 档位 = 获取投入档位(玩家);
-            return 脉冲(玩家, 标称出力(档位), 供能刻数(), Float.POSITIVE_INFINITY,
-                    比例 -> 魔力放出器.放出(玩家, 档位 * 比例));
+            return 放出供能(玩家, 档位, 放出供给.即发,
+                    份量 -> 魔力放出器.放出(玩家, 份量));
         }
     },
     魔力感知("mana_sense", 心之种配置.感知, 按键类型.切换, false) {
@@ -161,7 +166,7 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
     }
 
     private 转换效率.运用<基础技能> 试算(Player p, double 投入) {
-        return 试算(魔力掌控.读取(p),魔力掌控.修习(p),投入);
+        return 魔力掌控.计量(p,id.getPath()).试算(this,起手需求(p,投入));
     }
 
     double 标称出力(double 投入) { return 费用.出力().get() * 投入; }
@@ -170,11 +175,18 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         return 心之种配置.魔力流率().供给(出力, (double)刻数 / net.minecraft.SharedConstants.TICKS_PER_SECOND);
     }
 
+    能量预算 起手需求(Player 玩家,double 投入) {return 标称(投入);}
+
     private 能量预算 标称(double 投入) { return 标称(标称出力(投入), 供能刻数()); }
 
     public 转换效率.运用<基础技能> 试算(能量掌控 基准, 修习记录 成长, double 投入) {
         String 专项 = id.getPath();
         return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(投入));
+    }
+
+    瞬发方案 放出供能(ServerPlayer 玩家,int 档位,放出供给 需求,DoubleConsumer 接收) {
+        return 脉冲(玩家,需求.所需出力(标称出力(档位)),需求.刻数(),Float.POSITIVE_INFINITY,
+                比例->接收.accept(比例*档位*需求.份量()));
     }
 
     /** 一次性供能只使用尚未预留的出力。预算不足时，只有明确允许缩放的调用才裁剪魔耗。 */

@@ -12,7 +12,7 @@ import java.util.Optional;
 public sealed interface 线端 permits 方块锚点, 实体锚点 {
     record 落点(Vec3 位置, Optional<Entity> 实体) {
         public static 落点 固定(Vec3 pos) { return new 落点(pos, Optional.empty()); }
-        public static 落点 手持(ServerPlayer p) { return new 落点(操作手位.出线(p,1), Optional.of(p)); }
+        public static 落点 手持(ServerPlayer p) { return new 落点(操作手位.手掌(p,1), Optional.of(p)); }
     }
 
     static void 写入(net.minecraft.network.FriendlyByteBuf b, 线端 端) {

@@ -32,7 +32,10 @@ public record 放出阵列(List<星位> 各点,放出节奏 节奏) {
             放出节奏.编码.fieldOf("flow").forGetter(放出阵列::节奏)
     ).apply(i,放出阵列::new));
     public static final Codec<放出阵列> 编码=Codec.withAlternative(作品,点列,放出阵列::new)
-            .validate(v->v.有重合()?DataResult.error(()->"放出方向重合"):DataResult.success(v));
+            .validate(v->v.超量()?DataResult.error(()->"每发弹道过多"):v.有重合()?DataResult.error(()->"放出方向重合"):DataResult.success(v));
+
+    public int 弹道数() {return 各点.size()*节奏.每道弹数();}
+    public boolean 超量() {return 弹道数()>最大分支;}
 
     public boolean 有重合() {
         for(int i=0;i<各点.size();i++) for(int j=0;j<i;j++)
@@ -41,16 +44,20 @@ public record 放出阵列(List<星位> 各点,放出节奏 节奏) {
     }
     public 放出阵列 {各点=List.copyOf(各点);}
 
-    /** 与视线一同转动。仰望或俯视时仍以玩家偏航确定左右。 */
+    /** 星位只描述相对方向，服务器与画面分别使用施放时或渲染时的同一组基向量。 */
+    public record 朝向(Vec3 前,Vec3 右,Vec3 上) {
+        public static 朝向 取(Vec3 前,float 偏航) {
+            var 水平=Vec3.directionFromRotation(0,偏航);
+            var 上=new Vec3(-水平.z,0,水平.x).cross(前).normalize();
+            return new 朝向(前.normalize(),前.cross(上).normalize(),上);
+        }
+        public Vec3 方向(int 横,int 纵) {
+            return 前.add(右.scale(横*张角比例)).add(上.scale(纵*张角比例)).normalize();
+        }
+    }
+
     public List<魔力弹道.分支> 分支(Vec3 前,float 偏航) {
-        // 与原版视线使用同一套角度换算，再以实际视线正交化，防止竖直瞄准时翻转。
-        var 水平=Vec3.directionFromRotation(0,偏航);
-        var 上=new Vec3(-水平.z,0,水平.x).cross(前).normalize();
-        var 右=前.cross(上).normalize();
-        var 轴=前.normalize();
-        return 各点.stream().map(点->{
-            var 向=轴.add(右.scale(点.右*张角比例)).add(上.scale(点.上*张角比例));
-            return new 魔力弹道.分支(向.normalize(),点.份数);
-        }).toList();
+        var 基准=朝向.取(前,偏航);
+        return 各点.stream().map(点->new 魔力弹道.分支(基准.方向(点.右,点.上),点.份数)).toList();
     }
 }

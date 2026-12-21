@@ -33,8 +33,6 @@ public final class 魔力场 {
             return !来源().isRemoved() && 来源().level() == 世界 && 余时() > 0;
         }
         default boolean 就绪(long 时刻) { return true; }
-        /** 所有参与本步的载体都要提交已发生的接触，包括命中后寿命归零的载体。 */
-        default void 结算接触() {}
         /** 仅存续的载体更新下一刻的表面和位置。 */
         default void 步后() {}
         default int 波纹() { return 魔力波动.原生波纹(来源().getUUID()); }
@@ -183,7 +181,6 @@ public final class 魔力场 {
             碰撞.add(体);
         }
         脉冲干涉.推进(碰撞, 1);
-        for (var 体 : 本刻) 体.结算接触();
         for (var 体 : 本刻) if (体.有效(世界)) 体.步后();
         场.触感.forEach(魔力回馈包::触感);
         场.触感.clear();

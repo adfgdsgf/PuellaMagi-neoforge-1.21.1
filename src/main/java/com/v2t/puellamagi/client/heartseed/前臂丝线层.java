@@ -26,7 +26,6 @@ public final class 前臂丝线层 extends RenderLayer<AbstractClientPlayer, Pla
 
     @Override public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer p,
                                  float swing, float amount, float partial, float age, float yaw, float pitch) {
-        if (!丝线光绘.可见(p)) return;
         var model = getParentModel();
         前臂缠丝.原版(p, true, model.leftArm, pose, buffers);
         前臂缠丝.原版(p, false, model.rightArm, pose, buffers);

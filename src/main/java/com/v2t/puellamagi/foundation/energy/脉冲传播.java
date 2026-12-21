@@ -26,8 +26,14 @@ public final class 脉冲传播 {
     public record 结果<T>(能量截面 截面, Optional<接触<T>> 终止) {}
 
     public static <T> 结果<T> 推进(Vec3 起点, Vec3 终点, 能量截面 当前, 介质<T> 环境) {
+        return 推进(起点,终点,当前,环境,能量截面::半径);
+    }
+
+    /** 持续供给可以保持光路的宽度，传播损耗仍逐段从余量扣除。 */
+    public static <T> 结果<T> 推进(Vec3 起点,Vec3 终点,能量截面 当前,介质<T> 环境,
+                                  java.util.function.ToDoubleFunction<能量截面> 半径) {
         while (true) {
-            var 路径 = new 球体扫掠(起点, 终点, 当前.半径());
+            var 路径 = new 球体扫掠(起点, 终点, 半径.applyAsDouble(当前));
             var 命中 = 环境.首次(路径, 当前);
             if (命中.isEmpty() || 命中.get().保留比例() == 0) return new 结果<>(当前, 命中);
             当前 = 当前.保留(命中.get().保留比例());

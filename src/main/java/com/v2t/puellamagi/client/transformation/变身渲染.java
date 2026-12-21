@@ -71,6 +71,7 @@ public final class 变身渲染 {
                 else {
                     var 姿态=actor.drawPose(p,stack,buffers,light,new 玩家姿态(p,partial,null,0,actor.gait),
                             Float.POSITIVE_INFINITY,false,true,强化辉纹.取(p,partial));
+                    com.v2t.puellamagi.client.heartseed.手部挂点.取姿(p,actor,姿态,body);
                     com.v2t.puellamagi.client.heartseed.强化反馈.取姿(p,actor,姿态,body);
                 }
             } else {

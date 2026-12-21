@@ -13,7 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import java.util.ArrayList;
 import com.v2t.puellamagi.foundation.client.ui.风味引文;
-import net.minecraft.Util;
+import com.v2t.puellamagi.foundation.client.ui.数值编辑器;
+import java.util.EnumMap;
+import org.lwjgl.glfw.GLFW;
 import com.v2t.puellamagi.foundation.client.ui.界面外观;
 import com.v2t.puellamagi.system.heartseed.放出节奏;
 import java.util.ArrayDeque;
@@ -22,29 +24,45 @@ import static java.lang.Math.*;
 import static com.v2t.puellamagi.system.heartseed.放出阵列.盘径;
 
 public final class 放出编排界面 extends 作品星盘<放出阵列> {
-    private static final int 顶=57,行高=20;
+    private static final int 顶=57,行高=20,行宽=126;
     private record 行项(放出调节 项,int x,int y) {
-        boolean 命中(double u,double v) {return u>=x && u<x+108 && v>=y && v<y+17;}
+        boolean 命中(double u,double v) {return u>=x && u<x+行宽 && v>=y && v<y+17;}
     }
-    private 放出节奏 上次;
+    private final EnumMap<放出调节,数值编辑器> 各值=new EnumMap<>(放出调节.class);
     private final ArrayList<行项> 行列=new ArrayList<>();
-    private 放出调节 上次滚动,按住项;
-    private int 按住键;
-    private long 连调开始,下次连调;
+    private 放出节奏 上次;
+    private 放出调节 编辑项,上次滚动;
     private double 累计;
+
+    @Override protected void init() {
+        super.init();
+        各值.clear();
+        上次=null;
+        编辑项=null;
+        for(var 项:放出调节.values()) if(项.数值()) {
+            var 控件=数值编辑器.离散(font,0,0,行宽-41,17,33,项.名称(),项.范围,
+                    项.读取.applyAsInt(方案.节奏()),值->调节(项,值));
+            各值.put(项,控件);
+            addRenderableWidget(控件);
+            addRenderableWidget(控件.输入);
+        }
+        项目();
+    }
 
     private java.util.List<行项> 项目() {
         if(上次!=方案.节奏()) {
             上次=方案.节奏();
             行列.clear();
+            for(var 控件:各值.values()) 控件.visible=控件.输入.visible=false;
             int 左=顶,右=顶;
             for(var 项:放出调节.列表(上次)) {
-                if(项.弹道项()) {
-                    行列.add(new 行项(项,348,右));
-                    右+=行高;
-                } else {
-                    行列.add(new 行项(项,23,左));
-                    左+=行高;
+                var 行=new 行项(项,项.弹道项()?341:13,项.弹道项()?右:左);
+                行列.add(行);
+                if(项.弹道项()) 右+=行高;else 左+=行高;
+                if(项.数值()) {
+                    var 控件=各值.get(项);
+                    控件.定位(行.x+27,行.y);
+                    控件.visible=控件.输入.visible=true;
                 }
             }
         }
@@ -54,31 +72,33 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         for(var 行:项目()) if(行.命中(x,y)) return 行.项();
         return null;
     }
-    private boolean 调节(放出调节 项,int 方向,boolean 连调) {
-        var 新=项.调整(方案.节奏(),方向);
-        if(新.equals(方案.节奏())) return false;
-        if(!连调) 历史.push(方案);
+    private void 调节(放出调节 项,int 值) {
+        var 新=项.调整(方案.节奏(),值);
+        if(新.equals(方案.节奏())) return;
+        if(编辑项!=项) 历史.push(方案);
+        编辑项=项.数值()?项:null;
         方案=new 放出阵列(方案.各点(),新);
-        return true;
-    }
-    private void 连调(int mx,int my) {
-        if(按住项==null) return;
-        if(确认中() || !minecraft.isWindowActive() || 指向(mx,my)!=按住项
-                || org.lwjgl.glfw.GLFW.glfwGetMouseButton(minecraft.getWindow().getWindow(),按住键)==0) {
-            按住项=null;
-            return;
-        }
-        long 现在=Util.getMillis();
-        if(现在<下次连调) return;
-        int 间隔=现在-连调开始<1200?95:48;
-        int 次数=1+(int)Math.min(3,(现在-下次连调)/间隔);
-        下次连调=Math.max(现在+1,下次连调+次数*间隔);
-        if(!调节(按住项,按住键==0?次数:-次数,true)) 按住项=null;
     }
 
-    @Override public void removed() {
-        按住项=null;
-        super.removed();
+    private void 完成输入() {
+        编辑项=null;
+        for(var 项:各值.keySet()) {
+            var 控件=各值.get(项);
+            控件.同步文本(项.范围.显示(项.读取.applyAsInt(方案.节奏())));
+        }
+    }
+
+    @Override public boolean keyPressed(int 键,int 扫描,int 修饰) {
+        for(var 控件:各值.values()) if(控件.输入.isFocused() && !确认中()) {
+            if(键==GLFW.GLFW_KEY_ESCAPE) 控件.输入.keyPressed(键,扫描,修饰);
+            else if(键!=GLFW.GLFW_KEY_ENTER && 键!=GLFW.GLFW_KEY_KP_ENTER)
+                return super.keyPressed(键,扫描,修饰);
+            else if(!控件.输入.内容有效()) return true;
+            setFocused(null);
+            完成输入();
+            return true;
+        }
+        return super.keyPressed(键,扫描,修饰);
     }
     private final ArrayDeque<放出阵列> 历史=new ArrayDeque<>();
     private final 放出预览 预览=new 放出预览();
@@ -106,15 +126,16 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         }
         return 默认名;
     }
-    @Override boolean 有效() {return !方案.各点().isEmpty() && !方案.有重合();}
+    @Override boolean 有效() {return !方案.各点().isEmpty() && !方案.有重合() && !方案.超量()
+            && 各值.values().stream().noneMatch(控件->控件.输入.visible && !控件.输入.内容有效());}
     @Override void 发送(String 名称,Optional<放出阵列> 参数) {
         网络工具.发送到服务端(new 放出方案包(编号,名称,参数));
     }
     @Override void 添加工具() {
         按键组.add(new 按键(34,13,46,Component.translatable("coil.button.undo"),
-                ()->false,()->!历史.isEmpty(),false,()->{结束();方案=历史.pop();}));
+                ()->false,()->!历史.isEmpty(),false,()->{结束();方案=历史.pop();完成输入();}));
         按键组.add(new 按键(85,13,46,Component.translatable("gui.puellamagi.button.reset"),
-                ()->false,()->!方案.equals(放出阵列.单发),false,()->{结束();历史.push(方案);方案=放出阵列.单发;}));
+                ()->false,()->!方案.equals(放出阵列.单发),false,()->{结束();历史.push(方案);方案=放出阵列.单发;完成输入();}));
     }
 
     private int 最近(double x,double y) {
@@ -151,21 +172,25 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
 
     @Override boolean 编辑(double x,double y,int 键) {
         var 项=指向(x,y);
-        if(项!=null && 拖动<0 && (键==0 || 键==1)) {
-            setFocused(null);
-            按住项=null;
-            if(调节(项,键==0?1:-1,false) && 项.数值()) {
-                按住项=项;
-                按住键=键;
-                连调开始=Util.getMillis();
-                下次连调=连调开始+380;
+        if(拖动>=0) return true;
+        if(项!=null && 项.数值() && 键==0 && 各值.get(项).输入.isMouseOver(x,y)
+                && 各值.get(项).输入.isFocused()) return false;
+        完成输入();
+        if(项!=null && (键==0 || 键==1)) {
+            if(项.数值()) {
+                if(键==0) return false;
+                setFocused(null);
+                调节(项,项.读取.applyAsInt(放出节奏.默认));
+            } else {
+                setFocused(null);
+                调节(项,键==0?1:-1);
             }
+            完成输入();
             return true;
         }
         int 选=最近(x,y);
         if(选<0 && hypot(x-横,y-纵)>盘径) return false;
         setFocused(null);
-        if(拖动>=0) return true;
         滚点=-1;
         if(键==1 && 选>=0) {
             var 新=new ArrayList<>(方案.各点());
@@ -173,7 +198,7 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
             历史.push(方案);
             方案=方案.改星位(新);
         } else if(键==0) {
-            if(选<0 && 方案.各点().size()>=放出阵列.最大分支) return true;
+            if(选<0 && 方案.弹道数()+方案.节奏().每道弹数()>放出阵列.最大分支) return true;
             笔前=方案;
             拖动=选<0?方案.各点().size():选;
             if(选<0) {
@@ -193,7 +218,7 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         return true;
     }
     @Override protected boolean 松开页面(double x,double y,int 键) {
-        if(键==按住键) 按住项=null;
+        if(键==0 && 各值.containsValue(getFocused())) 编辑项=null;
         if(拖动<0 || 键!=0) return super.松开页面(x,y,键);
         结束();
         return true;
@@ -217,8 +242,10 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
             int 步=(int)累计;
             累计-=步;
             if(步!=0) {
-                按住项=null;
-                调节(项,项.数值()?Math.clamp(步,-100,100):Integer.signum(步),false);
+                完成输入();
+                if(项.数值()) 各值.get(项).微调(Math.clamp(步,-100,100)*(hasShiftDown()?10:1));
+                else 调节(项,Integer.signum(步));
+                完成输入();
             }
             return true;
         }
@@ -240,7 +267,6 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
     }
 
     @Override void 绘制内容(GuiGraphics g,int mx,int my,float partial) {
-        连调(mx,my);
         int 选=拖动>=0?拖动:最近(mx,my);
         预览.绘制(g,方案,横,纵,选,魔力底色.读取(minecraft.player));
         居中(g,文("edit"),78,44,104,金);
@@ -249,17 +275,37 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         for(var 行:项目()) {
             var 项=行.项();
             boolean 亮=项==目标 && !确认中();
-            居中(g,项.名称(),行.x+22,行.y+8,40,亮?金:蓝);
-            界面外观.按钮(g,行.x+45,行.y,63,17,亮,按住项==项,1);
-            居中(g,项.值(方案.节奏()),行.x+76,行.y+8,55,亮?金:白);
+            居中(g,项.名称(),行.x+13,行.y+8,25,亮?金:蓝);
+            if(项.数值()) {
+                var 控件=各值.get(项);
+                控件.active=控件.输入.active=!确认中();
+                控件.render(g,mx,my,partial);
+                控件.输入.render(g,mx,my,partial);
+                居中(g,项.单位名(),行.x+119,行.y+8,12,暗);
+            } else {
+                界面外观.按钮(g,行.x+27,行.y,85,17,亮,false,1);
+                居中(g,项.值(方案.节奏()),行.x+69,行.y+8,73,亮?金:白);
+            }
         }
         居中(g,文("adjust"),78,230,110,暗);
-        居中(g,文("preview"),宽-78,127,108,金);
-        居中(g,文("count",方案.各点().size()),宽-78,221,105,蓝);
+        居中(g,文("preview"),宽-78,145,108,金);
+        居中(g,文("count",方案.弹道数()),宽-78,221,105,蓝);
         居中(g,方案.节奏().说明(),宽-78,236,115,白);
     }
     @Override void 绘制提示(GuiGraphics g,int mx,int my) {
-        boolean 满=方案.各点().size()>=放出阵列.最大分支;
+        for(var 组:各值.entrySet()) {
+            var 输入=组.getValue().输入;
+            if(输入.visible && !输入.内容有效()) {
+                var 范围=组.getKey().范围;
+                居中(g,文("range",范围.显示(范围.下限()),范围.显示(范围.上限()),范围.显示(1)),横,高-27,205,红);
+                return;
+            }
+        }
+        boolean 满=方案.弹道数()+方案.节奏().每道弹数()>放出阵列.最大分支;
+        if(方案.超量()) {
+            居中(g,文("too_many",放出阵列.最大分支),横,高-27,202,金);
+            return;
+        }
         if(方案.有重合()) {
             居中(g,文("overlap"),横,高-27,202,金);
             return;

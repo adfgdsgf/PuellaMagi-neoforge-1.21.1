@@ -78,7 +78,7 @@ public record 丝线快照(Optional<Vec3> 线根, Optional<Vec3> 固定点, int 
     }
 
     public Optional<Vec3> 起点(Player p, float partial) {
-        if (根实体 == 0) return 线根.or(() -> Optional.of(操作手位.出线(p,partial)));
+        if (根实体 == 0) return 线根.or(() -> Optional.of(操作手位.手掌(p,partial)));
         var e = p.level().getEntity(根实体);
         return e == null ? Optional.empty() : Optional.of(表面坐标.位置(e,根挂点,partial));
     }

@@ -75,6 +75,13 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 韧性比例 = 数值("toughnessRatio", "强化部位每档增加的盔甲韧性比例", .10);
     public static final ModConfigSpec.DoubleValue 抵御 = 数值("guard", "强化部位每档在常规减伤后抵消的伤害点数", 1);
     public static final ModConfigSpec.DoubleValue 威力 = 数值("damage", "放出每档的伤害", 5);
+    public static final double 默认放出流量 = 2.0;
+    public static final ModConfigSpec.DoubleValue 放出流量 = builder
+            .comment("基础出力时每档每秒持续供给的标准魔力弹份数。蓄力和光束共用。")
+            .defineInRange("burstFlowPerSecond", 默认放出流量, .01, 100.);
+    public static final ModConfigSpec.DoubleValue 光束透过率 = builder
+            .comment("光束穿过一个生物后继续传播的份额，其余部分留在目标上。")
+            .defineInRange("beamTransmission", .35, .01, .99);
     public static final ModConfigSpec.DoubleValue 弹速 = builder.comment("魔力弹每刻飞行距离（格）").defineInRange("boltSpeed", 3.2, 0.5, 16.0);
     public static final ModConfigSpec.IntValue 射程 = builder.comment("魔力放出距离（格）").defineInRange("range", 32, 1, 128);
     public static final ModConfigSpec.IntValue 半径 = builder.comment("魔力感知半径（格）").defineInRange("radius", 24, 1, 96);

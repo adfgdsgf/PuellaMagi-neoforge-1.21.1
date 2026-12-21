@@ -28,7 +28,7 @@ public final class 强化反馈 {
     private final 强化过渡 显影=new 强化过渡();
     private Vec3 偏移=Vec3.ZERO;
 
-    private static final String[] 关节名={"LeftHandLocator","RightHandLocator","LeftArm","RightArm","LeftFoot","RightFoot"};
+    private static final String[] 关节名={"LeftArm","RightArm","LeftFoot","RightFoot"};
     private final Vec3[] 关节=new Vec3[关节名.length];
     private int 姿态刻;
 
@@ -37,11 +37,9 @@ public final class 强化反馈 {
         var 迹=读取(p);
         if(迹==null) return;
         迹.姿态刻=p.tickCount;
-        double 比=com.v2t.puellamagi.client.transformation.model.角色骨架.UNIT;
         for(int i=0;i<关节名.length;i++) {
             var 点=模型.关节位置(姿态,关节名[i]);
-            迹.关节[i]=点==null?null:new Vec3(点.x,点.y+(p.isCrouching()?2:0),-点.z)
-                    .scale(比).yRot((float)-toRadians(偏航));
+            迹.关节[i]=点==null?null:手部挂点.骨骼偏移(p,点,偏航);
         }
     }
     Vec3 关节(int 序,int 侧,Vec3 底,Vec3 后备) {

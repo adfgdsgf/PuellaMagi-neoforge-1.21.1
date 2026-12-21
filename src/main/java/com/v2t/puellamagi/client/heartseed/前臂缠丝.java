@@ -18,17 +18,21 @@ public final class 前臂缠丝 {
     private 前臂缠丝() {}
 
     public static void 原版(AbstractClientPlayer p, boolean left, ModelPart arm, PoseStack pose, MultiBufferSource buffers) {
-        if (!丝线光绘.可见(p)) return;
         arm.visit(pose, (local, path, index, cube) -> {
             if (!path.isEmpty() || index != 0) return;
             var transform = new Matrix4f(local.pose()).scale(1f / 16).translate(
                     (cube.minX + cube.maxX) / 2, cube.maxY, (cube.minZ + cube.maxZ) / 2);
+            var camera=Minecraft.getInstance().gameRenderer.getMainCamera();
+            if(camera.getEntity()!=p || camera.isDetached()) {
+                var 点=transform.transformPosition(new Vector3f(0,-1,0));
+                手部挂点.记录手掌(p,left,new net.minecraft.world.phys.Vec3(点)
+                        .add(camera.getPosition()).subtract(p.getPosition(camera.getPartialTickTime())));
+            }
             绘制(p, left, buffers, transform, (cube.maxX - cube.minX) / 2, (cube.maxZ - cube.minZ) / 2);
         });
     }
 
     public static void 变身(AbstractClientPlayer p, boolean left, PoseStack pose, MultiBufferSource buffers) {
-        if (!丝线光绘.可见(p)) return;
         // 对应角色骨架 bakeArm 归一化后的前臂轴。
         var transform = new Matrix4f(pose.last().pose()).scale(1f / 16).translate(left ? 6 : -6, 12, 0);
         绘制(p, left, buffers, transform, 1.85, 1.85);
@@ -36,7 +40,7 @@ public final class 前臂缠丝 {
 
     public static void 骨架(AbstractClientPlayer p, boolean left, PoseStack pose, MultiBufferSource buffers,
                           Vector3f elbow, Vector3f palm) {
-        丝线挂点.记录手掌(p, left, palm);
+        if (!丝线光绘.可见(p)) return;
         var axis = elbow.sub(palm, new Vector3f());
         float length = axis.length();
         if (length < 1e-5f) return;
@@ -53,7 +57,8 @@ public final class 前臂缠丝 {
         int sign = left ? -1 : 1;
         boolean local = camera.getEntity() == p && !camera.isDetached();
         var wrist = new 掌部接触(rx, rz);
-        double exit = local ? 丝线挂点.记录前臂(p, left, transform, wrist) : Double.NaN;
+        double exit = local ? 手部挂点.记录前臂(p, left, transform, wrist) : Double.NaN;
+        if (!丝线光绘.可见(p)) return;
         boolean held = Double.isFinite(exit);
         double progress = 丝线过渡.手臂显现(p, time, sign, local);
         if (progress <= 0) return;
