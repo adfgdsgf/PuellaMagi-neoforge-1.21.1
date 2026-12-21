@@ -35,8 +35,7 @@ public final class 魔力放出器 {
         return 魔力场.存在(世界, 体 -> 体 instanceof 魔力弹 弹 && 弹.正在凝聚(玩家, 世界.getGameTime()));
     }
 
-    public static void 放出(ServerPlayer 玩家, double 投入) {
-        var 图=方案库.当前(玩家);
+    static void 放出(ServerPlayer 玩家,放出阵列 图,double 投入) {
         发弹(玩家, 布置(玩家,操作手位.优先空手(玩家),投入,图.节奏(),图.分支(玩家.getLookAngle(),玩家.getYRot())),图.节奏().弹射());
     }
 
@@ -44,15 +43,15 @@ public final class 魔力放出器 {
     private static List<魔力弹道> 布置(ServerPlayer 玩家,HumanoidArm 侧,double 投入,放出节奏 节奏,List<魔力弹道.分支> 各支) {
         var 眼=玩家.getEyePosition();
         var 手=操作手位.手掌(玩家,1,操作手位.方向(侧));
-        double 射程=心之种配置.射程.get()*节奏.射程()/100.;
+        double 射程=节奏.实际射程();
         var 出射=new ArrayList<魔力弹道.分支>(各支.size());
         for(var 支:各支) {
             var 远端=眼.add(支.方向().scale(射程));
             var 目标=交互工具.截取弹道(玩家,眼,远端,物->魔力接触.可作用(玩家,物)).getLocation();
             出射.add(支.对准(手,目标));
         }
-        return 魔力弹道.布置(手,射程,心之种配置.弹速.get()*节奏.速度()/100.,
-                投入,侧==HumanoidArm.LEFT,放出分布.分裂(出射,节奏,玩家.getRandom()::nextDouble));
+        return 魔力弹道.布置(手,射程,心之种配置.弹速.get()*节奏.弹速比例(),
+                投入,侧==HumanoidArm.LEFT,放出分布.齐射(出射,节奏,玩家.getRandom()::nextDouble));
     }
 
     private static void 发弹(ServerPlayer 玩家,List<魔力弹道> 轨迹组,int 弹射) {
@@ -113,7 +112,7 @@ public final class 魔力放出器 {
         @Override public 放出供给 流量() {return 放出供给.每刻(玩家);}
         @Override public double 供能(放出供给 需求) {
             if(!(需求.份量()>0)) return 0;
-            var 方案=魔力放出.放出供能(玩家,档位,需求,量->实收=量);
+            var 方案=魔力放出.放出供能(玩家,档位,图.节奏(),需求,量->实收=量);
             return 技能管理器.结算瞬发(玩家,魔力放出,方案)?实收:0;
         }
 

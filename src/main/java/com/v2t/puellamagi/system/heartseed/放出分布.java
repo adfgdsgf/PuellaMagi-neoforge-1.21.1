@@ -11,7 +11,7 @@ public final class 放出分布 {
     private 放出分布() {}
     private static final double 基准满蓄半径=7.5;
 
-    public static List<魔力弹道.分支> 分裂(List<魔力弹道.分支> 轴线,放出节奏 规则,DoubleSupplier 随机) {
+    public static List<魔力弹道.分支> 齐射(List<魔力弹道.分支> 轴线,放出节奏 规则,DoubleSupplier 随机) {
         int 数=规则.每道弹数();
         if(数==1) return 轴线;
         if(轴线.size()*数>放出阵列.最大分支) throw new IllegalArgumentException("每发弹道过多");

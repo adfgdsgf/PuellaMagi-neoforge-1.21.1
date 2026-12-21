@@ -21,6 +21,7 @@
     "access.ServerPlayerGameModeAccessor",
     "access.FallingBlockEntityAccessor",
 
+    "physics.ContinuousDamageMixin",
     "physics.ImpactMovementMixin",
     "physics.ManaCollisionMixin",
     "physics.MovingSurfaceSupportMixin",

@@ -18,8 +18,8 @@ import java.util.Optional;
 
 /** 只处理这一发真实碰到的介质。送达的威力交给受击窗口，已消散的弹体无需继续 tick。 */
 final class 放出命中 {
-    /** 分裂弹在相邻物理步触及同一目标时，给先到达的分支留出 0.1 秒。 */
-    private static final int 分裂窗口=net.minecraft.SharedConstants.TICKS_PER_SECOND/10;
+    /** 齐射弹在相邻物理步触及同一目标时，给先到达的分支留出 0.1 秒。 */
+    private static final int 齐射窗口=net.minecraft.SharedConstants.TICKS_PER_SECOND/10;
     private final ServerPlayer 主人;
     private final double 单位威力;
     private final int 合并刻数;
@@ -28,7 +28,7 @@ final class 放出命中 {
     放出命中(ServerPlayer 主人,double 单位威力,int 支数) {
         this.主人=主人;
         this.单位威力=单位威力;
-        this.合并刻数=支数>1?分裂窗口:0;
+        this.合并刻数=支数>1?齐射窗口:0;
     }
     double 威力(能量截面 截面) {return 单位威力*截面.份量();}
 

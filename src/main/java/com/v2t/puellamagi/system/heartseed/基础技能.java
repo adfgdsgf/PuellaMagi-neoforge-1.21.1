@@ -67,7 +67,8 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
             var 图=魔力放出器.方案库.查询(p,id);
             var 规则=图.节奏();
             var 说明=规则.说明().copy();
-            if(图.各点().size()>1) 说明.append("\n").append(Component.translatable("burst.pattern.desc",图.各点().size()));
+            if(规则.每道弹数()>1) 说明.append("\n").append(Component.translatable("burst.flow.volley.hint"));
+            else if(图.各点().size()>1) 说明.append("\n").append(Component.translatable("burst.pattern.desc",图.各点().size()));
             else {
                 String 提示=规则.持续()?(规则.要蓄力()?"beam_charge":"form"):规则.要蓄力()?(规则.次数()>1?"share":"charge"):
                         规则.弹射()>0?"bounce":规则.延迟()>0?"delay":规则.触发().getSerializedName();
@@ -79,7 +80,7 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         @Override 能量预算 起手需求(Player 玩家,double 投入) {
             var 规则=魔力放出器.方案库.当前(玩家).节奏();
             var 需求=放出供给.每刻(玩家).起手(规则);
-            return 标称(需求.所需出力(标称出力(投入)),需求.刻数());
+            return 标称(需求.所需出力(标称出力(投入),规则),需求.刻数());
         }
         @Override public boolean 正在施放(ServerPlayer 玩家) { return 魔力放出器.正在凝聚(玩家); }
 
@@ -87,9 +88,9 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
             return 魔力放出器.开始(玩家,获取投入档位(玩家));
         }
         @Override public 瞬发方案 准备瞬发(ServerPlayer 玩家) {
-            int 档位 = 获取投入档位(玩家);
-            return 放出供能(玩家, 档位, 放出供给.即发,
-                    份量 -> 魔力放出器.放出(玩家, 份量));
+            var 图=魔力放出器.方案库.当前(玩家);
+            return 放出供能(玩家,获取投入档位(玩家),图.节奏(),放出供给.普通弹(图.节奏()),
+                    份量 -> 魔力放出器.放出(玩家,图,份量));
         }
     },
     魔力感知("mana_sense", 心之种配置.感知, 按键类型.切换, false) {
@@ -184,8 +185,8 @@ public enum 基础技能 implements 投入选择, 可定制技能 {
         return 施法计量.计算(基准.效率(专项), 成长, 专项).试算(this, 标称(投入));
     }
 
-    瞬发方案 放出供能(ServerPlayer 玩家,int 档位,放出供给 需求,DoubleConsumer 接收) {
-        return 脉冲(玩家,需求.所需出力(标称出力(档位)),需求.刻数(),Float.POSITIVE_INFINITY,
+    瞬发方案 放出供能(ServerPlayer 玩家,int 档位,放出节奏 规则,放出供给 需求,DoubleConsumer 接收) {
+        return 脉冲(玩家,需求.所需出力(标称出力(档位),规则),需求.刻数(),Float.POSITIVE_INFINITY,
                 比例->接收.accept(比例*档位*需求.份量()));
     }
 

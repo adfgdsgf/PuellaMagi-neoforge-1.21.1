@@ -15,13 +15,14 @@ public final class 受击汇总<K> {
     }
 
     private final LinkedHashMap<K,记录> 待付=new LinkedHashMap<>();
-    private final int 周期;
-    public 受击汇总(int 周期) {
-        if(周期<1) throw new IllegalArgumentException("结算周期必须为正");
-        this.周期=周期;
+    private final int 持续间隔,最长等待;
+    public 受击汇总(int 持续间隔,int 最长等待) {
+        if(持续间隔<1 || 最长等待<0) throw new IllegalArgumentException("无效的受击间隔或等待时长");
+        this.持续间隔=持续间隔;
+        this.最长等待=最长等待;
     }
 
-    public void 持续(K 键,long 时刻,double 量) {加入(键,时刻,量,周期-1,true);}
+    public void 持续(K 键,long 时刻,double 量) {加入(键,时刻,量,持续间隔-1,true);}
     public void 单次(K 键,long 时刻,double 量,int 合并刻数) {加入(键,时刻,量,合并刻数,false);}
 
     private void 加入(K 键,long 时刻,double 量,int 等待,boolean 连续) {
@@ -44,7 +45,7 @@ public final class 受击汇总<K> {
             if(时刻<项.到期) continue;
             var 状态值=检查.apply(键);
             // 持续免疫时不积攒跨越多个窗口的补伤。
-            if(状态值==状态.冷却 && 时刻-项.到期<周期) continue;
+            if(状态值==状态.冷却 && 时刻-项.到期<最长等待) continue;
             待付.remove(键);
             if(状态值==状态.可结算) 提交.accept(键,项.总量);
         }

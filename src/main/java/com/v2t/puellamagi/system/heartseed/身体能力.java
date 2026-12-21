@@ -7,6 +7,7 @@ import com.v2t.puellamagi.core.registry.模组附件;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,7 +43,7 @@ final class 身体能力 {
         修正(p, 属性, id.withSuffix("/ratio"), 增益.比例(), ADD_MULTIPLIED_TOTAL);
     }
 
-    static void 修正(ServerPlayer p, Holder<Attribute> attribute, ResourceLocation id, double amount,
+    static void 修正(LivingEntity p, Holder<Attribute> attribute, ResourceLocation id, double amount,
                    AttributeModifier.Operation operation) {
         var instance = p.getAttribute(attribute);
         if (instance == null) return;

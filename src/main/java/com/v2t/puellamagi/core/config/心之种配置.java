@@ -79,6 +79,12 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 放出流量 = builder
             .comment("基础出力时每档每秒持续供给的标准魔力弹份数。蓄力和光束共用。")
             .defineInRange("burstFlowPerSecond", 默认放出流量, .01, 100.);
+    public static final ModConfigSpec.DoubleValue 光束射程倍率 = builder
+            .comment("光束相对普通弹的基础射程倍率。")
+            .defineInRange("beamRangeMultiplier",1.5,1.,4.);
+    public static final ModConfigSpec.DoubleValue 光束减速比例 = builder
+            .comment("被光束持续照射时降低的移动速度比例。同一目标同时受到多束照射也不叠加。")
+            .defineInRange("beamSlowdown",.10,0.,1.);
     public static final ModConfigSpec.DoubleValue 光束透过率 = builder
             .comment("光束穿过一个生物后继续传播的份额，其余部分留在目标上。")
             .defineInRange("beamTransmission", .35, .01, .99);

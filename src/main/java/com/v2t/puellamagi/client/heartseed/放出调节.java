@@ -19,7 +19,7 @@ enum 放出调节 {
     节拍("gap",单位,最大间隔,20,放出节奏::间隔),
     等候("delay",0,最长延迟,20,放出节奏::延迟),
     朝向("aim"),
-    分裂("split",1,com.v2t.puellamagi.system.heartseed.放出阵列.最大分支,1,放出节奏::分裂),
+    齐射("volley",1,com.v2t.puellamagi.system.heartseed.放出阵列.最大分支,1,放出节奏::齐射),
     散角("cone",0,最大散角,1,放出节奏::散角),
     弹速("speed",最低速度,最高速度,1,放出节奏::速度),
     远近("range",最短射程,100,1,放出节奏::射程),
@@ -43,6 +43,10 @@ enum 放出调节 {
 
     Component 名称() {return 文(键);}
     Component 提示(放出节奏 r) {
+        if(this==远近) {
+            var 距离=java.math.BigDecimal.valueOf(r.实际射程()).setScale(1,java.math.RoundingMode.HALF_UP).stripTrailingZeros();
+            return 文(r.持续()?"beam_range.hint":"range.hint",距离.toPlainString());
+        }
         if(this==时机) return 文(r.触发().getSerializedName()+".hint");
         if(this==蓄量 && r.持续()) return 文("beam_charge.hint");
         if(this==朝向 && !r.随瞄()) return 文("lock.hint");
@@ -65,7 +69,7 @@ enum 放出调节 {
         return switch(this) {
             case 蓄量,节拍,等候 -> 文("unit_s");
             case 散角 -> Component.literal("°");
-            case 分裂 -> 文("unit_bolts");
+            case 齐射 -> 文("unit_bolts");
             case 弹速,远近 -> Component.literal("%");
             case 反弹,发数 -> 文("unit_count");
             default -> Component.empty();
@@ -74,7 +78,7 @@ enum 放出调节 {
 
     private boolean 显示(放出节奏 r) {
         return switch(this) {
-            case 分裂 -> r.能分裂();
+            case 齐射 -> r.能齐射();
             case 散角 -> r.每道弹数()>1;
             case 蓄量 -> r.要蓄力();
             case 发数,弹速,反弹 -> !r.持续();
@@ -108,7 +112,7 @@ enum 放出调节 {
         }
         return new 放出节奏(触发,this==蓄量?值:r.蓄积(),持续,持续?1:this==发数?值:r.次数(),
                 this==节拍?值:r.间隔(),循环,随瞄,this==弹速?值:r.速度(),this==远近?值:r.射程(),
-                this==等候?值:r.延迟(),持续?0:this==反弹?值:r.弹射(),this==分裂?值:r.分裂(),
+                this==等候?值:r.延迟(),持续?0:this==反弹?值:r.弹射(),this==齐射?值:r.齐射(),
                 this==散角?值:r.散角());
     }
 }
