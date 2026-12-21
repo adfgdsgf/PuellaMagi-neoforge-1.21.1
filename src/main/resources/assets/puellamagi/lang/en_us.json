@@ -393,6 +393,7 @@
   "burst.pattern.beam_name": "Ray %s",
   "burst.pattern.burst_name": "Rain %s",
   "burst.pattern.charge_name": "Nova %s",
+  "burst.pattern.reset_one": "%s  ·  Reset to %s%s",
   "burst.pattern.adjust": "Type a value · Right-click resets",
   "burst.flow.press": "Press",
   "burst.flow.release": "Release",

@@ -93,22 +93,28 @@ enum 放出调节 {
         return Arrays.stream(values()).filter(项->项.显示(r)).toList();
     }
 
-    /** 数值行传绝对刻度，枚举行传切换方向。 */
-    放出节奏 调整(放出节奏 r,int 值) {
+    放出节奏 重置(放出节奏 r) {
+        return 修改(r,数值()?读取.applyAsInt(放出节奏.默认):0,true);
+    }
+
+    /** 数值行传绝对刻度，枚举行传切换方向。重置与日常编辑共用同一组约束。 */
+    放出节奏 调整(放出节奏 r,int 值) {return 修改(r,值,false);}
+
+    private 放出节奏 修改(放出节奏 r,int 值,boolean 复原) {
         var 触发=r.触发();
         boolean 持续=r.持续(),循环=r.循环(),随瞄=r.随瞄();
         switch(this) {
             case 时机 -> {
                 var 选项=持续?List.of(起手.按下,起手.蓄满):List.of(起手.values());
-                触发=选项.get(Math.floorMod(选项.indexOf(触发)+值,选项.size()));
+                触发=复原?放出节奏.默认.触发():选项.get(Math.floorMod(选项.indexOf(触发)+值,选项.size()));
                 if(触发==起手.松开) 循环=false;
             }
             case 形式 -> {
-                持续=!持续;
+                持续=复原?放出节奏.默认.持续():!持续;
                 if(持续) 循环=false;
             }
-            case 重复 -> 循环=!循环;
-            case 朝向 -> 随瞄=!随瞄;
+            case 重复 -> 循环=复原?放出节奏.默认.循环():!循环;
+            case 朝向 -> 随瞄=复原?放出节奏.默认.随瞄():!随瞄;
         }
         return new 放出节奏(触发,this==蓄量?值:r.蓄积(),持续,持续?1:this==发数?值:r.次数(),
                 this==节拍?值:r.间隔(),循环,随瞄,this==弹速?值:r.速度(),this==远近?值:r.射程(),

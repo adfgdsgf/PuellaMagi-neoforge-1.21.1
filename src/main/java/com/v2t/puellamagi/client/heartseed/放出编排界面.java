@@ -24,10 +24,13 @@ import static java.lang.Math.*;
 import static com.v2t.puellamagi.system.heartseed.放出阵列.盘径;
 
 public final class 放出编排界面 extends 作品星盘<放出阵列> {
-    private static final int 顶=57,行高=20,行宽=126;
-    private record 行项(放出调节 项,int x,int y) {
-        boolean 命中(double u,double v) {return u>=x && u<x+行宽 && v>=y && v<y+17;}
+    private static final int 顶=57,行高=20,行宽=130,边距=11,标签宽=25,单位宽=12;
+    private static final int 按钮宽=行宽-标签宽-重置按钮.尺寸-2,数值宽=按钮宽-单位宽;
+    private record 行项(放出调节 项,int x,int y,重置按钮 还原) {
+        int 控件左() {return x+标签宽;}
+        boolean 命中(double u,double v) {return u>=x && u<x+行宽 && v>=y && v<y+重置按钮.尺寸;}
     }
+    private final EnumMap<放出调节,重置按钮> 重置键=new EnumMap<>(放出调节.class);
     private final EnumMap<放出调节,数值编辑器> 各值=new EnumMap<>(放出调节.class);
     private final ArrayList<行项> 行列=new ArrayList<>();
     private 放出节奏 上次;
@@ -37,10 +40,13 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
     @Override protected void init() {
         super.init();
         各值.clear();
+        重置键.clear();
         上次=null;
         编辑项=null;
-        for(var 项:放出调节.values()) if(项.数值()) {
-            var 控件=数值编辑器.离散(font,0,0,行宽-41,17,33,项.名称(),项.范围,
+        for(var 项:放出调节.values()) {
+            重置键.put(项,addRenderableWidget(重置按钮.单项(0,0,()->重置单项(项))));
+            if(!项.数值()) continue;
+            var 控件=数值编辑器.离散(font,0,0,数值宽,重置按钮.尺寸,33,项.名称(),项.范围,
                     项.读取.applyAsInt(方案.节奏()),值->调节(项,值));
             各值.put(项,控件);
             addRenderableWidget(控件);
@@ -54,14 +60,17 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
             上次=方案.节奏();
             行列.clear();
             for(var 控件:各值.values()) 控件.visible=控件.输入.visible=false;
+            for(var 键:重置键.values()) 键.visible=false;
             int 左=顶,右=顶;
             for(var 项:放出调节.列表(上次)) {
-                var 行=new 行项(项,项.弹道项()?341:13,项.弹道项()?右:左);
+                var 行=new 行项(项,项.弹道项()?宽-边距-行宽:边距,项.弹道项()?右:左,重置键.get(项));
                 行列.add(行);
+                行.还原.setPosition(行.x+行宽-重置按钮.尺寸,行.y);
+                行.还原.visible=true;
                 if(项.弹道项()) 右+=行高;else 左+=行高;
                 if(项.数值()) {
                     var 控件=各值.get(项);
-                    控件.定位(行.x+27,行.y);
+                    控件.定位(行.控件左(),行.y);
                     控件.visible=控件.输入.visible=true;
                 }
             }
@@ -72,8 +81,17 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         for(var 行:项目()) if(行.命中(x,y)) return 行.项();
         return null;
     }
-    private void 调节(放出调节 项,int 值) {
-        var 新=项.调整(方案.节奏(),值);
+    private void 重置单项(放出调节 项) {
+        if(确认中() || 拖动>=0) return;
+        setFocused(null);
+        编辑项=null;
+        应用(项,项.重置(方案.节奏()));
+        完成输入();
+    }
+
+    private void 调节(放出调节 项,int 值) {应用(项,项.调整(方案.节奏(),值));}
+
+    private void 应用(放出调节 项,放出节奏 新) {
         if(新.equals(方案.节奏())) return;
         if(编辑项!=项) 历史.push(方案);
         编辑项=项.数值()?项:null;
@@ -134,7 +152,7 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
     @Override void 添加工具() {
         按键组.add(new 按键(34,13,46,Component.translatable("coil.button.undo"),
                 ()->false,()->!历史.isEmpty(),false,()->{结束();方案=历史.pop();完成输入();}));
-        按键组.add(new 按键(85,13,46,Component.translatable("gui.puellamagi.button.reset"),
+        按键组.add(new 按键(85,13,46,Component.translatable("gui.puellamagi.button.reset_all"),
                 ()->false,()->!方案.equals(放出阵列.单发),false,()->{结束();历史.push(方案);方案=放出阵列.单发;完成输入();}));
     }
 
@@ -173,18 +191,19 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
     @Override boolean 编辑(double x,double y,int 键) {
         var 项=指向(x,y);
         if(拖动>=0) return true;
+        // 左键交给控件本身，避免拾取到星盘边沿的星位。
+        if(项!=null && 重置键.get(项).isMouseOver(x,y)) return 键!=0;
         if(项!=null && 项.数值() && 键==0 && 各值.get(项).输入.isMouseOver(x,y)
                 && 各值.get(项).输入.isFocused()) return false;
         完成输入();
         if(项!=null && (键==0 || 键==1)) {
             if(项.数值()) {
                 if(键==0) return false;
-                setFocused(null);
-                调节(项,项.读取.applyAsInt(放出节奏.默认));
-            } else {
-                setFocused(null);
-                调节(项,键==0?1:-1);
+                重置单项(项);
+                return true;
             }
+            setFocused(null);
+            调节(项,键==0?1:-1);
             完成输入();
             return true;
         }
@@ -236,6 +255,7 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
     @Override protected boolean 滚动页面(double x,double y,double dx,double dy) {
         if(确认中() || 拖动>=0) return true;
         var 项=指向(x,y);
+        if(项!=null && 重置键.get(项).isMouseOver(x,y)) return true;
         if(项!=上次滚动) {上次滚动=项;累计=0;}
         if(项!=null) {
             累计+=dy;
@@ -275,17 +295,19 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
         for(var 行:项目()) {
             var 项=行.项();
             boolean 亮=项==目标 && !确认中();
-            居中(g,项.名称(),行.x+13,行.y+8,25,亮?金:蓝);
+            居中(g,项.名称(),行.x+标签宽/2,行.y+8,标签宽,亮?金:蓝);
             if(项.数值()) {
                 var 控件=各值.get(项);
                 控件.active=控件.输入.active=!确认中();
                 控件.render(g,mx,my,partial);
                 控件.输入.render(g,mx,my,partial);
-                居中(g,项.单位名(),行.x+119,行.y+8,12,暗);
+                居中(g,项.单位名(),行.控件左()+数值宽+单位宽/2,行.y+8,单位宽,暗);
             } else {
-                界面外观.按钮(g,行.x+27,行.y,85,17,亮,false,1);
-                居中(g,项.值(方案.节奏()),行.x+69,行.y+8,73,亮?金:白);
+                界面外观.按钮(g,行.控件左(),行.y,按钮宽,重置按钮.尺寸,亮,false,1);
+                居中(g,项.值(方案.节奏()),行.控件左()+按钮宽/2,行.y+8,按钮宽-12,亮?金:白);
             }
+            行.还原.active=!确认中();
+            行.还原.render(g,mx,my,partial);
         }
         居中(g,文("adjust"),78,230,110,暗);
         居中(g,文("preview"),宽-78,145,108,金);
@@ -311,7 +333,9 @@ public final class 放出编排界面 extends 作品星盘<放出阵列> {
             return;
         }
         var 项=指向(mx,my);
-        if(项!=null) {
+        if(项!=null && 重置键.get(项).isMouseOver(mx,my)) {
+            居中(g,文("reset_one",项.名称(),项.值(放出节奏.默认),项.单位名()),横,高-27,205,金);
+        } else if(项!=null) {
             风味引文.绘制(g,font,项.提示(方案.节奏()),横,高-37,200,true);
         } else {
             boolean 星=最近(mx,my)>=0;

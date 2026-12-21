@@ -393,6 +393,7 @@
   "burst.pattern.beam_name": "流光·%s",
   "burst.pattern.burst_name": "星雨·%s",
   "burst.pattern.charge_name": "凝星·%s",
+  "burst.pattern.reset_one": "%s  ·  恢复为 %s%s",
   "burst.pattern.adjust": "点数字输入，右键重置",
   "burst.flow.press": "按下",
   "burst.flow.release": "松手",
