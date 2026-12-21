@@ -36,6 +36,7 @@ import com.v2t.puellamagi.system.contract.契约能力;
 import com.v2t.puellamagi.system.destruction.残缺能力;
 import com.v2t.puellamagi.system.settings.玩家设置能力;
 import com.v2t.puellamagi.system.resource.资源池能力;
+import com.v2t.puellamagi.foundation.combat.武器槽;
 import com.v2t.puellamagi.system.resource.出力分配;
 import com.v2t.puellamagi.system.magic.魔力场;
 import com.v2t.puellamagi.foundation.world.撞击场;
@@ -53,6 +54,13 @@ public final class 模组附件 {
     public static final DeferredRegister<AttachmentType<?>> TYPES =
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, 常量.MOD_ID);
 
+    public static final Supplier<AttachmentType<武器槽>> 技能武器 =
+            TYPES.register("skill_weapon", () -> AttachmentType.builder(武器槽::new)
+                    .serialize(武器槽.编码).copyOnDeath()
+                    .sync((主体, 接收人) -> 主体 == 接收人, 武器槽.同步).build());
+    public static final Supplier<AttachmentType<Integer>> 武器进度 =
+            TYPES.register("weapon_progress", () -> AttachmentType.builder(() -> 0)
+                    .sync((主体, 接收人) -> 主体 == 接收人, ByteBufCodecs.VAR_INT).build());
     public static final Supplier<AttachmentType<变身能力>> 变身能力 =
             TYPES.register("transformation", () -> AttachmentType.serializable(变身能力::new).build());
     public static final Supplier<AttachmentType<技能能力>> 技能能力 =

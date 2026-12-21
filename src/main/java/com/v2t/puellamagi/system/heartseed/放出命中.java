@@ -12,6 +12,7 @@ import com.v2t.puellamagi.foundation.energy.脉冲传播;
 import com.v2t.puellamagi.foundation.geometry.球体扫掠;
 import com.v2t.puellamagi.system.heartseed.weave.实线;
 import com.v2t.puellamagi.system.magic.魔力接触;
+import com.v2t.puellamagi.system.skill.技能武器;
 import com.v2t.puellamagi.foundation.world.交互工具;
 import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
@@ -21,19 +22,19 @@ final class 放出命中 {
     /** 齐射弹在相邻物理步触及同一目标时，给先到达的分支留出 0.1 秒。 */
     private static final int 齐射窗口=net.minecraft.SharedConstants.TICKS_PER_SECOND/10;
     private final ServerPlayer 主人;
-    private final double 单位威力;
+    private final 放出结算.来源 来源;
     private final int 合并刻数;
 
     放出命中(ServerPlayer 主人,double 单位威力) {this(主人,单位威力,1);}
     放出命中(ServerPlayer 主人,double 单位威力,int 支数) {
         this.主人=主人;
-        this.单位威力=单位威力;
+        this.来源=new 放出结算.来源(主人,单位威力,技能武器.取用(主人));
         this.合并刻数=支数>1?齐射窗口:0;
     }
-    double 威力(能量截面 截面) {return 单位威力*截面.份量();}
+    double 威力(能量截面 截面) {return 来源.基础伤害(截面.份量());}
 
-    private void 交付(LivingEntity 目标,double 威力) {
-        放出结算.送达(主人,目标,威力,false,合并刻数);
+    private void 交付(LivingEntity 目标,double 份量) {
+        放出结算.送达(来源,目标,份量,false,合并刻数);
     }
 
     /** 直击目标也参与同一次分配，不会再叠加一份直击伤害。 */
@@ -43,7 +44,7 @@ final class 放出命中 {
         if(直击==null && 接触.外法向()==null) return 0;
         double 半径=放出分布.扩散半径(截面.份量());
         if(半径<=0) {
-            if(直击!=null) 交付(直击,威力(截面));
+            if(直击!=null) 交付(直击,截面.份量());
             return 0;
         }
         var 权重=new LinkedHashMap<LivingEntity,Double>();
@@ -61,7 +62,7 @@ final class 放出命中 {
                     ClipContext.Fluid.NONE,主人)).getType()!=HitResult.Type.MISS) continue;
             权重.merge(生物,权,Math::max);
         }
-        放出分布.分配(权重,威力(截面),this::交付);
+        放出分布.分配(权重,截面.份量(),this::交付);
         return 半径;
     }
 
@@ -95,7 +96,7 @@ final class 放出命中 {
                 if(目标==null) return 碰撞;
                 已过.add(目标);
                 double 保留=当前.份量()*透过率<Float.MIN_NORMAL?0:透过率;
-                放出结算.送达(主人,目标,威力(当前)*(1-保留),true,0);
+                放出结算.送达(来源,目标,当前.份量()*(1-保留),true,0);
                 return new 脉冲传播.接触<>(碰撞.球心(),保留,目标);
             }),忽略->初始.半径());
         }

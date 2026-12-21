@@ -21,6 +21,10 @@
     "access.ServerPlayerGameModeAccessor",
     "access.FallingBlockEntityAccessor",
 
+    "combat.AttributeStorageAccessor",
+    "combat.EquippedHandsAccessor",
+    "combat.WeaponHandMixin",
+    "combat.WeaponInventoryMixin",
     "physics.ContinuousDamageMixin",
     "physics.ImpactMovementMixin",
     "physics.ManaCollisionMixin",

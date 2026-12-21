@@ -148,6 +148,7 @@ public class 技能管理界面 extends 自适应界面 {
     @Nullable
     private 技能槽位内容 悬停的技能, 锁定技能, 最近查看;
     private 技能面板操作栏 操作栏;
+    private 技能武器页.入口 武器入口;
     private final java.util.Map<net.neoforged.neoforge.common.ModConfigSpec.EnumValue<
             com.v2t.puellamagi.core.config.客户端配置.手势视角>,手势视角栏> 视角栏缓存=new java.util.IdentityHashMap<>();
 
@@ -184,6 +185,7 @@ public class 技能管理界面 extends 自适应界面 {
         初始化网格槽位();
         初始化装备槽位();
         初始化右侧按钮();
+        武器入口 = new 技能武器页.入口(guiLeft + GUI_WIDTH - GRID_X, guiTop + SLOTS_Y, SLOT_SIZE);
     }
 
     private 技能条目.清单 已显示 = 技能条目.清单.空;
@@ -382,6 +384,7 @@ public class 技能管理界面 extends 自适应界面 {
         绘制装备槽位(graphics, mouseX, mouseY);
         绘制技能详情(graphics, mouseX, mouseY);
         绘制右侧按钮栏(graphics, mouseX, mouseY);
+        武器入口.绘制(graphics, font, mouseX, mouseY);
 
         if (拖拽.是否正在拖拽() && 当前拖拽内容 != null) {
             绘制拖拽技能(graphics, mouseX, mouseY);
@@ -617,6 +620,10 @@ public class 技能管理界面 extends 自适应界面 {
         int mx = (int) mouseX;
         int my = (int) mouseY;
 
+        if (button == 0 && !拖拽.是否鼠标按下中() && 武器入口.命中(mx, my)) {
+            minecraft.setScreen(new 技能武器页(this));
+            return true;
+        }
         //滚动条点击
         if (简介滚动条.mouseClicked(mouseX, mouseY, button) || 滚动条.mouseClicked(mouseX, mouseY, button)) {
             return true;

@@ -34,6 +34,8 @@ public final class 模组网络 {
         registrar.playToServer(技能按下请求包.TYPE,
                 StreamCodec.ofMember(技能按下请求包::encode, 技能按下请求包::decode), 技能按下请求包::handle);
 
+        registrar.playToServer(武器交换请求包.TYPE,
+                StreamCodec.ofMember(武器交换请求包::encode, 武器交换请求包::decode), 武器交换请求包::handle);
         registrar.playToServer(面板技能请求包.TYPE,
                 StreamCodec.ofMember(面板技能请求包::encode, 面板技能请求包::decode), 面板技能请求包::handle);
 

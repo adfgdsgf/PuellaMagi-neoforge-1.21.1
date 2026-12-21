@@ -75,6 +75,9 @@ public final class 心之种配置 {
     public static final ModConfigSpec.DoubleValue 韧性比例 = 数值("toughnessRatio", "强化部位每档增加的盔甲韧性比例", .10);
     public static final ModConfigSpec.DoubleValue 抵御 = 数值("guard", "强化部位每档在常规减伤后抵消的伤害点数", 1);
     public static final ModConfigSpec.DoubleValue 威力 = 数值("damage", "放出每档的伤害", 5);
+    public static final ModConfigSpec.DoubleValue 每份武器秒数 = builder
+            .comment("每份实际命中的魔力折合多少秒的武器攻击。默认以空手每秒四击为基准，设为零关闭武器联动。")
+            .defineInRange("weaponSecondsPerShare", .25, 0., 10.);
     public static final double 默认放出流量 = 2.0;
     public static final ModConfigSpec.DoubleValue 放出流量 = builder
             .comment("基础出力时每档每秒持续供给的标准魔力弹份数。蓄力和光束共用。")
